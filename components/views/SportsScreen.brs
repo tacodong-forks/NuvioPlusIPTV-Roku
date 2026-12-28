@@ -233,13 +233,17 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if m.zone = "days" or m.events.Count() = 0
-        if key = "left" or key = "right"
+        if key = "left" or key = "right" or key = "rewind" or key = "fastforward"
             by = 1
             if key = "left" then by = -1
+            if key = "rewind" then by = -7
+            if key = "fastforward" then by = 7
             offset = m.view.offset + by
-            if offset < m.view.days[0].offset
+            if key = "rewind" and offset < m.view.from then offset = m.view.from
+            if offset > m.view.upto then offset = m.view.upto
+            if offset < m.view.from
                 m.top.event = { action: "nav" }
-            else if offset <= m.view.days[m.view.days.Count() - 1].offset
+            else if offset <> m.view.offset
                 m.selId = ""
                 m.top.event = { action: "day", offset: offset }
             end if

@@ -13,7 +13,7 @@ Not released yet.
   - Press `*` on a channel for **Watch from the beginning** and **Past programs**, sorted by day.
   - While watching, press Left to go back to an earlier program and OK to play it.
   - Replays have pause and seeking, remember where you stopped, and stay out of Continue Watching, Trakt and Simkl.
-- **Sports**, in the side menu of Live TV builds: scores and games from yesterday to four days ahead, for the leagues you pick from 206.
+- **Sports**, in the side menu of Live TV builds: scores and games from a week back to 60 days ahead, for the leagues you pick from 206.
   - Each game shows which of your channels has it. Press OK for the game's page: your channels, watching from the beginning if a channel has catch-up, score by period, plays, key players, stats, line-ups and tables.
   - Press `*` to pick leagues, hide scores, or show only games on your channels.
   - Channels you hid or locked with a PIN are left out.

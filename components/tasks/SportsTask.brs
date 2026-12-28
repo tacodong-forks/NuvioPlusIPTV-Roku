@@ -9,20 +9,28 @@ sub execute()
     clock = CreateObject("roTimespan")
     now = CreateObject("roDateTime").AsSeconds()
     events = []
+    seen = {}
+    jobs = []
+    for each id in p.leagues
+        lg = Sp_League(id)
+        if lg <> invalid
+            for each url in Sp_Urls(lg, p.day)
+                jobs.Push({ lg: lg, url: url })
+            end for
+        end if
+    end for
     failed = 0
     waiting = {}
     port = CreateObject("roMessagePort")
     todo = 0
     many = 4
     if App_Lite() then many = 2
-    while todo < p.leagues.Count() or waiting.Count() > 0
-        while todo < p.leagues.Count() and waiting.Count() < many
-            lg = Sp_League(p.leagues[todo])
+    while todo < jobs.Count() or waiting.Count() > 0
+        while todo < jobs.Count() and waiting.Count() < many
+            job = jobs[todo]
             todo = todo + 1
-            if lg <> invalid
-                t = Http_Transfer(Sp_Url(lg, p.day), port)
-                if t.AsyncGetToString() then waiting[t.GetIdentity().ToStr()] = { t: t, lg: lg } else failed = failed + 1
-            end if
+            t = Http_Transfer(job.url, port)
+            if t.AsyncGetToString() then waiting[t.GetIdentity().ToStr()] = { t: t, lg: job.lg } else failed = failed + 1
         end while
         if waiting.Count() = 0 then exit while
         msg = wait(15000, port)
@@ -42,7 +50,10 @@ sub execute()
                 if type(body) = "roAssociativeArray" and type(body.events) = "roArray"
                     for each raw in body.events
                         ev = Sp_Event(job.lg, raw, now)
-                        if ev <> invalid and ((ev.a >= p.day and ev.a < p.day + 86400) or (ev.state = "live" and p.day <= now and now < p.day + 86400)) then events.Push(ev)
+                        if ev <> invalid and not seen.DoesExist(ev.id) and ((ev.a >= p.day and ev.a < p.day + 86400) or (ev.state = "live" and p.day <= now and now < p.day + 86400))
+                            seen[ev.id] = true
+                            events.Push(ev)
+                        end if
                     end for
                 else
                     failed = failed + 1
