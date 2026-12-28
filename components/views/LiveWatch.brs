@@ -321,6 +321,15 @@ function Watch_RemindKey() as boolean
     return true
 end function
 
+function Watch_ReplayKey() as boolean
+    if m.barAt = invalid then return false
+    c = Watch_BarChan()
+    if c = invalid then return false
+    pr = Live_At(c, m.barAt)
+    if pr = invalid or pr.b > Live_Now() then return false
+    return Live_Replay(c, pr)
+end function
+
 function Watch_Browse(forward as boolean) as boolean
     c = Watch_BarChan()
     if c = invalid then return false
@@ -455,6 +464,7 @@ function Watch_Key(key as string) as boolean
         return true
     else if key = "OK"
         if m.bar.visible and Watch_RemindKey() then return true
+        if m.bar.visible and Watch_ReplayKey() then return true
         if m.bar.visible then Overlay_Show() else Watch_ShowBar()
         return true
     else if key = "left" or key = "right"

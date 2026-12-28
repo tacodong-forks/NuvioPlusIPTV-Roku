@@ -1337,5 +1337,10 @@
  "Tienda de Roku": "Roku csatornabolt",
  "Todav\u00eda no hay nada registrado.": "M\u00e9g nincs bejegyz\u00e9s.",
  "Versi\u00f3n": "Verzi\u00f3",
- "l\u00edneas": "sor"
+ "l\u00edneas": "sor",
+ "Ver desde el principio": "Megtekint\u00e9s az elej\u00e9t\u0151l",
+ "Programas anteriores": "Kor\u00e1bbi m\u0171sorok",
+ "Repetici\u00f3n: {n} d": "Visszan\u00e9z\u00e9s: {n} nap",
+ "Buscando programas anteriores...": "Kor\u00e1bbi m\u0171sorok keres\u00e9se...",
+ "No hay programas anteriores para este canal.": "Ehhez a csatorn\u00e1hoz nincsenek kor\u00e1bbi m\u0171sorok."
 }

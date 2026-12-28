@@ -1337,5 +1337,10 @@
  "Tienda de Roku": "Roku Channel Store",
  "Todav\u00eda no hay nada registrado.": "Noch nichts protokolliert.",
  "Versi\u00f3n": "Version",
- "l\u00edneas": "Zeilen"
+ "l\u00edneas": "Zeilen",
+ "Ver desde el principio": "Von Anfang an ansehen",
+ "Programas anteriores": "Vergangene Sendungen",
+ "Repetici\u00f3n: {n} d": "Replay: {n} T.",
+ "Buscando programas anteriores...": "Vergangene Sendungen werden gesucht...",
+ "No hay programas anteriores para este canal.": "Keine vergangenen Sendungen f\u00fcr diesen Sender."
 }
