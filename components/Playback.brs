@@ -79,6 +79,7 @@ sub closeDetails(refocus as boolean)
     if refocus
         if m.page = "home" then refreshContinueRow()
         if m.page = "library" then buildLibrary()
+        if m.page = "calendar" then Cal_Back()
         focusCurrent()
     end if
 end sub

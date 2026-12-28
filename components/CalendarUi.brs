@@ -19,11 +19,21 @@ end sub
 ' The task checks what is due itself, so this costs little when nothing is.
 sub Cal_Load(fresh as boolean)
     Cal_Stop()
+    ' Never show another profile's titles while this one's load.
+    pid = St_ActiveProfile().id
+    if m.calPid <> invalid and m.calPid <> pid then m.calPage.view = { entries: [], left: 1, failed: 0, titles: 0, today: 0 }
+    m.calPid = pid
     m.calTask = CreateObject("roSGNode", "CalendarTask")
     m.calTask.manifests = m.manifests
     m.calTask.fresh = fresh
     m.calTask.observeField("result", "onCalendarResult")
     m.calTask.control = "RUN"
+end sub
+
+' A title's page was closed: it may have been watched, added or removed.
+sub Cal_Back()
+    v = m.calPage.view
+    if v <> invalid and v.left = 0 then Cal_Load(false)
 end sub
 
 sub Cal_Stop()
