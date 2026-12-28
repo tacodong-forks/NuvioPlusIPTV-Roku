@@ -165,7 +165,7 @@ function Diag_Info() as object
     out = []
     edition = L("Normal")
     if App_Edition() = "iptv" then edition = "IPTV"
-    if App_Lite() then edition = edition + " Lite"
+    if App_LiteZip() then edition = edition + " Lite"
     origin = L("Tienda de Roku")
     if app.IsDev() then origin = "Sideload"
     out.Push([L("Versión"), App_Version() + "  ·  " + edition + "  ·  " + origin])
@@ -534,7 +534,7 @@ function Settings_Model() as object
     perfMode = Perf_Mode()
     perfValue = perfNames[perfMode]
     if perfMode = "auto" and Perf_Light() then perfValue = perfValue + " (" + L("ligero") + ")"
-    if App_Lite() then perfValue = perfNames.light
+    if App_LiteZip() then perfValue = perfNames.light
     advanced.rows.Push(Set_Row("perfMode", L("Modo de rendimiento"), L("Ligero descarga menos cosas a la vez y prepara menos pósters por adelantado, para Roku más lentos. No cambia la calidad de imagen ni de video. Automático lo activa solo si tu Roku se traba seguido."), perfValue))
     advanced.rows.Push(Set_Toggle("playerStats", L("Datos técnicos en el reproductor"), L("Muestra resolución, códec, audio y bitrate mientras ves algo."), Bool_Of(Set_Pref(prefs, defaults, "playerStats"), false)))
     advanced.rows.Push(Set_Row("clearHistory", L("Borrar historial de Seguir viendo"), L("Solo de este perfil."), ""))
@@ -543,7 +543,7 @@ function Settings_Model() as object
     about = { id: "about", label: L("Acerca de"), subtitle: L("Información de la app, actualizaciones y enlaces legales"), rows: [] }
     about.rows.Push({ id: "", kind: "logo", label: L("Versión ") + App_Version(), desc: L("Fork no oficial de Nuvio para Roku") })
     verText = App_Version()
-    if App_Lite() then verText = verText + " · Lite"
+    if App_LiteZip() then verText = verText + " · Lite"
     about.rows.Push(Set_Info("version", App_Name(L("Nuvio TV para Roku")), L("Fork no oficial de Nuvio para Roku"), verText))
     about.rows.Push(Set_Info("license", L("Licencia"), L("Basado en Nuvio, licencia GPL-3.0."), "GPL-3.0"))
     dev = Set_DeviceInfo()

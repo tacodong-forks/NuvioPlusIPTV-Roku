@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/LoadPerf.brs
+' uses: components/Util.brs components/I18n.brs components/LoadPerf.brs source/LiveMode.brs
 sub Main()
     ok = true
     m.appLite = false
@@ -27,10 +27,13 @@ sub Main()
     Lp_Step("show")
     Lp_Save()
     Lp_Step("guide-download")
+    ok = Check("marker while loading", Lm_Marker().rec.laststep, "guide-download") and ok
     m.lp.rec.free = 90
     m.lp.rec.low = 12
+    m.top = { ack: true }
     Lp_End()
     all = Lp_All()
+    ok = Check("no marker after", Lm_Marker(), invalid) and ok
     ok = Check("saved twice, kept once", all.Count(), 1) and ok
     r = all[0]
     ok = Check("sizes add up", r.listkb, 120) and ok
@@ -57,4 +60,13 @@ function Check(name as string, got as dynamic, want as dynamic) as boolean
     if got = want then return true
     print "FAILED "; name; ": got "; got; ", want "; want
     return false
+end function
+
+' The real ones need the app's storage
+function Iptv_All() as object
+    return []
+end function
+
+function Iptv_Sig(lists as object) as string
+    return "v3"
 end function

@@ -677,7 +677,7 @@ end sub
 function Srv_Version() as string
     v = App_Version()
     if App_Edition() = "iptv" then v = v + " · IPTV"
-    if App_Lite() then v = v + " · Lite"
+    if App_LiteZip() then v = v + " · Lite"
     return v
 end function
 

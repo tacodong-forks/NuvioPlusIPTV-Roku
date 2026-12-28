@@ -33,6 +33,8 @@ function Lp_FreeMb() as integer
 end function
 
 sub Lp_Begin(lists as object)
+    mark = Lm_Marker()
+    if mark <> invalid and mark.seen = true then Lp_Put(mark.rec)
     free = Lp_FreeMb()
     at = CreateObject("roDateTime").AsSeconds()
     rec = { id: at.ToStr() + "-" + Rnd(99999).ToStr(), at: at, method: "normal", xtream: 0, m3u: 0, found: 0, shown: 0, listkb: 0, guidekb: 0, plainkb: 0, programs: 0, failed: 0, newlist: false, newguide: false, ms: {}, total: 0, free: free, low: free, lowstep: "start", phase: "channels", ended: true }
@@ -43,6 +45,7 @@ sub Lp_Begin(lists as object)
         end if
     end for
     m.lp = { rec: rec, clock: CreateObject("roTimespan"), last: 0 }
+    Lm_Begin(rec, Iptv_Sig(Iptv_All()))
 end sub
 
 ' Ends a step: the time since the previous one is added to it.
@@ -58,6 +61,7 @@ sub Lp_Step(name as string)
     if name = "guide-download" then rec.newguide = true
     if name = "show" then rec.phase = "guide"
     Lp_Low()
+    Lm_Mark(rec)
 end sub
 
 sub Lp_Low()
@@ -65,8 +69,10 @@ sub Lp_Low()
     free = Lp_FreeMb()
     rec = m.lp.rec
     if free < 0 or (rec.low >= 0 and free >= rec.low) then return
+    wasLow = Lm_IsLow(rec)
     rec.low = free
     rec.lowstep = Str_Of(rec.laststep)
+    if Lm_IsLow(rec) and not wasLow then Lm_Mark(rec)
 end sub
 
 sub Lp_Add(field as string, n as integer)
@@ -91,11 +97,13 @@ sub Lp_End()
     if m.lp = invalid then return
     rec = m.lp.rec
     Lp_Save()
+    Lm_End(rec)
     m.lp = invalid
     if rec.newlist or rec.newguide then Dbg_Log("live perf " + Lp_Lines(rec).Join("  "))
 end sub
 
 sub Lp_Drop()
+    if m.lp <> invalid then Lm_Unmark(m.lp.rec)
     m.lp = invalid
 end sub
 
@@ -136,7 +144,7 @@ function Lp_Lines(rec as object) as object
     d.ToLocalTime()
     iso = d.ToISOString()
     text = Left(iso, 10) + " " + Mid(iso, 12, 5) + "  " + Str_Of(rec.method) + "  xtream=" + ToInt(rec.xtream, 0).ToStr() + " m3u=" + ToInt(rec.m3u, 0).ToStr()
-    if rec.ended = false then text = text + "  DID NOT FINISH, last finished step: " + Str_Of(rec.laststep)
+    if rec.ended = false then text = text + "  DID NOT FINISH, last finished step: " + Str_Of(rec.laststep) + " (" + Str_Of(rec.exit) + ")"
     if ToInt(rec.failed, 0) > 0 then text = text + "  playlists that failed: " + ToInt(rec.failed, 0).ToStr()
     lines = [text]
     text = "channels=" + ToInt(rec.found, 0).ToStr() + " shown=" + ToInt(rec.shown, 0).ToStr() + " playlist=" + ToInt(rec.listkb, 0).ToStr() + "KB guide=" + ToInt(rec.guidekb, 0).ToStr() + "KB"
@@ -170,10 +178,20 @@ function Lp_Device() as string
     return text
 end function
 
+function Lp_Mode() as string
+    now = "normal"
+    if App_Lite() then now = "light"
+    state = Lm_State()
+    text = "loading method now=" + now + "  setting=" + Lm_Choice()
+    if App_LiteZip() then text = text + " (Lite zip: always light)"
+    if state.light then text = text + "  Automatic picks light: " + Str_Of(state.why)
+    return text + "  cut short in a row=" + ToInt(state.fails, 0).ToStr() + "  low memory in a row=" + ToInt(state.lows, 0).ToStr()
+end function
+
 ' What GET /perf answers.
 function Lp_Text() as string
     nl = Chr(10)
-    text = "Nuvio " + App_Version() + nl + Lp_Device() + nl + nl
+    text = "Nuvio " + App_Version() + nl + Lp_Device() + nl + Lp_Mode() + nl + nl
     list = Lp_All()
     if list.Count() = 0 then return text + "No playlist has been loaded yet." + nl
     for each rec in list

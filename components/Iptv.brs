@@ -284,7 +284,7 @@ function Iptv_Load(force as boolean) as object
             raw = ""
             vodOk = false
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
-            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 3 and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
+            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 3 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
                 pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
                 if pack.count = 0 or pack.rows <> ""
                     if not vodOk then Iptv_VodAgain(lists)
@@ -368,7 +368,7 @@ function Iptv_Load(force as boolean) as object
     WriteAsciiFile(base + ".txt", pack.rows)
     WriteAsciiFile(base + "_k.txt", pack.keys)
     WriteAsciiFile(base + "_g.txt", pack.groups)
-    WriteAsciiFile(cache, FormatJson({ fmt: 3, past: m.epgPast, sig: Iptv_Sig(lists), at: CreateObject("roDateTime").AsSeconds(), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: CreateObject("roDateTime").AsSeconds(), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
@@ -530,6 +530,7 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
     stamp = base + "at.json"
     now = CreateObject("roDateTime").AsSeconds()
     sig = epgs.Join(",")
+    if App_Lite() then sig = sig + "|lite"
     if not force
         j = ParseJson(ReadAsciiFile(stamp))
         if type(j) = "roAssociativeArray" and Str_Of(j.sig) = sig and Abs(now - ToInt(j.at, 0)) < Iptv_Prefs().epgHours * 3600 and Str_Of(j.dir) <> "" and Iptv_EpgHasData(Str_Of(j.dir))

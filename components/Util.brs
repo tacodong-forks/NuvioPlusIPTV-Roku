@@ -239,8 +239,13 @@ end sub
 
 function App_Lite() as boolean
     if m.appLite <> invalid then return m.appLite
-    m.appLite = Str_Of(CreateObject("roAppInfo").GetValue("lite")).Trim() = "1"
+    m.appLite = App_LiteZip()
+    if not m.appLite and m.global <> invalid then m.appLite = Bool_Of(m.global.liveLight, false)
     return m.appLite
+end function
+
+function App_LiteZip() as boolean
+    return Str_Of(CreateObject("roAppInfo").GetValue("lite")).Trim() = "1"
 end function
 
 function Mem_FreeMb() as integer
@@ -1060,7 +1065,7 @@ end function
 
 function Perf_Light() as boolean
     if m.perfLight <> invalid then return m.perfLight
-    if App_Lite()
+    if App_LiteZip()
         m.perfLight = true
         return true
     end if

@@ -497,6 +497,7 @@ function Live_Sections() as object
     sec.rows.Push(Set_Header(L("Actualización y hora")))
     sec.rows.Push(Set_Row("liveSet:listHours", L("Actualizar las listas cada"), "", ToInt(pr.listHours, 12).ToStr() + " h"))
     sec.rows.Push(Set_Row("liveSet:epgHours", L("Actualizar la guía cada"), "", ToInt(pr.epgHours, 6).ToStr() + " h"))
+    sec.rows.Push(Live_ModeRow())
     sec.rows.Push(Set_Row("liveSet:epgShift", L("Ajustar la hora de la guía"), L("Si los programas salen adelantados o atrasados."), Live_ShiftName(ToInt(pr.epgShift, 0))))
     sec.rows.Push(Set_Header(L("Canales")))
     hid = Iptv_Store("Hidden").Count() + Iptv_Store("HiddenGroups").Count()
@@ -505,6 +506,28 @@ function Live_Sections() as object
     if Str_Of(pr.pin) <> "" then pinState = L("Activado")
     sec.rows.Push(Set_Row("livePin", L("PIN"), L("Para bloquear grupos. En la lista de grupos, presiona * en un grupo y elige Bloquear con PIN."), pinState))
     return sec
+end function
+
+function Live_ModeRow() as object
+    ' A row shows two lines, about 125 letters, so only the most useful note is added.
+    title = L("Carga de canales y guía")
+    desc = L("Ligero usa menos memoria, pero carga menos guía y películas.") + " "
+    if App_LiteZip() then return Set_Info("liveModeLite", title, desc + L("Esta versión (Lite) siempre lo usa."), L("Ligero"))
+    names = { auto: L("Automático"), normal: L("Normal"), light: L("Ligero") }
+    choice = Lm_Choice()
+    state = Lm_State()
+    value = names[choice]
+    if choice = "auto" and App_Lite() then value = value + " (" + L("ligero") + ")"
+    if Lm_Light(choice, state) <> App_Lite()
+        note = L("El cambio se aplica al volver a abrir la app.")
+    else if choice = "auto" and state.light and state.why = "stopped"
+        note = L("Elegido porque la app se cerró varias veces al cargar.")
+    else if choice = "auto" and state.light
+        note = L("Elegido porque casi se acaba la memoria.")
+    else
+        note = L("Automático lo usa solo si hace falta.")
+    end if
+    return Set_Row("liveMode", title, desc + note, value)
 end function
 
 function Live_SizeName(v as string) as string
@@ -555,6 +578,11 @@ function Live_Row(row as string) as boolean
             Iptv_SetPref(name, not Bool_Of(pr[name], Bool_Of(Iptv_PrefDefaults()[name], false)))
         end if
         Live_PrefsChanged()
+        return true
+    end if
+    if row = "liveMode"
+        Lm_SetChoice(Live_Cycle(["auto", "normal", "light"], Lm_Choice()))
+        refreshSettings()
         return true
     end if
     if row = "liveUnhide"
