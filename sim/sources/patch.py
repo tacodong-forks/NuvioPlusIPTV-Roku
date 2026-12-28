@@ -169,7 +169,7 @@ p=s/'components/Iptv.brs'; t=p.read_text()
 def one(a,b):
     global t
     assert t.count(a)==1,a; t=t.replace(a,b)
-one('    lists = Iptv_Lists()\n    Source_Publish(lists)\n','    lists = Iptv_Lists()\n    m.fxId = Rnd(9999)\n    print "FX load ";m.fxId;" lists=";lists.Count();" force=";force;" gen=";m.iptvGen\n    Source_Publish(lists)\n')
+one('    if type(lists) <> "roArray" then lists = Iptv_Lists()\n    Source_Publish(lists)\n','    if type(lists) <> "roArray" then lists = Iptv_Lists()\n    m.fxId = Rnd(9999)\n    print "FX load ";m.fxId;" lists=";lists.Count();" force=";force;" gen=";m.iptvGen\n    Source_Publish(lists)\n')
 one('                    Lp_Step("cache")\n','                    Lp_Step("cache")\n                    print "FX cached ";m.fxId;" count=";pack.count;" rows=";Len(pack.rows);" keys=";Len(pack.keys)\n')
 one('    channels = Iptv_Merge(channels)\n    Lp_Step("merge")\n','    print "FX found ";m.fxId;" n=";channels.Count()\n    channels = Iptv_Merge(channels)\n    print "FX merged ";m.fxId;" n=";channels.Count()\n    Lp_Step("merge")\n')
 one('    if Iptv_Stale()\n        m.vod = invalid\n','    if Iptv_Stale()\n        print "FX stale ";m.fxId\n        m.vod = invalid\n')
