@@ -60,7 +60,7 @@ sub NuP_Start(item as object)
     m.video.control = "stop"
     m.item = item
     m.info = invalid
-    m.pos = 0
+    m.place = 0
     m.moved = false
     m.tried = false
     m.over = false
@@ -143,7 +143,7 @@ sub onTask(event as object)
         end if
         NuP_Open(url, m.resume)
     else if r.kind = "h264"
-        if r.error <> "" then NuP_Fail(r.error) else NuP_Open(r.url, Int(m.pos))
+        if r.error <> "" then NuP_Fail(r.error) else NuP_Open(r.url, Int(m.place))
     else if r.kind = "segments"
         m.segments = r.segments
         NuP_Marks()
@@ -216,9 +216,9 @@ sub onState()
     if m.info = invalid or m.over then return
     if st = "playing"
         NuP_Message("")
-        NuP_ShowBar(true)
+        if m.bar.visible or not m.moved then NuP_ShowBar(true)
     else if st = "buffering"
-        if not m.moved then NuP_Message(L("Cargando..."))
+        NuP_Message(L("Cargando..."))
     else if st = "paused"
         NuP_ShowBar(false)
         NuP_Save()
@@ -250,8 +250,8 @@ sub onPosition()
     if m.info = invalid or m.over then return
     ' A new list starts from 0 until it has jumped to its place.
     at = m.video.position
-    if at <= 0 and m.pos > 0 then return
-    m.pos = at
+    if at <= 0 and m.place > 0 then return
+    m.place = at
     m.moved = true
     if not m.info.live
         s = Nu_SkipAt(m.segments, at)
@@ -289,7 +289,7 @@ sub NuP_Ended()
     m.over = true
     m.watch.control = "stop"
     m.caption.visible = false
-    m.pos = 0
+    m.place = 0
     NuSt_Watched(m.item, 0, NuP_Length())
     if m.queue.Count() > 0
         NuP_Next(0)
@@ -301,8 +301,8 @@ end sub
 
 sub NuP_Save()
     if m.item = invalid or m.info = invalid or m.over or not m.moved then return
-    m.saved = m.pos
-    at = Int(m.pos)
+    m.saved = m.place
+    at = Int(m.place)
     if m.info.live then at = 0
     NuSt_Watched(m.item, at, NuP_Length())
 end sub
@@ -389,7 +389,7 @@ end sub
 
 sub NuP_ShowBar(hideSoon as boolean)
     m.bar.visible = true
-    NuP_PaintBar(m.pos)
+    NuP_PaintBar(m.place)
     m.hide.control = "stop"
     if hideSoon then m.hide.control = "start"
 end sub
@@ -437,7 +437,7 @@ sub NuP_Move(seconds as integer)
     total = NuP_Length()
     if total <= 0 then return
     at = m.target
-    if at < 0 then at = Int(m.pos)
+    if at < 0 then at = Int(m.place)
     at = at + seconds
     if at > total - 2 then at = total - 2
     if at < 0 then at = 0
@@ -457,7 +457,7 @@ end sub
 
 sub NuP_SeekTo(at as integer)
     if m.info = invalid or m.over then return
-    m.pos = at
+    m.place = at
     m.clockStill.Mark()
     m.video.seek = at
     if m.video.state = "paused" then m.video.control = "resume"
