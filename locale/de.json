@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Keiner deiner Sender hat eine Aufzeichnung dieses Events.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Die Details konnten nicht geladen werden. Dr\u00fccke OK, um es erneut zu versuchen.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Ergebnisse und Spielz\u00fcge sind ausgeblendet. \u00c4ndere das in den Sport-Optionen.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Zu diesem Event gibt es noch keine weiteren Details."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Zu diesem Event gibt es noch keine weiteren Details.",
+ "Mover canal": "Sender verschieben",
+ "Mover grupo": "Gruppe verschieben",
+ "Volver al orden de la lista": "Reihenfolge der Playlist verwenden",
+ "Ordenar favoritos como en la lista": "Favoriten wie in der Playlist sortieren",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Hoch oder runter zum Verschieben  \u00b7  OK speichert  \u00b7  Zur\u00fcck bricht ab",
+ "Temporizador de apagado": "Sleep-Timer",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Wiedergabe beenden nach",
+ "Al terminar este programa": "Wenn diese Sendung endet",
+ "Temporizador de apagado: {n}": "Sleep-Timer: {n}",
+ "Temporizador de apagado desactivado.": "Sleep-Timer aus.",
+ "El temporizador detuvo la reproducci\u00f3n.": "Der Sleep-Timer hat die Wiedergabe beendet.",
+ "Se detendr\u00e1 en {n} s": "Endet in {n} s",
+ "OK: seguir viendo": "OK: weiterschauen",
+ "Siguiente programa": "N\u00e4chste Sendung",
+ "Atr\u00e1s: parar aqu\u00ed": "Zur\u00fcck: hier aufh\u00f6ren",
+ "El programa siguiente est\u00e1 en vivo.": "Die n\u00e4chste Sendung l\u00e4uft live."
 }

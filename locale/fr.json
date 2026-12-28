@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Aucune de vos cha\u00eenes ne propose la rediffusion de cet \u00e9v\u00e9nement.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Impossible de charger les d\u00e9tails. Appuyez sur OK pour r\u00e9essayer.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Les scores et les actions sont masqu\u00e9s. Modifiez ce choix dans les options de Sports.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Il n'y a pas encore d'autres d\u00e9tails sur cet \u00e9v\u00e9nement."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Il n'y a pas encore d'autres d\u00e9tails sur cet \u00e9v\u00e9nement.",
+ "Mover canal": "D\u00e9placer la cha\u00eene",
+ "Mover grupo": "D\u00e9placer le groupe",
+ "Volver al orden de la lista": "Revenir \u00e0 l'ordre de la playlist",
+ "Ordenar favoritos como en la lista": "Trier les favoris comme la playlist",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Haut ou bas pour d\u00e9placer  \u00b7  OK enregistre  \u00b7  Retour annule",
+ "Temporizador de apagado": "Minuterie de veille",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Arr\u00eater la lecture apr\u00e8s",
+ "Al terminar este programa": "\u00c0 la fin de ce programme",
+ "Temporizador de apagado: {n}": "Minuterie de veille : {n}",
+ "Temporizador de apagado desactivado.": "Minuterie de veille d\u00e9sactiv\u00e9e.",
+ "El temporizador detuvo la reproducci\u00f3n.": "La minuterie de veille a arr\u00eat\u00e9 la lecture.",
+ "Se detendr\u00e1 en {n} s": "Arr\u00eat dans {n} s",
+ "OK: seguir viendo": "OK : continuer \u00e0 regarder",
+ "Siguiente programa": "Programme suivant",
+ "Atr\u00e1s: parar aqu\u00ed": "Retour : arr\u00eater ici",
+ "El programa siguiente est\u00e1 en vivo.": "Le programme suivant est en direct."
 }

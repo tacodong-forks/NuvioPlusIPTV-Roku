@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "\u017baden z Twoich kana\u0142\u00f3w nie ma powt\u00f3rki tego wydarzenia.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Nie uda\u0142o si\u0119 wczyta\u0107 szczeg\u00f3\u0142\u00f3w. Naci\u015bnij OK, aby spr\u00f3bowa\u0107 ponownie.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Wyniki i akcje s\u0105 ukryte. Zmie\u0144 to w opcjach sekcji Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Nie ma jeszcze wi\u0119cej szczeg\u00f3\u0142\u00f3w o tym wydarzeniu."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Nie ma jeszcze wi\u0119cej szczeg\u00f3\u0142\u00f3w o tym wydarzeniu.",
+ "Mover canal": "Przenie\u015b kana\u0142",
+ "Mover grupo": "Przenie\u015b grup\u0119",
+ "Volver al orden de la lista": "Przywr\u00f3\u0107 kolejno\u015b\u0107 z playlisty",
+ "Ordenar favoritos como en la lista": "U\u0142\u00f3\u017c ulubione jak na playli\u015bcie",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "G\u00f3ra lub d\u00f3\u0142, aby przenie\u015b\u0107  \u00b7  OK zapisuje  \u00b7  Wstecz anuluje",
+ "Temporizador de apagado": "Wy\u0142\u0105cznik czasowy",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Zatrzymaj odtwarzanie po",
+ "Al terminar este programa": "Po zako\u0144czeniu tego programu",
+ "Temporizador de apagado: {n}": "Wy\u0142\u0105cznik czasowy: {n}",
+ "Temporizador de apagado desactivado.": "Wy\u0142\u0105cznik czasowy wy\u0142\u0105czony.",
+ "El temporizador detuvo la reproducci\u00f3n.": "Wy\u0142\u0105cznik czasowy zatrzyma\u0142 odtwarzanie.",
+ "Se detendr\u00e1 en {n} s": "Zatrzymanie za {n} s",
+ "OK: seguir viendo": "OK: ogl\u0105daj dalej",
+ "Siguiente programa": "Nast\u0119pny program",
+ "Atr\u00e1s: parar aqu\u00ed": "Wstecz: zako\u0144cz tutaj",
+ "El programa siguiente est\u00e1 en vivo.": "Nast\u0119pny program jest na \u017cywo."
 }

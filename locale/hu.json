@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Egyik csatorn\u00e1don sincs meg az esem\u00e9ny ism\u00e9tl\u00e9se.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Nem siker\u00fclt bet\u00f6lteni a r\u00e9szleteket. Nyomd meg az OK gombot az \u00fajrapr\u00f3b\u00e1l\u00e1shoz.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Az eredm\u00e9nyek \u00e9s az akci\u00f3k rejtve vannak. Ezt a Sport be\u00e1ll\u00edt\u00e1saiban m\u00f3dos\u00edthatod.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Err\u0151l az esem\u00e9nyr\u0151l m\u00e9g nincsenek tov\u00e1bbi r\u00e9szletek."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Err\u0151l az esem\u00e9nyr\u0151l m\u00e9g nincsenek tov\u00e1bbi r\u00e9szletek.",
+ "Mover canal": "Csatorna \u00e1thelyez\u00e9se",
+ "Mover grupo": "Csoport \u00e1thelyez\u00e9se",
+ "Volver al orden de la lista": "A lej\u00e1tsz\u00e1si lista sorrendj\u00e9nek haszn\u00e1lata",
+ "Ordenar favoritos como en la lista": "Kedvencek rendez\u00e9se a lej\u00e1tsz\u00e1si lista szerint",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Fel vagy le a mozgat\u00e1shoz  \u00b7  OK ment  \u00b7  Vissza elveti",
+ "Temporizador de apagado": "Elalv\u00e1si id\u0151z\u00edt\u0151",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Lej\u00e1tsz\u00e1s le\u00e1ll\u00edt\u00e1sa ennyi id\u0151 ut\u00e1n",
+ "Al terminar este programa": "A m\u0171sor v\u00e9g\u00e9n",
+ "Temporizador de apagado: {n}": "Elalv\u00e1si id\u0151z\u00edt\u0151: {n}",
+ "Temporizador de apagado desactivado.": "Elalv\u00e1si id\u0151z\u00edt\u0151 kikapcsolva.",
+ "El temporizador detuvo la reproducci\u00f3n.": "Az elalv\u00e1si id\u0151z\u00edt\u0151 le\u00e1ll\u00edtotta a lej\u00e1tsz\u00e1st.",
+ "Se detendr\u00e1 en {n} s": "Le\u00e1ll\u00e1s {n} mp m\u00falva",
+ "OK: seguir viendo": "OK: n\u00e9zem tov\u00e1bb",
+ "Siguiente programa": "K\u00f6vetkez\u0151 m\u0171sor",
+ "Atr\u00e1s: parar aqu\u00ed": "Vissza: meg\u00e1ll\u00e1s itt",
+ "El programa siguiente est\u00e1 en vivo.": "A k\u00f6vetkez\u0151 m\u0171sor \u00e9l\u0151ben megy."
 }

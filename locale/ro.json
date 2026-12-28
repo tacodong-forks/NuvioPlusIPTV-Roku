@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Niciunul dintre canalele tale nu are reluarea acestui eveniment.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Detaliile nu au putut fi \u00eenc\u0103rcate. Apas\u0103 OK pentru a \u00eencerca din nou.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Scorurile \u0219i fazele sunt ascunse. Schimb\u0103 asta \u00een op\u021biunile Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "\u00cenc\u0103 nu exist\u0103 alte detalii despre acest eveniment."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "\u00cenc\u0103 nu exist\u0103 alte detalii despre acest eveniment.",
+ "Mover canal": "Mut\u0103 canalul",
+ "Mover grupo": "Mut\u0103 grupul",
+ "Volver al orden de la lista": "Revino la ordinea din playlist",
+ "Ordenar favoritos como en la lista": "Sorteaz\u0103 favoritele ca \u00een playlist",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Sus sau jos pentru a muta  \u00b7  OK salveaz\u0103  \u00b7  \u00cenapoi anuleaz\u0103",
+ "Temporizador de apagado": "Temporizator de oprire",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Opre\u0219te redarea dup\u0103",
+ "Al terminar este programa": "La sf\u00e2r\u0219itul acestui program",
+ "Temporizador de apagado: {n}": "Temporizator de oprire: {n}",
+ "Temporizador de apagado desactivado.": "Temporizator de oprire dezactivat.",
+ "El temporizador detuvo la reproducci\u00f3n.": "Temporizatorul a oprit redarea.",
+ "Se detendr\u00e1 en {n} s": "Se opre\u0219te \u00een {n} s",
+ "OK: seguir viendo": "OK: continu\u0103 vizionarea",
+ "Siguiente programa": "Programul urm\u0103tor",
+ "Atr\u00e1s: parar aqu\u00ed": "\u00cenapoi: opre\u0219te aici",
+ "El programa siguiente est\u00e1 en vivo.": "Programul urm\u0103tor este \u00een direct."
 }

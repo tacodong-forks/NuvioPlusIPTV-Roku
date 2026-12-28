@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Geen van je zenders heeft een herhaling van dit evenement.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "De details konden niet worden geladen. Druk op OK om het opnieuw te proberen.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Scores en acties zijn verborgen. Wijzig dit in de opties van Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Er zijn nog geen verdere details over dit evenement."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Er zijn nog geen verdere details over dit evenement.",
+ "Mover canal": "Zender verplaatsen",
+ "Mover grupo": "Groep verplaatsen",
+ "Volver al orden de la lista": "Volgorde van de afspeellijst gebruiken",
+ "Ordenar favoritos como en la lista": "Favorieten sorteren zoals de afspeellijst",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Omhoog of omlaag om te verplaatsen  \u00b7  OK slaat op  \u00b7  Terug annuleert",
+ "Temporizador de apagado": "Slaaptimer",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Afspelen stoppen na",
+ "Al terminar este programa": "Als dit programma is afgelopen",
+ "Temporizador de apagado: {n}": "Slaaptimer: {n}",
+ "Temporizador de apagado desactivado.": "Slaaptimer uit.",
+ "El temporizador detuvo la reproducci\u00f3n.": "De slaaptimer heeft het afspelen gestopt.",
+ "Se detendr\u00e1 en {n} s": "Stopt over {n} s",
+ "OK: seguir viendo": "OK: blijven kijken",
+ "Siguiente programa": "Volgend programma",
+ "Atr\u00e1s: parar aqu\u00ed": "Terug: hier stoppen",
+ "El programa siguiente est\u00e1 en vivo.": "Het volgende programma is live."
 }

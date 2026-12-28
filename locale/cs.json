@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "\u017d\u00e1dn\u00fd z tv\u00fdch kan\u00e1l\u016f nem\u00e1 z\u00e1znam t\u00e9to ud\u00e1losti.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Podrobnosti se nepoda\u0159ilo na\u010d\u00edst. Stiskni OK a zkus to znovu.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "V\u00fdsledky a akce jsou skryt\u00e9. Zm\u011bn\u00ed\u0161 to v mo\u017enostech Sportu.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "O t\u00e9to ud\u00e1losti zat\u00edm nejsou dal\u0161\u00ed podrobnosti."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "O t\u00e9to ud\u00e1losti zat\u00edm nejsou dal\u0161\u00ed podrobnosti.",
+ "Mover canal": "P\u0159esunout kan\u00e1l",
+ "Mover grupo": "P\u0159esunout skupinu",
+ "Volver al orden de la lista": "Pou\u017e\u00edt po\u0159ad\u00ed z playlistu",
+ "Ordenar favoritos como en la lista": "Se\u0159adit obl\u00edben\u00e9 podle playlistu",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Nahoru nebo dol\u016f pro p\u0159esun  \u00b7  OK ulo\u017e\u00ed  \u00b7  Zp\u011bt zru\u0161\u00ed",
+ "Temporizador de apagado": "\u010casova\u010d vypnut\u00ed",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Zastavit p\u0159ehr\u00e1v\u00e1n\u00ed po",
+ "Al terminar este programa": "Po skon\u010den\u00ed tohoto po\u0159adu",
+ "Temporizador de apagado: {n}": "\u010casova\u010d vypnut\u00ed: {n}",
+ "Temporizador de apagado desactivado.": "\u010casova\u010d vypnut\u00ed je vypnut\u00fd.",
+ "El temporizador detuvo la reproducci\u00f3n.": "\u010casova\u010d zastavil p\u0159ehr\u00e1v\u00e1n\u00ed.",
+ "Se detendr\u00e1 en {n} s": "Zastav\u00ed se za {n} s",
+ "OK: seguir viendo": "OK: pokra\u010dovat ve sledov\u00e1n\u00ed",
+ "Siguiente programa": "N\u00e1sleduj\u00edc\u00ed po\u0159ad",
+ "Atr\u00e1s: parar aqu\u00ed": "Zp\u011bt: zastavit zde",
+ "El programa siguiente est\u00e1 en vivo.": "N\u00e1sleduj\u00edc\u00ed po\u0159ad b\u011b\u017e\u00ed \u017eiv\u011b."
 }

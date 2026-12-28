@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Nenhum dos seus canais tem a reprise deste evento.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "N\u00e3o foi poss\u00edvel carregar os detalhes. Pressione OK para tentar de novo.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Os placares e as jogadas est\u00e3o ocultos. Altere isso nas op\u00e7\u00f5es de Esportes.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Ainda n\u00e3o h\u00e1 mais detalhes deste evento."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Ainda n\u00e3o h\u00e1 mais detalhes deste evento.",
+ "Mover canal": "Mover canal",
+ "Mover grupo": "Mover grupo",
+ "Volver al orden de la lista": "Voltar \u00e0 ordem da lista",
+ "Ordenar favoritos como en la lista": "Ordenar favoritos como na lista",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Cima ou baixo para mover  \u00b7  OK salva  \u00b7  Voltar cancela",
+ "Temporizador de apagado": "Temporizador para dormir",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Parar a reprodu\u00e7\u00e3o ap\u00f3s",
+ "Al terminar este programa": "Quando este programa terminar",
+ "Temporizador de apagado: {n}": "Temporizador para dormir: {n}",
+ "Temporizador de apagado desactivado.": "Temporizador para dormir desativado.",
+ "El temporizador detuvo la reproducci\u00f3n.": "O temporizador parou a reprodu\u00e7\u00e3o.",
+ "Se detendr\u00e1 en {n} s": "Vai parar em {n} s",
+ "OK: seguir viendo": "OK: continuar assistindo",
+ "Siguiente programa": "Pr\u00f3ximo programa",
+ "Atr\u00e1s: parar aqu\u00ed": "Voltar: parar aqui",
+ "El programa siguiente est\u00e1 en vivo.": "O pr\u00f3ximo programa est\u00e1 ao vivo."
 }

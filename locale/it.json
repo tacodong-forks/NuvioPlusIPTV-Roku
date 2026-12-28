@@ -1419,5 +1419,21 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Nessuno dei tuoi canali ha la replica di questo evento.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Impossibile caricare i dettagli. Premi OK per riprovare.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Punteggi e azioni sono nascosti. Puoi cambiarlo nelle opzioni di Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Non ci sono ancora altri dettagli su questo evento."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Non ci sono ancora altri dettagli su questo evento.",
+ "Mover canal": "Sposta canale",
+ "Mover grupo": "Sposta gruppo",
+ "Volver al orden de la lista": "Usa l'ordine della playlist",
+ "Ordenar favoritos como en la lista": "Ordina i preferiti come nella playlist",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Su o gi\u00f9 per spostare  \u00b7  OK salva  \u00b7  Indietro annulla",
+ "Temporizador de apagado": "Timer di spegnimento",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Interrompi la riproduzione dopo",
+ "Al terminar este programa": "Alla fine di questo programma",
+ "Temporizador de apagado: {n}": "Timer di spegnimento: {n}",
+ "Temporizador de apagado desactivado.": "Timer di spegnimento disattivato.",
+ "El temporizador detuvo la reproducci\u00f3n.": "Il timer ha interrotto la riproduzione.",
+ "Se detendr\u00e1 en {n} s": "Si ferma tra {n} s",
+ "OK: seguir viendo": "OK: continua a guardare",
+ "Siguiente programa": "Programma successivo",
+ "Atr\u00e1s: parar aqu\u00ed": "Indietro: fermati qui",
+ "El programa siguiente est\u00e1 en vivo.": "Il programma successivo \u00e8 in diretta."
 }
