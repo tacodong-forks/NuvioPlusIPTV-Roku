@@ -232,3 +232,12 @@ sub Ol_FillSync(tm as dynamic, prefs as object)
         if tm[names[k]] = invalid then Ol_ToSync(tm, k, Str_Of(prefs[k]))
     end for
 end sub
+
+' An account that has none of the three yet counts as off, so that turning the
+' option on here still gets sent.
+sub Ol_Unset(remote as object)
+    if remote["tmdbOriginal"] <> invalid then return
+    remote["tmdbOriginal"] = false
+    remote["tmdbOriginalOnly"] = ""
+    remote["tmdbOriginalOff"] = ""
+end sub

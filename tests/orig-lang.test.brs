@@ -63,6 +63,13 @@ sub Main()
     Ol_FillSync(out, { tmdbOriginal: true })
     ok = Check("none there: stay out", out.Count(), 1) and ok
 
+    remote = {}
+    Ol_Unset(remote)
+    ok = Check("nothing in the account counts as off", remote.tmdbOriginal = false and remote.tmdbOriginalOnly = "" and remote.tmdbOriginalOff = "", true) and ok
+    remote = { tmdbOriginal: true, tmdbOriginalOnly: "ja", tmdbOriginalOff: "" }
+    Ol_Unset(remote)
+    ok = Check("the account's own stay", remote.tmdbOriginal and remote.tmdbOriginalOnly = "ja", true) and ok
+
     ' A whole title, without the logo request
     d = { original_language: "fr", original_title: "Le Film", production_countries: [{ iso_3166_1: "FR" }], translations: { translations: [{ iso_639_1: "fr", iso_3166_1: "FR", data: { title: "", overview: "Une histoire." } }] } }
     a = { name: "The Movie", description: "A story." }

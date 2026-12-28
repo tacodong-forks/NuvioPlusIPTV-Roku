@@ -1450,6 +1450,7 @@ function Nuvio_PushSettings(pid as string, index as integer) as boolean
     orig = Nuvio_Decode(raw)
     remote = {}
     Nuvio_MapFeatures(remote, f, St_IntegrationsFor(pid), pid, false, false)
+    Ol_Unset(remote)
     touched = St_Touched(pid)
     changed = false
     for each k in Nuvio_PushKeys()
