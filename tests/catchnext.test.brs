@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/Catch.brs components/CatchNext.brs components/Sleep.brs
+' uses: components/Util.brs components/Iptv.brs components/IptvPrefs.brs components/IptvLists.brs components/Catch.brs components/CatchData.brs components/CatchNext.brs components/Sleep.brs
 sub Main()
     ok = true
     now = "1783419300".ToInt()
@@ -24,10 +24,33 @@ sub Main()
     ok = Check("aired more while watching", CatchNext_Edge(now - 1800, now + 1800, now - 900, 1500, now) - now, -300) and ok
     ok = Check("wrong length", CatchNext_Edge(a, a + h, a + h, 99999, now) - a, h) and ok
 
+    ' From the saved guide, also what is still to come
+    t = CreateObject("roDateTime").AsSeconds()
+    WriteAsciiFile("tmp:/iptv_epg_dir_" + Iptv_Pid() + ".txt", "tmp:/")
+    sh = Iptv_Shard("a").ToStr()
+    WriteAsciiFile("tmp:/" + "p" + sh + ".tsv", Line(t - 2 * h, t - h, "Old") + Line(t - h, t - 600, "Past"))
+    WriteAsciiFile("tmp:/" + "s" + sh + ".tsv", Line(t - 600, t + h, "Now") + Line(t + h, t + 2 * h, "Later"))
+    p = { cu: Catch_Pack("shift", 2, "", 0, ""), url: "http://h/a", id: "A" }
+    ok = Check("past list", Titles(Catch_History(p).list), "Old Past Now") and ok
+    p.after = t - h
+    ok = Check("what follows", Titles(Catch_History(p).list), "Past Now Later") and ok
+
     m.sleep = { secs: 900, clock: CreateObject("roTimespan") }
     ok = Check("sleep time left", Sleep_Left() > 895, true) and ok
     if ok then print "ALL PASSED"
 end sub
+
+function Line(a as integer, b as integer, t as string) as string
+    return ["a", a.ToStr(), b.ToStr(), t].Join(Chr(9)) + Chr(10)
+end function
+
+function Titles(list as object) as string
+    out = []
+    for each pr in list
+        out.Push(pr.t)
+    end for
+    return out.Join(" ")
+end function
 
 function Name(pr as dynamic, now as integer) as string
     if pr = invalid then return "none"
