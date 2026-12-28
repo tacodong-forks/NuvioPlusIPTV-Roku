@@ -217,3 +217,27 @@ function Ol_ToSync(tm as object, k as string, v as dynamic) as boolean
     if IsBool(v) then tm[names[k]] = v else tm[names[k]] = Ol_List(Str_Of(v))
     return true
 end function
+
+' Whoever reads one of the three replaces all three, so none may be missing.
+sub Ol_FillSync(tm as dynamic, prefs as object)
+    if type(tm) <> "roAssociativeArray" then return
+    names = Ol_SyncNames()
+    any = false
+    for each k in names
+        if tm[names[k]] <> invalid then any = true
+    end for
+    if not any then return
+    if tm[names.tmdbOriginal] = invalid then Ol_ToSync(tm, "tmdbOriginal", Bool_Of(prefs["tmdbOriginal"], false))
+    for each k in ["tmdbOriginalOnly", "tmdbOriginalOff"]
+        if tm[names[k]] = invalid then Ol_ToSync(tm, k, Str_Of(prefs[k]))
+    end for
+end sub
+
+' An account that has none of the three yet counts as off, so that turning the
+' option on here still gets sent.
+sub Ol_Unset(remote as object)
+    if remote["tmdbOriginal"] <> invalid then return
+    remote["tmdbOriginal"] = false
+    remote["tmdbOriginalOnly"] = ""
+    remote["tmdbOriginalOff"] = ""
+end sub
