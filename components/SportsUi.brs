@@ -25,6 +25,7 @@ sub Sports_ShowPage(visible as boolean)
     else
         m.sportsTimer.control = "stop"
     end if
+    Sports_GameShow(visible)
 end sub
 
 sub Sports_Load(fresh as boolean)
@@ -77,7 +78,7 @@ end sub
 
 sub onSportsTimer()
     m.lastAct = "onSportsTimer"
-    if m.page = "sports" and not m.player.visible then Sports_Load(false)
+    if m.page = "sports" and not m.player.visible and m.gamePage = invalid then Sports_Load(false)
 end sub
 
 sub Sports_View()
@@ -120,6 +121,7 @@ sub Sports_View()
     note = L("* Ligas y opciones")
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
     m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched }
+    Sports_GameView()
 end sub
 
 sub onSportsEvent()
@@ -137,7 +139,7 @@ sub onSportsEvent()
         Sports_OptionsSheet()
     else if ev.action = "game"
         for each game in m.sportsData.events
-            if game.id = ev.id then Sports_GameSheet(game)
+            if game.id = ev.id then Sports_OpenGame(game)
         end for
     end if
 end sub

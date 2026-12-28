@@ -1,0 +1,31 @@
+sub init()
+    m.top.functionName = "execute"
+end sub
+
+' params: { game, day (the list's), hide }. The feeds are big, so only the
+' parsed result leaves this task. result.data is invalid if there was nothing.
+sub execute()
+    p = m.top.params
+    game = p.game
+    clock = CreateObject("roTimespan")
+    data = invalid
+    id = Mid(game.id, Len(game.lg) + 2)
+    try
+        if game.away <> invalid and game.home <> invalid
+            root = Http_FetchJson(Sg_Url(game.lg, id), 20000)
+            if type(root) = "roAssociativeArray" then data = Sg_Parse(root, game, p.hide)
+        else
+            root = Http_FetchJson(Sp_Url(Sp_League(game.lg), p.day), 20000)
+            if type(root) = "roAssociativeArray"
+                for each raw in Sg_Arr(root.events)
+                    if Str_Any(raw.id) = id then data = Sg_Event(raw, game, p.hide)
+                end for
+            end if
+        end if
+    catch e
+        Dbg_Log("sports game failed " + game.id + " " + Str_Of(e.message))
+    end try
+    root = invalid
+    Dbg_Log("sports game " + game.id + " " + clock.TotalMilliseconds().ToStr() + "ms" + Dbg_Mem())
+    m.top.result = { id: game.id, data: data }
+end sub
