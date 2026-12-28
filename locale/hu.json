@@ -1488,5 +1488,10 @@
  "Toda la liga": "Az eg\u00e9sz liga",
  "Todav\u00eda no sigues nada. Elige una liga a la izquierda para ver sus equipos.": "M\u00e9g semmit sem k\u00f6vetsz. V\u00e1lassz bal oldalt egy lig\u00e1t a csapatai megtekint\u00e9s\u00e9hez.",
  "Ya no sigues a {n}.": "M\u00e1r nem k\u00f6veted: {n}.",
- "Ya sigues el m\u00e1ximo. Quita alguno primero.": "M\u00e1r a maximumot k\u00f6veted. El\u0151bb t\u00f6r\u00f6lj egyet."
+ "Ya sigues el m\u00e1ximo. Quita alguno primero.": "M\u00e1r a maximumot k\u00f6veted. El\u0151bb t\u00f6r\u00f6lj egyet.",
+ "Buscar canales y programas": "Csatorn\u00e1k \u00e9s m\u0171sorok keres\u00e9se",
+ "Escribe el nombre de un canal o de un programa. Tambi\u00e9n busca en la gu\u00eda de las pr\u00f3ximas 24 horas.": "\u00cdrd be egy csatorna vagy m\u0171sor nev\u00e9t. A k\u00f6vetkez\u0151 24 \u00f3ra m\u0171sor\u00fajs\u00e1g\u00e1ban is keres.",
+ "Buscando en la gu\u00eda...": "Keres\u00e9s a m\u0171sor\u00fajs\u00e1gban...",
+ "En la gu\u00eda de TV": "A t\u00e9v\u00e9m\u0171sorban",
+ "NUEVO": "\u00daJ"
 }

@@ -1488,5 +1488,10 @@
  "Toda la liga": "A liga inteira",
  "Todav\u00eda no sigues nada. Elige una liga a la izquierda para ver sus equipos.": "Voc\u00ea ainda n\u00e3o segue nada. Escolha uma liga \u00e0 esquerda para ver os times.",
  "Ya no sigues a {n}.": "Voc\u00ea n\u00e3o segue mais {n}.",
- "Ya sigues el m\u00e1ximo. Quita alguno primero.": "Voc\u00ea j\u00e1 segue o m\u00e1ximo. Remova algum primeiro."
+ "Ya sigues el m\u00e1ximo. Quita alguno primero.": "Voc\u00ea j\u00e1 segue o m\u00e1ximo. Remova algum primeiro.",
+ "Buscar canales y programas": "Buscar canais e programas",
+ "Escribe el nombre de un canal o de un programa. Tambi\u00e9n busca en la gu\u00eda de las pr\u00f3ximas 24 horas.": "Digite o nome de um canal ou de um programa. Tamb\u00e9m procura no guia das pr\u00f3ximas 24 horas.",
+ "Buscando en la gu\u00eda...": "Procurando no guia...",
+ "En la gu\u00eda de TV": "No guia de TV",
+ "NUEVO": "NOVO"
 }

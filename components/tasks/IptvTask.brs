@@ -74,9 +74,11 @@ sub execute()
                 none = got.none
             end if
         end if
+        Marks_Guide(guide)
         m.top.result = { mode: "guide", ok: true, guide: guide, none: none, token: Str_Of(p.token) }
     else if mode = "history"
         r = Catch_History(p)
+        Marks_Programs(r.list)
         r.mode = "history"
         r.token = Str_Of(p.token)
         m.top.result = r
