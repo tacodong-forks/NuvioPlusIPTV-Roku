@@ -9,6 +9,7 @@ sub showPage(name as string)
     m.discoverPage.visible = name = "discover"
     m.libraryPage.visible = name = "library" or name = "folder"
     Live_ShowPage(name = "live")
+    Sports_ShowPage(name = "sports")
     m.hero.visible = false
     if name <> "folder" and Bool_Of(m.libraryGrid, false)
         m.libraryGrid = false
@@ -81,6 +82,8 @@ sub focusPage()
         end if
     else if m.page = "live" and m.livePage <> invalid
         m.livePage.setFocus(true)
+    else if m.page = "sports" and m.sportsPage <> invalid
+        m.sportsPage.setFocus(true)
     else if m.page = "library" or m.page = "folder"
         if m.libraryRows.visible
             m.libraryRows.setFocus(true)
