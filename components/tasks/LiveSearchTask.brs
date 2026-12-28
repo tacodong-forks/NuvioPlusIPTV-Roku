@@ -12,8 +12,8 @@ sub execute()
     names = LiveSearch_Names(p)
     m.top.result = { query: p.query, names: names, programs: [], done: false }
     shows = LiveSearch_Guide(p)
-    room = p.limit
-    p.limit = room - names.Count()
+    ' Together at most the limit in Live TV; the app's search has a row for each
+    if q.limit = invalid then p.limit = p.limit - names.Count()
     programs = LiveSearch_Programs(p, shows, names)
     p.rows = ""
     LiveSearch_Now(names, p)
