@@ -83,7 +83,7 @@ sub focusPage()
     else if m.page = "live" and m.livePage <> invalid
         m.livePage.setFocus(true)
     else if m.page = "sports" and m.sportsPage <> invalid
-        m.sportsPage.setFocus(true)
+        if not Sports_GameFocus() then m.sportsPage.setFocus(true)
     else if m.page = "library" or m.page = "folder"
         if m.libraryRows.visible
             m.libraryRows.setFocus(true)
