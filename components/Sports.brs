@@ -438,7 +438,6 @@ function Sp_Side(c as object, state as string) as dynamic
         if out.name = "" then out.name = out.full
         out.abbr = Str_Of(t.abbreviation)
         out.city = Str_Of(t.location)
-        out.id = Str_Any(t.id)
         out.color = Str_Of(t.color)
         out.logo = Str_Of(t.logo)
     else if type(c.athlete) = "roAssociativeArray"
