@@ -246,7 +246,7 @@ function NuTube_Section() as object
     p = NuSt_Prefs()
     on = Bool_Of(p.on, false)
     sec = { id: "nutube", label: "NuTube", subtitle: L("YouTube dentro de la app, sin iniciar sesión"), rows: [] }
-    sec.rows.Push(Set_Toggle("nutube:on", L("Mostrar NuTube en el menú"), L("En prueba: todavía no se ha comprobado en todos los Roku. Lo que ves aquí no llega a Seguir viendo ni a Trakt, Simkl o MDBList."), on))
+    sec.rows.Push(Set_Toggle("nutube:on", L("Mostrar NuTube en el menú"), L("En prueba: puede que no funcione en tu Roku. Lo que ves aquí no llega a Seguir viendo ni a Trakt, Simkl o MDBList."), on))
     if not on then return sec
     sec.rows.Push(Set_Toggle("nutube:light", L("Usar solo video H.264"), L("Actívalo si los videos se congelan o no empiezan. La calidad llega hasta 1080p."), Bool_Of(p.light, false)))
     sec.rows.Push(Set_Header(L("Historial")))
