@@ -1,0 +1,17 @@
+{
+  "name": "nuvio-plus-iptv-roku",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "lint": "node tools/lint.mjs",
+    "test": "node tools/test.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "check": "npm run lint && npm test && npm run build && npm run smoke"
+  },
+  "devDependencies": {
+    "brighterscript": "0.73.10",
+    "brs-node": "2.7.3"
+  }
+}

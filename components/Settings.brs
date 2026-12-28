@@ -544,7 +544,7 @@ function Settings_Model() as object
     about.rows.Push({ id: "", kind: "logo", label: L("Versión ") + App_Version(), desc: L("Fork no oficial de Nuvio para Roku") })
     verText = App_Version()
     if App_Lite() then verText = verText + " · Lite"
-    about.rows.Push(Set_Info("version", L("Nuvio TV para Roku"), L("Fork no oficial de Nuvio para Roku"), verText))
+    about.rows.Push(Set_Info("version", App_Name(L("Nuvio TV para Roku")), L("Fork no oficial de Nuvio para Roku"), verText))
     about.rows.Push(Set_Info("license", L("Licencia"), L("Basado en Nuvio, licencia GPL-3.0."), "GPL-3.0"))
     dev = Set_DeviceInfo()
     yes = L("Sí")

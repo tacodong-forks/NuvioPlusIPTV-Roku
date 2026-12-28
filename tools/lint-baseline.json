@@ -1,0 +1,9 @@
+{
+  "components/Account.brs BS1140: Cannot find function 'Mdb_Token'": 1,
+  "components/Cloud.brs BS1140: Cannot find function 'Http_Request'": 5,
+  "components/Debrid.brs BS1140: Cannot find function 'Http_Request'": 13,
+  "components/Plex.brs BS1140: Cannot find function 'Http_Request'": 6,
+  "components/Servers.brs BS1140: Cannot find function 'Http_Request'": 3,
+  "components/Util.brs BS1140: Cannot find function 'L'": 68,
+  "components/Vod.brs BS1140: Cannot find function 'Catalog_ItemData'": 2
+}
