@@ -6,10 +6,19 @@ end sub
 
 function Stalker_Row(row as string) as boolean
     if row <> "liveAdd:stalker" then return false
+    Stalker_AbandonCheck()
     m.stalkerForm = { server: "http://", mac: "00:1A:79:", user: "", pass: "", name: "" }
     Stalker_Ask("server", "")
     return true
 end function
+
+function Stalker_EmptyKeyboard(kind as string) as boolean
+    return Left(kind, 8) = "stalker:"
+end function
+
+sub Stalker_Items(items as object, lst as object)
+    if Stalker_Is(lst) then items.Unshift({ id: "stalkerEdit", label: L("Cambiar") })
+end sub
 
 sub Stalker_Ask(what as string, problem as string)
     f = m.stalkerForm
@@ -70,15 +79,24 @@ sub Stalker_TryPortal()
         showMessage(L("TV en vivo"), Stalker_Text(made.err))
         return
     end if
+    Stalker_AbandonCheck()
     m.stalkerNew = made.lst
     Toast_Show(L("Comprobando el portal..."))
     focusCurrent()
-    if m.stalkerTask <> invalid then m.stalkerTask.unobserveField("result")
     m.stalkerTask = CreateObject("roSGNode", "IptvTask")
     m.stalkerTask.mode = "stalker"
     m.stalkerTask.params = { what: "check", lst: made.lst }
     m.stalkerTask.observeField("result", "onStalkerCheck")
     m.stalkerTask.control = "RUN"
+end sub
+
+sub Stalker_AbandonCheck()
+    if m.stalkerTask <> invalid
+        m.stalkerTask.unobserveField("result")
+        m.stalkerTask.control = "STOP"
+        m.stalkerTask = invalid
+    end if
+    m.stalkerNew = invalid
 end sub
 
 sub onStalkerCheck(event as object)
@@ -102,15 +120,41 @@ end sub
 
 sub Stalker_Save()
     lists = Live_Lists()
-    lists.Push(m.stalkerNew)
+    id = Str_Of(m.stalkerForm.id)
+    message = L("Lista agregada. Cargando canales...")
+    if m.stalkerNew.owner <> Iptv_Pid() then return
+    if id = ""
+        lists.Push(m.stalkerNew)
+    else
+        saved = false
+        for each lst in lists
+            if lst.id = id and Stalker_Is(lst) and Iptv_Mine(lst)
+                Stalker_ApplyEdit(lst, m.stalkerNew)
+                saved = true
+            end if
+        end for
+        if not saved then return
+        message = L("Guardado.")
+    end if
     m.stalkerNew = invalid
     m.stalkerForm = invalid
     Live_SaveLists(lists)
     if m.settingsOpen then refreshSettings()
-    Toast_Show(L("Lista agregada. Cargando canales..."))
+    Toast_Show(message)
 end sub
 
-function Stalker_Sheet(handler as string, choice as string) as boolean
+function Stalker_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if handler = "liveList" and choice = "stalkerEdit"
+        for each lst in Live_Lists()
+            if lst.id = Str_Of(data.id) and Stalker_Is(lst) and Iptv_Mine(lst)
+                Stalker_AbandonCheck()
+                m.stalkerForm = Stalker_EditForm(lst)
+                Stalker_Ask("server", "")
+                exit for
+            end if
+        end for
+        return true
+    end if
     if handler <> "stalkerFail" then return false
     focusCurrent()
     if choice = "save" and m.stalkerNew <> invalid then Stalker_Save()

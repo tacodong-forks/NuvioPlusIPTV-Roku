@@ -319,7 +319,7 @@ function Iptv_Load(force as boolean) as object
             n = 0
             short = false
             if Stalker_Is(lst)
-                n = Stalker_Load(lst, channels)
+                n = Stalker_Load(lst, Source_Into(lst, channels))
                 short = true
             else if Str_Of(lst.type) = "xtream"
                 n = Source_Xtream(lst, channels, extra)
@@ -479,7 +479,9 @@ end function
 function Iptv_Sig(lists as object) as string
     parts = ["v3"]
     for each lst in lists
-        parts.Push(Str_Of(lst.id) + "|" + Str_Of(lst.url) + "|" + Str_Of(lst.server) + "|" + Str_Of(lst.user) + "|" + Str_Of(lst.epg) + "|" + Bool_Of(lst.on, true).ToStr() + Source_Sig(lst))
+        portal = ""
+        if Stalker_Is(lst) then portal = "|stalker:" + Stalker_Sig(lst)
+        parts.Push(Str_Of(lst.id) + "|" + Str_Of(lst.url) + "|" + Str_Of(lst.server) + "|" + Str_Of(lst.user) + "|" + Str_Of(lst.epg) + "|" + Bool_Of(lst.on, true).ToStr() + Source_Sig(lst) + portal)
     end for
     return parts.Join(",")
 end function

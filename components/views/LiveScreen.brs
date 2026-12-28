@@ -1055,6 +1055,7 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.playingKey = c.k
     m.altIdx = idx
     m.attempt = 0
+    m.retryTimer.control = "stop"
     m.tracksApplied = false
     Live_StartUrl(Iptv_PlayUrlUi(Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
@@ -1072,8 +1073,9 @@ function Iptv_PlayUrlUi(url as string) as string
 end function
 
 sub Live_StartUrl(url as string, title as string)
-    if Source_LiveAsk(url, title) then return
+    Source_LiveCancel()
     if Stalker_Open(url, title) then return
+    if Source_LiveAsk(url, title) then return
     content = CreateObject("roSGNode", "ContentNode")
     content.url = Source_LiveUrl(url)
     content.title = title
@@ -1104,6 +1106,8 @@ sub Live_StopVideo()
     m.video.content = invalid
     m.playingKey = ""
     Source_LiveStop()
+    Stalker_Cancel()
+    Stalker_ClearCookie()
     m.watchdog.control = "stop"
     m.retryTimer.control = "stop"
     m.previewHint.visible = Bool_Of(m.prefs.preview, true)

@@ -97,6 +97,20 @@ sub Main()
     gone = SSync_Merge(added.base, [], "A", added.text, [mine.id])
     ok = Check("removed", gone.text, "[]") and ok
 
+    portal = { id: "mag", sid: "sync-id", type: "stalker", name: "Old", server: "http://portal.example/c/", mac: "02:00:00:00:00:02", owner: "A", shareto: ["B"], shared: true, sportsonly: true, on: false, epg: "http://guide.example", dev: "fixture" }
+    edit = Stalker_EditForm(portal)
+    edit.mac = "02-00-00-00-00-03"
+    edit.name = "New"
+    made = Stalker_Entry(edit, "A")
+    before = Stalker_Sig(portal)
+    ok = Check("edit normalizes MAC", made.lst.mac, "02:00:00:00:00:03") and ok
+    ok = Check("check uses same device ID", made.lst.dev, "fixture") and ok
+    ok = Check("form has not changed saved portal", portal.name, "Old") and ok
+    Stalker_ApplyEdit(portal, made.lst)
+    ok = Check("edit invalidates session/cache signature", Stalker_Sig(portal) <> before, true) and ok
+    ok = Check("edit preserves playlist identity and options", portal.id + " " + portal.sid + " " + portal.owner + " " + portal.epg, "mag sync-id A http://guide.example") and ok
+    ok = Check("edit preserves sharing, Sports-only and enabled state", portal.shared and portal.shareto[0] = "B" and portal.sportsonly and not portal.on, true) and ok
+
     if ok then print "ALL PASSED"
 end sub
 

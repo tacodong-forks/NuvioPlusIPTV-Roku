@@ -422,5 +422,22 @@ function Stalker_Entry(form as object, pid as string) as object
     if lst.server = "" then return { err: "address", lst: lst }
     if lst.mac = "" then return { err: "mac", lst: lst }
     if lst.name = "" then lst.name = Stalker_Url(lst.server).host
+    for each k in ["sn", "dev", "dev2", "sig", "tz", "lang"]
+        if form.DoesExist(k) then lst[k] = form[k]
+    end for
+    if Bool_Of(form.shared, false) then lst.shared = true
+    if Bool_Of(form.sports, false) then lst.sportsonly = true
     return { err: "", lst: lst }
 end function
+
+function Stalker_EditForm(lst as object) as object
+    form = {}
+    form.Append(lst)
+    return form
+end function
+
+sub Stalker_ApplyEdit(lst as object, edited as object)
+    for each k in ["name", "server", "mac", "user", "pass"]
+        lst[k] = edited[k]
+    end for
+end sub

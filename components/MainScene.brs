@@ -275,6 +275,7 @@ end sub
 sub startServer()
     m.server = CreateObject("roSGNode", "ServerTask")
     m.server.observeField("changed", "onServerChanged")
+    m.server.observeField("iptvRequest", "onSourceWebRequest")
     m.server.observeField("state", "onServerState")
     if m.serverNames <> invalid then m.server.addonNames = m.serverNames
     if m.catalogs <> invalid then m.server.catalogs = m.catalogs
@@ -1478,7 +1479,7 @@ sub onKeyboardButton()
     text = Kb_Text(dlg)
     dlg.close = true
     if choice <> 0 then return
-    if text = "" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" then return
+    if text = "" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" and not Stalker_EmptyKeyboard(m.kbKind) then return
     handleKeyboard(m.kbKind, text, m.kbData)
 end sub
 

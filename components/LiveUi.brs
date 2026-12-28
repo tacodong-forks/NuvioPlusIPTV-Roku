@@ -182,7 +182,7 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if Sleep_Sheet(handler, choice, data) then return true
     if Source_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
-    if Stalker_Sheet(handler, choice) then return true
+    if Stalker_Sheet(handler, choice, data) then return true
     if handler = "liveOpts"
         if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }
@@ -646,6 +646,7 @@ function Live_Row(row as string) as boolean
                     share = L("Compartir con perfiles")
                     items = [{ id: "toggle", label: toggle }, { id: "share", label: share }, { id: "epg", label: L("Cambiar guía (XMLTV)") }, { id: "remove", label: L("Quitar lista"), danger: true }, { id: "close", label: L("Cerrar") }]
                     Source_Items(items, lst)
+                    Stalker_Items(items, lst)
                     Sheet_Open({ title: Str_Of(lst.name), items: items }, "liveList", { id: id })
                 else
                     Sheet_Open({ title: Str_Of(lst.name), subtitle: L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst)) + chr(10) + L("Solo ese perfil puede cambiarla."), items: [{ id: "close", label: L("Cerrar") }] }, "liveList", { id: id })

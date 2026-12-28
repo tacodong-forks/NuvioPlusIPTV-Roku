@@ -217,6 +217,40 @@ sub Main()
     St_Section().Write("iptvLists", "{}")
     ok = Check("unreadable list", SSync_Local() = invalid, true) and ok
 
+    ' A single setup across all four source types, preserving raw future data.
+    portal = J("{'id':'mag','name':'Portal','sourceType':'stalker','sportsOnly':true,'stalkerConfig':{'portalUrl':'http://portal.example/c/','mac':'02:00:00:00:00:02','future':1.2300}}")
+    addon = J("{'id':'addon','name':'Addon','sourceType':'addon','url':'http://addon.example','addonType':'tv','addonCatalog':'tv-fixture','futureAddon':['unknown']}")
+    mixed = "[" + xt + "," + m3 + "," + portal + "," + addon + "]"
+    outer = "{" + J("'playlists':{'t':'array','futureWrapper':1.10,'v':") + mixed + J("},'futureSetup':{'large':12345678901234567890}}")
+    pulled = SSync_Merge([], [], "A", SSync_ReadPlaylists(outer).text, [])
+    ok = Check("mixed import", Ids(pulled.all), "p1 p2 mag addon") and ok
+    ok = Check("mixed portal Sports-only", Source_SportsOnly(pulled.all[2]), true) and ok
+    ok = Check("mixed addon catalog", pulled.all[3].addoncat, "tv-fixture") and ok
+    pulled.all[0].backups = ["http://backup.example"]
+    pulled.all[1].name = "Local M3U edit"
+    pulled.all[2].mac = "02:00:00:00:00:03"
+    pulled.all[3].name = "Local addon edit"
+    pushed = SSync_Merge(pulled.base, pulled.all, "A", mixed, [])
+    saved = SSync_WithPlaylists(outer, pushed.text)
+    ok = Check("mixed push", pushed.remoteChanged and not pushed.localChanged, true) and ok
+    for each field in ["'futureWrapper':1.10", "'future':1.2300", "'futureAddon':['unknown']", "'futureSetup':{'large':12345678901234567890}"]
+        ok = Check("unknown kept " + field, Instr(1, saved, J(field)) > 0, true) and ok
+    end for
+    fresh = SSync_Merge([], [], "A", SSync_ReadPlaylists(saved).text, [])
+    ok = Check("backups round trip", Source_Backups(fresh.all[0]).Join(" "), "http://backup.example") and ok
+    ok = Check("M3U round trip", fresh.all[1].name, "Local M3U edit") and ok
+    ok = Check("portal round trip", fresh.all[2].mac, "02:00:00:00:00:03") and ok
+    ok = Check("addon round trip", fresh.all[3].name, "Local addon edit") and ok
+    fresh.all[2].shared = true
+    fresh.all[2].shareto = ["B"]
+    guest = SSync_Merge([], fresh.all, "B", "[" + portal.Replace("00:02", "00:03") + "]", [])
+    ok = Check("shared portal not copied into guest", Ids(guest.all), "p1 p2 mag addon") and ok
+    ok = Check("portal still Sports-only for guest", Iptv_Visible(guest.all[2], "B") and Source_SportsOnly(guest.all[2]), true) and ok
+    for each broken in ["{ }", "[unreadable]", "[1,]"]
+        stopped = SSync_Merge(fresh.base, fresh.all, "A", broken, ["mag"])
+        ok = Check("unreadable merge changes nothing " + broken, stopped.ok or stopped.localChanged or stopped.remoteChanged, false) and ok
+    end for
+
     if ok then print "ALL PASSED"
 end sub
 

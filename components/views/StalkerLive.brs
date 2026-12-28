@@ -8,10 +8,16 @@ function Stalker_Open(url as string, title as string) as boolean
         return false
     end if
     Stalker_Cancel()
-    m.stalkerHeads = invalid
-    if Left(url, 8) <> "stalker:" then return false
+    if Left(url, 8) <> "stalker:"
+        Stalker_ClearCookie()
+        m.stalkerHeads = invalid
+        return false
+    end if
     m.video.control = "stop"
     m.video.content = invalid
+    Stalker_ClearCookie()
+    m.watchdog.control = "stop"
+    m.srcHosts = 0
     m.stalkerFor = { key: m.playingKey, idx: ToInt(m.altIdx, 0), title: title, hls: ToInt(m.attempt, 0) = 0 }
     m.stalkerLink = CreateObject("roSGNode", "IptvTask")
     m.stalkerLink.mode = "stalker"
@@ -59,16 +65,35 @@ end sub
 ' The portal's own address gets the MAC, as a set-top box would send it.
 sub Stalker_Cookie(r as object)
     try
-        agent = m.video.getHttpAgent()
-        if agent = invalid then agent = CreateObject("roHttpAgent")
+        original = m.video.getHttpAgent()
+        agent = CreateObject("roHttpAgent")
+        agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
         agent.EnableCookies()
         till = CreateObject("roDateTime")
         till.FromSeconds(till.AsSeconds() + 86400)
-        agent.AddCookies([{ Version: 0, Domain: r.host, Path: "/", Name: "mac", Value: r.mac, Expires: till }])
-        m.video.setHttpAgent(agent)
+        if agent.AddCookies([{ Version: 0, Domain: r.host, Path: "/", Name: "mac", Value: r.mac, Expires: till, Secure: Left(LCase(r.url), 8) = "https://" }])
+            if m.video.setHttpAgent(agent)
+                m.stalkerCookie = true
+                m.stalkerAgent = original
+                return
+            end if
+        end if
+        Dbg_Log("stalker cookie not set")
     catch e
         Dbg_Log("stalker cookie not set")
     end try
+end sub
+
+sub Stalker_ClearCookie()
+    if not Bool_Of(m.stalkerCookie, false) then return
+    agent = m.stalkerAgent
+    if agent = invalid
+        agent = CreateObject("roHttpAgent")
+        agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    end if
+    m.video.setHttpAgent(agent)
+    m.stalkerCookie = false
+    m.stalkerAgent = invalid
 end sub
 
 ' The HLS form of the link didn't open: once more with the link as it came.

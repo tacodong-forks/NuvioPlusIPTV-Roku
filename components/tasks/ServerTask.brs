@@ -157,7 +157,10 @@ sub Srv_Route(sock as object, req as object)
             return
         end if
         result = Srv_Apply(body)
+        savedIptv = result.savedIptv
+        result.Delete("savedIptv")
         result.state = Srv_State()
+        if savedIptv <> invalid then result.state.iptv = Srv_IptvState(savedIptv)
         reply = Srv_Json(result)
         m.lastRid = rid
         m.lastReply = reply
@@ -575,88 +578,40 @@ sub Srv_Hlsp(sock as object, kind as string, url as string)
     if body.Count() > 0 then Srv_Write(sock, body, 3000)
 end sub
 
-function Srv_IptvState() as object
+function Srv_IptvState(visible = invalid as dynamic) as object
     out = []
     epgs = ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json"))
     if type(epgs) <> "roAssociativeArray" then epgs = {}
     stat = ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json"))
     stats = {}
     if type(stat) = "roAssociativeArray" and type(stat.stats) = "roAssociativeArray" then stats = stat.stats
-    for each lst in Iptv_Lists()
+    if visible = invalid then visible = Iptv_Lists()
+    for each lst in visible
         guide = Srv_IptvGuide(lst, epgs, stats)
         out.Push({ id: Str_Of(lst.id), name: Str_Of(lst.name), type: Str_Of(lst.type), url: Str_Of(lst.url), server: Str_Of(lst.server), user: Str_Of(lst.user), epg: Str_Of(lst.epg), on: lst.on <> false, mine: Iptv_Mine(lst), shared: Bool_Of(lst.shared, false), owner: Iptv_OwnerName(lst), guide: guide, extra: Source_WebState(lst) })
     end for
     return { on: App_Edition() = "iptv" or Iptv_All().Count() > 0, lists: out }
 end function
 
+' The task serializes socket requests; MainScene serializes playlist commits with TV and Setup Sync.
 function Srv_IptvApply(act as string, body as object, res as object) as object
-    res.what = "iptv"
-    lists = Iptv_Lists()
-    if act = "addIptv"
-        kind = Str_Of(body.type)
-        entry = { id: CreateObject("roDeviceInfo").GetRandomUUID(), type: "m3u", name: Str_Of(body.name).Trim(), url: "", server: "", user: "", pass: "", epg: Str_Of(body.epg).Trim(), on: true, owner: Iptv_Pid(), shared: Bool_Of(body.shared, false) }
-        if kind = "xtream"
-            entry.type = "xtream"
-            entry.server = Iptv_Server(Str_Of(body.server))
-            entry.user = Str_Of(body.user).Trim()
-            entry.pass = Str_Of(body.pass).Trim()
-            if entry.server = "" or entry.user = "" or entry.pass = "" then return Srv_Fail(res, L("Faltan datos de la lista."))
-        else if kind = "stalker"
-            made = Stalker_Entry(body, Iptv_Pid())
-            if made.err <> "" then return Srv_Fail(res, Stalker_Text(made.err))
-            made.lst.epg = entry.epg
-            entry = made.lst
-        else
-            entry.url = Str_Of(body.url).Trim()
-            if entry.url = "" then return Srv_Fail(res, L("Faltan datos de la lista."))
-            if Instr(1, entry.url, "://") = 0 then entry.url = "http://" + entry.url
-        end if
-        if entry.name = ""
-            src = entry.url
-            if entry.type = "xtream" then src = entry.server
-            p = Instr(1, src, "://")
-            if p > 0 then src = Mid(src, p + 3)
-            q = Instr(1, src, "/")
-            if q > 0 then src = Left(src, q - 1)
-            entry.name = src
-        end if
-        lists.Push(entry)
-        res.message = L("Lista agregada. Cargando canales...")
-    else
-        id = Str_Of(body.id)
-        out = []
-        found = false
-        for each lst in lists
-            if lst.id = id
-                found = true
-                if not Iptv_Mine(lst) then return Srv_Fail(res, L("Solo ese perfil puede cambiarla."))
-                if act = "shareIptv"
-                    lst.shared = not Bool_Of(lst.shared, false)
-                    out.Push(lst)
-                else if act = "toggleIptv"
-                    lst.on = lst.on = false
-                    out.Push(lst)
-                else if act = "iptvExtra"
-                    wrong = Source_WebApply(lst, body)
-                    if wrong <> "" then return Srv_Fail(res, wrong)
-                    out.Push(lst)
-                else if act = "iptvEpg"
-                    lst.epg = Str_Of(body.epg).Trim()
-                    if body.DoesExist("add") then lst.epgAdd = Bool_Of(body.add, false)
-                    out.Push(lst)
-                else
-                    SSync_NoteRemoved(lst)
-                end if
-            else
-                out.Push(lst)
+    port = CreateObject("roMessagePort")
+    m.top.observeField("iptvReply", port)
+    ticket = CreateObject("roDeviceInfo").GetRandomUUID()
+    clock = CreateObject("roTimespan")
+    m.top.iptvRequest = { ticket: ticket, action: act, body: body, expires: CreateObject("roAppManager").GetUptime().TotalMilliseconds() + 5000 }
+    while clock.TotalMilliseconds() < 5000
+        ev = wait(500, port)
+        if type(ev) = "roSGNodeEvent"
+            reply = ev.getData()
+            if reply.ticket = ticket
+                m.top.unobserveField("iptvReply")
+                return reply.result
             end if
-        end for
-        if not found then return Srv_Fail(res, L("No se encontró esa lista."))
-        lists = out
-        if act = "removeIptv" then res.message = L("Lista eliminada.") else res.message = L("Guardado.")
-    end if
-    Iptv_SaveLists(lists)
-    return res
+        end if
+    end while
+    m.top.unobserveField("iptvReply")
+    return Srv_Fail(res, L("Error en el Roku: ") + L("TV en vivo"))
 end function
 
 sub Srv_Gz(sock as object, path as string)
