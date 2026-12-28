@@ -1,0 +1,157 @@
+' A playlist's extra settings in Settings > Live TV: Sports only, backup servers
+' and a channel lineup.
+
+sub Source_Setup()
+    if not m.global.hasField("sourceLogins") then m.global.addField("sourceLogins", "array", false)
+end sub
+
+function Source_Status(lst as object, status as string) as string
+    if lst.on = false or not Source_SportsOnly(lst) then return status
+    return L("Solo para Deportes")
+end function
+
+' Adds this file's entries to a playlist's menu, before "remove".
+sub Source_Items(items as object, lst as object)
+    tail = []
+    while items.Count() > 0 and Str_Of(items[items.Count() - 1].id) <> "epg"
+        tail.Unshift(items.Pop())
+    end while
+    items.Push({ id: "srcSports", label: L("Solo para Deportes"), checked: Source_SportsOnly(lst) })
+    if Source_IsXtream(lst)
+        label = L("Servidores de respaldo")
+        n = Source_Backups(lst).Count()
+        if n > 0 then label = label + "  (" + n.ToStr() + ")"
+        items.Push({ id: "srcHosts", label: label })
+        items.Push({ id: "srcLineup", label: L("Orden de canales (M3U)") })
+    end if
+    items.Append(tail)
+end sub
+
+function Source_Get(id as string) as dynamic
+    for each lst in Live_Lists()
+        if lst.id = id then return lst
+    end for
+    return invalid
+end function
+
+' Saves one setting of a playlist, or removes it (invalid), and loads it again.
+sub Source_Set(id as string, field as string, value as dynamic)
+    lists = Live_Lists()
+    for each lst in lists
+        if lst.id = id and Iptv_Mine(lst)
+            if value = invalid then lst.Delete(field) else lst[field] = value
+        end if
+    end for
+    Live_SaveLists(lists)
+    refreshSettings()
+end sub
+
+sub Source_HostsSheet(lst as object)
+    items = []
+    hosts = Source_Backups(lst)
+    for i = 0 to hosts.Count() - 1
+        items.Push({ id: "rm:" + i.ToStr(), label: L("Quitar") + "  " + hosts[i], danger: true })
+    end for
+    if hosts.Count() < Source_MaxBackups() then items.Push({ id: "add", label: L("Agregar servidor") })
+    items.Push({ id: "close", label: L("Listo") })
+    Sheet_Open({ title: L("Servidores de respaldo"), subtitle: L("Otras direcciones de la misma cuenta. Si la principal no responde, se usa la siguiente."), items: items }, "srcHosts", { id: Str_Of(lst.id) })
+end sub
+
+sub Source_AskHost(id as string, text as string)
+    showKeyboard("srcHost", L("Servidor de respaldo (con el mismo usuario y contraseña)"), text, { id: id })
+end sub
+
+sub Source_AskLineup(id as string, text as string)
+    showKeyboard("srcLineup", L("Dirección de la lista M3U con el orden"), text, { id: id })
+end sub
+
+function Source_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if handler = "liveList" and Left(choice, 3) = "src"
+        lst = Source_Get(Str_Of(data.id))
+        if lst = invalid then return false
+        if choice = "srcSports"
+            if Source_SportsOnly(lst)
+                Source_Set(lst.id, "sportsonly", invalid)
+                Toast_Show(L("Sus canales vuelven a la guía."))
+            else
+                Source_Set(lst.id, "sportsonly", true)
+                Toast_Show(L("Sus canales salen solo en Deportes."))
+            end if
+            focusCurrent()
+        else if choice = "srcHosts"
+            Source_HostsSheet(lst)
+        else
+            url = Source_LineupUrl(lst)
+            if url = ""
+                Source_AskLineup(lst.id, "http://")
+            else
+                items = [{ id: "edit", label: L("Cambiar") }, { id: "clear", label: L("Quitar"), danger: true }, { id: "close", label: L("Cerrar") }]
+                Sheet_Open({ title: L("Orden de canales (M3U)"), subtitle: url, items: items }, "srcLineup", { id: lst.id })
+            end if
+        end if
+        return true
+    end if
+    if handler <> "srcHosts" and handler <> "srcLineup" then return false
+    lst = Source_Get(Str_Of(data.id))
+    if lst <> invalid
+        if handler = "srcLineup"
+            if choice = "edit"
+                Source_AskLineup(lst.id, Source_LineupUrl(lst))
+                return true
+            end if
+            if choice = "clear" then Source_Set(lst.id, "lineup", invalid)
+        else if choice = "add"
+            Source_AskHost(lst.id, "http://")
+            return true
+        else if Left(choice, 3) = "rm:"
+            hosts = Source_Backups(lst)
+            hosts.Delete(Mid(choice, 4).ToInt())
+            if hosts.Count() = 0 then hosts = invalid
+            Source_Set(lst.id, "backups", hosts)
+            Source_HostsSheet(Source_Get(lst.id))
+            return true
+        end if
+    end if
+    focusCurrent()
+    return true
+end function
+
+function Source_Keyboard(kind as string, text as string, data as dynamic) as boolean
+    if kind <> "srcHost" and kind <> "srcLineup" then return false
+    lst = Source_Get(Str_Of(data.id))
+    if lst = invalid then return true
+    if kind = "srcHost"
+        host = Source_Host(text)
+        hosts = Source_Backups(lst)
+        before = hosts.Count()
+        hosts.Push(host)
+        hosts = Source_HostList(hosts, Str_Of(lst.server))
+        if host = ""
+            showMessage(L("Servidores de respaldo"), L("Escribe solo la dirección del servidor, sin usuario ni contraseña."))
+            return true
+        end if
+        if hosts.Count() > before then Source_Set(lst.id, "backups", hosts)
+        Source_HostsSheet(Source_Get(lst.id))
+        return true
+    end if
+    url = Source_CleanUrl(text)
+    if url = ""
+        showMessage(L("Orden de canales (M3U)"), L("Esa dirección no es válida."))
+        return true
+    end if
+    Source_Set(lst.id, "lineup", url)
+    Toast_Show(L("Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream."))
+    focusCurrent()
+    return true
+end function
+
+' A channel found by Sports, as a saved row: the guide doesn't have the ones of a
+' Sports-only playlist.
+function Source_Row(c as object) as string
+    parts = []
+    for each v in [c.k, c.n, c.g, c.l, c.u, c.e, c.alts]
+        parts.Push(Str_Of(v))
+    end for
+    if Str_Of(c.cu) <> "" then parts.Push(c.cu)
+    return parts.Join(Chr(9))
+end function

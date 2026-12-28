@@ -188,7 +188,8 @@ function Sp_MatchAll(p as object) as object
             byName = named.IsMatch(f[1])
             byNet = netRx <> invalid and netRx.IsMatch(f[1].Replace("+", " plus "))
             if byName or byNet or guideIds.DoesExist(id)
-                c = { k: f[0], n: f[1], g: f[2], u: f[4], id: id, cu: "" }
+                c = { k: f[0], n: f[1], g: f[2], u: f[4], id: id, cu: "", l: f[3], alts: "" }
+                if f.Count() > 6 then c.alts = f[6]
                 if f.Count() > 7 then c.cu = f[7]
                 if p.names.DoesExist(c.k) then c.n = Str_Of(p.names[c.k])
                 nn = Sp_Norm(f[1].Replace("+", " plus ").Replace("@", " at "))
@@ -283,7 +284,7 @@ function Sp_MatchAll(p as object) as object
         for each k in job.found
             hit = job.found[k]
             c = chans[k]
-            item = { k: k, n: c.n, score: hit.score, cu: c.cu, u: c.u, e: c.id, a: 0, b: 0, t: "" }
+            item = { k: k, n: c.n, score: hit.score, cu: c.cu, u: c.u, e: c.id, g: c.g, l: c.l, alts: c.alts, a: 0, b: 0, t: "" }
             if hit.pr <> invalid
                 item.a = hit.pr.a
                 item.b = hit.pr.b

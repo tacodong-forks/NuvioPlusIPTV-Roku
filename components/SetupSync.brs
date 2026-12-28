@@ -295,7 +295,6 @@ function SSync_Item(raw as string) as object
     if IsBool(off) and not off then it.off = true
     off = SSync_Field(f, "importLive")
     if IsBool(off) and not off then it.off = true
-    if Bool_Of(SSync_Field(f, "sportsOnly"), false) then it.off = true
     kind = LCase(SSync_Text(f, "sourceType"))
     if kind = "" then kind = LCase(SSync_Text(f, "providerKind"))
     if kind = "stalker" or SSync_Filled(f, "stalkerConfig") or SSync_Filled(f, "stalker") then return it
@@ -307,6 +306,7 @@ function SSync_Item(raw as string) as object
     else if kind = "m3u" or kind = ""
         if url <> "" then it.src = { type: "m3u", name: name, url: url, server: "", user: "", pass: "" }
     end if
+    if it.src <> invalid then Source_ReadCloud(it.src, f)
     return it
 end function
 
@@ -341,6 +341,7 @@ function SSync_Print(s as object) as string
     else
         parts = ["m3u", Str_Of(s.name).Trim(), SSync_Url(s.url)]
     end if
+    parts.Append(Source_Prints(s))
     bytes = CreateObject("roByteArray")
     bytes.FromAsciiString(FormatJson(ParseJson(FormatJson(parts))))
     digest = CreateObject("roEVPDigest")
@@ -394,6 +395,7 @@ function SSync_ToCloud(s as object, id as string, existing = invalid as dynamic)
             if e.v = "" then return ""
         end if
     end for
+    if not Source_WriteCloud(f, s) then return ""
     return SSync_Object(f)
 end function
 
@@ -492,6 +494,7 @@ function SSync_Merge(base as object, all as object, pid as string, text as strin
                         for each k in ["type", "name", "url", "server", "user", "pass"]
                             lst[k] = it.src[k]
                         end for
+                        Source_Take(lst, it.src)
                         res.localChanged = true
                     end if
                 end if

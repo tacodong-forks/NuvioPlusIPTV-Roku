@@ -1093,7 +1093,7 @@ sub playStream(index as integer, startAt as integer)
     Dbg_Log("play " + Str_Of(m.ctx.kind) + " " + Str_Of(m.ctx.videoId) + " · " + Str_Of(s.addon) + " · " + Stream_Host(Str_Of(s.url)) + " · " + Str_Of(s.filename))
     Subs_ForStream(s)
     m.ctx.hint = Stream_Format(Str_Of(s.filename))
-    m.ctx.attempts = Stream_Attempts(s.url)
+    m.ctx.attempts = Source_Attempts(Stream_Attempts(s.url))
     m.ctx.attempt = 0
     m.ctx.retriedDrop = false
     m.ctx.resumeMode = ""

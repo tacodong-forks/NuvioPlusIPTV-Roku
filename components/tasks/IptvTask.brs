@@ -26,6 +26,7 @@ sub execute()
             if count > Iptv_BigList() then sleep(3000)
         end if
         Lp_Step("show")
+        Source_Check()
         if Bool_Of(r.vodChanged, false) then m.top.vod = { changed: true }
         wanted = r.wanted
         if type(wanted) <> "roAssociativeArray" then wanted = {}

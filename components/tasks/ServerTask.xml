@@ -24,6 +24,10 @@
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/Iptv.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceLoad.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceWeb.brs" />
     <script type="text/brightscript" uri="pkg:/components/LoadPerf.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchData.brs" />

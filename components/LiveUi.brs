@@ -12,6 +12,7 @@ sub Live_Setup()
         return
     end if
     m.nav.live = true
+    Source_Setup()
     Sports_Setup()
     m.livePage.observeField("event", "onLiveEvent")
     m.reminderCard = m.top.findNode("reminderCard")
@@ -172,6 +173,7 @@ end sub
 
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Catch_Sheet(handler, choice, data) then return true
+    if Source_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
     if handler = "liveOpts"
         if choice = "fav"
@@ -424,6 +426,7 @@ function Live_Sections() as object
         status = L("Activada")
         if lst.on = false then status = L("Desactivada")
         desc = kind + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
+        status = Source_Status(lst, status)
         if not Iptv_Mine(lst)
             desc = desc + chr(10) + L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst))
         else if Iptv_ShareNames(lst) <> ""
@@ -624,6 +627,7 @@ function Live_Row(row as string) as boolean
                     if lst.on = false then toggle = L("Activar")
                     share = L("Compartir con perfiles")
                     items = [{ id: "toggle", label: toggle }, { id: "share", label: share }, { id: "epg", label: L("Cambiar guía (XMLTV)") }, { id: "remove", label: L("Quitar lista"), danger: true }, { id: "close", label: L("Cerrar") }]
+                    Source_Items(items, lst)
                     Sheet_Open({ title: Str_Of(lst.name), items: items }, "liveList", { id: id })
                 else
                     Sheet_Open({ title: Str_Of(lst.name), subtitle: L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst)) + chr(10) + L("Solo ese perfil puede cambiarla."), items: [{ id: "close", label: L("Cerrar") }] }, "liveList", { id: id })
@@ -665,6 +669,7 @@ function Live_Host(url as string) as string
 end function
 
 function Live_Keyboard(kind as string, text as string, data as dynamic) as boolean
+    if Source_Keyboard(kind, text, data) then return true
     if kind = "liveRename"
         m.livePage.command = { action: "rename", key: Str_Of(data.key), name: text }
         Live_FocusBack()

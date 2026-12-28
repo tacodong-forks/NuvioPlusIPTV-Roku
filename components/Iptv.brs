@@ -33,7 +33,8 @@ function Iptv_Server(url as string) as string
     return a
 end function
 
-function Iptv_Fetch(url as string, timeoutMs as integer) as object
+function Iptv_Fetch(url as string, timeoutMs as integer, direct = false as boolean) as object
+    if not direct then return Source_Fetch(url, timeoutMs)
     port = CreateObject("roMessagePort")
     t = Http_Transfer(url, port, "VLC/3.0.20 LibVLC/3.0.20")
     out = { code: 0, body: "" }
@@ -48,7 +49,8 @@ function Iptv_Fetch(url as string, timeoutMs as integer) as object
     return out
 end function
 
-function Iptv_FetchFile(url as string, path as string, timeoutMs as integer, info = invalid as dynamic, maxMb = 0 as integer) as integer
+function Iptv_FetchFile(url as string, path as string, timeoutMs as integer, info = invalid as dynamic, maxMb = 0 as integer, direct = false as boolean) as integer
+    if not direct then return Source_FetchFile(url, path, timeoutMs, info, maxMb)
     port = CreateObject("roMessagePort")
     t = Http_Transfer(url, port, "VLC/3.0.20 LibVLC/3.0.20")
     if not t.AsyncGetToFile(path) then return 0
@@ -153,7 +155,7 @@ end function
 sub Iptv_VodAgain(lists as object)
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
-        if lst.on <> false and Str_Of(lst.type) = "xtream" then Vod_QueueXtream(lst)
+        if lst.on <> false and Str_Of(lst.type) = "xtream" and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
     end for
 end sub
 
@@ -204,6 +206,7 @@ sub Iptv_M3uLines(lines as object, state as object, out as object, epgs as objec
             if name = "" then name = tvgName
             state.pending = { n: name, l: Iptv_Attr(line, "tvg-logo"), g: Iptv_Attr(line, "group-title"), e: Iptv_Attr(line, "tvg-id"), t: Iptv_Attr(line, "tvg-id") }
             if state.pending.e = "" then state.pending.e = tvgName
+            if m.srcNames = true then state.pending.tn = tvgName
             cu = Catch_FromM3u(line)
             if cu <> "" then state.pending.cu = cu
         else if Left(line, 1) = "#"
@@ -274,6 +277,7 @@ end function
 function Iptv_Load(force as boolean) as object
     if App_Lite() then Iptv_DropLeftovers()
     lists = Iptv_Lists()
+    Source_Publish(lists)
     Lp_Begin(lists)
     cache = "cachefs:/iptv_channels_" + Iptv_Pid() + ".json"
     base = "cachefs:/iptv_rows_" + Iptv_Pid()
@@ -307,6 +311,7 @@ function Iptv_Load(force as boolean) as object
     epgs = []
     errors = []
     listEpg = {}
+    Source_Check()
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
         if lst.on <> false
@@ -314,20 +319,20 @@ function Iptv_Load(force as boolean) as object
             n = 0
             short = false
             if Str_Of(lst.type) = "xtream"
-                n = Iptv_Xtream(lst, channels, extra)
+                n = Source_Xtream(lst, channels, extra)
                 if App_Lite()
                     short = true
                     extra = []
                 end if
                 if App_Lite() then Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + " short=" + short.ToStr() + Dbg_Mem()) else Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + Dbg_Mem())
-                if n >= 0 then Vod_QueueXtream(lst)
+                if n >= 0 and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
             else
                 tmp = "cachefs:/iptv_list.m3u"
                 DeleteFile(tmp)
                 code = Iptv_FetchFile(Iptv_RawUrl(Str_Of(lst.url)), tmp, 180000)
                 Lp_Step("download")
                 Lp_AddFile("listkb", tmp)
-                if code >= 200 and code < 300 then n = Iptv_ParseM3u(tmp, lst, channels, extra) else n = -1
+                if code >= 200 and code < 300 then n = Source_ParseM3u(tmp, lst, channels, extra) else n = -1
                 DeleteFile(tmp)
                 Dbg_Log("iptv list " + Str_Of(lst.name) + " code=" + code.ToStr() + " channels=" + n.ToStr() + Dbg_Mem())
             end if
@@ -355,6 +360,7 @@ function Iptv_Load(force as boolean) as object
     Lp_Step("merge")
     if App_Lite() then Dbg_Log("iptv pack " + channels.Count().ToStr() + Dbg_Mem())
     pack = Iptv_Pack({ ok: true, errors: errors, channels: channels })
+    Source_Finish(pack, errors)
     Lp_Step("pack")
     Lp_Add("shown", pack.count)
     channels = invalid
@@ -468,7 +474,7 @@ end function
 function Iptv_Sig(lists as object) as string
     parts = ["v3"]
     for each lst in lists
-        parts.Push(Str_Of(lst.id) + "|" + Str_Of(lst.url) + "|" + Str_Of(lst.server) + "|" + Str_Of(lst.user) + "|" + Str_Of(lst.epg) + "|" + Bool_Of(lst.on, true).ToStr())
+        parts.Push(Str_Of(lst.id) + "|" + Str_Of(lst.url) + "|" + Str_Of(lst.server) + "|" + Str_Of(lst.user) + "|" + Str_Of(lst.epg) + "|" + Bool_Of(lst.on, true).ToStr() + Source_Sig(lst))
     end for
     return parts.Join(",")
 end function
@@ -641,7 +647,7 @@ sub Iptv_Sweep(fs as object)
     for each name in fs.GetDirectoryListing("cachefs:/")
         pid = ""
         isDir = false
-        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
+        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", "_s.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
             if pid = "" and Left(name, Len(pre[0])) = pre[0]
                 rest = Mid(name, Len(pre[0]) + 1)
                 if pre[1] = ""
@@ -1107,6 +1113,7 @@ function Iptv_ShortEpg(reqs as object, shift as integer) as object
     out = { guide: {}, none: [] }
     if reqs.Count() = 0 then return out
     byId = {}
+    Source_Check()
     for each lst in Iptv_Lists()
         if Str_Of(lst.type) = "xtream" then byId[Str_Of(lst.id)] = lst
     end for
@@ -1116,10 +1123,10 @@ function Iptv_ShortEpg(reqs as object, shift as integer) as object
         c = Instr(1, k, ":")
         if c > 1
             lst = byId[Left(k, c - 1)]
-            sid = Mid(k, c + 1)
+            sid = Source_StreamId(Mid(k, c + 1))
             if lst <> invalid and sid <> ""
                 api = Iptv_Server(Str_Of(lst.server)) + "/player_api.php?username=" + Str_Of(lst.user).EncodeUriComponent() + "&password=" + Str_Of(lst.pass).EncodeUriComponent()
-                jobs.Push({ id: Str_Of(q.id), url: api + "&action=get_short_epg&stream_id=" + sid.EncodeUriComponent() + "&limit=12" })
+                jobs.Push({ id: Str_Of(q.id), url: Source_Url(api + "&action=get_short_epg&stream_id=" + sid.EncodeUriComponent() + "&limit=12") })
             end if
         end if
     end for

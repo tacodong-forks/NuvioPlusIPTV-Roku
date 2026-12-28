@@ -334,6 +334,11 @@ function render() {
         <div class="meta">${esc(l.type === 'xtream' ? l.server + ' \u00b7 ' + l.user : l.url)}</div>
         ${!l.mine ? `<div class="meta">Shared by ${esc(l.owner)}</div>` : ''}
         ${l.epg ? `<div class="meta">Guide: ${esc(l.epg)}</div>` : ''}
+        ${l.mine && l.extra ? `<details data-extra-form="${esc(l.id)}"><summary class="meta">More options</summary>
+          <div class="row mt"><label class="switch"><input type="checkbox" data-extra-sports ${l.extra.sports ? 'checked' : ''}><span></span></label><span class="meta" style="white-space:normal">Sports only. Left out of the guide, search and home. Sports still uses it.</span></div>
+          ${l.type === 'xtream' ? `<input class="mt" data-extra-hosts type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Backup servers, separated by commas" value="${esc((l.extra.backups || []).join(', '))}">
+          <input class="mt" data-extra-lineup type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Channel lineup: address of an M3U list" value="${esc(l.extra.lineup || '')}">` : ''}
+          <div class="row mt"><button class="btn small" data-extra-save>Save</button></div></details>` : ''}
       </div>
       ${l.mine ? `<div class="tools">
         <button class="btn ghost small" data-iptv-share="${esc(l.id)}" title="Share with the other profiles">${l.shared ? 'Shared' : 'Share'}</button>
@@ -564,6 +569,12 @@ $('#epgList').addEventListener('click', e => {
   act({action: 'iptvEpg', id: box.dataset.epgForm, epg: urls.join(','), add: urls.length ? add : false});
 });
 $('#iptvList').addEventListener('click', e => {
+  if (e.target.closest('[data-extra-save]')) {
+    const box = e.target.closest('[data-extra-form]'), hosts = box.querySelector('[data-extra-hosts]'), lineup = box.querySelector('[data-extra-lineup]');
+    const body = {action: 'iptvExtra', id: box.dataset.extraForm, sports: box.querySelector('[data-extra-sports]').checked};
+    if (hosts) Object.assign(body, {backups: hosts.value.trim(), lineup: lineup.value.trim()});
+    return act(body);
+  }
   const sh = e.target.closest('[data-iptv-share]');
   if (sh) return act({action: 'shareIptv', id: sh.dataset.iptvShare});
   const ed = e.target.closest('[data-iptv-epg]');

@@ -69,7 +69,7 @@ sub execute()
     clock.Mark()
     prefs = Iptv_Prefs()
     lang = LCase(Left(Str_Of(CreateObject("roDeviceInfo").GetCurrentLocale()), 2))
-    found = Sp_MatchAll({ events: events, rows: ReadAsciiFile("cachefs:/iptv_rows_" + Iptv_Pid() + ".txt"), guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: now, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang })
+    found = Sp_MatchAll({ events: events, rows: Source_SportsRows(), guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: now, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang })
     Dbg_Log("sports channels " + found.Count().ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms" + Dbg_Mem())
     m.top.result = { kind: "channels", day: p.day, found: found }
 end sub

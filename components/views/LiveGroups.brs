@@ -43,7 +43,7 @@ sub Live_BuildGroups()
     for each g in m.gOrder
         counts[g] = m.gCounts[g]
     end for
-    total = m.all.Count()
+    total = m.all.Count() - Source_ExtraCount()
     for each k in m.hidden
         if m.keyIndex <> invalid and m.keyIndex.DoesExist(k)
             g = m.allGroups[m.keyIndex[k]]
@@ -128,7 +128,7 @@ sub Live_ApplyGroup(resetSel as boolean)
         groups = m.allGroups
         if grp.id = "all"
             plain = not hasHidden and m.hiddenGroups.Count() = 0 and m.locks.Count() = 0
-            for i = 0 to m.all.Count() - 1
+            for i = 0 to m.all.Count() - 1 - Source_ExtraCount()
                 if plain
                     m.view.Push(i)
                 else if not (hasHidden and m.hidden.DoesExist(keys[i]))

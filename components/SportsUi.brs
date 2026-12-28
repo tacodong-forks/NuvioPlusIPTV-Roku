@@ -232,7 +232,7 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
                 m.sportsBack = true
                 m.area = "page"
                 showPage("live")
-                m.livePage.command = { action: "play", key: c.k }
+                m.livePage.command = { action: "play", key: c.k, row: Source_Row(c) }
                 return true
             end if
             focusCurrent()
