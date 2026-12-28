@@ -80,6 +80,7 @@ sub NuSt_Watched(item as object, at as integer, total as integer)
 end sub
 
 function NuSt_ResumeAt(id as string) as integer
+    if not Bool_Of(NuSt_Prefs().history, true) then return 0
     list = NuSt_List("History")
     i = Nu_IndexOf(list, id)
     if i < 0 then return 0
