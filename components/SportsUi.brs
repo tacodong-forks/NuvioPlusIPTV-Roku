@@ -181,13 +181,14 @@ sub Sports_OptionsSheet(id = "" as string)
     items.Append(Sf_Options(id))
     items.Push({ id: "mine", label: L("Solo los que están en mis canales"), checked: Bool_Of(saved.mine, false) })
     items.Push({ id: "hide", label: L("Ocultar marcadores"), checked: Bool_Of(saved.hide, false) })
+    items.Push({ id: "probe", label: L("Comprobar si los canales funcionan"), checked: Bool_Of(saved.probe, false) })
     items.Push({ id: "refresh", label: L("Actualizar") })
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: L("Deportes"), items: items }, "sportsOpts", {})
 end sub
 
 function Sports_SportName(sport as string) as string
-    names = { AMERICAN_FOOTBALL: L("Fútbol americano"), BASKETBALL: L("Básquetbol"), HOCKEY: "Hockey", BASEBALL: L("Béisbol"), FOOTBALL: L("Fútbol"), RUGBY: "Rugby", FIGHTING: L("Peleas"), RACING: L("Carreras"), GOLF: "Golf", TENNIS: L("Tenis"), CRICKET: "Cricket", AUSSIE_RULES: L("Fútbol australiano"), VOLLEYBALL: L("Vóleibol"), LACROSSE: "Lacrosse" }
+    names = { AMERICAN_FOOTBALL: L("Fútbol americano"), BASKETBALL: L("Básquetbol"), HOCKEY: "Hockey", BASEBALL: L("Béisbol"), FOOTBALL: L("Fútbol"), RUGBY: "Rugby", FIGHTING: L("Peleas"), RACING: L("Carreras"), WRESTLING: L("Lucha libre"), GOLF: "Golf", TENNIS: L("Tenis"), CRICKET: "Cricket", AUSSIE_RULES: L("Fútbol australiano"), VOLLEYBALL: L("Vóleibol"), LACROSSE: "Lacrosse" }
     if names.DoesExist(sport) then return names[sport]
     return L("Otros")
 end function
@@ -231,6 +232,7 @@ end sub
 function Sports_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Sf_Choice(choice) then return true
     if Left(handler, 6) <> "sports" then return false
+    if Sfix_Sheet(handler, choice, data) then return true
     if handler = "sportsGame"
         kind = Left(choice, 2)
         if kind = "c:" or kind = "r:"
@@ -239,7 +241,7 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
                 m.sportsBack = true
                 m.area = "page"
                 showPage("live")
-                m.livePage.command = { action: "play", key: c.k, row: Source_Row(c) }
+                m.livePage.command = { action: "play", key: c.k, row: Source_Row(c), backups: Sprobe_Backups(data.game, data.list, c.k) }
                 return true
             end if
             focusCurrent()

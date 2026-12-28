@@ -10,5 +10,8 @@
     <script type="text/brightscript" uri="pkg:/components/Http.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGame.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsMore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsMoreGame.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsClips.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/SportsGameTask.brs" />
 </component>

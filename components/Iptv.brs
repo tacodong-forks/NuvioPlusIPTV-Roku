@@ -318,13 +318,11 @@ function Iptv_Load(force as boolean) as object
             extra = []
             n = 0
             short = false
-            if Str_Of(lst.type) = "xtream"
-                n = Source_Xtream(lst, channels, extra)
             if Stalker_Is(lst)
                 n = Stalker_Load(lst, channels)
                 short = true
             else if Str_Of(lst.type) = "xtream"
-                n = Iptv_Xtream(lst, channels, extra)
+                n = Source_Xtream(lst, channels, extra)
                 if App_Lite()
                     short = true
                     extra = []

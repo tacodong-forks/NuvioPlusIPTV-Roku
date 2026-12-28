@@ -114,7 +114,7 @@ function Sp_MatchAll(p as object) as object
         for each file in ListDir(p.guideDir)
             shard = shard + 1
             text = ""
-            if Left(file, 1) = "s" and Right(file, 4) = ".tsv" then text = ReadAsciiFile(p.guideDir + file)
+            if (Left(file, 1) = "s" or (Left(file, 1) = "p" and Bool_Of(p.past, false))) and Right(file, 4) = ".tsv" then text = ReadAsciiFile(p.guideDir + file)
             if text <> ""
                 for each hit in rx.MatchAll(text)
                     a = hit[2].ToInt() + p.shift
@@ -240,6 +240,7 @@ function Sp_MatchAll(p as object) as object
             ids.Push(Sp_Escape(id))
         end for
         text = ReadAsciiFile(p.guideDir + "s" + sh + ".tsv")
+        if Bool_Of(p.past, false) then text = text + ReadAsciiFile(p.guideDir + "p" + sh + ".tsv")
         if text <> ""
             rx = CreateObject("roRegex", "^(" + ids.Join("|") + ")\t(\d+)\t(\d+)\t([^\t\n]*)", "m")
             for each hit in rx.MatchAll(text)

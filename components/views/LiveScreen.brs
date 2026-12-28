@@ -1087,7 +1087,6 @@ sub Live_StartUrl(url as string, title as string)
         content.streamFormat = "hls"
     end if
     content.HttpHeaders = Source_LiveHeaders(["User-Agent: VLC/3.0.20 LibVLC/3.0.20"])
-    content.HttpHeaders = ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"]
     if m.stalkerHeads <> invalid then content.HttpHeaders = m.stalkerHeads
     m.video.control = "stop"
     m.video.content = content
@@ -1169,6 +1168,7 @@ sub Live_Trouble(isError as boolean)
         Watch_ShowBar()
         return
     end if
+    if m.mode = "watch" and Sprobe_Next() then return
     m.watchdog.control = "stop"
     if m.mode = "watch"
         Watch_Error()
@@ -1302,6 +1302,7 @@ sub onCommand()
         m.top.event = { action: "channels" }
     else if action = "play"
         m.srcRow = cmd.row
+        Sprobe_Keep(cmd)
         Live_PlayKey(key)
     else if action = "search"
         LiveSearch_Open()

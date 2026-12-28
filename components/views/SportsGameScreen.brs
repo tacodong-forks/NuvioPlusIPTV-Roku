@@ -446,7 +446,8 @@ end sub
 sub Game_Buttons(on as boolean)
     list = m.view.buttons
     m.none.text = m.view.none
-    m.none.visible = list.Count() = 0
+    m.none.visible = m.none.text <> ""
+    m.none.translation = [4, 8 + list.Count() * 98]
     first = m.sel - m.btns.Count() + 1
     if first < 0 then first = 0
     for i = 0 to m.btns.Count() - 1
