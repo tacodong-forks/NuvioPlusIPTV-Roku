@@ -17,3 +17,4 @@ Not released yet.
   - Each game shows which of your channels has it. Press OK to choose a channel, or to watch from the beginning if the channel has catch-up.
   - Press `*` to pick leagues, hide scores, or show only games on your channels.
   - Channels you hid or locked with a PIN are left out.
+  - On the Lite version with an Xtream playlist, games are found by channel and network name only, because Lite doesn't load the whole guide.
