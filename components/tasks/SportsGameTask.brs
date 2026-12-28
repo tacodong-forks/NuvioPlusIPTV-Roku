@@ -15,12 +15,14 @@ sub execute()
             root = Http_FetchJson(Sg_Url(game.lg, id), 20000)
             if type(root) = "roAssociativeArray" then data = Sg_Parse(root, game, p.hide)
         else
-            root = Http_FetchJson(Sp_Url(Sp_League(game.lg), p.day), 20000)
-            if type(root) = "roAssociativeArray"
-                for each raw in Sg_Arr(root.events)
-                    if Str_Any(raw.id) = id then data = Sg_Event(raw, game, p.hide)
-                end for
-            end if
+            for each url in Sp_Urls(Sp_League(game.lg), p.day)
+                if data = invalid then root = Http_FetchJson(url, 20000) else root = invalid
+                if type(root) = "roAssociativeArray"
+                    for each raw in Sg_Arr(root.events)
+                        if Str_Any(raw.id) = id then data = Sg_Event(raw, game, p.hide)
+                    end for
+                end if
+            end for
         end if
     catch e
         Dbg_Log("sports game failed " + game.id + " " + Str_Of(e.message))

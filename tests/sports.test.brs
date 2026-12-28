@@ -3,6 +3,11 @@ sub Main()
     ok = true
     ok = Check("words", Sp_Norm("Atlético  vs. N.E.C. & Köln!"), " atletico vs nec and koln ") and ok
     ok = Check("winter day", Sp_EasternDay(Sp_IsoTime("2026-12-29T04:30Z")), "20261228") and ok
+    lg = { id: "hockey/nhl" }
+    ok = Check("a New York day", Sp_Urls(lg, Sp_IsoTime("2026-12-28T05:00Z")).Join(" "), "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261228&limit=1000") and ok
+    west = Sp_Urls(lg, Sp_IsoTime("2026-12-28T08:00Z"))
+    ok = Check("a Los Angeles day", west.Count(), 2) and ok
+    ok = Check("never a range", Instr(1, west.Join(" "), "20261228-") = 0 and Instr(1, west[1], "dates=20261229&") > 0, true) and ok
     ok = Check("summer day", Sp_EasternDay(Sp_IsoTime("2026-07-08T04:30Z")), "20260708") and ok
     nfl = Sp_League("football/nfl")
     st = { type: { name: "STATUS_SCHEDULED", state: "pre", shortDetail: "" } }

@@ -10,6 +10,7 @@ sub Sports_Setup()
     end if
     m.nav.sports = true
     m.sportsDay = 0
+    m.sportsFirst = -1
     m.sportsData = { events: [], found: {}, day: 0, failed: 0, loaded: false, matched: false, matchAt: 0 }
     m.sportsPage.observeField("event", "onSportsEvent")
     m.sportsTimer = CreateObject("roSGNode", "Timer")
@@ -28,7 +29,9 @@ sub Sports_ShowPage(visible as boolean)
     Sports_GameShow(visible)
 end sub
 
-sub Sports_Load(fresh as boolean)
+' Shows a day, and loads it unless wait is on: then a moment later, so that
+' going through the calendar doesn't load every day on the way.
+sub Sports_Load(fresh as boolean, wait = false as boolean)
     now = CreateObject("roDateTime").AsSeconds()
     day = Sp_DayStart(m.sportsDay, now)
     d = m.sportsData
@@ -43,6 +46,11 @@ sub Sports_Load(fresh as boolean)
     leagues = Sp_Picked(Iptv_Store("Sports"))
     Sports_View()
     if leagues.Count() = 0 then return
+    if wait
+        m.sportsTimer.duration = 0.5
+        m.sportsTimer.control = "start"
+        return
+    end if
     m.sportsTask = CreateObject("roSGNode", "SportsTask")
     m.sportsTask.params = { leagues: leagues, day: day, match: now - d.matchAt > 600 }
     m.sportsTask.observeField("result", "onSportsResult")
@@ -86,7 +94,9 @@ sub Sports_View()
     saved = Iptv_Store("Sports")
     now = CreateObject("roDateTime").AsSeconds()
     days = []
-    for i = -1 to 4
+    if m.sportsDay < m.sportsFirst then m.sportsFirst = m.sportsDay
+    if m.sportsDay > m.sportsFirst + 5 then m.sportsFirst = m.sportsDay - 5
+    for i = m.sportsFirst to m.sportsFirst + 5
         at = Sp_DayStart(i, now) + 43200
         text = Catch_Time("Y-m-d", at, invalid)
         if i = -1
@@ -120,7 +130,7 @@ sub Sports_View()
     end if
     note = L("* Ligas y opciones")
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
-    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched }
+    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched }
     Sports_GameView()
 end sub
 
@@ -132,7 +142,7 @@ sub onSportsEvent()
         focusNav()
     else if ev.action = "day"
         m.sportsDay = ev.offset
-        Sports_Load(false)
+        Sports_Load(false, true)
     else if ev.action = "refresh"
         Sports_Load(true)
     else if ev.action = "options"

@@ -405,11 +405,17 @@ function Sp_EasternDay(t as integer) as string
     return out
 end function
 
-function Sp_Url(lg as object, dayStart as integer) as string
-    a = Sp_EasternDay(dayStart)
-    b = Sp_EasternDay(dayStart + 86399)
-    if a <> b then a = a + "-" + b
-    return "https://site.api.espn.com/apis/site/v2/sports/" + lg.id + "/scoreboard?dates=" + a + "&limit=1000" + Str_Of(lg.query)
+' A day here can cover two days in New York. ESPN refuses a range of days
+' (HTTP 400), so each one is its own request.
+function Sp_Urls(lg as object, dayStart as integer) as object
+    out = []
+    last = ""
+    for each t in [dayStart, dayStart + 86399]
+        day = Sp_EasternDay(t)
+        if day <> last then out.Push("https://site.api.espn.com/apis/site/v2/sports/" + lg.id + "/scoreboard?dates=" + day + "&limit=1000" + Str_Of(lg.query))
+        last = day
+    end for
+    return out
 end function
 
 function Sp_Side(c as object, state as string) as dynamic
