@@ -43,6 +43,11 @@
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGameUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFix.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFixUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsProbe.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsProbeUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsClipsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0C0C0FFF" />

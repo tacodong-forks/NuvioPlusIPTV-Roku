@@ -37,6 +37,7 @@ sub Sports_GameEnd()
     m.gamePage.getParent().removeChild(m.gamePage)
     m.gamePage = invalid
     m.gameTimer = invalid
+    Sprobe_Stop(0)
     m.gameData = invalid
 end sub
 
@@ -138,7 +139,7 @@ end sub
 
 function Sports_GameList() as object
     list = m.sportsData.found[m.game.id]
-    if list = invalid then return []
+    if list = invalid or list.Count() = 0 then return Sclip_Past()
     return list
 end function
 
@@ -162,7 +163,7 @@ function Sports_GameButtons() as object
             items.Push({ id: "c:" + i.ToStr(), label: list[i].n, note: note })
         end for
     end if
-    return items
+    return Sfix_Buttons(items, list)
 end function
 
 ' Also called when the list has news, such as the channels just found.
@@ -173,8 +174,8 @@ sub Sports_GameView()
     hide = Bool_Of(Iptv_Store("Sports").hide, false)
     buttons = Sports_GameButtons()
     none = ""
-    if buttons.Count() = 0
-        if not m.sportsData.matched
+    if not Sfix_CanPlay(buttons)
+        if not m.sportsData.matched or Sclip_Searching()
             none = L("Buscando en tus canales...")
         else if Sports_GameList().Count() > 0
             none = L("Ninguno de tus canales guarda la repetición de este evento.")
@@ -230,4 +231,5 @@ sub Sports_GameView()
         v.message = L("Todavía no hay más detalles de este evento.")
     end if
     m.gamePage.view = v
+    Sprobe_Start()
 end sub

@@ -14,7 +14,7 @@ sub execute()
     for each id in p.leagues
         lg = Sp_League(id)
         if lg <> invalid
-            for each url in Sp_Urls(lg, p.day)
+            for each url in Smore_Urls(lg, p.day)
                 jobs.Push({ lg: lg, url: url })
             end for
         end if
@@ -47,6 +47,7 @@ sub execute()
                 waiting.Delete(id)
                 body = invalid
                 if msg.GetResponseCode() = 200 then body = ParseJson(msg.GetString())
+                body = Smore_Body(job.lg, body, p.day, now)
                 if type(body) = "roAssociativeArray" and type(body.events) = "roArray"
                     for each raw in body.events
                         ev = Sp_Event(job.lg, raw, now)
@@ -62,14 +63,15 @@ sub execute()
             end if
         end if
     end while
-    events = Sp_Sort(events, p.leagues)
+    events = Sp_Sort(Smore_Rugby(events, now), p.leagues)
     Dbg_Log("sports scores " + events.Count().ToStr() + " failed=" + failed.ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms" + Dbg_Mem())
     m.top.result = { kind: "scores", day: p.day, events: events, failed: failed }
     if not Bool_Of(p.match, false) or events.Count() = 0 then return
     clock.Mark()
     prefs = Iptv_Prefs()
     lang = LCase(Left(Str_Of(CreateObject("roDeviceInfo").GetCurrentLocale()), 2))
-    found = Sp_MatchAll({ events: events, rows: ReadAsciiFile("cachefs:/iptv_rows_" + Iptv_Pid() + ".txt"), guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: now, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang })
+    q = { events: events, rows: ReadAsciiFile("cachefs:/iptv_rows_" + Iptv_Pid() + ".txt"), guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: now, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang }
+    found = Sfix_Apply(Sp_MatchAll(q), q, Iptv_Store("SportsFix"))
     Dbg_Log("sports channels " + found.Count().ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms" + Dbg_Mem())
     m.top.result = { kind: "channels", day: p.day, found: found }
 end sub

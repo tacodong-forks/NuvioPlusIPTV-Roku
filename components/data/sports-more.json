@@ -1,0 +1,11 @@
+[
+{"id":"guide/boxing","sport":"FIGHTING","name":"Boxing","short":"BOXING","words":["Boxing"],"regions":["US","UK","IE","CA","AU","OTHER"],"minutes":420,"kind":"EVENT","feed":"tsdb"},
+{"id":"guide/wwe","sport":"WRESTLING","name":"WWE","short":"WWE","words":["WWE","SmackDown","Monday Night Raw","WWE Raw","NXT","WrestleMania","Royal Rumble","SummerSlam","Survivor Series"],"regions":["US","UK","IE","CA","AU","OTHER"],"minutes":120,"kind":"EVENT","feed":"tsdb","shows":{"raw":["wwe raw","monday night raw"],"nxt":["nxt"]}},
+{"id":"guide/aew","sport":"WRESTLING","name":"AEW","short":"AEW","words":["AEW","AEW Dynamite","AEW Collision","AEW Rampage","All Elite Wrestling"],"regions":["US","UK","IE","CA","AU","OTHER"],"minutes":120,"kind":"EVENT","feed":"tsdb"},
+{"id":"guide/wrestling","sport":"WRESTLING","name":"TNA Wrestling","short":"TNA","words":["TNA Wrestling","TNA iMPACT","NJPW","Wrestling"],"regions":["US","CA","UK","OTHER"],"minutes":180,"kind":"EVENT","feed":"tsdb"},
+{"id":"cricket/panel","sport":"CRICKET","name":"International Cricket","short":"INTL","words":["Test Match","ODI","One Day International","T20 International","The Ashes","Cricket"],"regions":["UK","IE","AU","OTHER"],"minutes":480,"feed":"cricket"},
+{"id":"milb/11","sport":"BASEBALL","name":"Triple-A","short":"AAA","words":["Triple-A","MiLB","Minor League Baseball"],"regions":[],"minutes":170,"feed":"milb"},
+{"id":"milb/12","sport":"BASEBALL","name":"Double-A","short":"AA","words":["Double-A","MiLB"],"regions":[],"minutes":170,"feed":"milb"},
+{"id":"milb/13","sport":"BASEBALL","name":"High-A","short":"HIGH-A","words":["High-A","MiLB"],"regions":[],"minutes":170,"feed":"milb"},
+{"id":"milb/14","sport":"BASEBALL","name":"Single-A","short":"A","words":["Single-A","MiLB"],"regions":[],"minutes":170,"feed":"milb"}
+]

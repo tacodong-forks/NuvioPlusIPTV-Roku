@@ -1150,6 +1150,7 @@ sub Live_Trouble(isError as boolean)
         Watch_ShowBar()
         return
     end if
+    if m.mode = "watch" and Sprobe_Next() then return
     m.watchdog.control = "stop"
     if m.mode = "watch"
         Watch_Error()
@@ -1280,6 +1281,7 @@ sub onCommand()
         if m.mode = "watch" then Watch_Paint()
         m.top.event = { action: "channels" }
     else if action = "play"
+        Sprobe_Keep(cmd)
         Live_PlayKey(key)
     else if action = "refresh"
         onReload()
