@@ -118,7 +118,9 @@ function Probe_Tests() as boolean
     known = { b: { s: "bad", at: 1000 } }
     ok = Check("nothing on the account that plays", Sprobe_Due(list, known, Sprobe_Account(list[0].u), 1100).Count(), 1) and ok
     ok = Check("again after ten minutes", Sprobe_Due(list, known, "", 1700).Count(), 3) and ok
-    ok = Check("the broken one last", Sprobe_Rest(list, "a", known).Join(" "), "c b") and ok
+    rest = Sprobe_Rest(list, "a", known)
+    ok = Check("the broken one last", rest[0].k + " " + rest[1].k, "c b") and ok
+    ok = Check("backup includes source data", rest[0].u, list[2].u) and ok
     return ok
 end function
 
