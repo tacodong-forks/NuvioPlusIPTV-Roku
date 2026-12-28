@@ -294,7 +294,8 @@ sub Live_Load(force as boolean)
     end if
     m.loadTask = CreateObject("roSGNode", "IptvTask")
     m.loadTask.mode = "load"
-    m.loadTask.params = { force: force, gen: gen }
+    ' Handed over, because the task could read them while they're being saved.
+    m.loadTask.params = { force: force, gen: gen, lists: Iptv_Lists() }
     m.loadTask.observeField("channels", "onChannels")
     m.loadTask.observeField("result", "onEpgDone")
     m.loadTask.observeField("progress", "onEpgProgress")

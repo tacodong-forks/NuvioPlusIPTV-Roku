@@ -274,9 +274,9 @@ function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
     return count
 end function
 
-function Iptv_Load(force as boolean) as object
+function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     if App_Lite() then Iptv_DropLeftovers()
-    lists = Iptv_Lists()
+    if type(lists) <> "roArray" then lists = Iptv_Lists()
     Source_Publish(lists)
     Lp_Begin(lists)
     cache = "cachefs:/iptv_channels_" + Iptv_Pid() + ".json"

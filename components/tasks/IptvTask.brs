@@ -9,7 +9,7 @@ sub execute()
     if mode = "load"
         m.iptvGen = ToInt(p.gen, 0)
         force = Bool_Of(p.force, false)
-        r = Iptv_Load(force)
+        r = Iptv_Load(force, p.lists)
         pack = r.pack
         if pack = invalid then pack = { ok: Bool_Of(r.ok, false), errors: r.errors, count: 0 }
         pack.errors = r.errors
