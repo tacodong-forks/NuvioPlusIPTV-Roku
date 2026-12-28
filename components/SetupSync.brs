@@ -298,16 +298,14 @@ function SSync_Item(raw as string) as object
     if Bool_Of(SSync_Field(f, "sportsOnly"), false) then it.off = true
     kind = LCase(SSync_Text(f, "sourceType"))
     if kind = "" then kind = LCase(SSync_Text(f, "providerKind"))
-    if kind = "stalker" or SSync_Filled(f, "stalkerConfig") or SSync_Filled(f, "stalker")
-        config = SSync_Field(f, "stalkerConfig")
-        if type(config) <> "roAssociativeArray" then config = SSync_Field(f, "stalker")
-        it.src = Stalker_FromCloud(SSync_Text(f, "name"), config)
-        return it
-    end if
     server = SSync_Text(f, "xtreamServer")
     url = SSync_Text(f, "url")
     name = SSync_Text(f, "name")
-    if kind = "xtream" or (kind = "" and server <> "")
+    if kind = "stalker" or SSync_Filled(f, "stalkerConfig") or SSync_Filled(f, "stalker")
+        config = SSync_Field(f, "stalkerConfig")
+        if type(config) <> "roAssociativeArray" then config = SSync_Field(f, "stalker")
+        it.src = Stalker_FromCloud(name, config)
+    else if kind = "xtream" or (kind = "" and server <> "")
         if server <> "" then it.src = { type: "xtream", name: name, url: "", server: server, user: SSync_Text(f, "xtreamUsername"), pass: Str_Any(SSync_Field(f, "xtreamPassword")) }
     else if kind = "m3u" or kind = ""
         if url <> "" then it.src = { type: "m3u", name: name, url: url, server: "", user: "", pass: "" }
