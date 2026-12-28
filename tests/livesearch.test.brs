@@ -3,12 +3,12 @@ sub Main()
     ok = true
     ok = Check("no accents or punctuation", LiveSearch_Norm("  Télé-Québec  HD!"), "tele quebec hd") and ok
     ok = Check("other alphabets", LiveSearch_Norm("Россия 1"), "россия 1") and ok
-    ok = Check("name without region and quality", LiveSearch_Clean("US: CNN HD"), "cnn") and ok
-    ok = Check("exact name", LiveSearch_Tier("tnt", "tnt hd"), 0) and ok
+    ok = Check("name without region and quality", LiveSearch_Read("US: CNN HD").clean, "cnn") and ok
+    ok = Check("exact name", LiveSearch_Tier("tnt", LiveSearch_Read("tnt hd").clean), 0) and ok
     ok = Check("starts with it", LiveSearch_Tier("tnt sports 1", "tnt"), 1) and ok
     ok = Check("a word starts with it", LiveSearch_Tier("us tnt", "tnt"), 2) and ok
-    ok = Check("4K before HD", LiveSearch_Quality("CNN 4K") < LiveSearch_Quality("CNN HD"), true) and ok
-    ok = Check("backups last", LiveSearch_Quality("CNN HD backup"), 5) and ok
+    ok = Check("4K before HD", LiveSearch_Read("4K| CNN").quality < LiveSearch_Read("CNN HD").quality, true) and ok
+    ok = Check("backups last", LiveSearch_Read("CNN HD backup").quality, 5) and ok
 
     now = 1798480000
     rows = []

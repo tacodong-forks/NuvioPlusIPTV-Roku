@@ -15,13 +15,10 @@ function LiveSearch_Letters() as object
         sets = ["aáàâãäåāăąÁÀÂÃÄÅĀĂĄ", "cçćčÇĆČ", "dđďĐĎ", "eéèêëēėęěÉÈÊËĒĖĘĚ", "gğĞ", "iíìîïīıÍÌÎÏĪİ", "lłŁ", "nñńňÑŃŇ", "oóòôõöøōőÓÒÔÕÖØŌŐ", "rřŘ", "sśšşșŚŠŞȘ", "tťțţŤȚŢ", "uúùûüūůűÚÙÛÜŪŮŰ", "yýÿÝ", "zźżžŹŻŽ"]
         for each group in sets
             base = Left(group, 1)
-            forms = [base]
             for i = 2 to Len(group)
-                ch = Mid(group, i, 1)
-                m.lsLetters[Asc(ch).ToStr()] = base
-                forms.Push(ch)
+                m.lsLetters[Asc(Mid(group, i, 1)).ToStr()] = base
             end for
-            m.lsForms[base] = "(?:" + forms.Join("|") + ")"
+            m.lsForms[base] = "(?:" + base + "|[^\x00-\x7f]{1,2})"
         end for
         m.lsOdd = CreateObject("roRegex", "[^\x00-\x7f]", "")
         m.lsPunct = CreateObject("roRegex", "[\x00-\x2f\x3a-\x60\x7b-\x7f]+", "")
@@ -59,7 +56,9 @@ function LiveSearch_Norm(value as string) as string
     return m.lsPunct.ReplaceAll(text, " ").Trim()
 end function
 
-' What to look for in the raw text, for a query that went through LiveSearch_Norm
+' What to look for in the raw text, for a query that went through LiveSearch_Norm.
+' Any accented letter passes for one that can have an accent: listing them all is slow
+' over a whole guide, so LiveSearch_Has checks the few titles found.
 function LiveSearch_Pattern(q as string) as string
     LiveSearch_Letters()
     out = []
@@ -69,7 +68,7 @@ function LiveSearch_Pattern(q as string) as string
         if ch = " "
             out.Push("[^A-Za-z0-9\t\n]+")
         else if m.lsForms.DoesExist(ch)
-            out.Push(m.lsForms[ch] + "(?:́|̀|̂|̃|̈)?")
+            out.Push(m.lsForms[ch])
         else if (cp >= 945 and cp <= 971) or (cp >= 1072 and cp <= 1103)
             out.Push("(?:" + ch + "|" + Chr(cp - 32) + ")")
         else if cp >= 1104 and cp <= 1119
@@ -81,40 +80,42 @@ function LiveSearch_Pattern(q as string) as string
     return out.Join("")
 end function
 
+function LiveSearch_Has(text as string, q as string) as boolean
+    return not m.lsOdd.IsMatch(text) or Instr(1, LiveSearch_Norm(text), q) > 0
+end function
+
 function LiveSearch_AfterLast(text as string, sep as string) as string
     parts = text.Split(sep)
     return parts[parts.Count() - 1]
 end function
 
-' "US: CNN HD" is "cnn": the name without its region and quality
-function LiveSearch_Clean(name as string) as string
-    if m.lsQuality = invalid then m.lsQuality = { hd: true, fhd: true, uhd: true, sd: true, "4k": true, hevc: true, h265: true, backup: true, "1080p": true, "720p": true }
+' "US: CNN HD" is "cnn": the name without its region and quality.
+' quality: how good this copy of the channel is, best first; backups last.
+function LiveSearch_Read(name as string) as object
+    if m.lsQuality = invalid then m.lsQuality = { "4k": 0, uhd: 0, "2160p": 0, fhd: 1, "1080p": 1, hd: 2, "720p": 2, hevc: 2, h265: 2, sd: 4, backup: 5 }
+    tail = LiveSearch_AfterLast(LiveSearch_AfterLast(name, ":"), "|")
+    quality = 3
     out = []
-    for each w in LiveSearch_Norm(LiveSearch_AfterLast(LiveSearch_AfterLast(name, ":"), "|")).Split(" ")
-        if w <> "" and not m.lsQuality.DoesExist(w) then out.Push(w)
+    for each w in LiveSearch_Norm(tail).Split(" ")
+        q = m.lsQuality[w]
+        if q = invalid
+            out.Push(w)
+        else if q = 5 or (quality <> 5 and (quality = 3 or q < quality))
+            quality = q
+        end if
     end for
-    return out.Join(" ")
+    if quality = 3 and Len(tail) < Len(name)
+        for each w in LiveSearch_Norm(name).Split(" ")
+            q = m.lsQuality[w]
+            if q <> invalid and (quality = 3 or q < quality) then quality = q
+        end for
+    end if
+    return { clean: out.Join(" ").Trim(), quality: quality }
 end function
 
-' How good this copy of a channel is, best first; backups last
-function LiveSearch_Quality(name as string) as integer
-    n = " " + LiveSearch_Norm(name) + " "
-    if Instr(1, n, " backup ") > 0 then return 5
-    for each w in [" 4k ", " uhd ", " 2160p "]
-        if Instr(1, n, w) > 0 then return 0
-    end for
-    if Instr(1, n, " fhd ") > 0 or Instr(1, n, " 1080p ") > 0 then return 1
-    for each w in [" hd ", " 720p ", " hevc ", " h265 "]
-        if Instr(1, n, w) > 0 then return 2
-    end for
-    if Instr(1, n, " sd ") > 0 then return 4
-    return 3
-end function
-
-' 0 the name is the query, 1 it starts with it, 2 a word in it does, 3 it contains it
-function LiveSearch_Tier(clean as string, q as string) as integer
-    typed = LiveSearch_Clean(q)
-    if typed = "" then typed = q
+' 0 the name is the query, 1 it starts with it, 2 a word in it does, 3 it contains it.
+' Both without region and quality.
+function LiveSearch_Tier(clean as string, typed as string) as integer
     if clean = typed then return 0
     if Left(clean, Len(typed)) = typed then return 1
     if Instr(1, clean, " " + typed) > 0 then return 2
@@ -140,19 +141,19 @@ function LiveSearch_Names(p as object) as object
             found.Push([line.Join(""), line[0], line[1], line[2]])
         end for
     end if
+    typed = LiveSearch_Read(q).clean
+    if typed = "" then typed = q
     list = []
     seen = {}
     for each hit in found
         key = hit[1]
-        if list.Count() < 3000 and not seen.DoesExist(key) and LiveSearch_Allowed(p, key, hit[3])
+        if list.Count() < 3000 and not seen.DoesExist(key) and LiveSearch_Allowed(p, key, hit[3]) and (renamed.DoesExist(key) or LiveSearch_Has(hit[2], q))
             name = hit[2]
             if p.names.DoesExist(key) then name = Str_Of(p.names[key])
-            if Instr(1, LiveSearch_Norm(hit[2]), q) > 0 or renamed.DoesExist(key)
-                seen[key] = true
-                clean = LiveSearch_Clean(name)
-                list.Push({ k: key, n: name, g: hit[3], sort: LiveSearch_Tier(clean, q).ToStr() + clean + Chr(1) + LiveSearch_Quality(name).ToStr() + Right("000000" + list.Count().ToStr(), 7) })
-                Task_Yield(list.Count(), 100)
-            end if
+            seen[key] = true
+            r = LiveSearch_Read(name)
+            list.Push({ k: key, n: name, g: hit[3], sort: LiveSearch_Tier(r.clean, typed).ToStr() + r.clean + Chr(1) + r.quality.ToStr() + Right("000000" + list.Count().ToStr(), 7) })
+            Task_Yield(list.Count(), 100)
         end if
     end for
     list.SortBy("sort")
@@ -235,15 +236,16 @@ function LiveSearch_Guide(p as object) as object
     for each file in ListDir(p.guideDir)
         shard = shard + 1
         text = ""
-        if Left(file, 1) = "s" and Right(file, 4) = ".tsv" then text = ReadAsciiFile(p.guideDir + file)
+        ' Thousands of channels are more than anyone looks through
+        if out.Count() < 3000 and Left(file, 1) = "s" and Right(file, 4) = ".tsv" then text = ReadAsciiFile(p.guideDir + file)
         if text <> ""
             for each hit in rx.MatchAll(text)
                 a = hit[2].ToInt() + p.shift
                 b = hit[3].ToInt() + p.shift
                 old = out[hit[1]]
-                if b > p.now and a < p.now + 86400 and (old = invalid or a < old.a)
+                if b > p.now and a < p.now + 86400 and (old = invalid or a < old.a) and LiveSearch_Has(hit[4], q)
                     k = Marks_Of(hit[4])
-                    if Instr(1, LiveSearch_Norm(k.title), q) > 0 then out[hit[1]] = { a: a, b: b, t: k.title, live: k.live, isNew: k.isNew }
+                    if not (k.live or k.isNew) or Instr(1, LiveSearch_Norm(k.title), q) > 0 then out[hit[1]] = { a: a, b: b, t: k.title, live: k.live, isNew: k.isNew }
                 end if
             end for
         end if

@@ -52,6 +52,9 @@ sub LiveSearch_Build()
         slot.bell.height = 24
         slot.title = LiveSearch_Label(row, 168, 14, 830, 46, 29, true)
         slot.line = LiveSearch_Label(row, 168, 60, 870, 40, 24, false)
+        slot.short = LiveSearch_Label(row, 24, 24, 120, 68, 32, true)
+        slot.short.horizAlign = "center"
+        slot.short.color = "0x8E8E9CFF"
         slot.tags = Marks_Tags(row)
         s.slots.Push(slot)
     end for
@@ -189,10 +192,25 @@ sub LiveSearch_Paint()
     end for
 end sub
 
+' "US: Fox News HD" is "FN", for a channel without a logo
+function LiveSearch_Initials(name as string) as string
+    out = ""
+    for each sep in [":", "|"]
+        parts = name.Split(sep)
+        name = parts[parts.Count() - 1]
+    end for
+    for each w in name.Replace("-", " ").Replace("_", " ").Split(" ")
+        if Len(out) < 2 and CreateObject("roRegex", "^[0-9A-Za-z]|^[^\x00-\x7f]", "").IsMatch(w) then out = out + UCase(Left(w, 1))
+    end for
+    return out
+end function
+
 sub LiveSearch_Row(slot as object, c as object, on as boolean, now as integer)
     logo = Str_Of(c.l)
     if logo = "" and m.keyIndex.DoesExist(c.k) then logo = Str_Of(Live_Rec(m.keyIndex[c.k]).l)
     slot.logo.uri = logo
+    slot.short.text = ""
+    if logo = "" then slot.short.text = LiveSearch_Initials(c.n)
     show = c.show
     onNow = show <> invalid and show.a <= now and show.b > now
     live = false
