@@ -63,7 +63,12 @@ function Catch_History(p as object) as object
     end if
     lastA = -1
     for each pr in found
-        if pr.a <> lastA and Str_Of(pr.t) <> "" and Catch_Can(info, pr.a, now) then out.list.Push({ a: pr.a, b: pr.b, t: pr.t })
+        if p.after <> invalid
+            ' What follows a program: also what is still to come.
+            if pr.a <> lastA and pr.b > p.after and out.list.Count() < 60 then out.list.Push({ a: pr.a, b: pr.b, t: pr.t })
+        else if pr.a <> lastA and Str_Of(pr.t) <> "" and Catch_Can(info, pr.a, now)
+            out.list.Push({ a: pr.a, b: pr.b, t: pr.t })
+        end if
         lastA = pr.a
     end for
     return out

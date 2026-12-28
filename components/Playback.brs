@@ -1597,6 +1597,7 @@ sub Player_Event()
     ev = m.player.event
     if ev = invalid then return
     kind = Str_Of(ev.type)
+    if CatchNext_Event(kind, ev) then return
     if kind = "close"
         closePlayer(true)
     else if kind = "crash"

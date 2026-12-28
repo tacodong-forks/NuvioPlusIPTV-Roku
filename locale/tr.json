@@ -1446,5 +1446,21 @@
  "Idiomas originales": "\u00d6zg\u00fcn diller",
  "En qu\u00e9 idiomas originales se aplica.": "Hangi \u00f6zg\u00fcn diller i\u00e7in ge\u00e7erli oldu\u011fu.",
  "Ver en idioma original": "\u00d6zg\u00fcn dilinde g\u00f6ster",
- "Ver en tu idioma": "Kendi dilinde g\u00f6ster"
+ "Ver en tu idioma": "Kendi dilinde g\u00f6ster",
+ "Mover canal": "Kanal\u0131 ta\u015f\u0131",
+ "Mover grupo": "Grubu ta\u015f\u0131",
+ "Volver al orden de la lista": "Oynatma listesinin s\u0131ras\u0131n\u0131 kullan",
+ "Ordenar favoritos como en la lista": "Favorileri oynatma listesi gibi s\u0131rala",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Ta\u015f\u0131mak i\u00e7in yukar\u0131 veya a\u015fa\u011f\u0131  \u00b7  Tamam kaydeder  \u00b7  Geri iptal eder",
+ "Temporizador de apagado": "Uyku zamanlay\u0131c\u0131s\u0131",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Oynatmay\u0131 \u015fu s\u00fcre sonunda durdur",
+ "Al terminar este programa": "Bu program bitince",
+ "Temporizador de apagado: {n}": "Uyku zamanlay\u0131c\u0131s\u0131: {n}",
+ "Temporizador de apagado desactivado.": "Uyku zamanlay\u0131c\u0131s\u0131 kapal\u0131.",
+ "El temporizador detuvo la reproducci\u00f3n.": "Uyku zamanlay\u0131c\u0131s\u0131 oynatmay\u0131 durdurdu.",
+ "Se detendr\u00e1 en {n} s": "{n} sn i\u00e7inde duracak",
+ "OK: seguir viendo": "Tamam: izlemeye devam et",
+ "Siguiente programa": "Sonraki program",
+ "Atr\u00e1s: parar aqu\u00ed": "Geri: burada dur",
+ "El programa siguiente est\u00e1 en vivo.": "Sonraki program canl\u0131 yay\u0131nda."
 }

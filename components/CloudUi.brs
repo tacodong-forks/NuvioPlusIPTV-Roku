@@ -279,6 +279,7 @@ function Cloud_Pad(n as integer) as string
 end function
 
 function Cloud_NextInfo() as object
+    if CatchNext_On() then return CatchNext_Info()
     c = m.ctx.cloudAt
     if c = invalid or m.cloud = invalid then return {}
     it = m.cloud.items[c.index]
@@ -288,6 +289,7 @@ function Cloud_NextInfo() as object
 end function
 
 function Cloud_Next() as boolean
+    if CatchNext_On() then return CatchNext_Go()
     c = m.ctx.cloudAt
     if c = invalid or Cloud_NextInfo().Count() = 0 then return false
     saveProgress()

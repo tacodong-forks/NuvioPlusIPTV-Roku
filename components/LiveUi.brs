@@ -86,6 +86,7 @@ end sub
 sub Live_GroupSheet(ev as object)
     items = []
     if Bool_Of(ev.fav, false) then items.Push({ id: "fav", label: L("Quitar de grupos favoritos") }) else items.Push({ id: "fav", label: L("Agregar a grupos favoritos") })
+    Order_GroupItems(items, ev)
     items.Push({ id: "hide", label: L("Ocultar grupo") })
     if Bool_Of(ev.locked, false)
         items.Push({ id: "lock", label: L("Quitar el bloqueo con PIN") })
@@ -151,8 +152,10 @@ sub Live_OptionsSheet(ev as object)
         items.Push({ id: "subs", label: L("Subtítulos") })
         if Bool_Of(ev.prev, false) then items.Push({ id: "prev", label: L("Canal anterior") })
         items.Push({ id: "screen", label: L("Pantalla") })
+        items.Push({ id: "sleep", label: L("Temporizador de apagado") })
     end if
     if key <> ""
+        Order_Items(items, ev)
         items.Push({ id: "rename", label: L("Renombrar canal") })
         items.Push({ id: "hide", label: L("Ocultar canal") })
     end if
@@ -172,6 +175,8 @@ end sub
 
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Catch_Sheet(handler, choice, data) then return true
+    if Order_Sheet(choice, data) then return true
+    if Sleep_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
     if handler = "liveOpts"
         if choice = "fav"

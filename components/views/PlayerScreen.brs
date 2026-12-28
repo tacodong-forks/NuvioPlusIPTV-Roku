@@ -421,6 +421,7 @@ sub buildButtons(isSeries as boolean)
         defs.Push({ id: "next", icon: "pkg:/images/ic_next.png", hint: L("Siguiente episodio") })
         defs.Push({ id: "episodes", icon: "pkg:/images/ic_episodes.png", hint: L("Episodios") })
     end if
+    defs.Push({ id: "sleep", icon: "pkg:/images/ic_sleep.png", hint: L("Temporizador de apagado") })
     if m.top.partyEnabled then defs.Push({ id: "party", icon: "pkg:/images/ic_party.png", hint: "Watch Party" })
     m.buttons = []
     x = 0
@@ -1139,6 +1140,8 @@ sub activate(id as string)
         m.top.event = { type: "next" }
     else if id = "episodes"
         m.top.event = { type: "episodes", inPlayer: true }
+    else if id = "sleep"
+        m.top.event = { type: "sleep" }
     else if id = "party"
         m.top.event = { type: "party" }
     else if id = "switch"

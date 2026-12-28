@@ -1446,5 +1446,21 @@
  "Idiomas originales": "Originalsprachen",
  "En qu\u00e9 idiomas originales se aplica.": "F\u00fcr welche Originalsprachen es gilt.",
  "Ver en idioma original": "In Originalsprache anzeigen",
- "Ver en tu idioma": "In deiner Sprache anzeigen"
+ "Ver en tu idioma": "In deiner Sprache anzeigen",
+ "Mover canal": "Sender verschieben",
+ "Mover grupo": "Gruppe verschieben",
+ "Volver al orden de la lista": "Reihenfolge der Playlist verwenden",
+ "Ordenar favoritos como en la lista": "Favoriten wie in der Playlist sortieren",
+ "Arriba o abajo para mover  \u00b7  OK guarda  \u00b7  Atr\u00e1s cancela": "Hoch oder runter zum Verschieben  \u00b7  OK speichert  \u00b7  Zur\u00fcck bricht ab",
+ "Temporizador de apagado": "Sleep-Timer",
+ "Detener la reproducci\u00f3n despu\u00e9s de": "Wiedergabe beenden nach",
+ "Al terminar este programa": "Wenn diese Sendung endet",
+ "Temporizador de apagado: {n}": "Sleep-Timer: {n}",
+ "Temporizador de apagado desactivado.": "Sleep-Timer aus.",
+ "El temporizador detuvo la reproducci\u00f3n.": "Der Sleep-Timer hat die Wiedergabe beendet.",
+ "Se detendr\u00e1 en {n} s": "Endet in {n} s",
+ "OK: seguir viendo": "OK: weiterschauen",
+ "Siguiente programa": "N\u00e4chste Sendung",
+ "Atr\u00e1s: parar aqu\u00ed": "Zur\u00fcck: hier aufh\u00f6ren",
+ "El programa siguiente est\u00e1 en vivo.": "Die n\u00e4chste Sendung l\u00e4uft live."
 }
