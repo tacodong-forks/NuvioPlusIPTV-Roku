@@ -17,6 +17,7 @@
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/Order.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/OrderMove.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveScreen.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceLive.brs" />
@@ -24,6 +25,7 @@
     <script type="text/brightscript" uri="pkg:/components/views/LiveWatch.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveMarksUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveSearchUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/StalkerLive.brs" />
     <children>
         <Rectangle id="bg" width="1920" height="1080" color="0x0B0B0EFF" />
         <Group id="guide">

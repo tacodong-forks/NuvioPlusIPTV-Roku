@@ -37,6 +37,7 @@ sub execute()
             Lp_Drop()
             return
         end if
+        Stalker_Tidy(epgs)
         if epgs.Count() = 0
             if App_Lite() then Iptv_EpgDrop()
             m.top.result = { mode: "epg", ok: true, count: 0, none: true }
@@ -81,6 +82,8 @@ sub execute()
         m.top.result = { mode: mode, links: Source_AddonTune(Str_Of(p.ref)) }
     else if mode = "addonLists"
         m.top.result = { mode: mode, list: Source_AddonChoices() }
+    else if mode = "stalker"
+        m.top.result = Stalker_Work(p)
     else if mode = "history"
         r = Catch_History(p)
         Marks_Programs(r.list)

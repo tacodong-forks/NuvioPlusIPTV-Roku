@@ -223,6 +223,16 @@ li.item:first-child{border-top:0}
       <button class="btn mt" id="addXtream">Agregar</button>
     </div>
     <div class="card">
+      <h2>Agregar portal Stalker</h2>
+      <p class="hint">La direcci&#243;n del portal y la direcci&#243;n MAC que te dio tu proveedor. Usuario y contrase&#241;a, solo si te los dieron.</p>
+      <input id="sName" class="mt" type="text" autocomplete="off" placeholder="Nombre (opcional)">
+      <input id="sServer" class="mt" type="url" inputmode="url" autocomplete="off" placeholder="Portal (http://proveedor.com:8080/c/)">
+      <input id="sMac" class="mt" type="text" autocomplete="off" autocapitalize="characters" placeholder="MAC (00:1A:79:AA:BB:CC)">
+      <input id="sUser" class="mt" type="text" autocomplete="off" autocapitalize="off" placeholder="Usuario (opcional)">
+      <input id="sPass" class="mt" type="password" autocomplete="off" placeholder="Contrase&#241;a (opcional)">
+      <button class="btn mt" id="addStalker">Agregar</button>
+    </div>
+    <div class="card">
       <h2>Tus listas</h2>
       <ul id="iptvList"></ul>
     </div>
@@ -345,6 +355,8 @@ function render() {
       <div class="grow">
         <div class="name">${esc(l.name)} \u00b7 ${l.type === 'xtream' ? 'Xtream' : l.type === 'addon' ? 'Addon' : 'M3U'}</div>
         <div class="meta">${esc(l.type === 'xtream' ? l.server + ' \u00b7 ' + l.user : l.url)}</div>
+        <div class="name">${esc(l.name)} \u00b7 ${l.type === 'xtream' ? 'Xtream' : l.type === 'stalker' ? 'Stalker' : 'M3U'}</div>
+        <div class="meta">${esc(l.type === 'xtream' ? l.server + ' \u00b7 ' + l.user : l.type === 'stalker' ? l.server : l.url)}</div>
         ${!l.mine ? `<div class="meta">Compartida por ${esc(l.owner)}</div>` : ''}
         ${l.epg ? `<div class="meta">Gu\u00eda: ${esc(l.epg)}</div>` : ''}
         ${l.mine && l.extra ? `<details data-extra-form="${esc(l.id)}"><summary class="meta">M\u00e1s opciones</summary>
@@ -673,6 +685,11 @@ $('#addXtream').addEventListener('click', async () => {
   const server = $('#xServer').value.trim(), user = $('#xUser').value.trim(), pass = $('#xPass').value.trim();
   if (!server || !user || !pass) return toast('Faltan datos de la lista.', true);
   if (await act({action: 'addIptv', type: 'xtream', name: $('#xName').value.trim(), server, user, pass})) ['#xName', '#xServer', '#xUser', '#xPass'].forEach(k => $(k).value = '');
+});
+$('#addStalker').addEventListener('click', async () => {
+  const server = $('#sServer').value.trim(), mac = $('#sMac').value.trim();
+  if (!server || !mac) return toast('Faltan datos de la lista.', true);
+  if (await act({action: 'addIptv', type: 'stalker', name: $('#sName').value.trim(), server, mac, user: $('#sUser').value.trim(), pass: $('#sPass').value})) ['#sName', '#sServer', '#sMac', '#sUser', '#sPass'].forEach(k => $(k).value = '');
 });
 $('#iptvList').addEventListener('change', e => {
   const box = e.target.closest('[data-iptv-toggle]');

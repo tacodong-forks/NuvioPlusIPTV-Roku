@@ -109,6 +109,7 @@ end sub
 ' Plays like a cloud file: with pause and seeking, its own resume point, and
 ' kept out of Continue Watching, Trakt and Simkl.
 sub Catch_Play(chan as object, pr as object, offset as dynamic)
+    if Stalker_ReplayOpen(chan, pr) then return
     now = CreateObject("roDateTime").AsSeconds()
     info = Catch_Unpack(Str_Of(chan.cu), Str_Of(chan.url))
     attempts = Source_Attempts(Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset))

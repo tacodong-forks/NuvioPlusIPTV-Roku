@@ -38,6 +38,7 @@ function Catch_History(p as object) as object
     out = { list: [], offset: invalid }
     info = Catch_Unpack(Str_Of(p.cu), Str_Of(p.url))
     if info = invalid then return out
+    if info.kind = "stalker" then return Stalker_History(p, info.days)
     now = CreateObject("roDateTime").AsSeconds()
     oldest = now - info.days * 86400
     shift = ToInt(p.shift, 0)

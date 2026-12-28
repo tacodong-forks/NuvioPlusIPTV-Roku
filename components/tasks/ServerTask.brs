@@ -601,6 +601,11 @@ function Srv_IptvApply(act as string, body as object, res as object) as object
             entry.user = Str_Of(body.user).Trim()
             entry.pass = Str_Of(body.pass).Trim()
             if entry.server = "" or entry.user = "" or entry.pass = "" then return Srv_Fail(res, L("Faltan datos de la lista."))
+        else if kind = "stalker"
+            made = Stalker_Entry(body, Iptv_Pid())
+            if made.err <> "" then return Srv_Fail(res, Stalker_Text(made.err))
+            made.lst.epg = entry.epg
+            entry = made.lst
         else
             entry.url = Str_Of(body.url).Trim()
             if entry.url = "" then return Srv_Fail(res, L("Faltan datos de la lista."))

@@ -182,6 +182,7 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if Sleep_Sheet(handler, choice, data) then return true
     if Source_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
+    if Stalker_Sheet(handler, choice) then return true
     if handler = "liveOpts"
         if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }
@@ -435,6 +436,7 @@ function Live_Sections() as object
         kind = "M3U"
         if Str_Of(lst.type) = "xtream" then kind = "Xtream"
         if Str_Of(lst.type) = "addon" then kind = "Addon"
+        if Stalker_Is(lst) then kind = "Stalker"
         status = L("Activada")
         if lst.on = false then status = L("Desactivada")
         desc = kind + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
@@ -451,6 +453,7 @@ function Live_Sections() as object
     sec.rows.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
     sec.rows.Push(Set_Row("liveAdd:xtream", L("Cuenta Xtream"), L("Servidor, usuario y contraseña de tu proveedor. La guía se carga sola."), ""))
     sec.rows.Push(Source_AddRow())
+    Stalker_AddRow(sec.rows)
     SSync_Rows(sec.rows)
     sec.rows.Push(Set_Header(L("Guía (EPG)")))
     if m.liveStats = invalid or m.liveStats.pid <> Iptv_Pid() then m.liveStats = { pid: Iptv_Pid(), epgs: ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json")), stat: ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json")) }
@@ -466,7 +469,7 @@ function Live_Sections() as object
         lines = []
         status = ""
         if urls.Count() = 0 and type(info) = "roAssociativeArray" and Bool_Of(info.short, false)
-            lines.Push(L("Lista grande: la guía se carga canal por canal mientras navegas."))
+            if Stalker_Is(lst) then lines.Push(L("La guía del portal se carga canal por canal mientras navegas.")) else lines.Push(L("Lista grande: la guía se carga canal por canal mientras navegas."))
             status = L("Por canal")
         else if urls.Count() = 0
             if type(info) = "roAssociativeArray" then lines.Push(L("Esta lista no trae guía. Puedes poner la dirección de una guía XMLTV.")) else lines.Push(L("Se ve cuando se carguen los canales."))
@@ -588,6 +591,7 @@ end function
 function Live_Row(row as string) as boolean
     if SSync_Row(row) then return true
     if Source_AddonRow(row) then return true
+    if Stalker_Row(row) then return true
     if Left(row, 8) = "liveSet:"
         name = Mid(row, 9)
         pr = Iptv_Prefs()
@@ -684,6 +688,7 @@ end function
 
 function Live_Keyboard(kind as string, text as string, data as dynamic) as boolean
     if Source_Keyboard(kind, text, data) then return true
+    if Stalker_Keyboard(kind, text) then return true
     if kind = "liveRename"
         m.livePage.command = { action: "rename", key: Str_Of(data.key), name: text }
         Live_FocusBack()
