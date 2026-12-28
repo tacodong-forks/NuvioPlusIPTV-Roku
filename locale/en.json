@@ -1433,5 +1433,10 @@
  "Sus canales salen solo en Deportes.": "Its channels now show only in Sports.",
  "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Enter only the server's address, without a username or password.",
  "Esa direcci\u00f3n no es v\u00e1lida.": "That address isn't valid.",
- "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Names, order and groups come from that playlist. Channels play through your Xtream account."
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Names, order and groups come from that playlist. Channels play through your Xtream account.",
+ "Canales de un addon": "Channels from an addon",
+ "Listas de canales de TV de tus addons instalados.": "TV channel lists from your installed addons.",
+ "Buscando canales en tus addons...": "Looking for channels in your addons...",
+ "Ninguno de tus addons tiene listas de canales de TV.": "None of your addons has TV channel lists.",
+ "Esa lista ya est\u00e1 agregada.": "That playlist is already added."
 }

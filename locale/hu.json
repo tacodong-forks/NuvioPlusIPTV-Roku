@@ -1433,5 +1433,10 @@
  "Sus canales salen solo en Deportes.": "A csatorn\u00e1i most csak a Sportban l\u00e1tszanak.",
  "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Csak a szerver c\u00edm\u00e9t \u00edrd be, felhaszn\u00e1l\u00f3n\u00e9v \u00e9s jelsz\u00f3 n\u00e9lk\u00fcl.",
  "Esa direcci\u00f3n no es v\u00e1lida.": "Ez a c\u00edm nem \u00e9rv\u00e9nyes.",
- "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "A nevek, a sorrend \u00e9s a csoportok ebb\u0151l a list\u00e1b\u00f3l j\u00f6nnek. A lej\u00e1tsz\u00e1s az Xtream-fi\u00f3koddal megy."
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "A nevek, a sorrend \u00e9s a csoportok ebb\u0151l a list\u00e1b\u00f3l j\u00f6nnek. A lej\u00e1tsz\u00e1s az Xtream-fi\u00f3koddal megy.",
+ "Canales de un addon": "Egy b\u0151v\u00edtm\u00e9ny csatorn\u00e1i",
+ "Listas de canales de TV de tus addons instalados.": "A telep\u00edtett b\u0151v\u00edtm\u00e9nyeid t\u00e9v\u00e9csatorna-list\u00e1i.",
+ "Buscando canales en tus addons...": "Csatorn\u00e1k keres\u00e9se a b\u0151v\u00edtm\u00e9nyeidben...",
+ "Ninguno de tus addons tiene listas de canales de TV.": "Egyik b\u0151v\u00edtm\u00e9nyednek sincs t\u00e9v\u00e9csatorna-list\u00e1ja.",
+ "Esa lista ya est\u00e1 agregada.": "Ez a lista m\u00e1r hozz\u00e1 van adva."
 }

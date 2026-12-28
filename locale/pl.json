@@ -1433,5 +1433,10 @@
  "Sus canales salen solo en Deportes.": "Kana\u0142y s\u0105 teraz widoczne tylko w Sporcie.",
  "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Wpisz sam adres serwera, bez nazwy u\u017cytkownika i has\u0142a.",
  "Esa direcci\u00f3n no es v\u00e1lida.": "Ten adres jest nieprawid\u0142owy.",
- "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Nazwy, kolejno\u015b\u0107 i grupy pochodz\u0105 z tej listy. Odtwarzanie dzia\u0142a przez Twoje konto Xtream."
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Nazwy, kolejno\u015b\u0107 i grupy pochodz\u0105 z tej listy. Odtwarzanie dzia\u0142a przez Twoje konto Xtream.",
+ "Canales de un addon": "Kana\u0142y z dodatku",
+ "Listas de canales de TV de tus addons instalados.": "Listy kana\u0142\u00f3w TV z zainstalowanych dodatk\u00f3w.",
+ "Buscando canales en tus addons...": "Szukanie kana\u0142\u00f3w w dodatkach...",
+ "Ninguno de tus addons tiene listas de canales de TV.": "\u017baden z dodatk\u00f3w nie ma list kana\u0142\u00f3w TV.",
+ "Esa lista ya est\u00e1 agregada.": "Ta lista jest ju\u017c dodana."
 }

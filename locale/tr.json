@@ -1433,5 +1433,10 @@
  "Sus canales salen solo en Deportes.": "Kanallar\u0131 art\u0131k yaln\u0131zca Spor b\u00f6l\u00fcm\u00fcnde g\u00f6r\u00fcn\u00fcr.",
  "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Yaln\u0131zca sunucunun adresini gir, kullan\u0131c\u0131 ad\u0131 veya parola olmadan.",
  "Esa direcci\u00f3n no es v\u00e1lida.": "Bu adres ge\u00e7erli de\u011fil.",
- "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Adlar, s\u0131ra ve gruplar bu listeden gelir. Oynatma Xtream hesab\u0131nla yap\u0131l\u0131r."
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Adlar, s\u0131ra ve gruplar bu listeden gelir. Oynatma Xtream hesab\u0131nla yap\u0131l\u0131r.",
+ "Canales de un addon": "Bir eklentinin kanallar\u0131",
+ "Listas de canales de TV de tus addons instalados.": "Y\u00fckl\u00fc eklentilerindeki TV kanal\u0131 listeleri.",
+ "Buscando canales en tus addons...": "Eklentilerinde kanallar aran\u0131yor...",
+ "Ninguno de tus addons tiene listas de canales de TV.": "Eklentilerinin hi\u00e7birinde TV kanal\u0131 listesi yok.",
+ "Esa lista ya est\u00e1 agregada.": "Bu liste zaten ekli."
 }

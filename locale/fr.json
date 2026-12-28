@@ -1433,5 +1433,10 @@
  "Sus canales salen solo en Deportes.": "Ses cha\u00eenes n'apparaissent plus que dans Sports.",
  "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Saisissez seulement l'adresse du serveur, sans identifiant ni mot de passe.",
  "Esa direcci\u00f3n no es v\u00e1lida.": "Cette adresse n'est pas valide.",
- "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Les noms, l'ordre et les groupes viennent de cette liste. La lecture passe par votre compte Xtream."
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Les noms, l'ordre et les groupes viennent de cette liste. La lecture passe par votre compte Xtream.",
+ "Canales de un addon": "Cha\u00eenes d'un addon",
+ "Listas de canales de TV de tus addons instalados.": "Listes de cha\u00eenes TV de vos addons install\u00e9s.",
+ "Buscando canales en tus addons...": "Recherche de cha\u00eenes dans vos addons...",
+ "Ninguno de tus addons tiene listas de canales de TV.": "Aucun de vos addons ne propose de liste de cha\u00eenes TV.",
+ "Esa lista ya est\u00e1 agregada.": "Cette liste est d\u00e9j\u00e0 ajout\u00e9e."
 }
