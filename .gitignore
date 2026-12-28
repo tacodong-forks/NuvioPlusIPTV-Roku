@@ -2,3 +2,6 @@ node_modules/
 dist/
 local.properties
 *.log
+# Left behind by web requests in the simulator
+.node-xhr-content-*
+.node-xhr-sync-*
