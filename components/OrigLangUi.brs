@@ -96,6 +96,8 @@ sub Ol_Toggle()
     m.metaTask.manifests = m.manifests
     m.metaTask.kind = m.ctx.kind
     m.metaTask.metaId = m.ctx.metaId
+    m.metaTask.withComments = true
     m.metaTask.observeField("meta", "onDetailsMeta")
+    m.metaTask.observeField("comments", "onDetailsComments")
     m.metaTask.control = "RUN"
 end sub
