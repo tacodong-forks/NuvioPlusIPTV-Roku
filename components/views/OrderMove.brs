@@ -151,7 +151,7 @@ sub Order_Start(kind as string, at as integer, key as string)
         m.orderHint.translation = [Int((1920 - w - 72) / 2), 1006]
     end if
     m.orderHint.visible = true
-    if kind = "group" then Groups_Render() else Live_Render()
+    if kind = "group" then Order_PaintGroups() else Live_Render()
 end sub
 
 ' Ends the move without changing the list on screen.
@@ -177,6 +177,11 @@ sub Order_Paint()
             row.ring.blendColor = "0xE53935FF"
         end if
     end for
+end sub
+
+sub Order_PaintGroups()
+    Groups_Render()
+    m.gpNodes[m.gpSel - m.gpTop].bg.blendColor = "0xFFC94DFF"
 end sub
 
 ' Holding Up or Down keeps moving.
@@ -234,7 +239,7 @@ sub Order_Shift(by as integer)
     end for
     if m.order.kind = "group"
         m.gpSel = at
-        Groups_Render()
+        Order_PaintGroups()
         return
     end if
     m.sel = at

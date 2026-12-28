@@ -41,6 +41,8 @@
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrderUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Sleep.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CatchNext.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGameUi.brs" />

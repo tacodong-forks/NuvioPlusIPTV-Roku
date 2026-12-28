@@ -149,5 +149,5 @@ sub Catch_Play(chan as object, pr as object, offset as dynamic)
         direct: true
         streams: [{ url: attempts[0].url, attempts: attempts, name: Str_Of(chan.name), desc: title, addon: Str_Of(chan.name), filename: "", headers: ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"] }]
     }
-    playStream(0, Cloud_Spot(id))
+    playStream(0, CatchNext_Begin(chan, pr, offset, id, now))
 end sub

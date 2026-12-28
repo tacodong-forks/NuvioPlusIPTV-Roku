@@ -152,6 +152,7 @@ sub Live_OptionsSheet(ev as object)
         items.Push({ id: "subs", label: L("Subtítulos") })
         if Bool_Of(ev.prev, false) then items.Push({ id: "prev", label: L("Canal anterior") })
         items.Push({ id: "screen", label: L("Pantalla") })
+        items.Push({ id: "sleep", label: L("Temporizador de apagado") })
     end if
     if key <> ""
         Order_Items(items, ev)
@@ -175,6 +176,7 @@ end sub
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Catch_Sheet(handler, choice, data) then return true
     if Order_Sheet(choice, data) then return true
+    if Sleep_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
     if handler = "liveOpts"
         if choice = "fav"

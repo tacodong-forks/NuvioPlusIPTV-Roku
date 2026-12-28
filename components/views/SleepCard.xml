@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SleepCard" extends="Group">
+    <interface>
+        <field id="left" type="integer" onChange="onLeft" />
+        <field id="chosen" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/SleepCard.brs" />
+    <children>
+        <Group translation="[1224,56]">
+            <Poster translation="[-6,-2]" width="652" height="184" uri="pkg:/images/panel.9.png" blendColor="0x00000066" />
+            <Poster width="640" height="176" uri="pkg:/images/panel.9.png" blendColor="0x1F1F27F5" />
+            <Label id="head" translation="[32,20]" width="576" height="36" vertAlign="center" maxLines="1" color="0xFFC94DFF" font="font:SmallestBoldSystemFont" />
+            <Label id="title" translation="[32,58]" width="576" height="52" vertAlign="center" maxLines="1" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+            <Label id="line" translation="[32,116]" width="576" height="36" vertAlign="center" maxLines="1" color="0xD6D6E0FF" font="font:SmallestSystemFont" />
+        </Group>
+    </children>
+</component>
