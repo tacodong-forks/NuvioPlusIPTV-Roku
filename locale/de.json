@@ -1419,5 +1419,10 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Keiner deiner Sender hat eine Aufzeichnung dieses Events.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Die Details konnten nicht geladen werden. Dr\u00fccke OK, um es erneut zu versuchen.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Ergebnisse und Spielz\u00fcge sind ausgeblendet. \u00c4ndere das in den Sport-Optionen.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Zu diesem Event gibt es noch keine weiteren Details."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Zu diesem Event gibt es noch keine weiteren Details.",
+ "Buscar canales y programas": "Kan\u00e4le und Sendungen suchen",
+ "Escribe el nombre de un canal o de un programa. Tambi\u00e9n busca en la gu\u00eda de las pr\u00f3ximas 24 horas.": "Gib den Namen eines Kanals oder einer Sendung ein. Auch das Programm der n\u00e4chsten 24 Stunden wird durchsucht.",
+ "Buscando en la gu\u00eda...": "Programm wird durchsucht...",
+ "En la gu\u00eda de TV": "Im TV-Programm",
+ "NUEVO": "NEU"
 }

@@ -1419,5 +1419,10 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Egyik csatorn\u00e1don sincs meg az esem\u00e9ny ism\u00e9tl\u00e9se.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Nem siker\u00fclt bet\u00f6lteni a r\u00e9szleteket. Nyomd meg az OK gombot az \u00fajrapr\u00f3b\u00e1l\u00e1shoz.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Az eredm\u00e9nyek \u00e9s az akci\u00f3k rejtve vannak. Ezt a Sport be\u00e1ll\u00edt\u00e1saiban m\u00f3dos\u00edthatod.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Err\u0151l az esem\u00e9nyr\u0151l m\u00e9g nincsenek tov\u00e1bbi r\u00e9szletek."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Err\u0151l az esem\u00e9nyr\u0151l m\u00e9g nincsenek tov\u00e1bbi r\u00e9szletek.",
+ "Buscar canales y programas": "Csatorn\u00e1k \u00e9s m\u0171sorok keres\u00e9se",
+ "Escribe el nombre de un canal o de un programa. Tambi\u00e9n busca en la gu\u00eda de las pr\u00f3ximas 24 horas.": "\u00cdrd be egy csatorna vagy m\u0171sor nev\u00e9t. A k\u00f6vetkez\u0151 24 \u00f3ra m\u0171sor\u00fajs\u00e1g\u00e1ban is keres.",
+ "Buscando en la gu\u00eda...": "Keres\u00e9s a m\u0171sor\u00fajs\u00e1gban...",
+ "En la gu\u00eda de TV": "A t\u00e9v\u00e9m\u0171sorban",
+ "NUEVO": "\u00daJ"
 }

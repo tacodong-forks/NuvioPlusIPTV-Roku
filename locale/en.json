@@ -1419,5 +1419,10 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "None of your channels has a replay of this event.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Couldn't load the details. Press OK to try again.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Scores and plays are hidden. Change this in the Sports options.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "There are no more details about this event yet."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "There are no more details about this event yet.",
+ "Buscar canales y programas": "Search channels and programs",
+ "Escribe el nombre de un canal o de un programa. Tambi\u00e9n busca en la gu\u00eda de las pr\u00f3ximas 24 horas.": "Type the name of a channel or a program. It also searches the guide for the next 24 hours.",
+ "Buscando en la gu\u00eda...": "Searching the guide...",
+ "En la gu\u00eda de TV": "In the TV guide",
+ "NUEVO": "NEW"
 }
