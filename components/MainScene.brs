@@ -166,7 +166,10 @@ sub init()
         rows.observeField("currFocusRow", "onRowsMove")
     end for
 
-    m.keyboard = CreateObject("roSGNode", "MiniKeyboard")
+    ' This one also takes the remote's microphone. Roku picks the language.
+    m.keyboard = CreateObject("roSGNode", "DynamicMiniKeyboard")
+    if m.keyboard <> invalid then m.keyboard.domain = "generic"
+    if m.keyboard = invalid then m.keyboard = CreateObject("roSGNode", "MiniKeyboard")
     if m.keyboard = invalid then m.keyboard = CreateObject("roSGNode", "Keyboard")
     if m.keyboard.hasField("textEditBox") and m.keyboard.textEditBox <> invalid then m.keyboard.textEditBox.maxTextLength = 100
     m.top.findNode("keyboardHolder").appendChild(m.keyboard)
@@ -178,6 +181,7 @@ sub init()
     m.nav.observeField("chosen", "onNavChosen")
     m.nav.observeField("leave", "onNavLeave")
     Live_Setup()
+    Cal_Setup()
     m.details.observeField("selected", "onDetailsSelected")
     m.details.observeField("back", "onDetailsBack")
     m.list.observeField("selected", "onListSelected")
@@ -1233,6 +1237,11 @@ function heroData(item as object, meta as dynamic) as object
         if item.videoId = "" and Len(line) > Len(metaLine) then metaLine = line
     end if
     if m.logoCache <> invalid and Str_Of(m.logoCache[item.metaId]) <> "" then logo = m.logoCache[item.metaId]
+    if Ol_Shown(meta)
+        title = Str_Of(meta.name)
+        description = Str_OneLine(meta.description)
+        if Str_Of(meta.logo) <> "" then logo = meta.logo
+    end if
     if item.videoId <> "" and item.episodeLabel <> "" then metaLine = item.metaLine
     if item.hasField("badge") and item.badge <> "" then metaLine = Cw_HeroLine(item, meta)
     if not Bool_Of(St_Pref("homeRatings"), true) then rating = ""

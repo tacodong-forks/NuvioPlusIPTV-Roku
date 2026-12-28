@@ -104,7 +104,7 @@ function Tmdb_Enrich(merged as object, integ as object, kind as string, id as st
     end if
     if tmdbId = "" then return false
     url = "https://api.themoviedb.org/3/" + media + "/" + tmdbId + "?api_key=" + key + "&language=" + lang + "&append_to_response=images,external_ids,videos,credits,recommendations&include_image_language=" + lang2 + ",en,null&include_video_language=" + lang2 + ",en"
-    d = Http_FetchJson(url, 12000)
+    d = Http_FetchJson(Ol_Url(url), 12000)
     if type(d) <> "roAssociativeArray" then return false
     title = Str_Of(d.title)
     if title = "" then title = Str_Of(d.name)
@@ -174,6 +174,7 @@ function Tmdb_Enrich(merged as object, integ as object, kind as string, id as st
         end for
     end if
     if media = "tv" then Tmdb_Episodes(merged, key, lang, tmdbId, d)
+    Ol_Apply(merged, d, media, tmdbId, key, lang, integ.tmdbArtwork)
     return true
 end function
 
