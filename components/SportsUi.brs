@@ -229,8 +229,8 @@ sub Sports_LeagueSheet(sport as string, focus as integer)
 end sub
 
 function Sports_Sheet(handler as string, choice as string, data as dynamic) as boolean
-    if Left(handler, 6) <> "sports" then return false
     if Sf_Choice(choice) then return true
+    if Left(handler, 6) <> "sports" then return false
     if handler = "sportsGame"
         kind = Left(choice, 2)
         if kind = "c:" or kind = "r:"

@@ -29,6 +29,7 @@ end sub
 
 ' A league's teams, kept for a week. Invalid if they can't be reached.
 function Sf_Teams(lg as string) as dynamic
+    if not Sf_AtEspn(lg) then return []
     now = CreateObject("roDateTime").AsSeconds()
     path = "cachefs:/sf_teams_" + lg.Replace("/", "_") + ".json"
     old = invalid
@@ -61,7 +62,7 @@ function Sf_Soon(f as object) as object
     series = {}
     seen = {}
     for each t in f.teams
-        if not seen.DoesExist(Sf_TeamKey(t.lg, t.id))
+        if Sf_AtEspn(t.lg) and not seen.DoesExist(Sf_TeamKey(t.lg, t.id))
             seen[Sf_TeamKey(t.lg, t.id)] = true
             teams.Push({ lg: t.lg, id: t.id })
         end if

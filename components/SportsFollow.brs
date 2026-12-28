@@ -118,6 +118,12 @@ function Sf_IsEvent(lg as string) as boolean
     return league <> invalid and Str_Of(league.kind) = "EVENT"
 end function
 
+' ESPN's own leagues: only these have team lists and next games here.
+function Sf_AtEspn(lg as string) as boolean
+    league = Sp_League(lg)
+    return league <> invalid and Str_Of(league.feed) = ""
+end function
+
 ' The picked leagues and, after them, the ones needed for what is followed.
 ' soon: the next games of followed teams, which can be in other competitions.
 function Sf_With(leagues as object, follow as dynamic, soon as dynamic, day as integer) as object
