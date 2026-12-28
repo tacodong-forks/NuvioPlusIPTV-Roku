@@ -8,9 +8,11 @@ sub Live_Setup()
     if not Live_On()
         m.livePage.getParent().removeChild(m.livePage)
         m.livePage = invalid
+        Sports_Setup()
         return
     end if
     m.nav.live = true
+    Sports_Setup()
     m.livePage.observeField("event", "onLiveEvent")
     m.reminderCard = m.top.findNode("reminderCard")
     m.remindTimer = m.top.findNode("remindTimer")
@@ -60,6 +62,7 @@ sub onLiveEvent()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.done, false) then Progress_Soon()
     else if action = "watch"
         m.liveWatchOn = Bool_Of(ev.on, false)
+        if not m.liveWatchOn and Sports_Return() then return
         m.nav.visible = not (Bool_Of(m.liveWatchOn, false) or Bool_Of(m.livePanelOn, false))
         if m.liveWatchOn and m.livePage.visible and not m.settingsOpen then m.livePage.setFocus(true)
     else if action = "panel"
@@ -167,6 +170,7 @@ end sub
 
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Catch_Sheet(handler, choice, data) then return true
+    if Sports_Sheet(handler, choice, data) then return true
     if handler = "liveOpts"
         if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }

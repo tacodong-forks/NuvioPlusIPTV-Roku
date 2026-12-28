@@ -36,6 +36,8 @@
     <script type="text/brightscript" uri="pkg:/components/LiveUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0C0C0FFF" />
@@ -160,6 +162,7 @@
         </Group>
         <ExpandedCard id="expanded" />
         <LiveScreen id="livePage" visible="false" />
+        <SportsScreen id="sportsPage" visible="false" />
         <SettingsScreen id="settings" visible="false" />
         <NavRail id="nav" />
         <DetailsScreen id="details" visible="false" />
