@@ -399,7 +399,7 @@ function Srv_Apply(body as dynamic) as object
         integ.nuvioEmail = ""
         St_SaveIntegrations(integ)
         res.what = "theme"
-    else if act = "addIptv" or act = "removeIptv" or act = "toggleIptv" or act = "iptvEpg" or act = "shareIptv"
+    else if act = "addIptv" or act = "removeIptv" or act = "toggleIptv" or act = "iptvEpg" or act = "shareIptv" or act = "iptvExtra"
         return Srv_IptvApply(act, body, res)
     else if act = "reload"
         res.message = L("Recargando catálogos en el Roku.")
@@ -584,7 +584,7 @@ function Srv_IptvState() as object
     if type(stat) = "roAssociativeArray" and type(stat.stats) = "roAssociativeArray" then stats = stat.stats
     for each lst in Iptv_Lists()
         guide = Srv_IptvGuide(lst, epgs, stats)
-        out.Push({ id: Str_Of(lst.id), name: Str_Of(lst.name), type: Str_Of(lst.type), url: Str_Of(lst.url), server: Str_Of(lst.server), user: Str_Of(lst.user), epg: Str_Of(lst.epg), on: lst.on <> false, mine: Iptv_Mine(lst), shared: Bool_Of(lst.shared, false), owner: Iptv_OwnerName(lst), guide: guide })
+        out.Push({ id: Str_Of(lst.id), name: Str_Of(lst.name), type: Str_Of(lst.type), url: Str_Of(lst.url), server: Str_Of(lst.server), user: Str_Of(lst.user), epg: Str_Of(lst.epg), on: lst.on <> false, mine: Iptv_Mine(lst), shared: Bool_Of(lst.shared, false), owner: Iptv_OwnerName(lst), guide: guide, extra: Source_WebState(lst) })
     end for
     return { on: App_Edition() = "iptv" or Iptv_All().Count() > 0, lists: out }
 end function
@@ -630,6 +630,10 @@ function Srv_IptvApply(act as string, body as object, res as object) as object
                     out.Push(lst)
                 else if act = "toggleIptv"
                     lst.on = lst.on = false
+                    out.Push(lst)
+                else if act = "iptvExtra"
+                    wrong = Source_WebApply(lst, body)
+                    if wrong <> "" then return Srv_Fail(res, wrong)
                     out.Push(lst)
                 else if act = "iptvEpg"
                     lst.epg = Str_Of(body.epg).Trim()

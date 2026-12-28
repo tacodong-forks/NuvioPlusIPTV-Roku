@@ -295,7 +295,6 @@ function SSync_Item(raw as string) as object
     if IsBool(off) and not off then it.off = true
     off = SSync_Field(f, "importLive")
     if IsBool(off) and not off then it.off = true
-    if Bool_Of(SSync_Field(f, "sportsOnly"), false) then it.off = true
     kind = LCase(SSync_Text(f, "sourceType"))
     if kind = "" then kind = LCase(SSync_Text(f, "providerKind"))
     if kind = "stalker" or SSync_Filled(f, "stalkerConfig") or SSync_Filled(f, "stalker") then return it
@@ -304,9 +303,12 @@ function SSync_Item(raw as string) as object
     name = SSync_Text(f, "name")
     if kind = "xtream" or (kind = "" and server <> "")
         if server <> "" then it.src = { type: "xtream", name: name, url: "", server: server, user: SSync_Text(f, "xtreamUsername"), pass: Str_Any(SSync_Field(f, "xtreamPassword")) }
+    else if kind = "addon"
+        it.src = Source_ReadAddon(f, name, url)
     else if kind = "m3u" or kind = ""
         if url <> "" then it.src = { type: "m3u", name: name, url: url, server: "", user: "", pass: "" }
     end if
+    if it.src <> invalid then Source_ReadCloud(it.src, f)
     return it
 end function
 
@@ -330,6 +332,7 @@ end function
 ' What a playlist is, to tell the same one apart on two devices.
 function SSync_Identity(s as object) as string
     if Str_Of(s.type) = "xtream" then return "x|" + SSync_Server(s.server) + "|" + LCase(Str_Of(s.user).Trim())
+    if Str_Of(s.type) = "addon" then return Source_AddonIdentity(s)
     return "m|" + SSync_Url(s.url)
 end function
 
@@ -341,6 +344,7 @@ function SSync_Print(s as object) as string
     else
         parts = ["m3u", Str_Of(s.name).Trim(), SSync_Url(s.url)]
     end if
+    parts.Append(Source_Prints(s))
     bytes = CreateObject("roByteArray")
     bytes.FromAsciiString(FormatJson(ParseJson(FormatJson(parts))))
     digest = CreateObject("roEVPDigest")
@@ -372,7 +376,8 @@ function SSync_ToCloud(s as object, id as string, existing = invalid as dynamic)
         f = SSync_Members(existing.raw)
         if existing.src.type <> Str_Of(s.type) then set.Push(["sourceType", Str_Of(s.type)])
     else
-        kind = "m3u"
+        kind = Str_Of(s.type)
+        if kind <> "addon" then kind = "m3u"
         if xtream then kind = "xtream"
         q = Chr(34)
         text = "{'enabled':true,'fallbackUserAgent':'','useEmbeddedEpg':true,'linkServer':'','linkUsername':'','linkPassword':'','vodInPlaylist':false,'vodSwitchSet':false,'lastUpdatedMs':0,'lastError':'','channelCount':0,'importVod':false,'importLive':true,'streamFormat':'auto','serverTimezone':'','catchupTimezone':'','catchupNoHlsSince':0,'logoSource':'playlist','guideShiftMinutes':0,'catchupShiftMinutes':0,'id':'','name':'','sourceType':'','url':'','userAgent':'','xtreamServer':'','xtreamUsername':'','xtreamPassword':''}"
@@ -394,6 +399,7 @@ function SSync_ToCloud(s as object, id as string, existing = invalid as dynamic)
             if e.v = "" then return ""
         end if
     end for
+    if not Source_WriteCloud(f, s) then return ""
     return SSync_Object(f)
 end function
 
@@ -492,6 +498,7 @@ function SSync_Merge(base as object, all as object, pid as string, text as strin
                         for each k in ["type", "name", "url", "server", "user", "pass"]
                             lst[k] = it.src[k]
                         end for
+                        Source_Take(lst, it.src)
                         res.localChanged = true
                     end if
                 end if

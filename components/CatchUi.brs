@@ -111,7 +111,7 @@ end sub
 sub Catch_Play(chan as object, pr as object, offset as dynamic)
     now = CreateObject("roDateTime").AsSeconds()
     info = Catch_Unpack(Str_Of(chan.cu), Str_Of(chan.url))
-    attempts = Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset)
+    attempts = Source_Attempts(Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset))
     if attempts.Count() = 0
         Toast_Show(L("No se pudo reproducir"))
         return

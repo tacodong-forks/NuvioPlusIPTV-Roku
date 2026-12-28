@@ -213,7 +213,7 @@ function Live_Recent() as object
 end function
 
 sub Live_AddRecent(key as string)
-    if key = "" then return
+    if key = "" or Source_IsExtra(key) then return
     out = [key]
     for each k in Live_Recent()
         if k <> key and out.Count() < 20 then out.Push(k)
@@ -1069,8 +1069,9 @@ function Iptv_PlayUrlUi(url as string) as string
 end function
 
 sub Live_StartUrl(url as string, title as string)
+    if Source_LiveAsk(url, title) then return
     content = CreateObject("roSGNode", "ContentNode")
-    content.url = url
+    content.url = Source_LiveUrl(url)
     content.title = title
     content.live = true
     low = LCase(url)
@@ -1081,7 +1082,7 @@ sub Live_StartUrl(url as string, title as string)
     else if Instr(1, low, ".m3u8") > 0 or Instr(1, low, ".ts") = 0
         content.streamFormat = "hls"
     end if
-    content.HttpHeaders = ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"]
+    content.HttpHeaders = Source_LiveHeaders(["User-Agent: VLC/3.0.20 LibVLC/3.0.20"])
     m.video.control = "stop"
     m.video.content = content
     m.video.control = "play"
@@ -1097,6 +1098,7 @@ sub Live_StopVideo()
     m.video.control = "stop"
     m.video.content = invalid
     m.playingKey = ""
+    Source_LiveStop()
     m.watchdog.control = "stop"
     m.retryTimer.control = "stop"
     m.previewHint.visible = Bool_Of(m.prefs.preview, true)
@@ -1115,6 +1117,7 @@ sub onVideoState()
     else if st = "playing"
         m.video.visible = true
         m.buffering = 0
+        Source_LiveOk()
         Live_ApplyTracks()
         if m.mode = "watch"
             m.watchMsg.text = ""
@@ -1133,6 +1136,10 @@ sub Live_Trouble(isError as boolean)
     alt = Str_Of(alts[idx].u)
     if isError and m.attempt = 1 and alt <> Iptv_PlayUrlUi(alt)
         Live_StartUrl(alt, Live_Name(c))
+        return
+    end if
+    if Source_LiveNext(isError)
+        Live_StartUrl(Iptv_PlayUrlUi(alt), Live_Name(c))
         return
     end if
     now = Live_Now()
@@ -1250,6 +1257,7 @@ sub Live_PlayKey(key as string)
         if not m.loading then Live_Load(false)
         return
     end if
+    Source_AddExtra(key)
     if m.keyIndex = invalid or not m.keyIndex.DoesExist(key) then return
     idx = m.keyIndex[key]
     vp = -1
@@ -1287,6 +1295,7 @@ sub onCommand()
         if m.mode = "watch" then Watch_Paint()
         m.top.event = { action: "channels" }
     else if action = "play"
+        m.srcRow = cmd.row
         Live_PlayKey(key)
     else if action = "search"
         LiveSearch_Open()

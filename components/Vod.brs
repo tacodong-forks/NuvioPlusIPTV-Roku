@@ -548,7 +548,7 @@ function Vod_Episodes(hit as object) as object
         if f.Count() < 5 then return out
         x = g.x
         api = Str_Of(x.base) + "/player_api.php?username=" + Str_Of(x.user).EncodeUriComponent() + "&password=" + Str_Of(x.pass).EncodeUriComponent()
-        j = Http_FetchJson(api + "&action=get_series_info&series_id=" + f[4], 20000)
+        j = Http_FetchJson(Source_Url(api + "&action=get_series_info&series_id=" + f[4]), 20000)
         if type(j) <> "roAssociativeArray" or type(j.episodes) <> "roAssociativeArray" then return out
         for each sk in j.episodes
             list = j.episodes[sk]

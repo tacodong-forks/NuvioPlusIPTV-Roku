@@ -12,6 +12,7 @@ sub Live_Setup()
         return
     end if
     m.nav.live = true
+    Source_Setup()
     Sports_Setup()
     m.livePage.observeField("event", "onLiveEvent")
     m.reminderCard = m.top.findNode("reminderCard")
@@ -179,6 +180,7 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if Catch_Sheet(handler, choice, data) then return true
     if Order_Sheet(choice, data) then return true
     if Sleep_Sheet(handler, choice, data) then return true
+    if Source_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
     if handler = "liveOpts"
         if choice = "fav"
@@ -432,9 +434,11 @@ function Live_Sections() as object
     for each lst in lists
         kind = "M3U"
         if Str_Of(lst.type) = "xtream" then kind = "Xtream"
+        if Str_Of(lst.type) = "addon" then kind = "Addon"
         status = L("Activada")
         if lst.on = false then status = L("Desactivada")
         desc = kind + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
+        status = Source_Status(lst, status)
         if not Iptv_Mine(lst)
             desc = desc + chr(10) + L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst))
         else if Iptv_ShareNames(lst) <> ""
@@ -446,6 +450,7 @@ function Live_Sections() as object
     sec.rows.Push(Set_Header(L("Agregar")))
     sec.rows.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
     sec.rows.Push(Set_Row("liveAdd:xtream", L("Cuenta Xtream"), L("Servidor, usuario y contraseña de tu proveedor. La guía se carga sola."), ""))
+    sec.rows.Push(Source_AddRow())
     SSync_Rows(sec.rows)
     sec.rows.Push(Set_Header(L("Guía (EPG)")))
     if m.liveStats = invalid or m.liveStats.pid <> Iptv_Pid() then m.liveStats = { pid: Iptv_Pid(), epgs: ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json")), stat: ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json")) }
@@ -582,6 +587,7 @@ end function
 
 function Live_Row(row as string) as boolean
     if SSync_Row(row) then return true
+    if Source_AddonRow(row) then return true
     if Left(row, 8) = "liveSet:"
         name = Mid(row, 9)
         pr = Iptv_Prefs()
@@ -635,6 +641,7 @@ function Live_Row(row as string) as boolean
                     if lst.on = false then toggle = L("Activar")
                     share = L("Compartir con perfiles")
                     items = [{ id: "toggle", label: toggle }, { id: "share", label: share }, { id: "epg", label: L("Cambiar guía (XMLTV)") }, { id: "remove", label: L("Quitar lista"), danger: true }, { id: "close", label: L("Cerrar") }]
+                    Source_Items(items, lst)
                     Sheet_Open({ title: Str_Of(lst.name), items: items }, "liveList", { id: id })
                 else
                     Sheet_Open({ title: Str_Of(lst.name), subtitle: L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst)) + chr(10) + L("Solo ese perfil puede cambiarla."), items: [{ id: "close", label: L("Cerrar") }] }, "liveList", { id: id })
@@ -676,6 +683,7 @@ function Live_Host(url as string) as string
 end function
 
 function Live_Keyboard(kind as string, text as string, data as dynamic) as boolean
+    if Source_Keyboard(kind, text, data) then return true
     if kind = "liveRename"
         m.livePage.command = { action: "rename", key: Str_Of(data.key), name: text }
         Live_FocusBack()

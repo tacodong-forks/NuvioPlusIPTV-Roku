@@ -26,6 +26,7 @@ sub execute()
             if count > Iptv_BigList() then sleep(3000)
         end if
         Lp_Step("show")
+        Source_Check()
         if Bool_Of(r.vodChanged, false) then m.top.vod = { changed: true }
         wanted = r.wanted
         if type(wanted) <> "roAssociativeArray" then wanted = {}
@@ -76,6 +77,10 @@ sub execute()
         end if
         Marks_Guide(guide)
         m.top.result = { mode: "guide", ok: true, guide: guide, none: none, token: Str_Of(p.token) }
+    else if mode = "addonLinks"
+        m.top.result = { mode: mode, links: Source_AddonTune(Str_Of(p.ref)) }
+    else if mode = "addonLists"
+        m.top.result = { mode: mode, list: Source_AddonChoices() }
     else if mode = "history"
         r = Catch_History(p)
         Marks_Programs(r.list)
