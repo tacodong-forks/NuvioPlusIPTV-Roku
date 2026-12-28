@@ -9,6 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   sim:
+    name: ${{ matrix.name }}
     if: github.repository == 'tacodong-forks/NuvioPlusIPTV-Roku'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -16,11 +17,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: live, case: orderplus, steps: '[["wait",45],["shot","a"],["key","Info",2],["shot","b"],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["shot","c"],["key","Back",2],["shot","d"]]' }
-          - { set: live, case: pickonly, steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",10],["shot","c"]]' }
-          - { set: live, case: playstop, steps: '[["wait",15],["shot","a"],["wait",10],["shot","b"],["wait",15],["shot","c"]]' }
-          - { set: sources, case: playverify, steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",15],["shot","c"]]' }
-          - { set: sources, case: verify, steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"]]' }
+          - { name: 'live-orderplus', set: live, case: orderplus, envs: '', steps: '[["wait",10],["key","Select",2],["wait",40],["shot","a"],["key","Info",2],["shot","b"],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["shot","c"],["key","Back",2],["shot","d"]]' }
+          - { name: 'live-pickonly', set: live, case: pickonly, envs: '', steps: '[["wait",10],["key","Select",2],["wait",12],["shot","a"],["wait",12],["shot","b"],["wait",12],["shot","c"]]' }
+          - { name: 'live-pickonly-lite', set: live, case: pickonly, envs: 'LITE=1', steps: '[["wait",10],["key","Select",2],["wait",12],["shot","a"],["wait",12],["shot","b"],["wait",12],["shot","c"]]' }
+          - { name: 'live-playstop', set: live, case: playstop, envs: '', steps: '[["wait",10],["key","Select",2],["wait",12],["shot","a"],["wait",12],["shot","b"],["wait",12],["shot","c"]]' }
+          - { name: 'sources-playverify', set: sources, case: playverify, envs: '', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",15],["shot","c"]]' }
+          - { name: 'sources-playverify-lite', set: sources, case: playverify, envs: 'LITE=1', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",15],["shot","c"]]' }
+          - { name: 'sources-verify', set: sources, case: verify, envs: '', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"]]' }
+          - { name: 'sports-replay', set: sports, case: replay, envs: '', steps: '[["wait",10],["key","Select",2],["wait",16],["shot","a"],["key","Up",1],["key","Left",4],["shot","b"],["key","Down",1],["key","Select",6],["shot","c"],["key","Select",5],["shot","d"],["key","Back",2],["shot","e"],["key","Back",2],["shot","f"],["key","Select",4],["shot","g"]]' }
+          - { name: 'sports-replay-lite', set: sports, case: replay, envs: 'LITE=1', steps: '[["wait",10],["key","Select",2],["wait",16],["shot","a"],["key","Up",1],["key","Left",4],["shot","b"],["key","Down",1],["key","Select",6],["shot","c"],["key","Select",5],["shot","d"],["key","Back",2],["shot","e"],["key","Back",2],["shot","f"],["key","Select",4],["shot","g"]]' }
+          - { name: 'nutube-freeze', set: nutube, case: freeze, envs: 'NU_DIRECT=1 NU_MODE=freeze', steps: '[["wait",12],["key","Right",1],["key","Select",5],["shot","a"],["key","Select",4],["shot","b"],["wait",25],["shot","c"],["key","Back",2],["shot","d"]]' }
+          - { name: 'nutube-freeze-lite', set: nutube, case: freeze, envs: 'NU_DIRECT=1 NU_MODE=freeze LITE=1', steps: '[["wait",12],["key","Right",1],["key","Select",5],["shot","a"],["key","Select",4],["shot","b"],["wait",25],["shot","c"],["key","Back",2],["shot","d"]]' }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -28,12 +35,12 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Run
-        env: { SET: '${{ matrix.set }}', CASE: '${{ matrix.case }}', STEPS: '${{ matrix.steps }}' }
-        run: mkdir -p out && python3 sim/run.py "$PWD" "$PWD/out" "$STEPS" 2>&1 | tee out/run.log
+        env: { TZ: America/New_York, ENVS: '${{ matrix.envs }}', SET: '${{ matrix.set }}', CASE: '${{ matrix.case }}', STEPS: '${{ matrix.steps }}' }
+        run: mkdir -p out && env $ENVS python3 sim/run.py "$PWD" "$PWD/out" "$STEPS" 2>&1 | tee out/run.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.set }}-${{ matrix.case }}
+          name: ${{ matrix.name }}
           path: |
             out/*.png
             out/*.log

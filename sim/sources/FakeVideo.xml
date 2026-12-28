@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="FakeVideo" extends="Group">
-<interface><field id="width" type="float"/><field id="height" type="float"/><field id="enableUI" type="boolean"/><field id="enableTrickPlay" type="boolean"/><field id="notificationInterval" type="float"/>
+<interface><field id="duration" type="float" value="1800"/><field id="width" type="float"/><field id="height" type="float"/><field id="enableUI" type="boolean"/><field id="enableTrickPlay" type="boolean"/><field id="notificationInterval" type="float"/>
 <field id="content" type="node"/><field id="control" type="string" alwaysNotify="true" onChange="c"/><field id="seek" type="float" alwaysNotify="true" onChange="k"/><field id="state" type="string" value="none"/><field id="position" type="float"/><field id="errorCode" type="integer"/><field id="errorMsg" type="string"/><field id="errorStr" type="string"/><field id="videoFormat" type="string"/><field id="streamingSegment" type="assocarray"/></interface>
 <script type="text/brightscript"><![CDATA[
 sub init()

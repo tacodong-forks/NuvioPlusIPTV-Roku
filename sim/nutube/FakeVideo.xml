@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="FakeVideo" extends="Group">
+<interface><field id="width" type="float"/><field id="height" type="float"/><field id="enableUI" type="boolean"/><field id="notificationInterval" type="float"/>
+<field id="content" type="node"/><field id="control" type="string" alwaysNotify="true" onChange="c"/><field id="seek" type="float" alwaysNotify="true" onChange="k"/><field id="state" type="string" value="none"/><field id="duration" type="float" value="600"/><field id="position" type="float"/><field id="errorCode" type="integer"/><field id="errorMsg" type="string"/></interface>
+<script type="text/brightscript"><![CDATA[
+sub init()
+ m.t=m.top.createChild("Timer"): m.t.duration=0.25: m.t.repeat=true: m.t.observeField("fire","f"): m.plays=0
+ m.mode="REPLACE_MODE"
+end sub
+sub c()
+ if m.top.control="play"
+  m.plays=m.plays+1: m.n=0: m.top.state="buffering": m.top.position=0
+  start=m.top.content.playStart
+  if start<>invalid and start>0 then m.top.position=start
+  url=m.top.content.url
+  print "FAKE play ";m.plays;" start=";m.top.position;" local=";Left(url,5)="tmp:/"
+  if Left(url,5)="tmp:/"
+   text=ReadAsciiFile(url)
+   print "FAKE filtered avc=";Instr(1,text,"avc1")>0;" vp9=";Instr(1,text,"vp09")>0
+  end if
+  m.t.control="start"
+ else if m.top.control="pause"
+  m.t.control="stop": m.top.state="paused"
+ else if m.top.control="resume"
+  m.top.state="playing":m.t.control="start"
+ else
+  m.t.control="stop": m.top.state="stopped"
+ end if
+end sub
+sub k()
+ print "FAKE seek ";m.top.seek
+ m.top.position=m.top.seek
+end sub
+sub f()
+ m.n=m.n+1
+ m.top.state="playing"
+ if m.plays=1 and m.n>=9
+  if m.mode="freeze" then return
+  if m.mode="error"
+   m.t.control="stop": m.top.errorCode=-5: m.top.errorMsg="fixture error": m.top.state="error": return
+  end if
+ end if
+ m.top.position=m.top.position+0.75
+ if m.top.position>=m.top.duration then m.t.control="stop":m.top.state="finished"
+end sub
+]]></script></component>
