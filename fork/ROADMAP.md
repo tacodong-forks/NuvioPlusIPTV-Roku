@@ -12,8 +12,13 @@ Main test device: Roku Ultra. Cheaper Rokus should work too, so memory use is ch
 | 4 | **Light mode by itself** (built, limits are estimates)**:** choose the Lite loading method from the Roku's free memory and from loads that were cut short, so there is one zip instead of two | Upstream | Yes |
 | 5 | **Playlist sync** with our other apps, off until turned on (built, needs keys and a real Roku) | Fork | Yes |
 | 6 | **Sports:** scores, games matched to channels, game pages and calendar (built, needs a real Roku) | Fork | Yes |
+| 7 | **Live TV extras:** search, NEW and LIVE tags, own order, sleep timer, catch-up that carries on (built, needs a real Roku) | Offer upstream | Yes |
+| 8 | **More playlist types:** Stalker portals, backup servers, lineups, Sports-only playlists, addon channels (built, needs a real Roku) | Fork | Yes |
+| 9 | **Sports extras:** following, alerts, Fix channel, videos and replays (built, needs a real Roku) | Fork | Yes |
+| 10 | **Calendar and original-language titles** (built, needs a real Roku) | Offer upstream | Yes |
+| 11 | **NuTube:** YouTube without signing in (built, off by default until playback is proven on a real Roku) | Fork | Yes, playback decides whether it stays |
 
-Not planned: multiview, recording, downloads and VPN. NuTube is on hold because our version needs JavaScript, which Roku can't run.
+Not planned: multiview, recording, downloads and VPN. Voice search languages aren't possible: Roku doesn't let an app choose the voice language.
 
 ## Notes for each step
 
@@ -30,3 +35,5 @@ Not planned: multiview, recording, downloads and VPN. NuTube is on hold because 
 **Sports.** Scores, channels, a page for each game and a calendar (a week back to 60 days ahead) are built. ESPN refuses a range of days, so each New York day is its own request. `components/Sports.brs` reads scores and has the name rules, `components/SportsMatch.brs` searches the saved channels and guide in a Task, and `components/SportsUi.brs` has the menus. The game page reads ESPN's summary feed in `components/SportsGame.brs`; `components/SportsGameUi.brs` opens and closes it. `node tools/sports-data.mjs <Smart TV fork>` refreshes the leagues and channel names from the Smart TV fork. Compared with that fork, it leaves out sports that ESPN has no scores for (boxing, wrestling, darts, snooker), stream checks and multiview, and matches tournaments and races more simply. To check on a real Roku: how long finding channels takes with a big guide. The app's log (`/log`) has the time on the lines starting with "sports".
 
 **Playlist sync.** Sign-in has to work first, which needs the Nuvio server address and keys in `local.properties`. It also needs `LIVETV_SYNC_URL`; without it the settings are hidden. The rules follow the Smart TV fork's Setup Sync, in `components/SetupSync.brs`. Everything in the saved setup except the playlists is kept as the text that came in. Each profile sends only its own playlists, and one that is missing here is only removed from the account if someone removed it.
+
+**NuTube.** YouTube's VISIONOS client gives a ready HLS address with nothing to decode; the IOS client mostly doesn't. The open question is whether Roku's own player copes: the LG's own player froze on the same streams. The app on the `codex/youtube-test` branch (`tools/youtube-test`) tests exactly that.

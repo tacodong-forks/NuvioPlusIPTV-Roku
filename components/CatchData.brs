@@ -38,6 +38,7 @@ function Catch_History(p as object) as object
     out = { list: [], offset: invalid }
     info = Catch_Unpack(Str_Of(p.cu), Str_Of(p.url))
     if info = invalid then return out
+    if info.kind = "stalker" then return Stalker_History(p, info.days)
     now = CreateObject("roDateTime").AsSeconds()
     oldest = now - info.days * 86400
     shift = ToInt(p.shift, 0)
@@ -63,7 +64,12 @@ function Catch_History(p as object) as object
     end if
     lastA = -1
     for each pr in found
-        if pr.a <> lastA and Str_Of(pr.t) <> "" and Catch_Can(info, pr.a, now) then out.list.Push({ a: pr.a, b: pr.b, t: pr.t })
+        if p.after <> invalid
+            ' What follows a program: also what is still to come.
+            if pr.a <> lastA and pr.b > p.after and out.list.Count() < 60 then out.list.Push({ a: pr.a, b: pr.b, t: pr.t })
+        else if pr.a <> lastA and Str_Of(pr.t) <> "" and Catch_Can(info, pr.a, now)
+            out.list.Push({ a: pr.a, b: pr.b, t: pr.t })
+        end if
         lastA = pr.a
     end for
     return out

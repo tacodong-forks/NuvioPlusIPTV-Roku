@@ -223,6 +223,16 @@ li.item:first-child{border-top:0}
       <button class="btn mt" id="addXtream">Agregar</button>
     </div>
     <div class="card">
+      <h2>Agregar portal Stalker</h2>
+      <p class="hint">La direcci&#243;n del portal y la direcci&#243;n MAC que te dio tu proveedor. Usuario y contrase&#241;a, solo si te los dieron.</p>
+      <input id="sName" class="mt" type="text" autocomplete="off" placeholder="Nombre (opcional)">
+      <input id="sServer" class="mt" type="url" inputmode="url" autocomplete="off" placeholder="Portal (http://proveedor.com:8080/c/)">
+      <input id="sMac" class="mt" type="text" autocomplete="off" autocapitalize="characters" placeholder="MAC (00:1A:79:AA:BB:CC)">
+      <input id="sUser" class="mt" type="text" autocomplete="off" autocapitalize="off" placeholder="Usuario (opcional)">
+      <input id="sPass" class="mt" type="password" autocomplete="off" placeholder="Contrase&#241;a (opcional)">
+      <button class="btn mt" id="addStalker">Agregar</button>
+    </div>
+    <div class="card">
       <h2>Tus listas</h2>
       <ul id="iptvList"></ul>
     </div>
@@ -343,10 +353,15 @@ function render() {
     <li class="item${l.on ? '' : ' off'}">
       ${l.mine ? `<label class="switch" title="Activar o desactivar"><input type="checkbox" data-iptv-toggle="${esc(l.id)}" ${l.on ? 'checked' : ''}><span></span></label>` : ''}
       <div class="grow">
-        <div class="name">${esc(l.name)} \u00b7 ${l.type === 'xtream' ? 'Xtream' : 'M3U'}</div>
-        <div class="meta">${esc(l.type === 'xtream' ? l.server + ' \u00b7 ' + l.user : l.url)}</div>
+        <div class="name">${esc(l.name)} \u00b7 ${l.type === 'xtream' ? 'Xtream' : l.type === 'stalker' ? 'Stalker' : l.type === 'addon' ? 'Addon' : 'M3U'}</div>
+        <div class="meta">${esc(l.type === 'xtream' ? l.server + ' \u00b7 ' + l.user : l.type === 'stalker' ? l.server : l.url)}</div>
         ${!l.mine ? `<div class="meta">Compartida por ${esc(l.owner)}</div>` : ''}
         ${l.epg ? `<div class="meta">Gu\u00eda: ${esc(l.epg)}</div>` : ''}
+        ${l.mine && l.extra ? `<details data-extra-form="${esc(l.id)}"><summary class="meta">M\u00e1s opciones</summary>
+          <div class="row mt"><label class="switch"><input type="checkbox" data-extra-sports ${l.extra.sports ? 'checked' : ''}><span></span></label><span class="meta" style="white-space:normal">Solo para Deportes. No sale en la gu\u00eda, la b\u00fasqueda ni el inicio. Deportes la sigue usando.</span></div>
+          ${l.type === 'xtream' ? `<input class="mt" data-extra-hosts type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Servidores de respaldo, separados por comas" value="${esc((l.extra.backups || []).join(', '))}">
+          <input class="mt" data-extra-lineup type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Orden de canales: direcci\u00f3n de una lista M3U" value="${esc(l.extra.lineup || '')}">` : ''}
+          <div class="row mt"><button class="btn small" data-extra-save>Guardar</button></div></details>` : ''}
       </div>
       ${l.mine ? `<div class="tools">
         <button class="btn ghost small" data-iptv-share="${esc(l.id)}" title="Compartir con los otros perfiles">${l.shared ? 'Compartida' : 'Compartir'}</button>
@@ -669,6 +684,11 @@ $('#addXtream').addEventListener('click', async () => {
   if (!server || !user || !pass) return toast('Faltan datos de la lista.', true);
   if (await act({action: 'addIptv', type: 'xtream', name: $('#xName').value.trim(), server, user, pass})) ['#xName', '#xServer', '#xUser', '#xPass'].forEach(k => $(k).value = '');
 });
+$('#addStalker').addEventListener('click', async () => {
+  const server = $('#sServer').value.trim(), mac = $('#sMac').value.trim();
+  if (!server || !mac) return toast('Faltan datos de la lista.', true);
+  if (await act({action: 'addIptv', type: 'stalker', name: $('#sName').value.trim(), server, mac, user: $('#sUser').value.trim(), pass: $('#sPass').value})) ['#sName', '#sServer', '#sMac', '#sUser', '#sPass'].forEach(k => $(k).value = '');
+});
 $('#iptvList').addEventListener('change', e => {
   const box = e.target.closest('[data-iptv-toggle]');
   if (box) act({action: 'toggleIptv', id: box.dataset.iptvToggle});
@@ -682,6 +702,12 @@ $('#epgList').addEventListener('click', e => {
   act({action: 'iptvEpg', id: box.dataset.epgForm, epg: urls.join(','), add: urls.length ? add : false});
 });
 $('#iptvList').addEventListener('click', e => {
+  if (e.target.closest('[data-extra-save]')) {
+    const box = e.target.closest('[data-extra-form]'), hosts = box.querySelector('[data-extra-hosts]'), lineup = box.querySelector('[data-extra-lineup]');
+    const body = {action: 'iptvExtra', id: box.dataset.extraForm, sports: box.querySelector('[data-extra-sports]').checked};
+    if (hosts) Object.assign(body, {backups: hosts.value.trim(), lineup: lineup.value.trim()});
+    return act(body);
+  }
   const sh = e.target.closest('[data-iptv-share]');
   if (sh) return act({action: 'shareIptv', id: sh.dataset.iptvShare});
   const ed = e.target.closest('[data-iptv-epg]');

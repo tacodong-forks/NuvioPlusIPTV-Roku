@@ -79,6 +79,7 @@ sub closeDetails(refocus as boolean)
     if refocus
         if m.page = "home" then refreshContinueRow()
         if m.page = "library" then buildLibrary()
+        if m.page = "calendar" then Cal_Back()
         focusCurrent()
     end if
 end sub
@@ -118,7 +119,7 @@ sub onDetailsMeta(event as object)
         m.ctx.metaId = meta.imdb
         cacheMeta(m.ctx.metaId, meta)
     end if
-    if m.ctx.title = "" then m.ctx.title = Str_Of(meta.name)
+    if m.ctx.title = "" or Str_Of(meta.origKey) <> "" then m.ctx.title = Str_Of(meta.name)
     if Str_Of(meta.poster) <> ""
         m.ctx.poster = Str_Of(meta.poster)
         St_FixLibraryPoster(m.ctx.metaId, m.ctx.poster)
@@ -293,6 +294,7 @@ sub renderDetailButtons()
     else
         buttons.Push({ id: "library", icon: "pkg:/images/ic_add.png", label: L("Mi lista") })
     end if
+    Ol_Button(buttons)
     m.details.buttons = buttons
 end sub
 
@@ -314,6 +316,10 @@ sub runDetailAction(action as string)
     end if
     if action = "trailer"
         if m.ctx.trailer <> invalid then openTrailer(m.ctx.trailer)
+        return
+    end if
+    if action = "origLang"
+        Ol_Toggle()
         return
     end if
     if action = "rate"
@@ -1093,7 +1099,7 @@ sub playStream(index as integer, startAt as integer)
     Dbg_Log("play " + Str_Of(m.ctx.kind) + " " + Str_Of(m.ctx.videoId) + " · " + Str_Of(s.addon) + " · " + Stream_Host(Str_Of(s.url)) + " · " + Str_Of(s.filename))
     Subs_ForStream(s)
     m.ctx.hint = Stream_Format(Str_Of(s.filename))
-    m.ctx.attempts = Stream_Attempts(s.url)
+    m.ctx.attempts = Source_Attempts(Stream_Attempts(s.url))
     m.ctx.attempt = 0
     m.ctx.retriedDrop = false
     m.ctx.resumeMode = ""
@@ -1313,6 +1319,7 @@ sub showPlayer(index as integer)
     if m.player.visible then video.control = "stop"
     m.scrobbleState = ""
     m.list.visible = false
+    NuTube_Close()
     m.player.visible = true
     m.player.active = true
     if m.sheet.visible or m.top.dialog <> invalid
@@ -1591,6 +1598,7 @@ sub Player_Event()
     ev = m.player.event
     if ev = invalid then return
     kind = Str_Of(ev.type)
+    if CatchNext_Event(kind, ev) then return
     if kind = "close"
         closePlayer(true)
     else if kind = "crash"

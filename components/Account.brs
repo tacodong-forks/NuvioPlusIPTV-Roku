@@ -1046,6 +1046,7 @@ sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as stri
     if type(tm) = "roAssociativeArray"
         lang = Str_Of(tm.tmdb_language)
         if lang <> "" then prefs["tmdbLanguage"] = lang
+        Ol_FromSync(tm, prefs)
         if IsBool(tm.tmdb_enabled) and Key_Tmdb(integ) <> "" then integ["tmdbEnabled"] = tm.tmdb_enabled
         if primary and IsBool(tm.tmdb_use_artwork) then integ["tmdbArtwork"] = tm.tmdb_use_artwork
     end if
@@ -1449,6 +1450,7 @@ function Nuvio_PushSettings(pid as string, index as integer) as boolean
     orig = Nuvio_Decode(raw)
     remote = {}
     Nuvio_MapFeatures(remote, f, St_IntegrationsFor(pid), pid, false, false)
+    Ol_Unset(remote)
     touched = St_Touched(pid)
     changed = false
     for each k in Nuvio_PushKeys()
@@ -1456,6 +1458,7 @@ function Nuvio_PushSettings(pid as string, index as integer) as boolean
             if Nuvio_WriteSetting(f, k, local) then changed = true
         end if
     end for
+    if changed then Ol_FillSync(f["tmdb_settings"], local)
     if changed then Nuvio_Encode(raw, f, orig)
     if changed
         r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profile_settings_blob", { p_profile_id: index, p_settings_json: blob, p_platform: "tv" })
@@ -1466,7 +1469,7 @@ function Nuvio_PushSettings(pid as string, index as integer) as boolean
 end function
 
 function Nuvio_PushKeys() as object
-    return ["audioLang", "audioLang2", "subLang", "subLang2", "forcedSubs", "pauseOverlay", "clock", "autoNext", "bingeNext", "bingeReuse", "reuseLink", "reuseHours", "autoplayMode", "autoplayRegex", "autoplayTimeout", "cwStyle", "customPoster", "posterScreens", "expandPoster", "expandDelay", "expandTrailer", "expandMuted", "trailerTarget", "trailerButton", "trailerAutoplay", "trailerDelay", "tmdbLanguage", "sizeBadges", "addonLogo", "badgePlace", "accent", "skipIntro", "autoSkipIntro", "autoSkipRecap", "autoSkipOutro", "autoSkipCredits", "preloadNext", "bingeFallback", "stillWatching", "stillCount", "nextMode", "nextPct", "nextMin", "postPlay", "postPct", "parentalGuide", "stripSdh", "onlyPrefSubs", "discoverLocation", "cwThumbs", "cwUnaired", "cwFurthest", "cwBlur", "cwSort", "cwOpen"]
+    return ["audioLang", "audioLang2", "subLang", "subLang2", "forcedSubs", "pauseOverlay", "clock", "autoNext", "bingeNext", "bingeReuse", "reuseLink", "reuseHours", "autoplayMode", "autoplayRegex", "autoplayTimeout", "cwStyle", "customPoster", "posterScreens", "expandPoster", "expandDelay", "expandTrailer", "expandMuted", "trailerTarget", "trailerButton", "trailerAutoplay", "trailerDelay", "tmdbLanguage", "sizeBadges", "addonLogo", "badgePlace", "accent", "skipIntro", "autoSkipIntro", "autoSkipRecap", "autoSkipOutro", "autoSkipCredits", "preloadNext", "bingeFallback", "stillWatching", "stillCount", "nextMode", "nextPct", "nextMin", "postPlay", "postPct", "parentalGuide", "stripSdh", "onlyPrefSubs", "discoverLocation", "cwThumbs", "cwUnaired", "cwFurthest", "cwBlur", "cwSort", "cwOpen", "tmdbOriginal", "tmdbOriginalOnly", "tmdbOriginalOff"]
 end function
 
 function Nuvio_Same(a as dynamic, b as dynamic) as boolean
@@ -1623,6 +1626,8 @@ function Nuvio_WriteSetting(f as object, k as string, p as object) as boolean
         Nuvio_Feature(f, "trailer_settings").trailer_enabled = Bool_Of(v, false)
     else if k = "trailerDelay"
         Nuvio_Feature(f, "trailer_settings").trailer_delay_seconds = ToInt(v, 7)
+    else if Left(k, 12) = "tmdbOriginal"
+        Ol_ToSync(Nuvio_Feature(f, "tmdb_settings"), k, v)
     else if k = "tmdbLanguage"
         Nuvio_Feature(f, "tmdb_settings").tmdb_language = Str_Of(v)
     else if k = "sizeBadges"

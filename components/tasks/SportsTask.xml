@@ -13,12 +13,21 @@
     <script type="text/brightscript" uri="pkg:/components/IptvLists.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
     <script type="text/brightscript" uri="pkg:/components/Iptv.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceLoad.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Addon.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceAddon.brs" />
     <script type="text/brightscript" uri="pkg:/components/LoadPerf.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
+    <script type="text/brightscript" uri="pkg:/components/StalkerData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodBuild.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFollow.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsMatch.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFix.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsMore.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/SportsTask.brs" />
 </component>

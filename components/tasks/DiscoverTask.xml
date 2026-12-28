@@ -18,5 +18,6 @@
     <script type="text/brightscript" uri="pkg:/components/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/Names.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/DiscoverTask.brs" />
 </component>

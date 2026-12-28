@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="NuTubeScreen" extends="Group">
+    <interface>
+        <field id="event" type="assocarray" alwaysNotify="true" />
+        <function name="NuS_Focus" />
+        <function name="NuS_Do" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/NuTubeScreen.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />
+        <Label id="title" translation="[160,36]" width="1100" height="56" vertAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label id="note" translation="[1280,36]" width="560" height="56" horizAlign="right" vertAlign="center" color="0x9A9AAAFF" font="font:SmallestSystemFont" />
+        <Group id="chips" translation="[160,108]" />
+        <RowList
+            id="rows"
+            translation="[152,196]"
+            itemComponentName="NuTubeCard"
+            numRows="3"
+            itemSize="[1720,345]"
+            itemSpacing="[0,14]"
+            rowItemSize="[[400,330]]"
+            rowItemSpacing="[[26,0]]"
+            showRowLabel="[false]"
+            rowLabelOffset="[[8,14]]"
+            focusXOffset="[8]"
+            rowLabelColor="0xF2F2F7FF"
+            rowFocusAnimationStyle="floatingFocus"
+            vertFocusAnimationStyle="fixedFocus"
+            drawFocusFeedback="false" />
+        <Label id="status" translation="[300,520]" width="1320" horizAlign="center" wrap="true" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+    </children>
+</component>

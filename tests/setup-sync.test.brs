@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/SetupSync.brs
+' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/Stalker.brs components/StalkerSync.brs
 sub Main()
     ok = true
     xt = J("{'id':'p1','name':'Strong','url':'','enabled':true,'userAgent':'','xtreamServer':'http://strong.example:80','xtreamUsername':'me','xtreamPassword':'secret','importLive':true,'importVod':true,'catchupTimezone':'Europe/London','guidesOff':['g1']}")
@@ -107,12 +107,58 @@ sub Main()
     ok = Check("shape", Saved(raw, "sourceType") + Saved(raw, "name") + Saved(raw, "xtreamServer") + Saved(raw, "importVod"), "xtreamXtreamhttp://sfalse") and ok
     ok = Check("password", SSync_Item(raw).src.pass, "p\'é" + Chr(34)) and ok
 
-    ' Fields only other apps use survive an edit; sports only isn't shown here
-    extra = xt.Replace(J("'importVod'"), J("'xtreamBackupHosts':['http://two.example',' '],'lineupM3uUrl':'http://l','Big':12345678901234567890,'importVod'"))
+    ' Fields only other apps use survive an edit
+    extra = xt.Replace(J("'importVod'"), J("'dispatcharr':true,'Big':12345678901234567890,'importVod'"))
     r = SSync_Merge(base, [here, p2], "A", L3(extra, m3, st), [])
     ok = Check("other fields", r.text, L3(extra.Replace("secret", "new"), m3, st)) and ok
+
+    ' Backup servers, lineup and Sports only, under the other apps' names
+    full = extra.Replace(J("'dispatcharr'"), J("'xtreamBackupHosts':['http://two.example',' ','HTTP://three.example:80/'],'lineupM3uUrl':'http://l','sportsOnly':true,'dispatcharr'"))
+    r = SSync_Merge([], [], "A", "[" + full + "]", [])
+    got = r.all[0]
+    ok = Check("settings: taken", got.backups.Join(" ") + " " + got.lineup + " " + got.sportsonly.ToStr() + " " + got.on.ToStr(), "http://two.example http://three.example http://l true true") and ok
+    ok = Check("settings: nothing to save", r.remoteChanged, false) and ok
+    again = SSync_Merge(r.base, r.all, "A", r.text, [])
+    ok = Check("settings: settled", again.localChanged or again.remoteChanged, false) and ok
+    here2 = SSync_Copy(got)
+    here2.name = "Renamed"
+    again = SSync_Merge(r.base, [here2], "A", r.text, [])
+    ok = Check("settings: another edit leaves them as they were", again.text, "[" + full.Replace("Strong", "Renamed") + "]") and ok
+    here2 = SSync_Copy(got)
+    here2.backups = ["http://four.example"]
+    here2.Delete("lineup")
+    here2.Delete("sportsonly")
+    again = SSync_Merge(r.base, [here2], "A", r.text, [])
+    ok = Check("settings: changed here", again.text, "[" + full.Replace(J("['http://two.example',' ','HTTP://three.example:80/']"), J("['http://four.example']")).Replace("http://l", "").Replace(J("'sportsOnly':true"), J("'sportsOnly':false")) + "]") and ok
+    again = SSync_Merge(r.base, r.all, "A", "[" + extra + "]", [])
+    ok = Check("settings: cleared there", again.all[0].DoesExist("backups") or again.all[0].DoesExist("lineup") or again.all[0].DoesExist("sportsonly"), false) and ok
+    ' Set there before this app knew these: the fingerprint it had then still counts.
+    r = SSync_Merge(base, [p1, p2], "A", L3(full, m3, st), [])
+    ok = Check("settings: arrive in an older setup", r.all[0].lineup + r.remoteChanged.ToStr(), "http://lfalse") and ok
+    ok = Check("settings: none, old fingerprint", SSync_Print(p2), base[1].h) and ok
+    raw = SSync_ToCloud({ type: "xtream", name: "N", server: "s", user: "u", pass: "p", backups: ["b.example"], sportsonly: true, lineup: "http://l/é" }, "n1")
+    ok = Check("settings: new playlist", Saved(raw, "sportsOnly") + Saved(raw, "lineupM3uUrl") + FormatJson(SSync_Field(SSync_Members(raw), "xtreamBackupHosts")), J("truehttp://l/é['http://b.example']")) and ok
+    raw = SSync_ToCloud({ type: "m3u", name: "N", url: "http://m", backups: ["b.example"], lineup: "x" }, "n2")
+    ok = Check("settings: a plain playlist has none", Instr(1, raw, "sportsOnly") + Instr(1, raw, "xtreamBackupHosts") + Instr(1, raw, "lineupM3uUrl"), 0) and ok
     sports = m3.Replace(J("'enabled'"), J("'sportsOnly':true,'enabled'"))
-    ok = Check("sports only", SSync_Merge([], [], "A", "[" + sports + "]", []).all.Count(), 0) and ok
+    mark = SSync_Copy(p2)
+    mark.on = false
+    mark.syncoff = "off"
+    r = SSync_Merge([{ i: "p2", h: SSync_Print(p2) }], [mark], "A", "[" + sports + "]", [])
+    ok = Check("sports only: was off, now on", r.all[0].on.ToStr() + r.all[0].sportsonly.ToStr(), "truetrue") and ok
+
+    ' An addon's channel list, as Android saves it
+    add = J("{'id':'a1','name':'World','sourceType':'addon','url':'https://add.example/key','addonType':'tv','addonCatalog':'all','guideNameMatch':false}")
+    r = SSync_Merge([], [], "A", "[" + add + "]", [])
+    ok = Check("addon: taken", r.all[0].type + r.all[0].url + r.all[0].addontype + r.all[0].addoncat, "addonhttps://add.example/keytvall") and ok
+    again = SSync_Merge(r.base, r.all, "A", r.text, [])
+    ok = Check("addon: settled", again.localChanged or again.remoteChanged or again.text <> "[" + add + "]", false) and ok
+    raw = SSync_ToCloud(r.all[0], "a2")
+    ok = Check("addon: there and back", Saved(raw, "sourceType") + FormatJson(SSync_Item(raw).src), "addon" + FormatJson(SSync_Item(add).src)) and ok
+    two = SSync_Copy(r.all[0])
+    two.id = "b"
+    two.addoncat = "other"
+    ok = Check("addon: another of its lists", SSync_Merge([], [two], "A", "[" + add + "]", []).all.Count(), 2) and ok
 
     ' Profiles: each syncs its own, others' are never touched or sent
     theirs = { id: "p1", type: "m3u", name: "Kid", url: "http://kid.example", on: true, owner: "B" }
@@ -170,6 +216,40 @@ sub Main()
     ok = Check("nothing stored", SSync_Local().Count(), 0) and ok
     St_Section().Write("iptvLists", "{}")
     ok = Check("unreadable list", SSync_Local() = invalid, true) and ok
+
+    ' A single setup across all four source types, preserving raw future data.
+    portal = J("{'id':'mag','name':'Portal','sourceType':'stalker','sportsOnly':true,'stalkerConfig':{'portalUrl':'http://portal.example/c/','mac':'02:00:00:00:00:02','future':1.2300}}")
+    addon = J("{'id':'addon','name':'Addon','sourceType':'addon','url':'http://addon.example','addonType':'tv','addonCatalog':'tv-fixture','futureAddon':['unknown']}")
+    mixed = "[" + xt + "," + m3 + "," + portal + "," + addon + "]"
+    outer = "{" + J("'playlists':{'t':'array','futureWrapper':1.10,'v':") + mixed + J("},'futureSetup':{'large':12345678901234567890}}")
+    pulled = SSync_Merge([], [], "A", SSync_ReadPlaylists(outer).text, [])
+    ok = Check("mixed import", Ids(pulled.all), "p1 p2 mag addon") and ok
+    ok = Check("mixed portal Sports-only", Source_SportsOnly(pulled.all[2]), true) and ok
+    ok = Check("mixed addon catalog", pulled.all[3].addoncat, "tv-fixture") and ok
+    pulled.all[0].backups = ["http://backup.example"]
+    pulled.all[1].name = "Local M3U edit"
+    pulled.all[2].mac = "02:00:00:00:00:03"
+    pulled.all[3].name = "Local addon edit"
+    pushed = SSync_Merge(pulled.base, pulled.all, "A", mixed, [])
+    saved = SSync_WithPlaylists(outer, pushed.text)
+    ok = Check("mixed push", pushed.remoteChanged and not pushed.localChanged, true) and ok
+    for each field in ["'futureWrapper':1.10", "'future':1.2300", "'futureAddon':['unknown']", "'futureSetup':{'large':12345678901234567890}"]
+        ok = Check("unknown kept " + field, Instr(1, saved, J(field)) > 0, true) and ok
+    end for
+    fresh = SSync_Merge([], [], "A", SSync_ReadPlaylists(saved).text, [])
+    ok = Check("backups round trip", Source_Backups(fresh.all[0]).Join(" "), "http://backup.example") and ok
+    ok = Check("M3U round trip", fresh.all[1].name, "Local M3U edit") and ok
+    ok = Check("portal round trip", fresh.all[2].mac, "02:00:00:00:00:03") and ok
+    ok = Check("addon round trip", fresh.all[3].name, "Local addon edit") and ok
+    fresh.all[2].shared = true
+    fresh.all[2].shareto = ["B"]
+    guest = SSync_Merge([], fresh.all, "B", "[" + portal.Replace("00:02", "00:03") + "]", [])
+    ok = Check("shared portal not copied into guest", Ids(guest.all), "p1 p2 mag addon") and ok
+    ok = Check("portal still Sports-only for guest", Iptv_Visible(guest.all[2], "B") and Source_SportsOnly(guest.all[2]), true) and ok
+    for each broken in ["{ }", "[unreadable]", "[1,]"]
+        stopped = SSync_Merge(fresh.base, fresh.all, "A", broken, ["mag"])
+        ok = Check("unreadable merge changes nothing " + broken, stopped.ok or stopped.localChanged or stopped.remoteChanged, false) and ok
+    end for
 
     if ok then print "ALL PASSED"
 end sub

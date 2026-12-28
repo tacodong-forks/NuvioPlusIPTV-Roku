@@ -39,11 +39,12 @@ sub Groups_Init()
 end sub
 
 sub Live_BuildGroups()
+    Order_Stop()
     counts = {}
     for each g in m.gOrder
         counts[g] = m.gCounts[g]
     end for
-    total = m.all.Count()
+    total = m.all.Count() - Source_ExtraCount()
     for each k in m.hidden
         if m.keyIndex <> invalid and m.keyIndex.DoesExist(k)
             g = m.allGroups[m.keyIndex[k]]
@@ -53,7 +54,7 @@ sub Live_BuildGroups()
         end if
     end for
     order = []
-    for each g in m.gOrder
+    for each g in Order_Groups(m.gOrder)
         if m.hiddenGroups.DoesExist(g)
             total = total - counts[g]
         else if counts[g] > 0
@@ -69,6 +70,7 @@ sub Live_BuildGroups()
         if m.keyIndex <> invalid and m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then recentCount = recentCount + 1
     end for
     m.groups = [{ id: "fav", label: L("Favoritos"), count: favCount }, { id: "recent", label: L("Vistos recientemente"), count: recentCount }, { id: "all", label: L("Todos"), count: total }]
+    m.groups.Unshift(LiveSearch_Group())
     for each g in order
         if m.favGroups.DoesExist(g) then m.groups.Push({ id: "g", label: g, count: counts[g], star: true, locked: m.locks.DoesExist(g) })
     end for
@@ -109,6 +111,7 @@ function Groups_Initial() as integer
 end function
 
 sub Live_ApplyGroup(resetSel as boolean)
+    Order_Stop()
     m.view = []
     if m.groups.Count() = 0 then Live_BuildGroups()
     if m.groupIdx >= m.groups.Count() then m.groupIdx = Groups_Find("all")
@@ -128,7 +131,7 @@ sub Live_ApplyGroup(resetSel as boolean)
         groups = m.allGroups
         if grp.id = "all"
             plain = not hasHidden and m.hiddenGroups.Count() = 0 and m.locks.Count() = 0
-            for i = 0 to m.all.Count() - 1
+            for i = 0 to m.all.Count() - 1 - Source_ExtraCount()
                 if plain
                     m.view.Push(i)
                 else if not (hasHidden and m.hidden.DoesExist(keys[i]))
@@ -152,7 +155,7 @@ sub Live_ApplyGroup(resetSel as boolean)
             end if
             list = m.gIndex[grp.label]
             if list <> invalid
-                for each i in list
+                for each i in Order_Channels(grp.label, list)
                     if not (hasHidden and m.hidden.DoesExist(keys[i])) then m.view.Push(i)
                 end for
             end if
@@ -220,6 +223,10 @@ sub Groups_Render()
             node.lb.text = grp.label
             node.cnt.text = ToInt(grp.count, 0).ToStr()
             icon = ""
+            if grp.id = "search"
+                node.cnt.text = ""
+                icon = "pkg:/images/ic_search.png"
+            end if
             if grp.id = "fav" or Bool_Of(grp.star, false) then icon = "pkg:/images/ic_star.png"
             if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label) then icon = "pkg:/images/ic_lock.png"
             if grp.id = "recent" then icon = "pkg:/images/ic_replay.png"
@@ -274,7 +281,7 @@ function Groups_Key(key as string) as boolean
     else if key = "options"
         grp = m.groups[m.gpSel]
         if grp.id = "g"
-            m.top.event = { action: "groupOptions", group: grp.label, fav: Bool_Of(grp.star, false), locked: Bool_Of(grp.locked, false), hasPin: Str_Of(m.prefs.pin) <> "" }
+            m.top.event = { action: "groupOptions", group: grp.label, fav: Bool_Of(grp.star, false), locked: Bool_Of(grp.locked, false), moved: Order_HasRuns(m.groupOrder, "list"), hasPin: Str_Of(m.prefs.pin) <> "" }
         end if
     end if
     return true
@@ -283,6 +290,10 @@ end function
 sub Groups_Pick(idx as integer)
     if idx < 0 or idx >= m.groups.Count() then return
     grp = m.groups[idx]
+    if grp.id = "search"
+        LiveSearch_Open()
+        return
+    end if
     if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label)
         m.top.event = { action: "pin", group: grp.label }
         return

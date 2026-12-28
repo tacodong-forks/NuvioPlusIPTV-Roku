@@ -35,15 +35,41 @@
     <script type="text/brightscript" uri="pkg:/components/IptvLists.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceWeb.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
+    <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OrderUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Sleep.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CatchNext.brs" />
+    <script type="text/brightscript" uri="pkg:/components/StalkerUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFollow.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFollowUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsAlert.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsAlertUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGameUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFix.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFixUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsProbe.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsProbeUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsClipsUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OrigLangUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveSearchMain.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0C0C0FFF" />
         <Hero id="hero" />
@@ -168,6 +194,7 @@
         <ExpandedCard id="expanded" />
         <LiveScreen id="livePage" visible="false" />
         <SportsScreen id="sportsPage" visible="false" />
+        <CalendarScreen id="calPage" visible="false" />
         <SettingsScreen id="settings" visible="false" />
         <NavRail id="nav" />
         <DetailsScreen id="details" visible="false" />

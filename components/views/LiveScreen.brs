@@ -86,6 +86,7 @@ sub Live_PrefsLoad()
     m.locks = Iptv_Store("Locks")
     m.trackMemory = Iptv_Store("Tracks")
     m.remind = Iptv_ReminderMap()
+    Order_Load()
 end sub
 
 sub Live_Layout()
@@ -212,7 +213,7 @@ function Live_Recent() as object
 end function
 
 sub Live_AddRecent(key as string)
-    if key = "" then return
+    if key = "" or Source_IsExtra(key) then return
     out = [key]
     for each k in Live_Recent()
         if k <> key and out.Count() < 20 then out.Push(k)
@@ -250,6 +251,7 @@ sub onActive()
         m.previewTimer.control = "stop"
         m.watchdog.control = "stop"
         m.retryTimer.control = "stop"
+        LiveSearch_Close()
         Groups_Close()
         Watch_Leave()
         Live_StopVideo()
@@ -292,7 +294,8 @@ sub Live_Load(force as boolean)
     end if
     m.loadTask = CreateObject("roSGNode", "IptvTask")
     m.loadTask.mode = "load"
-    m.loadTask.params = { force: force, gen: gen }
+    ' Handed over, because the task could read them while they're being saved.
+    m.loadTask.params = { force: force, gen: gen, lists: Iptv_Lists() }
     m.loadTask.observeField("channels", "onChannels")
     m.loadTask.observeField("result", "onEpgDone")
     m.loadTask.observeField("progress", "onEpgProgress")
@@ -341,7 +344,7 @@ sub onChannels_Run(event as object)
         key = m.pendingPlay
         m.pendingPlay = invalid
         Live_PlayKey(key)
-    else
+    else if not LiveSearch_Pending()
         Live_StartLast()
     end if
 end sub
@@ -582,6 +585,7 @@ sub onGuide(event as object)
         end for
     end if
     m.guideIds = []
+    Stalker_Missing(task.params)
     Live_Render()
     if m.mode = "watch"
         Watch_Paint()
@@ -625,7 +629,7 @@ function Live_Cells(c as object) as object
         for each pr in progs
             if pr.b > winA and pr.a < winB
                 if pr.a > t then out.Push({ a: t, b: pr.a, gap: true })
-                out.Push({ a: pr.a, b: pr.b, t: pr.t, d: pr.d, i: pr.i, c: pr.c, e: pr.e, gap: false })
+                out.Push({ a: pr.a, b: pr.b, t: pr.t, d: pr.d, i: pr.i, c: pr.c, e: pr.e, live: pr.live, isNew: pr.isNew, gap: false })
                 t = pr.b
             end if
         end for
@@ -824,6 +828,7 @@ sub Live_Render()
                     node.title.text = Str_Of(cell.t)
                     node.tm.text = Live_Span(cell.a, cell.b)
                 end if
+                Marks_Cell(node, cell, w)
                 if i = fi
                     node.bell.blendColor = "0x111114FF"
                 else
@@ -861,6 +866,7 @@ sub Live_Render()
         m.nowLine.visible = false
         m.nowDot.visible = false
     end if
+    Order_Paint()
     Live_RenderInfo()
 end sub
 
@@ -922,6 +928,7 @@ sub Live_RenderInfo()
         m.liveText.visible = false
         m.infoTrack.visible = false
         m.infoBar.visible = false
+        Marks_Info(invalid, false, 0)
         return
     end if
     now = Live_Now()
@@ -996,6 +1003,7 @@ sub Live_RenderInfo()
     m.liveText.visible = isLive
     m.liveBadge.translation = [348 + cw + 18, 116]
     m.liveText.translation = [348 + cw + 18, 116]
+    Marks_Info(cell, isLive, 348 + cw + 18)
 end sub
 
 sub onClockTimer()
@@ -1015,6 +1023,7 @@ function Live_LocalNow() as object
 end function
 
 sub Live_SchedulePreview()
+    Stalker_DaySoon()
     m.previewTimer.control = "stop"
     if m.mode <> "guide" or m.zone <> "grid" or not Bool_Of(m.prefs.preview, true) then return
     m.previewTimer.control = "start"
@@ -1047,6 +1056,7 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.playingKey = c.k
     m.altIdx = idx
     m.attempt = 0
+    m.retryTimer.control = "stop"
     m.tracksApplied = false
     Live_StartUrl(Iptv_PlayUrlUi(Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
@@ -1054,6 +1064,7 @@ end sub
 
 function Iptv_PlayUrlUi(url as string) as string
     u = url.Trim()
+    if Left(u, 8) = "stalker:" then return u
     low = LCase(u)
     q = Instr(1, low, "?")
     path = low
@@ -1063,8 +1074,11 @@ function Iptv_PlayUrlUi(url as string) as string
 end function
 
 sub Live_StartUrl(url as string, title as string)
+    Source_LiveCancel()
+    if Stalker_Open(url, title) then return
+    if Source_LiveAsk(url, title) then return
     content = CreateObject("roSGNode", "ContentNode")
-    content.url = url
+    content.url = Source_LiveUrl(url)
     content.title = title
     content.live = true
     low = LCase(url)
@@ -1075,7 +1089,8 @@ sub Live_StartUrl(url as string, title as string)
     else if Instr(1, low, ".m3u8") > 0 or Instr(1, low, ".ts") = 0
         content.streamFormat = "hls"
     end if
-    content.HttpHeaders = ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"]
+    content.HttpHeaders = Source_LiveHeaders(["User-Agent: VLC/3.0.20 LibVLC/3.0.20"])
+    if m.stalkerHeads <> invalid then content.HttpHeaders = m.stalkerHeads
     m.video.control = "stop"
     m.video.content = content
     m.video.control = "play"
@@ -1091,6 +1106,9 @@ sub Live_StopVideo()
     m.video.control = "stop"
     m.video.content = invalid
     m.playingKey = ""
+    Source_LiveStop()
+    Stalker_Cancel()
+    Stalker_ClearCookie()
     m.watchdog.control = "stop"
     m.retryTimer.control = "stop"
     m.previewHint.visible = Bool_Of(m.prefs.preview, true)
@@ -1109,6 +1127,7 @@ sub onVideoState()
     else if st = "playing"
         m.video.visible = true
         m.buffering = 0
+        Source_LiveOk()
         Live_ApplyTracks()
         if m.mode = "watch"
             m.watchMsg.text = ""
@@ -1125,8 +1144,12 @@ sub Live_Trouble(isError as boolean)
     if idx >= alts.Count() then idx = 0
     m.attempt = ToInt(m.attempt, 0) + 1
     alt = Str_Of(alts[idx].u)
-    if isError and m.attempt = 1 and alt <> Iptv_PlayUrlUi(alt)
+    if isError and m.attempt = 1 and (alt <> Iptv_PlayUrlUi(alt) or Stalker_Again(alt))
         Live_StartUrl(alt, Live_Name(c))
+        return
+    end if
+    if Source_LiveNext(isError)
+        Live_StartUrl(Iptv_PlayUrlUi(alt), Live_Name(c))
         return
     end if
     now = Live_Now()
@@ -1150,6 +1173,7 @@ sub Live_Trouble(isError as boolean)
         Watch_ShowBar()
         return
     end if
+    if m.mode = "watch" and Sprobe_Next() then return
     m.watchdog.control = "stop"
     if m.mode = "watch"
         Watch_Error()
@@ -1244,6 +1268,7 @@ sub Live_PlayKey(key as string)
         if not m.loading then Live_Load(false)
         return
     end if
+    Source_AddExtra(key)
     if m.keyIndex = invalid or not m.keyIndex.DoesExist(key) then return
     idx = m.keyIndex[key]
     vp = -1
@@ -1273,6 +1298,7 @@ sub onCommand()
     if cmd = invalid then return
     action = Str_Of(cmd.action)
     key = Str_Of(cmd.key)
+    if Order_Command(action, cmd) then return
     if action = "fav"
         Live_FavToggle(key)
         Live_BuildGroups()
@@ -1280,7 +1306,13 @@ sub onCommand()
         if m.mode = "watch" then Watch_Paint()
         m.top.event = { action: "channels" }
     else if action = "play"
+        m.srcRow = cmd.row
+        Sprobe_Keep(cmd)
         Live_PlayKey(key)
+    else if action = "search"
+        LiveSearch_Open()
+    else if action = "find"
+        LiveSearch_Find(key, ToInt(cmd.at, 0))
     else if action = "refresh"
         onReload()
     else if action = "screen"
@@ -1438,7 +1470,7 @@ function Live_Options() as object
             end for
         end if
     end if
-    return { action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }
+    return Order_Options({ action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
 end function
 
 function Live_CatchInfo(c as object) as dynamic
@@ -1461,8 +1493,10 @@ end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "LiveScreen.onKeyEvent")
+    if m.order <> invalid then return Order_Key(key, press)
     if not press then return false
     if key <> "options" and m.global.passStar then m.global.passStar = false
+    if m.zone = "search" then return LiveSearch_Key(key)
     if m.zone = "groups" then return Groups_Key(key)
     if m.mode = "watch" then return Watch_Key(key)
     if key = "options" and m.global.passStar

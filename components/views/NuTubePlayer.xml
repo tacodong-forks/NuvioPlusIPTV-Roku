@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="NuTubePlayer" extends="Group">
+    <interface>
+        <field id="event" type="assocarray" alwaysNotify="true" />
+        <function name="NuP_Do" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/NuTubePlayer.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x000000FF" />
+        <Video id="video" width="1920" height="1080" enableUI="false" />
+        <Group id="caption" visible="false">
+            <Rectangle id="captionBg" color="0x000000B0" />
+            <Label id="captionText" width="1500" wrap="true" maxLines="3" horizAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        </Group>
+        <Group id="bar" visible="false">
+            <Poster translation="[0,560]" width="1920" height="520" uri="pkg:/images/player_bottom.png" loadDisplayMode="scaleToFill" />
+            <Label id="name" translation="[96,822]" width="1728" maxLines="1" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+            <Label id="who" translation="[96,876]" width="1100" maxLines="1" color="0xC9C9D6FF" font="font:SmallestSystemFont" />
+            <Rectangle id="track" translation="[96,934]" width="1728" height="8" color="0xFFFFFF40" />
+            <Rectangle id="fill" translation="[96,934]" width="0" height="8" />
+            <Group id="marks" translation="[96,934]" />
+            <Label id="clock" translation="[96,962]" width="700" color="0xFFFFFFFF" font="font:SmallestSystemFont" />
+            <Label id="hint" translation="[824,962]" width="1000" horizAlign="right" color="0x9A9AAAFF" font="font:SmallestSystemFont" />
+        </Group>
+        <Group id="list" visible="false">
+            <Rectangle width="1920" height="1080" color="0x000000B0" />
+            <Label id="listTitle" translation="[160,560]" width="1500" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+            <RowList
+                id="listRows"
+                translation="[152,630]"
+                itemComponentName="NuTubeCard"
+                numRows="1"
+                itemSize="[1720,345]"
+                rowItemSize="[[400,330]]"
+                rowItemSpacing="[[26,0]]"
+                showRowLabel="[false]"
+                focusXOffset="[8]"
+                rowFocusAnimationStyle="fixedFocus"
+                drawFocusFeedback="false" />
+        </Group>
+        <Label id="message" translation="[260,470]" width="1400" horizAlign="center" wrap="true" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Group id="skipped" visible="false" translation="[96,96]">
+            <Poster id="skippedBg" height="64" uri="pkg:/images/pill.9.png" blendColor="0x1C1C22F0" />
+            <Label id="skippedText" translation="[32,0]" height="64" vertAlign="center" color="0xFFFFFFFF" font="font:SmallBoldSystemFont" />
+        </Group>
+        <Timer id="watch" duration="1" repeat="true" />
+        <Timer id="hide" duration="4" repeat="false" />
+        <Timer id="jump" duration="0.5" repeat="false" />
+        <Timer id="unskip" duration="3" repeat="false" />
+    </children>
+</component>

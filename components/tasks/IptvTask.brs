@@ -9,7 +9,7 @@ sub execute()
     if mode = "load"
         m.iptvGen = ToInt(p.gen, 0)
         force = Bool_Of(p.force, false)
-        r = Iptv_Load(force)
+        r = Iptv_Load(force, p.lists)
         pack = r.pack
         if pack = invalid then pack = { ok: Bool_Of(r.ok, false), errors: r.errors, count: 0 }
         pack.errors = r.errors
@@ -26,6 +26,7 @@ sub execute()
             if count > Iptv_BigList() then sleep(3000)
         end if
         Lp_Step("show")
+        Source_Check()
         if Bool_Of(r.vodChanged, false) then m.top.vod = { changed: true }
         wanted = r.wanted
         if type(wanted) <> "roAssociativeArray" then wanted = {}
@@ -36,6 +37,7 @@ sub execute()
             Lp_Drop()
             return
         end if
+        Stalker_Tidy(epgs)
         if epgs.Count() = 0
             if App_Lite() then Iptv_EpgDrop()
             m.top.result = { mode: "epg", ok: true, count: 0, none: true }
@@ -74,9 +76,17 @@ sub execute()
                 none = got.none
             end if
         end if
+        Marks_Guide(guide)
         m.top.result = { mode: "guide", ok: true, guide: guide, none: none, token: Str_Of(p.token) }
+    else if mode = "addonLinks"
+        m.top.result = { mode: mode, links: Source_AddonTune(Str_Of(p.ref)) }
+    else if mode = "addonLists"
+        m.top.result = { mode: mode, list: Source_AddonChoices() }
+    else if mode = "stalker"
+        m.top.result = Stalker_Work(p)
     else if mode = "history"
         r = Catch_History(p)
+        Marks_Programs(r.list)
         r.mode = "history"
         r.token = Str_Of(p.token)
         m.top.result = r

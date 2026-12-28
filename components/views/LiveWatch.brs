@@ -228,6 +228,7 @@ end function
 sub Watch_Start()
     c = Live_Chan(m.sel)
     if c = invalid then return
+    Order_Stop()
     m.previewTimer.control = "stop"
     m.mode = "watch"
     m.guideGroup.visible = false

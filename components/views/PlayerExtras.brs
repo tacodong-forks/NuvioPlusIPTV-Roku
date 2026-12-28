@@ -311,6 +311,7 @@ function Ex_NextAt(dur as float) as float
     for each seg in m.segments
         if seg.type = "outro" and seg.start > dur * 0.5 then return seg.start
     end for
+    if m.top.nextInfo <> invalid and m.top.nextInfo.last <> invalid then return dur - m.top.nextInfo.last
     if Ex_Info("nextMode", "pct") = "min"
         mins = 0.0 + Ex_Info("nextMin", 2)
         return dur - mins * 60
@@ -331,6 +332,7 @@ sub Ex_Next(at0 as float, dur as float)
     m.nextShown = true
     m.nextThumb.uri = Str_Of(nxt.thumb)
     m.nextKicker.text = UCase(L("Siguiente episodio"))
+    if Str_Of(nxt.kicker) <> "" then m.nextKicker.text = UCase(nxt.kicker)
     m.nextCode.text = Str_Of(nxt.code)
     m.nextTitle.text = Str_Of(nxt.title)
     m.nextPlayLabel.text = L("Reproducir")
@@ -342,7 +344,7 @@ sub Ex_Next(at0 as float, dur as float)
     m.nextPlayLabel.translation = [left0 + 42, 196]
     m.nextPlayLabel.width = tw + 4
     m.nextLeft = -1
-    if Bool_Of(Ex_Info("autoNext", true), true)
+    if not Bool_Of(nxt.waitForEnd, false) and Bool_Of(Ex_Info("autoNext", true), true)
         remain = Int(dur - at0)
         if remain > 10 then remain = 10
         if remain < 3 then remain = 3
@@ -360,6 +362,7 @@ sub Ex_PaintNext()
     else
         m.nextCount.text = ""
     end if
+    if m.top.nextInfo <> invalid and Str_Of(m.top.nextInfo.hint) <> "" then m.nextCount.text = m.nextCount.text + Chr(10) + m.top.nextInfo.hint
 end sub
 
 sub Ex_HideNext()
@@ -605,6 +608,7 @@ function Ex_OverlayKey(key as string) as boolean
             return true
         else if key = "back"
             Ex_HideNext()
+            m.top.event = { type: "nextStop" }
             m.nextDismissed = true
             m.nextLeft = -1
             return true

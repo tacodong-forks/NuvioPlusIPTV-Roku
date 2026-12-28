@@ -11,6 +11,10 @@ function Sp_Data() as object
         for each lg in m.spData.leagues
             m.spLeagues[lg.id] = lg
         end for
+        for each lg in ParseJson(ReadAsciiFile("pkg:/components/data/sports-more.json"))
+            m.spData.leagues.Push(lg)
+            m.spLeagues[lg.id] = lg
+        end for
     end if
     return m.spData
 end function
@@ -196,6 +200,11 @@ function Sp_Terms(ev as object) as object
     for each w in t.league
         skip[w] = true
     end for
+    if lg.shows <> invalid
+        for each key in lg.shows
+            if Sp_Has(title, key) then t.words.Append(lg.shows[key])
+        end for
+    end if
     for each part in Sp_Rx(" (?:vs|v|at) ").Split(title)
         p = Str_Of(part).Trim()
         options = [p]
@@ -422,12 +431,14 @@ function Sp_Side(c as object, state as string) as dynamic
     out = { name: "", full: "", abbr: "", city: "", logo: "", score: "", win: Bool_Of(c.winner, false) }
     if type(c.team) = "roAssociativeArray"
         t = c.team
+        out.id = Str_Any(t.id)
         out.name = Str_Of(t.shortDisplayName)
         if out.name = "" then out.name = Str_Of(t.name)
         out.full = Str_Of(t.displayName)
         if out.name = "" then out.name = out.full
         out.abbr = Str_Of(t.abbreviation)
         out.city = Str_Of(t.location)
+        out.color = Str_Of(t.color)
         out.logo = Str_Of(t.logo)
     else if type(c.athlete) = "roAssociativeArray"
         t = c.athlete

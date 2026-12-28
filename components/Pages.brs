@@ -10,6 +10,8 @@ sub showPage(name as string)
     m.libraryPage.visible = name = "library" or name = "folder"
     Live_ShowPage(name = "live")
     Sports_ShowPage(name = "sports")
+    Cal_ShowPage(name = "calendar")
+    NuTube_ShowPage(name = "nutube")
     m.hero.visible = false
     if name <> "folder" and Bool_Of(m.libraryGrid, false)
         m.libraryGrid = false
@@ -84,6 +86,10 @@ sub focusPage()
         m.livePage.setFocus(true)
     else if m.page = "sports" and m.sportsPage <> invalid
         if not Sports_GameFocus() then m.sportsPage.setFocus(true)
+    else if m.page = "calendar"
+        m.calPage.setFocus(true)
+    else if m.page = "nutube"
+        NuTube_Focus()
     else if m.page = "library" or m.page = "folder"
         if m.libraryRows.visible
             m.libraryRows.setFocus(true)
@@ -684,6 +690,7 @@ sub onSearchText()
             m.searchTask.control = "STOP"
             m.searchTask = invalid
         end if
+        LiveSearch_Halt()
         m.lastQuery = ""
         m.searchRows.content = CreateObject("roSGNode", "ContentNode")
         m.searchRows.visible = false
@@ -730,6 +737,7 @@ sub runSearch(query as string)
     m.searchTask.observeField("row", "onSearchRow")
     m.searchTask.observeField("done", "onSearchDone")
     m.searchTask.control = "RUN"
+    LiveSearch_Start(text)
 end sub
 
 sub onSearchRow(event as object)
@@ -745,6 +753,7 @@ sub onSearchRow(event as object)
     end for
     if row.getChildCount() = 0 then return
     m.searchRoot.appendChild(row)
+    LiveSearch_Rows()
     if not m.searchRows.visible
         m.searchRows.content = m.searchRoot
         m.searchRows.visible = true
@@ -765,4 +774,5 @@ sub onSearchDone(event as object)
         m.searchStatus.text = L("Sin resultados para ") + Chr(34) + m.lastQuery + Chr(34) + "."
         m.searchStatus.visible = true
     end if
+    LiveSearch_Rows()
 end sub

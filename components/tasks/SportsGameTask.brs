@@ -11,9 +11,14 @@ sub execute()
     data = invalid
     id = Mid(game.id, Len(game.lg) + 2)
     try
-        if game.away <> invalid and game.home <> invalid
-            root = Http_FetchJson(Sg_Url(game.lg, id), 20000)
-            if type(root) = "roAssociativeArray" then data = Sg_Parse(root, game, p.hide)
+        if Smore_Own(game.lg)
+            data = Smore_Game(game, id, p.day, p.hide)
+        else if game.away <> invalid and game.home <> invalid
+            root = Http_FetchJson(Sg_Url(Smore_Path(game.lg), id), 20000)
+            if type(root) = "roAssociativeArray"
+                data = Sg_Parse(root, game, p.hide)
+                if data <> invalid then data.clips = Sclip_Parse(root, id)
+            end if
         else
             for each url in Sp_Urls(Sp_League(game.lg), p.day)
                 if data = invalid then root = Http_FetchJson(url, 20000) else root = invalid

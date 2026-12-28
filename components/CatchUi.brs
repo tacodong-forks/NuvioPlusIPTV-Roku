@@ -109,9 +109,10 @@ end sub
 ' Plays like a cloud file: with pause and seeking, its own resume point, and
 ' kept out of Continue Watching, Trakt and Simkl.
 sub Catch_Play(chan as object, pr as object, offset as dynamic)
+    if Stalker_ReplayOpen(chan, pr) then return
     now = CreateObject("roDateTime").AsSeconds()
     info = Catch_Unpack(Str_Of(chan.cu), Str_Of(chan.url))
-    attempts = Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset)
+    attempts = Source_Attempts(Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset))
     if attempts.Count() = 0
         Toast_Show(L("No se pudo reproducir"))
         return
@@ -149,5 +150,5 @@ sub Catch_Play(chan as object, pr as object, offset as dynamic)
         direct: true
         streams: [{ url: attempts[0].url, attempts: attempts, name: Str_Of(chan.name), desc: title, addon: Str_Of(chan.name), filename: "", headers: ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"] }]
     }
-    playStream(0, Cloud_Spot(id))
+    playStream(0, CatchNext_Begin(chan, pr, offset, id, now))
 end sub

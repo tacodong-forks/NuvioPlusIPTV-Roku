@@ -166,7 +166,10 @@ sub init()
         rows.observeField("currFocusRow", "onRowsMove")
     end for
 
-    m.keyboard = CreateObject("roSGNode", "MiniKeyboard")
+    ' This one also takes the remote's microphone. Roku picks the language.
+    m.keyboard = CreateObject("roSGNode", "DynamicMiniKeyboard")
+    if m.keyboard <> invalid then m.keyboard.domain = "generic"
+    if m.keyboard = invalid then m.keyboard = CreateObject("roSGNode", "MiniKeyboard")
     if m.keyboard = invalid then m.keyboard = CreateObject("roSGNode", "Keyboard")
     if m.keyboard.hasField("textEditBox") and m.keyboard.textEditBox <> invalid then m.keyboard.textEditBox.maxTextLength = 100
     m.top.findNode("keyboardHolder").appendChild(m.keyboard)
@@ -178,6 +181,7 @@ sub init()
     m.nav.observeField("chosen", "onNavChosen")
     m.nav.observeField("leave", "onNavLeave")
     Live_Setup()
+    Cal_Setup()
     m.details.observeField("selected", "onDetailsSelected")
     m.details.observeField("back", "onDetailsBack")
     m.list.observeField("selected", "onListSelected")
@@ -271,6 +275,7 @@ end sub
 sub startServer()
     m.server = CreateObject("roSGNode", "ServerTask")
     m.server.observeField("changed", "onServerChanged")
+    m.server.observeField("iptvRequest", "onSourceWebRequest")
     m.server.observeField("state", "onServerState")
     if m.serverNames <> invalid then m.server.addonNames = m.serverNames
     if m.catalogs <> invalid then m.server.catalogs = m.catalogs
@@ -295,6 +300,7 @@ end sub
 
 sub applyTheme()
     m.prefs = St_Prefs()
+    NuTube_Apply()
     if m.disc <> invalid then Disc_Location()
     m.accent = "0x" + m.prefs.accent + "FF"
     m.global.accent = m.accent
@@ -823,7 +829,7 @@ sub showEmptyState(addonCount as integer, failed as integer)
 end sub
 
 function overlayOpen() as boolean
-    return m.ambient.active or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen
+    return m.ambient.active or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen or m.nutubePlayer <> invalid
 end function
 
 sub focusCurrent()
@@ -1233,6 +1239,11 @@ function heroData(item as object, meta as dynamic) as object
         if item.videoId = "" and Len(line) > Len(metaLine) then metaLine = line
     end if
     if m.logoCache <> invalid and Str_Of(m.logoCache[item.metaId]) <> "" then logo = m.logoCache[item.metaId]
+    if Ol_Shown(meta)
+        title = Str_Of(meta.name)
+        description = Str_OneLine(meta.description)
+        if Str_Of(meta.logo) <> "" then logo = meta.logo
+    end if
     if item.videoId <> "" and item.episodeLabel <> "" then metaLine = item.metaLine
     if item.hasField("badge") and item.badge <> "" then metaLine = Cw_HeroLine(item, meta)
     if not Bool_Of(St_Pref("homeRatings"), true) then rating = ""
@@ -1375,6 +1386,7 @@ sub Deep_Try()
     kind = "movie"
     if mt = "series" or mt = "season" or mt = "episode" or base <> id then kind = "series"
     if m.player.visible then closePlayer(true)
+    NuTube_Close()
     item = CreateObject("roSGNode", "ContentNode")
     item.title = ""
     item.addFields({ itemType: kind, metaId: base, videoId: "", background: "", metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: "" })
@@ -1467,7 +1479,7 @@ sub onKeyboardButton()
     text = Kb_Text(dlg)
     dlg.close = true
     if choice <> 0 then return
-    if text = "" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" then return
+    if text = "" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" and not Stalker_EmptyKeyboard(m.kbKind) then return
     handleKeyboard(m.kbKind, text, m.kbData)
 end sub
 

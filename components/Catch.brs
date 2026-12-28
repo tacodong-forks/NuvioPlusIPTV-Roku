@@ -124,6 +124,7 @@ function Catch_Attempts(info as dynamic, startAt as integer, endAt as integer, n
         if x <> invalid then return Catch_XtreamAttempts(x, a, length, now, offset)
         if kind = "xc" or kind = "xtream" then return []
     end if
+    if kind = "stalkerlink" then return Stream_Attempts(source)
     url = ""
     if kind = "shift" or kind = "timeshift" or (kind = "default" and source = "")
         url = Catch_Join(info.url, "utc=" + a.ToStr() + "&lutc=" + now.ToStr())
