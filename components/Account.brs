@@ -1457,6 +1457,7 @@ function Nuvio_PushSettings(pid as string, index as integer) as boolean
             if Nuvio_WriteSetting(f, k, local) then changed = true
         end if
     end for
+    if changed then Ol_FillSync(f["tmdb_settings"], local)
     if changed then Nuvio_Encode(raw, f, orig)
     if changed
         r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profile_settings_blob", { p_profile_id: index, p_settings_json: blob, p_platform: "tv" })
