@@ -23,6 +23,7 @@ sub Nav_Build()
     items = [{ id: "home", label: L("Inicio"), icon: "pkg:/images/ic_home.png" }]
     if m.top.live then items.Push({ id: "live", label: L("En vivo"), icon: "pkg:/images/ic_live.png" })
     if m.top.sports then items.Push({ id: "sports", label: L("Deportes"), icon: "pkg:/images/ic_sports.png" })
+    if m.top.nutube then items.Push({ id: "nutube", label: "NuTube", icon: "pkg:/images/ic_nutube.png" })
     items.Push({ id: "search", label: L("Buscar"), icon: "pkg:/images/ic_search.png" })
     if m.top.discover then items.Push({ id: "discover", label: L("Descubrir"), icon: "pkg:/images/ic_discover.png" })
     items.Push({ id: "library", label: L("Biblioteca"), icon: "pkg:/images/ic_library.png" })
@@ -31,6 +32,7 @@ sub Nav_Build()
     y = 400
     if items.Count() > 7 then y = 1036 - items.Count() * 92
     gap = 104
+    if items.Count() > 8 then gap = 98
     my = 180 + Int((872 - ((items.Count() - 1) * gap + 76)) / 2)
     for each it in items
         it.y = y

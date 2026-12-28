@@ -11,6 +11,7 @@ sub showPage(name as string)
     Live_ShowPage(name = "live")
     Sports_ShowPage(name = "sports")
     Cal_ShowPage(name = "calendar")
+    NuTube_ShowPage(name = "nutube")
     m.hero.visible = false
     if name <> "folder" and Bool_Of(m.libraryGrid, false)
         m.libraryGrid = false
@@ -87,6 +88,8 @@ sub focusPage()
         if not Sports_GameFocus() then m.sportsPage.setFocus(true)
     else if m.page = "calendar"
         m.calPage.setFocus(true)
+    else if m.page = "nutube"
+        NuTube_Focus()
     else if m.page = "library" or m.page = "folder"
         if m.libraryRows.visible
             m.libraryRows.setFocus(true)

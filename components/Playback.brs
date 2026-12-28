@@ -1319,6 +1319,7 @@ sub showPlayer(index as integer)
     if m.player.visible then video.control = "stop"
     m.scrobbleState = ""
     m.list.visible = false
+    NuTube_Close()
     m.player.visible = true
     m.player.active = true
     if m.sheet.visible or m.top.dialog <> invalid

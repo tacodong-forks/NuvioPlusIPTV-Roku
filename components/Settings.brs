@@ -565,6 +565,7 @@ function Settings_Model() as object
     conn = Conn_Sections(integ)
     sections = [account, profilesSection, party, appearance, layout, content, integration, conn[0], conn[1]]
     if Live_On() then sections.Push(Live_Sections())
+    sections.Push(NuTube_Section())
     sections.Append([fusion, playback, tracking, advanced, about])
     return { sections: sections }
 end function
@@ -643,6 +644,7 @@ sub onSettingsEvent()
     if Conn_Row(row) then return
     if Ol_Row(row) then return
     if Live_Row(row) then return
+    if NuTube_Row(row) then return
     if Left(row, 4) = "mdb:"
         k = Mid(row, 5)
         integ.mdbShow[k] = not Bool_Of(integ.mdbShow[k], false)

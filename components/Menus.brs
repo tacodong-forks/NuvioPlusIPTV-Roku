@@ -467,6 +467,7 @@ sub handleKeyboard(kind as string, text as string, data as object)
     if Conn_Keyboard(kind, text, data) then return
     if Live_Keyboard(kind, text, data) then return
     if Sf_Keyboard(kind, text) then return
+    if NuTube_Keyboard(kind, text) then return
     if VodUi_Keyboard(kind, text, data) then return
     if Sfix_Keyboard(kind, text) then return
     if Cloud_Keyboard(kind, text) then return
