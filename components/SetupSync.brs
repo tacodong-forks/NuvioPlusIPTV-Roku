@@ -298,7 +298,12 @@ function SSync_Item(raw as string) as object
     if Bool_Of(SSync_Field(f, "sportsOnly"), false) then it.off = true
     kind = LCase(SSync_Text(f, "sourceType"))
     if kind = "" then kind = LCase(SSync_Text(f, "providerKind"))
-    if kind = "stalker" or SSync_Filled(f, "stalkerConfig") or SSync_Filled(f, "stalker") then return it
+    if kind = "stalker" or SSync_Filled(f, "stalkerConfig") or SSync_Filled(f, "stalker")
+        config = SSync_Field(f, "stalkerConfig")
+        if type(config) <> "roAssociativeArray" then config = SSync_Field(f, "stalker")
+        it.src = Stalker_FromCloud(SSync_Text(f, "name"), config)
+        return it
+    end if
     server = SSync_Text(f, "xtreamServer")
     url = SSync_Text(f, "url")
     name = SSync_Text(f, "name")
@@ -329,6 +334,7 @@ end function
 
 ' What a playlist is, to tell the same one apart on two devices.
 function SSync_Identity(s as object) as string
+    if Stalker_Is(s) then return Stalker_Identity(s)
     if Str_Of(s.type) = "xtream" then return "x|" + SSync_Server(s.server) + "|" + LCase(Str_Of(s.user).Trim())
     return "m|" + SSync_Url(s.url)
 end function
@@ -338,6 +344,8 @@ end function
 function SSync_Print(s as object) as string
     if Str_Of(s.type) = "xtream"
         parts = ["xtream", Str_Of(s.name).Trim(), SSync_Server(s.server), Str_Of(s.user).Trim(), Str_Of(s.pass)]
+    else if Stalker_Is(s)
+        parts = Stalker_PrintParts(s)
     else
         parts = ["m3u", Str_Of(s.name).Trim(), SSync_Url(s.url)]
     end if
@@ -349,6 +357,7 @@ function SSync_Print(s as object) as string
 end function
 
 function SSync_Usable(s as object) as boolean
+    if Stalker_Is(s) then return Stalker_Address(Str_Of(s.server)) <> "" and Stalker_Mac(Str_Of(s.mac)) <> ""
     if Str_Of(s.type) = "xtream" then return Str_Of(s.server).Trim() <> ""
     return Str_Of(s.url).Trim() <> ""
 end function
@@ -365,7 +374,7 @@ function SSync_ToCloud(s as object, id as string, existing = invalid as dynamic)
         set.Push(["xtreamServer", SSync_ServerUrl(s.server)])
         set.Push(["xtreamUsername", Str_Of(s.user).Trim()])
         set.Push(["xtreamPassword", Str_Of(s.pass)])
-    else
+    else if not Stalker_Is(s)
         set.Push(["url", SSync_Url(s.url)])
     end if
     if existing <> invalid
@@ -374,6 +383,7 @@ function SSync_ToCloud(s as object, id as string, existing = invalid as dynamic)
     else
         kind = "m3u"
         if xtream then kind = "xtream"
+        if Stalker_Is(s) then kind = "stalker"
         q = Chr(34)
         text = "{'enabled':true,'fallbackUserAgent':'','useEmbeddedEpg':true,'linkServer':'','linkUsername':'','linkPassword':'','vodInPlaylist':false,'vodSwitchSet':false,'lastUpdatedMs':0,'lastError':'','channelCount':0,'importVod':false,'importLive':true,'streamFormat':'auto','serverTimezone':'','catchupTimezone':'','catchupNoHlsSince':0,'logoSource':'playlist','guideShiftMinutes':0,'catchupShiftMinutes':0,'id':'','name':'','sourceType':'','url':'','userAgent':'','xtreamServer':'','xtreamUsername':'','xtreamPassword':''}"
         f = SSync_Members(text.Replace("'", q))
@@ -394,6 +404,7 @@ function SSync_ToCloud(s as object, id as string, existing = invalid as dynamic)
             if e.v = "" then return ""
         end if
     end for
+    if Stalker_Is(s) and not Stalker_ToCloud(f, s) then return ""
     return SSync_Object(f)
 end function
 
@@ -492,6 +503,7 @@ function SSync_Merge(base as object, all as object, pid as string, text as strin
                         for each k in ["type", "name", "url", "server", "user", "pass"]
                             lst[k] = it.src[k]
                         end for
+                        if Stalker_Is(it.src) then lst.Append(it.src)
                         res.localChanged = true
                     end if
                 end if

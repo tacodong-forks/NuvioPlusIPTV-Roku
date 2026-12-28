@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/SetupSync.brs
+' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/SetupSync.brs components/Stalker.brs components/StalkerSync.brs
 sub Main()
     ok = true
     xt = J("{'id':'p1','name':'Strong','url':'','enabled':true,'userAgent':'','xtreamServer':'http://strong.example:80','xtreamUsername':'me','xtreamPassword':'secret','importLive':true,'importVod':true,'catchupTimezone':'Europe/London','guidesOff':['g1']}")

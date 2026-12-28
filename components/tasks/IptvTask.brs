@@ -36,6 +36,7 @@ sub execute()
             Lp_Drop()
             return
         end if
+        Stalker_Tidy(epgs)
         if epgs.Count() = 0
             if App_Lite() then Iptv_EpgDrop()
             m.top.result = { mode: "epg", ok: true, count: 0, none: true }
@@ -75,6 +76,8 @@ sub execute()
             end if
         end if
         m.top.result = { mode: "guide", ok: true, guide: guide, none: none, token: Str_Of(p.token) }
+    else if mode = "stalker"
+        m.top.result = Stalker_Work(p)
     else if mode = "history"
         r = Catch_History(p)
         r.mode = "history"

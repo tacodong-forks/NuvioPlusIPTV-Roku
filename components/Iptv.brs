@@ -313,7 +313,10 @@ function Iptv_Load(force as boolean) as object
             extra = []
             n = 0
             short = false
-            if Str_Of(lst.type) = "xtream"
+            if Stalker_Is(lst)
+                n = Stalker_Load(lst, channels)
+                short = true
+            else if Str_Of(lst.type) = "xtream"
                 n = Iptv_Xtream(lst, channels, extra)
                 if App_Lite()
                     short = true
@@ -334,7 +337,7 @@ function Iptv_Load(force as boolean) as object
             Lp_Step("parse")
             Lp_Add("found", n)
             if n < 0 then Lp_Add("failed", 1)
-            if n < 0 then errors.Push(Str_Of(lst.name))
+            if n < 0 and Stalker_Is(lst) then errors.Push(Str_Of(lst.name) + " · " + Str_Of(m.stalkerWhy)) else if n < 0 then errors.Push(Str_Of(lst.name))
             own = Iptv_GuideUrls(lst, { list: extra })
             listEpg[lst.id] = { custom: Str_Of(lst.epg).Trim() <> "", urls: own, list: extra, short: short }
             for each e in own

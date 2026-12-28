@@ -37,9 +37,12 @@
     <script type="text/brightscript" uri="pkg:/components/LiveUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
+    <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/StalkerUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGameUi.brs" />

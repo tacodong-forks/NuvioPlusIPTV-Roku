@@ -582,6 +582,7 @@ sub onGuide(event as object)
         end for
     end if
     m.guideIds = []
+    Stalker_Missing(task.params)
     Live_Render()
     if m.mode = "watch"
         Watch_Paint()
@@ -1015,6 +1016,7 @@ function Live_LocalNow() as object
 end function
 
 sub Live_SchedulePreview()
+    Stalker_DaySoon()
     m.previewTimer.control = "stop"
     if m.mode <> "guide" or m.zone <> "grid" or not Bool_Of(m.prefs.preview, true) then return
     m.previewTimer.control = "start"
@@ -1054,6 +1056,7 @@ end sub
 
 function Iptv_PlayUrlUi(url as string) as string
     u = url.Trim()
+    if Left(u, 8) = "stalker:" then return u
     low = LCase(u)
     q = Instr(1, low, "?")
     path = low
@@ -1063,6 +1066,7 @@ function Iptv_PlayUrlUi(url as string) as string
 end function
 
 sub Live_StartUrl(url as string, title as string)
+    if Stalker_Open(url, title) then return
     content = CreateObject("roSGNode", "ContentNode")
     content.url = url
     content.title = title
@@ -1076,6 +1080,7 @@ sub Live_StartUrl(url as string, title as string)
         content.streamFormat = "hls"
     end if
     content.HttpHeaders = ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"]
+    if m.stalkerHeads <> invalid then content.HttpHeaders = m.stalkerHeads
     m.video.control = "stop"
     m.video.content = content
     m.video.control = "play"
@@ -1125,7 +1130,7 @@ sub Live_Trouble(isError as boolean)
     if idx >= alts.Count() then idx = 0
     m.attempt = ToInt(m.attempt, 0) + 1
     alt = Str_Of(alts[idx].u)
-    if isError and m.attempt = 1 and alt <> Iptv_PlayUrlUi(alt)
+    if isError and m.attempt = 1 and (alt <> Iptv_PlayUrlUi(alt) or Stalker_Again(alt))
         Live_StartUrl(alt, Live_Name(c))
         return
     end if
