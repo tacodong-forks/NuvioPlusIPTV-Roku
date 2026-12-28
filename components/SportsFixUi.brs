@@ -26,7 +26,7 @@ function Sfix_Sheet(handler as string, choice as string, data as dynamic) as boo
     if handler = "sportsGame"
         Sprobe_Stop(30)
         if choice = "fix"
-            Sfix_MainSheet()
+            if m.game.state <> "off" then Sfix_MainSheet() else focusCurrent()
             return true
         end if
         return Sclip_Choose(choice)

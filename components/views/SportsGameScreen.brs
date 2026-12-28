@@ -489,6 +489,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.event = { action: "back" }
         return true
     end if
+    if key = "options"
+        m.top.event = { action: "go", id: "fix" }
+        return true
+    end if
     list = m.view.buttons
     if m.zone = "buttons" and list.Count() > 0
         if key = "left"
