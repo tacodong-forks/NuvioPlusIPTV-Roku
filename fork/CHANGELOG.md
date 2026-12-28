@@ -35,3 +35,5 @@ Not released yet.
 - **Original-language titles**, for all languages or the ones you pick. Off until you turn it on. Languages the Roku can't draw keep their titles in your own language.
 - **Speak to search** with the Roku remote's microphone. Roku decides the language.
 - **NuTube** (experimental, off until you turn it on in Settings): YouTube search, channels, playlists and playback without signing in.
+- **Fixed:** playlist changes made at the same time from the phone page, the TV and playlist sync no longer overwrite each other.
+- **Fixed:** changing playlists twice in a row no longer makes an M3U playlist fail to load.
