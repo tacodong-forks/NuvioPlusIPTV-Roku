@@ -44,6 +44,9 @@
     <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGameUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OrigLangUi.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0C0C0FFF" />
         <Hero id="hero" />
@@ -168,6 +171,7 @@
         <ExpandedCard id="expanded" />
         <LiveScreen id="livePage" visible="false" />
         <SportsScreen id="sportsPage" visible="false" />
+        <CalendarScreen id="calPage" visible="false" />
         <SettingsScreen id="settings" visible="false" />
         <NavRail id="nav" />
         <DetailsScreen id="details" visible="false" />

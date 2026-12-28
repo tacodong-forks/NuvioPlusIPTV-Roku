@@ -79,6 +79,7 @@ sub closeDetails(refocus as boolean)
     if refocus
         if m.page = "home" then refreshContinueRow()
         if m.page = "library" then buildLibrary()
+        if m.page = "calendar" then Cal_Back()
         focusCurrent()
     end if
 end sub
@@ -118,7 +119,7 @@ sub onDetailsMeta(event as object)
         m.ctx.metaId = meta.imdb
         cacheMeta(m.ctx.metaId, meta)
     end if
-    if m.ctx.title = "" then m.ctx.title = Str_Of(meta.name)
+    if m.ctx.title = "" or Str_Of(meta.origKey) <> "" then m.ctx.title = Str_Of(meta.name)
     if Str_Of(meta.poster) <> ""
         m.ctx.poster = Str_Of(meta.poster)
         St_FixLibraryPoster(m.ctx.metaId, m.ctx.poster)
@@ -293,6 +294,7 @@ sub renderDetailButtons()
     else
         buttons.Push({ id: "library", icon: "pkg:/images/ic_add.png", label: L("Mi lista") })
     end if
+    Ol_Button(buttons)
     m.details.buttons = buttons
 end sub
 
@@ -314,6 +316,10 @@ sub runDetailAction(action as string)
     end if
     if action = "trailer"
         if m.ctx.trailer <> invalid then openTrailer(m.ctx.trailer)
+        return
+    end if
+    if action = "origLang"
+        Ol_Toggle()
         return
     end if
     if action = "rate"
