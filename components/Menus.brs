@@ -271,7 +271,7 @@ end function
 
 function menuAbout() as object
     info = L("Fork no oficial de Nuvio para Roku") + chr(10) + L("Versión ") + App_Version() + L("  ·  Basado en Nuvio (licencia GPL-3.0)") + chr(10) + Device_Summary()
-    menu = menuOf(L("Nuvio TV para Roku"), info)
+    menu = menuOf(App_Name(L("Nuvio TV para Roku")), info)
     addEntry(menu, L("Volver"), "", { act: "back" })
     return menu
 end function

@@ -1,0 +1,10 @@
+{
+  "title": "Nuvio + IPTV",
+  "app_name": "Nuvio + IPTV for Roku",
+  "major_version": "0",
+  "minor_version": "1",
+  "build_version": "0",
+  "edition": "iptv",
+  "update_repo": "tacodong-forks/NuvioPlusIPTV-Roku",
+  "update_changelog": "fork/CHANGELOG.md"
+}

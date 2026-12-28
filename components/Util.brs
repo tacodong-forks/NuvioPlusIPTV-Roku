@@ -256,6 +256,12 @@ function Mem_FreeMb() as integer
     return 300
 end function
 
+function App_Name(fallback as string) as string
+    name = Str_Of(CreateObject("roAppInfo").GetValue("app_name")).Trim()
+    if name <> "" then return name
+    return fallback
+end function
+
 function App_Version() as string
     return CreateObject("roAppInfo").GetVersion() + " beta"
 end function

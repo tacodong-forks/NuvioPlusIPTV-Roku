@@ -3,7 +3,16 @@ sub init()
 end sub
 
 function Upd_Repo() as string
+    repo = Str_Of(CreateObject("roAppInfo").GetValue("update_repo")).Trim()
+    if repo <> "" then return repo
     return "Esmequiinn/NuvioTVSmart-Roku"
+end function
+
+function Upd_Changelog(lang as string) as string
+    file = Str_Of(CreateObject("roAppInfo").GetValue("update_changelog")).Trim()
+    if file <> "" then return file
+    if lang = "es" then return "CHANGELOG.es.md"
+    return "CHANGELOG.md"
 end function
 
 sub execute()
@@ -47,12 +56,7 @@ function Upd_Check() as object
     if not m.top.store and tag <> "" and tag = m.top.seen then return {}
     version = Upd_Join(bestParts)
     lang = m.top.lang
-    notes = ""
-    if lang = "es"
-        notes = Upd_Section(Upd_Raw(tag, "CHANGELOG.es.md"), version)
-    else
-        notes = Upd_Section(Upd_Raw(tag, "CHANGELOG.md"), version)
-    end if
+    notes = Upd_Section(Upd_Raw(tag, Upd_Changelog(lang)), version)
     if notes = "" then notes = Upd_Clean(Str_Of(best.body))
     if notes <> "" and lang <> "es" and lang <> "en" and lang <> ""
         translated = Upd_Translate(notes, lang)
