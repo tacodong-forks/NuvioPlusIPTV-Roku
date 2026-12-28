@@ -1419,5 +1419,19 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "\u017d\u00e1dn\u00fd z tv\u00fdch kan\u00e1l\u016f nem\u00e1 z\u00e1znam t\u00e9to ud\u00e1losti.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Podrobnosti se nepoda\u0159ilo na\u010d\u00edst. Stiskni OK a zkus to znovu.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "V\u00fdsledky a akce jsou skryt\u00e9. Zm\u011bn\u00ed\u0161 to v mo\u017enostech Sportu.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "O t\u00e9to ud\u00e1losti zat\u00edm nejsou dal\u0161\u00ed podrobnosti."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "O t\u00e9to ud\u00e1losti zat\u00edm nejsou dal\u0161\u00ed podrobnosti.",
+ "Quitar": "Odebrat",
+ "Cambiar": "Zm\u011bnit",
+ "Solo para Deportes": "Jen pro Sport",
+ "Servidores de respaldo": "Z\u00e1lo\u017en\u00ed servery",
+ "Orden de canales (M3U)": "Po\u0159ad\u00ed kan\u00e1l\u016f (M3U)",
+ "orden de canales": "po\u0159ad\u00ed kan\u00e1l\u016f",
+ "Otras direcciones de la misma cuenta. Si la principal no responde, se usa la siguiente.": "Dal\u0161\u00ed adresy stejn\u00e9ho \u00fa\u010dtu. Kdy\u017e hlavn\u00ed neodpov\u00edd\u00e1, pou\u017eije se dal\u0161\u00ed.",
+ "Servidor de respaldo (con el mismo usuario y contrase\u00f1a)": "Z\u00e1lo\u017en\u00ed server (se stejn\u00fdm jm\u00e9nem a heslem)",
+ "Direcci\u00f3n de la lista M3U con el orden": "Adresa seznamu M3U s po\u0159ad\u00edm",
+ "Sus canales vuelven a la gu\u00eda.": "Kan\u00e1ly jsou zp\u011bt v programu.",
+ "Sus canales salen solo en Deportes.": "Kan\u00e1ly se te\u010f zobrazuj\u00ed jen ve Sportu.",
+ "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Zadej jen adresu serveru, bez jm\u00e9na a hesla.",
+ "Esa direcci\u00f3n no es v\u00e1lida.": "Tato adresa nen\u00ed platn\u00e1.",
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "N\u00e1zvy, po\u0159ad\u00ed a skupiny jsou z tohoto seznamu. P\u0159ehr\u00e1v\u00e1 se p\u0159es tv\u016fj \u00fa\u010det Xtream."
 }

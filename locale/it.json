@@ -1419,5 +1419,19 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Nessuno dei tuoi canali ha la replica di questo evento.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Impossibile caricare i dettagli. Premi OK per riprovare.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Punteggi e azioni sono nascosti. Puoi cambiarlo nelle opzioni di Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Non ci sono ancora altri dettagli su questo evento."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Non ci sono ancora altri dettagli su questo evento.",
+ "Quitar": "Rimuovi",
+ "Cambiar": "Cambia",
+ "Solo para Deportes": "Solo per Sport",
+ "Servidores de respaldo": "Server di riserva",
+ "Orden de canales (M3U)": "Ordine dei canali (M3U)",
+ "orden de canales": "ordine dei canali",
+ "Otras direcciones de la misma cuenta. Si la principal no responde, se usa la siguiente.": "Altri indirizzi dello stesso account. Se il principale non risponde, si usa il successivo.",
+ "Servidor de respaldo (con el mismo usuario y contrase\u00f1a)": "Server di riserva (con lo stesso nome utente e password)",
+ "Direcci\u00f3n de la lista M3U con el orden": "Indirizzo della lista M3U con l'ordine",
+ "Sus canales vuelven a la gu\u00eda.": "I suoi canali sono di nuovo nella guida.",
+ "Sus canales salen solo en Deportes.": "I suoi canali ora compaiono solo in Sport.",
+ "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Inserisci solo l'indirizzo del server, senza nome utente n\u00e9 password.",
+ "Esa direcci\u00f3n no es v\u00e1lida.": "L'indirizzo non \u00e8 valido.",
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Nomi, ordine e gruppi vengono da quella lista. La riproduzione usa il tuo account Xtream."
 }

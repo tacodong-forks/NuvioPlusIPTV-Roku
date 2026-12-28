@@ -1419,5 +1419,19 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Geen van je zenders heeft een herhaling van dit evenement.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "De details konden niet worden geladen. Druk op OK om het opnieuw te proberen.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Scores en acties zijn verborgen. Wijzig dit in de opties van Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Er zijn nog geen verdere details over dit evenement."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Er zijn nog geen verdere details over dit evenement.",
+ "Quitar": "Verwijderen",
+ "Cambiar": "Wijzigen",
+ "Solo para Deportes": "Alleen voor Sport",
+ "Servidores de respaldo": "Reserveservers",
+ "Orden de canales (M3U)": "Zendervolgorde (M3U)",
+ "orden de canales": "zendervolgorde",
+ "Otras direcciones de la misma cuenta. Si la principal no responde, se usa la siguiente.": "Andere adressen van hetzelfde account. Als het hoofdadres niet reageert, wordt het volgende gebruikt.",
+ "Servidor de respaldo (con el mismo usuario y contrase\u00f1a)": "Reserveserver (met dezelfde gebruikersnaam en hetzelfde wachtwoord)",
+ "Direcci\u00f3n de la lista M3U con el orden": "Adres van de M3U-lijst met de volgorde",
+ "Sus canales vuelven a la gu\u00eda.": "De zenders staan weer in de gids.",
+ "Sus canales salen solo en Deportes.": "De zenders staan nu alleen bij Sport.",
+ "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Voer alleen het adres van de server in, zonder gebruikersnaam of wachtwoord.",
+ "Esa direcci\u00f3n no es v\u00e1lida.": "Dat adres is niet geldig.",
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Namen, volgorde en groepen komen uit die lijst. Afspelen gaat via je Xtream-account."
 }

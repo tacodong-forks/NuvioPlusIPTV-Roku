@@ -1419,5 +1419,19 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Aucune de vos cha\u00eenes ne propose la rediffusion de cet \u00e9v\u00e9nement.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Impossible de charger les d\u00e9tails. Appuyez sur OK pour r\u00e9essayer.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Les scores et les actions sont masqu\u00e9s. Modifiez ce choix dans les options de Sports.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Il n'y a pas encore d'autres d\u00e9tails sur cet \u00e9v\u00e9nement."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Il n'y a pas encore d'autres d\u00e9tails sur cet \u00e9v\u00e9nement.",
+ "Quitar": "Supprimer",
+ "Cambiar": "Modifier",
+ "Solo para Deportes": "Sports uniquement",
+ "Servidores de respaldo": "Serveurs de secours",
+ "Orden de canales (M3U)": "Ordre des cha\u00eenes (M3U)",
+ "orden de canales": "ordre des cha\u00eenes",
+ "Otras direcciones de la misma cuenta. Si la principal no responde, se usa la siguiente.": "Autres adresses du m\u00eame compte. Si la principale ne r\u00e9pond pas, la suivante est utilis\u00e9e.",
+ "Servidor de respaldo (con el mismo usuario y contrase\u00f1a)": "Serveur de secours (avec le m\u00eame identifiant et mot de passe)",
+ "Direcci\u00f3n de la lista M3U con el orden": "Adresse de la liste M3U avec l'ordre",
+ "Sus canales vuelven a la gu\u00eda.": "Ses cha\u00eenes sont de retour dans le guide.",
+ "Sus canales salen solo en Deportes.": "Ses cha\u00eenes n'apparaissent plus que dans Sports.",
+ "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Saisissez seulement l'adresse du serveur, sans identifiant ni mot de passe.",
+ "Esa direcci\u00f3n no es v\u00e1lida.": "Cette adresse n'est pas valide.",
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Les noms, l'ordre et les groupes viennent de cette liste. La lecture passe par votre compte Xtream."
 }

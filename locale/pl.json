@@ -1419,5 +1419,19 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "\u017baden z Twoich kana\u0142\u00f3w nie ma powt\u00f3rki tego wydarzenia.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Nie uda\u0142o si\u0119 wczyta\u0107 szczeg\u00f3\u0142\u00f3w. Naci\u015bnij OK, aby spr\u00f3bowa\u0107 ponownie.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Wyniki i akcje s\u0105 ukryte. Zmie\u0144 to w opcjach sekcji Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Nie ma jeszcze wi\u0119cej szczeg\u00f3\u0142\u00f3w o tym wydarzeniu."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Nie ma jeszcze wi\u0119cej szczeg\u00f3\u0142\u00f3w o tym wydarzeniu.",
+ "Quitar": "Usu\u0144",
+ "Cambiar": "Zmie\u0144",
+ "Solo para Deportes": "Tylko dla Sportu",
+ "Servidores de respaldo": "Serwery zapasowe",
+ "Orden de canales (M3U)": "Kolejno\u015b\u0107 kana\u0142\u00f3w (M3U)",
+ "orden de canales": "kolejno\u015b\u0107 kana\u0142\u00f3w",
+ "Otras direcciones de la misma cuenta. Si la principal no responde, se usa la siguiente.": "Inne adresy tego samego konta. Je\u015bli g\u0142\u00f3wny nie odpowiada, u\u017cywany jest nast\u0119pny.",
+ "Servidor de respaldo (con el mismo usuario y contrase\u00f1a)": "Serwer zapasowy (z t\u0105 sam\u0105 nazw\u0105 u\u017cytkownika i has\u0142em)",
+ "Direcci\u00f3n de la lista M3U con el orden": "Adres listy M3U z kolejno\u015bci\u0105",
+ "Sus canales vuelven a la gu\u00eda.": "Kana\u0142y wr\u00f3ci\u0142y do przewodnika.",
+ "Sus canales salen solo en Deportes.": "Kana\u0142y s\u0105 teraz widoczne tylko w Sporcie.",
+ "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Wpisz sam adres serwera, bez nazwy u\u017cytkownika i has\u0142a.",
+ "Esa direcci\u00f3n no es v\u00e1lida.": "Ten adres jest nieprawid\u0142owy.",
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Nazwy, kolejno\u015b\u0107 i grupy pochodz\u0105 z tej listy. Odtwarzanie dzia\u0142a przez Twoje konto Xtream."
 }

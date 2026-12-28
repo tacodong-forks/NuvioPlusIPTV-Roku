@@ -1419,5 +1419,19 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "None of your channels has a replay of this event.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Couldn't load the details. Press OK to try again.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Scores and plays are hidden. Change this in the Sports options.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "There are no more details about this event yet."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "There are no more details about this event yet.",
+ "Quitar": "Remove",
+ "Cambiar": "Change",
+ "Solo para Deportes": "Sports only",
+ "Servidores de respaldo": "Backup servers",
+ "Orden de canales (M3U)": "Channel lineup (M3U)",
+ "orden de canales": "channel lineup",
+ "Otras direcciones de la misma cuenta. Si la principal no responde, se usa la siguiente.": "Other addresses for the same account. If the main one doesn't answer, the next one is used.",
+ "Servidor de respaldo (con el mismo usuario y contrase\u00f1a)": "Backup server (with the same username and password)",
+ "Direcci\u00f3n de la lista M3U con el orden": "Address of the M3U playlist with the lineup",
+ "Sus canales vuelven a la gu\u00eda.": "Its channels are back in the guide.",
+ "Sus canales salen solo en Deportes.": "Its channels now show only in Sports.",
+ "Escribe solo la direcci\u00f3n del servidor, sin usuario ni contrase\u00f1a.": "Enter only the server's address, without a username or password.",
+ "Esa direcci\u00f3n no es v\u00e1lida.": "That address isn't valid.",
+ "Nombres, orden y grupos salen de esa lista. Se reproduce con tu cuenta Xtream.": "Names, order and groups come from that playlist. Channels play through your Xtream account."
 }
