@@ -1,0 +1,39 @@
+name: Simulator
+on:
+  push:
+    branches: [codex/sim-runs]
+permissions:
+  contents: read
+concurrency:
+  group: sim-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sim:
+    if: github.repository == 'tacodong-forks/NuvioPlusIPTV-Roku'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: live, case: orderplus, steps: '[["wait",45],["shot","a"],["key","Info",2],["shot","b"],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["key","Down",1],["shot","c"],["key","Back",2],["shot","d"]]' }
+          - { set: live, case: pickonly, steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",10],["shot","c"]]' }
+          - { set: live, case: playstop, steps: '[["wait",15],["shot","a"],["wait",10],["shot","b"],["wait",15],["shot","c"]]' }
+          - { set: sources, case: playverify, steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",15],["shot","c"]]' }
+          - { set: sources, case: verify, steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"]]' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Run
+        env: { SET: '${{ matrix.set }}', CASE: '${{ matrix.case }}', STEPS: '${{ matrix.steps }}' }
+        run: mkdir -p out && python3 sim/run.py "$PWD" "$PWD/out" "$STEPS" 2>&1 | tee out/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.set }}-${{ matrix.case }}
+          path: |
+            out/*.png
+            out/*.log

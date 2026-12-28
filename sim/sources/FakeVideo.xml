@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="FakeVideo" extends="Group">
+<interface><field id="width" type="float"/><field id="height" type="float"/><field id="enableUI" type="boolean"/><field id="enableTrickPlay" type="boolean"/><field id="notificationInterval" type="float"/>
+<field id="content" type="node"/><field id="control" type="string" alwaysNotify="true" onChange="c"/><field id="seek" type="float" alwaysNotify="true" onChange="k"/><field id="state" type="string" value="none"/><field id="position" type="float"/><field id="errorCode" type="integer"/><field id="errorMsg" type="string"/><field id="errorStr" type="string"/><field id="videoFormat" type="string"/><field id="streamingSegment" type="assocarray"/></interface>
+<script type="text/brightscript"><![CDATA[
+sub init()
+ m.t=m.top.createChild("Timer"): m.t.duration=0.25: m.t.repeat=true: m.t.observeField("fire","f"): m.n=0: m.plays=0
+end sub
+sub c()
+ if m.top.control="play"
+  m.plays=m.plays+1: m.n=0: m.top.position=0: m.top.state="buffering": m.t.control="start"
+  print "FAKE play ";m.plays;" ";Left(m.top.content.url,60);" ";Len(ReadAsciiFile(m.top.content.url))
+ else
+  m.t.control="stop": m.top.state="stopped"
+ end if
+end sub
+sub k()
+ m.n=0: m.top.state="buffering": m.top.position=m.top.seek
+end sub
+sub f()
+ m.n=m.n+1
+ if m.n<6 then return
+ if m.plays=4 then m.top.errorCode=-5: m.top.errorMsg="malformed data": m.top.state="error": return
+ m.top.state="playing"
+ if m.plays=2 and m.top.position>150 then return
+ m.top.position=m.top.position+0.25
+ m.top.streamingSegment={segBitrateBps:3817207}
+end sub
+]]></script></component>
