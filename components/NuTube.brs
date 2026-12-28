@@ -503,7 +503,7 @@ function Nu_Captions(reply as dynamic) as object
             line = c.a.ToStr() + Chr(9) + c.b.ToStr() + Chr(9) + Left(c.t.Replace(Chr(9), " "), 512)
             for p = Int(c.a / 60000) to Int((c.b - 1) / 60000)
                 bytes = bytes + Len(line) + 24
-                if bytes > 96000 then return pages
+                if bytes > 400000 then return pages
                 k = p.ToStr()
                 if pages[k] = invalid then pages[k] = line else pages[k] = pages[k] + Chr(10) + line
             end for

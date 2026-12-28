@@ -260,7 +260,10 @@ sub onWatch()
         m.clockStill.Mark()
         return
     end if
-    if m.clockStill.TotalSeconds() >= 25 then NuP_Trouble()
+    ' While it says it's playing, standing still is a freeze. Loading may just be slow.
+    limit = 25
+    if st = "playing" then limit = 10
+    if m.clockStill.TotalSeconds() >= limit then NuP_Trouble()
 end sub
 
 sub onPosition()
