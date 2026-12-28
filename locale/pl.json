@@ -1373,5 +1373,21 @@
  "El cambio se aplica al volver a abrir la app.": "Zmiana zadzia\u0142a po ponownym otwarciu aplikacji.",
  "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Wybrano, bo aplikacja kilka razy zamkn\u0119\u0142a si\u0119 przy wczytywaniu.",
  "Elegido porque casi se acaba la memoria.": "Wybrano, bo prawie zabrak\u0142o pami\u0119ci.",
- "Autom\u00e1tico lo usa solo si hace falta.": "Automatycznie u\u017cywa go tylko w razie potrzeby."
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automatycznie u\u017cywa go tylko w razie potrzeby.",
+ "Sincronizar listas": "Synchronizacja list",
+ "Sincronizar con tu cuenta de Nuvio": "Synchronizuj z kontem Nuvio",
+ "Guarda en l\u00ednea las listas y contrase\u00f1as de este perfil. Lo que agregues o quites cambia en todos tus dispositivos.": "Zapisuje online listy i has\u0142a tego profilu. To, co dodasz lub usuniesz, zmieni si\u0119 na wszystkich urz\u0105dzeniach.",
+ "Todav\u00eda no se ha sincronizado.": "Jeszcze nie zsynchronizowano.",
+ "Sincronizando...": "Synchronizowanie...",
+ "\u00daltima sincronizaci\u00f3n: {h}": "Ostatnia synchronizacja: {h}",
+ "Vuelve a iniciar sesi\u00f3n en Nuvio para sincronizar.": "Zaloguj si\u0119 ponownie do Nuvio, aby synchronizowa\u0107.",
+ "Setup Sync no est\u00e1 activado para esta cuenta de Nuvio.": "Setup Sync nie jest w\u0142\u0105czony dla tego konta Nuvio.",
+ "Tu configuraci\u00f3n es demasiado grande para sincronizarla.": "Konfiguracja jest zbyt du\u017ca, aby j\u0105 zsynchronizowa\u0107.",
+ "Hoy ya se sincroniz\u00f3 demasiadas veces. Intenta ma\u00f1ana.": "Zbyt wiele synchronizacji dzisiaj. Spr\u00f3buj jutro.",
+ "Otro dispositivo est\u00e1 guardando. Intenta de nuevo en un momento.": "Inne urz\u0105dzenie w\u0142a\u015bnie zapisuje. Spr\u00f3buj za chwil\u0119.",
+ "La cuenta de Nuvio cambi\u00f3. Intenta de nuevo.": "Konto Nuvio si\u0119 zmieni\u0142o. Spr\u00f3buj ponownie.",
+ "No se pudo leer la configuraci\u00f3n guardada. No se cambi\u00f3 nada.": "Nie uda\u0142o si\u0119 odczyta\u0107 zapisanej konfiguracji. Nic nie zmieniono.",
+ "No se pudieron leer las listas de este Roku. No se cambi\u00f3 nada.": "Nie uda\u0142o si\u0119 odczyta\u0107 list na tym Roku. Nic nie zmieniono.",
+ "No se pudo conectar con Setup Sync.": "Nie uda\u0142o si\u0119 po\u0142\u0105czy\u0107 z Setup Sync.",
+ "Setup Sync respondi\u00f3 con un error (HTTP {n}).": "Setup Sync zwr\u00f3ci\u0142 b\u0142\u0105d (HTTP {n})."
 }

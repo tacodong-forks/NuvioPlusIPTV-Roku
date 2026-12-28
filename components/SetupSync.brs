@@ -597,8 +597,16 @@ function SSync_CanUse(integ as object, address as string, official as string) as
     return SSync_Uid(Str_Of(integ.nuvioAccess)) <> ""
 end function
 
+' The app also keeps a copy of each setting in a file. The registry is the original,
+' and can't be read while another thread has written half of it.
+function SSync_Stored(key as string) as dynamic
+    sec = St_Section()
+    if not sec.Exists(key) then return invalid
+    return ParseJson(sec.Read(key))
+end function
+
 function SSync_State(uid as string, pid as string) as object
-    v = St_Get("syncset_" + uid + "_" + pid, invalid)
+    v = SSync_Stored("syncset_" + uid + "_" + pid)
     out = { on: false, base: [] }
     if type(v) <> "roAssociativeArray" then return out
     out.on = Bool_Of(v.on, false)
@@ -617,7 +625,7 @@ end sub
 
 function SSync_Gone(pid as string) as object
     out = []
-    v = St_Get("syncgone_" + pid, invalid)
+    v = SSync_Stored("syncgone_" + pid)
     if type(v) = "roArray"
         for each id in v
             if Str_Of(id) <> "" then out.Push(id)
@@ -640,7 +648,8 @@ end sub
 ' Every playlist here, or invalid if what's stored can't be read.
 function SSync_Local() as dynamic
     if type(St_Get("iptvLists", invalid)) = "roArray" then return Iptv_All()
-    sec = St_Section()
-    if sec.Exists("iptvLists") and type(ParseJson(sec.Read("iptvLists"))) <> "roArray" then return invalid
+    ' Something is stored but it isn't a list. Taking it for an empty one could lose
+    ' the playlists of other profiles.
+    if St_Section().Exists("iptvLists") then return invalid
     return []
 end function

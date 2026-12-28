@@ -166,6 +166,11 @@ sub Main()
     SSync_SaveState("user-1", "A", { on: true, base: base })
     ok = Check("on for one profile", SSync_State("user-1", "A").on.ToStr() + SSync_State("user-1", "B").on.ToStr() + SSync_State("user-2", "A").on.ToStr(), "truefalsefalse") and ok
     ok = Check("agreement kept", FormatJson(SSync_State("user-1", "A").base), FormatJson(base)) and ok
+    ' Something stored that isn't a list must not count as "no playlists"
+    ok = Check("nothing stored", SSync_Local().Count(), 0) and ok
+    St_Section().Write("iptvLists", "{}")
+    ok = Check("unreadable list", SSync_Local() = invalid, true) and ok
+
     if ok then print "ALL PASSED"
 end sub
 

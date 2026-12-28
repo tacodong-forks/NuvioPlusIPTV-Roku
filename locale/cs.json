@@ -1373,5 +1373,21 @@
  "El cambio se aplica al volver a abrir la app.": "Zm\u011bna se projev\u00ed po nov\u00e9m otev\u0159en\u00ed aplikace.",
  "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Zvoleno, proto\u017ee se aplikace p\u0159i na\u010d\u00edt\u00e1n\u00ed n\u011bkolikr\u00e1t zav\u0159ela.",
  "Elegido porque casi se acaba la memoria.": "Zvoleno, proto\u017ee m\u00e1lem do\u0161la pam\u011b\u0165.",
- "Autom\u00e1tico lo usa solo si hace falta.": "Automaticky ho pou\u017eije, jen kdy\u017e je to nutn\u00e9."
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automaticky ho pou\u017eije, jen kdy\u017e je to nutn\u00e9.",
+ "Sincronizar listas": "Synchronizace seznam\u016f",
+ "Sincronizar con tu cuenta de Nuvio": "Synchronizovat s \u00fa\u010dtem Nuvio",
+ "Guarda en l\u00ednea las listas y contrase\u00f1as de este perfil. Lo que agregues o quites cambia en todos tus dispositivos.": "Ukl\u00e1d\u00e1 online seznamy a hesla tohoto profilu. Co p\u0159id\u00e1te nebo odeberete, zm\u011bn\u00ed se na v\u0161ech va\u0161ich za\u0159\u00edzen\u00edch.",
+ "Todav\u00eda no se ha sincronizado.": "Zat\u00edm nesynchronizov\u00e1no.",
+ "Sincronizando...": "Synchronizuje se...",
+ "\u00daltima sincronizaci\u00f3n: {h}": "Naposledy synchronizov\u00e1no: {h}",
+ "Vuelve a iniciar sesi\u00f3n en Nuvio para sincronizar.": "Pro synchronizaci se znovu p\u0159ihlaste k Nuvio.",
+ "Setup Sync no est\u00e1 activado para esta cuenta de Nuvio.": "Setup Sync nen\u00ed pro tento \u00fa\u010det Nuvio zapnut\u00fd.",
+ "Tu configuraci\u00f3n es demasiado grande para sincronizarla.": "Va\u0161e nastaven\u00ed je pro synchronizaci p\u0159\u00edli\u0161 velk\u00e9.",
+ "Hoy ya se sincroniz\u00f3 demasiadas veces. Intenta ma\u00f1ana.": "Dnes prob\u011bhlo p\u0159\u00edli\u0161 mnoho synchronizac\u00ed. Zkuste to z\u00edtra.",
+ "Otro dispositivo est\u00e1 guardando. Intenta de nuevo en un momento.": "Jin\u00e9 za\u0159\u00edzen\u00ed pr\u00e1v\u011b ukl\u00e1d\u00e1. Zkuste to za chv\u00edli.",
+ "La cuenta de Nuvio cambi\u00f3. Intenta de nuevo.": "\u00da\u010det Nuvio se zm\u011bnil. Zkuste to znovu.",
+ "No se pudo leer la configuraci\u00f3n guardada. No se cambi\u00f3 nada.": "Ulo\u017een\u00e9 nastaven\u00ed se nepoda\u0159ilo na\u010d\u00edst. Nic se nezm\u011bnilo.",
+ "No se pudieron leer las listas de este Roku. No se cambi\u00f3 nada.": "Seznamy v tomto Roku se nepoda\u0159ilo na\u010d\u00edst. Nic se nezm\u011bnilo.",
+ "No se pudo conectar con Setup Sync.": "Nepoda\u0159ilo se p\u0159ipojit k Setup Sync.",
+ "Setup Sync respondi\u00f3 con un error (HTTP {n}).": "Setup Sync odpov\u011bd\u011bl chybou (HTTP {n})."
 }
