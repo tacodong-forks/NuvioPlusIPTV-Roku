@@ -150,39 +150,6 @@ function Sports_Title(game as object) as string
     return game.away.name + " @ " + game.home.name
 end function
 
-sub Sports_GameSheet(game as object)
-    list = m.sportsData.found[game.id]
-    if list = invalid then list = []
-    now = CreateObject("roDateTime").AsSeconds()
-    items = []
-    if game.state <> "pre"
-        n = 0
-        for i = 0 to list.Count() - 1
-            pr = Sports_Show(game, list[i])
-            if n < 3 and Catch_Can(Catch_Unpack(list[i].cu, list[i].u), pr.a, now)
-                items.Push({ id: "r:" + i.ToStr(), label: L("Ver desde el principio") + "  ·  " + list[i].n })
-                n = n + 1
-            end if
-        end for
-    end if
-    if game.state <> "post"
-        for i = 0 to list.Count() - 1
-            items.Push({ id: "c:" + i.ToStr(), label: list[i].n })
-        end for
-    end if
-    sub1 = game.short + "  ·  " + Live_ClockAt(game.a)
-    if game.tv.Count() > 0 then sub1 = sub1 + "  ·  " + game.tv[0]
-    if items.Count() = 0
-        if not m.sportsData.matched
-            sub1 = sub1 + Chr(10) + L("Buscando en tus canales...")
-        else
-            sub1 = sub1 + Chr(10) + L("No encontramos este evento en tus canales.")
-        end if
-    end if
-    items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Sports_Title(game), subtitle: sub1, items: items }, "sportsGame", { game: game, list: list })
-end sub
-
 ' The show to replay: the one in the guide, or the game's own time.
 function Sports_Show(game as object, c as object) as object
     pr = { a: c.a, b: c.b, t: Sports_Title(game) }
