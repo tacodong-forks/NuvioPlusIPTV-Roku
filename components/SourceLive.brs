@@ -105,6 +105,7 @@ function Source_LiveAsk(url as string, title as string) as boolean
     m.video.control = "stop"
     m.video.content = invalid
     m.watchdog.control = "stop"
+    m.srcHosts = 0
     m.srcAskFor = { key: m.playingKey, url: url, title: title }
     m.srcAsk = CreateObject("roSGNode", "IptvTask")
     m.srcAsk.mode = "addonLinks"
