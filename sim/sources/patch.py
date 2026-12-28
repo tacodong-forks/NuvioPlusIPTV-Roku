@@ -160,3 +160,7 @@ if mode=='playverify':
  p=s/'components/Store.brs'; t=p.read_text().replace('    sec = St_Section()\n    if not St_Big(key)', '    sec = St_Section()\n    if key = "iptvLists" and sec.Exists(key) then return ParseJson(sec.Read(key))\n    if not St_Big(key)',1); p.write_text(t)
  p=s/'components/views/LiveScreen.brs'; t=p.read_text().replace('    Live_Unpack(r)\n    print "FX pack', '    Live_Unpack(r)\n    print "FX pack',1); t=t.replace('    if st = "error" or (st =', '    print "FX state ";m.playingKey;" ";st\n    if st = "error" or (st =',1); p.write_text(t)
  p=s/'components/views/StalkerLive.brs'; t=p.read_text().replace('    r = task.result', '    r = task.result\n    print "FX link ";FormatJson(r)',1); p.write_text(t)
+
+p=s/'components/Iptv.brs'; t=p.read_text(); k='                DeleteFile(tmp)\n                Dbg_Log("iptv list "'; assert t.count(k)==1
+t=t.replace(k,'                fxst = CreateObject("roFileSystem").Stat(tmp)\n                print "FX list ";lst.name;" code=";code;" n=";n;" file=";tmp;" stat=";FormatJson(fxst);" text=";Left(ReadAsciiFile(tmp),40)\n'+k)
+p.write_text(t)

@@ -118,6 +118,7 @@ if m.finStep = 8 and m.sheet.visible then m.sheet.chosen = "end"
 if m.finStep = 9 and m.player.visible then m.player.fin = "finish"'''.replace('FIN', 'back' if scenario=='playstop' else 'finish')
     if scenario=='playstop':
         more[scenario] = '''if m.finStep = 2 then m.player.fin = "card"
+if m.finStep = 3 then m.player.fin = "back"
 if m.finStep = 5 then print "FIN cancelled "; m.ctx.catchAt.stopped
 if m.finStep = 6 then m.player.fin = "finish"
 if m.finStep = 7 then print "FIN player visible "; m.player.visible'''
