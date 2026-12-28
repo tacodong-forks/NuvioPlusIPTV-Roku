@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SportsScreen" extends="Group">
+    <interface>
+        <field id="view" type="assocarray" alwaysNotify="true" onChange="onView" />
+        <field id="event" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/SportsScreen.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />
+        <Label id="title" translation="[152,40]" height="56" vertAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label id="note" translation="[900,40]" width="908" height="56" horizAlign="right" vertAlign="center" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+        <Group id="days" translation="[152,112]" />
+        <Group id="rows" translation="[152,196]" />
+        <Label id="status" translation="[300,560]" width="1320" horizAlign="center" wrap="true" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+    </children>
+</component>

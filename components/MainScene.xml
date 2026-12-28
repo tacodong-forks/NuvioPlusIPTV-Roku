@@ -9,6 +9,7 @@
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/LiveMode.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <script type="text/brightscript" uri="pkg:/components/Store.brs" />
     <script type="text/brightscript" uri="pkg:/components/Content.brs" />
@@ -39,6 +40,8 @@
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0C0C0FFF" />
@@ -163,6 +166,7 @@
         </Group>
         <ExpandedCard id="expanded" />
         <LiveScreen id="livePage" visible="false" />
+        <SportsScreen id="sportsPage" visible="false" />
         <SettingsScreen id="settings" visible="false" />
         <NavRail id="nav" />
         <DetailsScreen id="details" visible="false" />

@@ -140,6 +140,10 @@ sub Srv_Route(sock as object, req as object)
         Srv_Send(sock, "200 OK", "text/plain; charset=utf-8", txt)
         return
     end if
+    if req.method = "GET" and req.path = "/perf"
+        Srv_Send(sock, "200 OK", "text/plain; charset=utf-8", Lp_Text())
+        return
+    end if
     if req.method = "GET" and (req.path = "/" or req.path = "/index.html")
         Srv_Send(sock, "200 OK", "text/html; charset=utf-8", m.html)
     else if req.method = "GET" and req.path = "/api/state"
@@ -675,7 +679,7 @@ end sub
 function Srv_Version() as string
     v = App_Version()
     if App_Edition() = "iptv" then v = v + " · IPTV"
-    if App_Lite() then v = v + " · Lite"
+    if App_LiteZip() then v = v + " · Lite"
     return v
 end function
 

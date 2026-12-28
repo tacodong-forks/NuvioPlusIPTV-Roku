@@ -59,7 +59,7 @@ sub onCatchHistory(event as object)
     if m.catchTask = invalid or not task.isSameNode(m.catchTask) then return
     m.catchTask = invalid
     r = task.result
-    if r = invalid or m.page <> "live" or overlayOpen() or m.player.visible then return
+    if r = invalid or (m.page <> "live" and m.page <> "sports") or overlayOpen() or m.player.visible then return
     m.catchOffset = r.offset
     if m.catchProg <> invalid
         Catch_Play(m.catchFor, m.catchProg, r.offset)
