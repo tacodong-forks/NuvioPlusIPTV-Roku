@@ -11,7 +11,7 @@ let failed = spawnSync(process.execPath, ["--test", ...js], { stdio: "inherit" }
 for (const name of files.filter((file) => file.endsWith(".test.brs"))) {
   const file = join(ROOT, "tests", name);
   const uses = readFileSync(file, "utf8").split("\n")[0].replace("' uses:", "").trim().split(/\s+/);
-  const args = [join(ROOT, "node_modules/brs-node/bin/brs.cli.js"), "-c", "0", ...uses.map((path) => join(ROOT, path)), file];
+  const args = [join(ROOT, "node_modules/brs-node/bin/brs.cli.js"), "-c", "0", "-r", ROOT, ...uses, join("tests", name)];
   const run = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 30000, cwd: ROOT });
   const text = `${run.stdout}${run.stderr}`;
   const ok = /ALL PASSED/.test(text) && !/FAILED/.test(text);
