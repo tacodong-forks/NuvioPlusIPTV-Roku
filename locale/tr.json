@@ -1419,5 +1419,17 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Kanallar\u0131n\u0131n hi\u00e7birinde bu etkinli\u011fin tekrar\u0131 yok.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Ayr\u0131nt\u0131lar y\u00fcklenemedi. Tekrar denemek i\u00e7in OK tu\u015funa bas.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Skorlar ve hamleler gizli. Bunu Spor se\u00e7eneklerinden de\u011fi\u015ftir.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Bu etkinlik hakk\u0131nda hen\u00fcz ba\u015fka ayr\u0131nt\u0131 yok."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Bu etkinlik hakk\u0131nda hen\u00fcz ba\u015fka ayr\u0131nt\u0131 yok.",
+ "Preferir t\u00edtulos y sinopsis en el idioma original": "Orijinal dildeki ba\u015fl\u0131k ve \u00f6zetleri tercih et",
+ "Para los t\u00edtulos, las sinopsis y los episodios de TMDB. Roku no tiene letras para el japon\u00e9s, el coreano, el chino, el \u00e1rabe y otros alfabetos: en esos t\u00edtulos solo cambia el logo.": "TMDB ba\u015fl\u0131klar\u0131, \u00f6zetleri ve b\u00f6l\u00fcmleri i\u00e7in. Roku'da Japonca, Korece, \u00c7ince, Arap\u00e7a ve baz\u0131 di\u011fer alfabelerin harfleri yok: bu yap\u0131mlarda yaln\u0131zca logo de\u011fi\u015fir.",
+ "Idiomas originales": "Orijinal diller",
+ "Los t\u00edtulos en otros idiomas siguen en el idioma de la metadata.": "Di\u011fer dillerdeki yap\u0131mlar meta veri dilinde kal\u0131r.",
+ "Todos los idiomas": "T\u00fcm diller",
+ "Chino y canton\u00e9s": "\u00c7ince ve Kantonca",
+ "T\u00edtulos cambiados con el globo": "K\u00fcre d\u00fc\u011fmesiyle de\u011fi\u015ftirilen yap\u0131mlar",
+ "Se muestran en el idioma de la metadata.": "Meta veri dilinde g\u00f6sterilirler.",
+ "Mostrarlos en su idioma original": "Orijinal dillerinde g\u00f6ster",
+ "Mostrar en el idioma original": "Orijinal dilde g\u00f6ster",
+ "Mostrar en el idioma de la metadata": "Meta veri dilinde g\u00f6ster",
+ "Tu Roku no tiene letras para este idioma. El texto que falta sigue en el idioma de la metadata.": "Roku'nuzda bu dilin harfleri yok. G\u00f6sterilemeyen metin meta veri dilinde kal\u0131r."
 }

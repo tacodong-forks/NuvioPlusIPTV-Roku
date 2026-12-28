@@ -1419,5 +1419,17 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Geen van je zenders heeft een herhaling van dit evenement.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "De details konden niet worden geladen. Druk op OK om het opnieuw te proberen.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Scores en acties zijn verborgen. Wijzig dit in de opties van Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Er zijn nog geen verdere details over dit evenement."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Er zijn nog geen verdere details over dit evenement.",
+ "Preferir t\u00edtulos y sinopsis en el idioma original": "Voorkeur voor titels en beschrijvingen in de originele taal",
+ "Para los t\u00edtulos, las sinopsis y los episodios de TMDB. Roku no tiene letras para el japon\u00e9s, el coreano, el chino, el \u00e1rabe y otros alfabetos: en esos t\u00edtulos solo cambia el logo.": "Voor titels, beschrijvingen en afleveringen van TMDB. Roku heeft geen letters voor Japans, Koreaans, Chinees, Arabisch en andere schriften: bij die titels verandert alleen het logo.",
+ "Idiomas originales": "Originele talen",
+ "Los t\u00edtulos en otros idiomas siguen en el idioma de la metadata.": "Titels in andere talen blijven in de taal van de metadata.",
+ "Todos los idiomas": "Alle talen",
+ "Chino y canton\u00e9s": "Chinees en Kantonees",
+ "T\u00edtulos cambiados con el globo": "Titels gewijzigd met de wereldbol",
+ "Se muestran en el idioma de la metadata.": "Ze worden getoond in de taal van de metadata.",
+ "Mostrarlos en su idioma original": "Tonen in hun originele taal",
+ "Mostrar en el idioma original": "Tonen in de originele taal",
+ "Mostrar en el idioma de la metadata": "Tonen in de taal van de metadata",
+ "Tu Roku no tiene letras para este idioma. El texto que falta sigue en el idioma de la metadata.": "Je Roku heeft geen letters voor deze taal. Ontbrekende tekst blijft in de taal van de metadata."
 }

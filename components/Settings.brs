@@ -367,6 +367,7 @@ function Settings_Model() as object
     if tmdbLang = "" then tmdbLang = Tmdb_DefaultLang()
     langName = Set_TmdbName(tmdbLang)
     integration.rows.Push(Set_Row("tmdbLanguage", L("Idioma de la metadata"), L("Para este perfil."), langName))
+    OrigUi_Rows(integration.rows)
     integration.rows.Push(Set_Toggle("tmdbArtwork", L("Imágenes de TMDB"), L("Usa logos y fondos de TMDB."), integ.tmdbArtwork))
     integration.rows.Push(Set_Header("MDBList"))
     mdbKey = L("Falta")
@@ -640,6 +641,7 @@ sub onSettingsEvent()
         return
     end if
     if Conn_Row(row) then return
+    if OrigUi_Row(row) then return
     if Live_Row(row) then return
     if Left(row, 4) = "mdb:"
         k = Mid(row, 5)

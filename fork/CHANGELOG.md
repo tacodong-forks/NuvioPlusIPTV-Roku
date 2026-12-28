@@ -20,4 +20,10 @@ Not released yet.
   - On the Lite version with an Xtream playlist, games are found by channel and network name only, because Lite doesn't load the whole guide.
 - **Channel and guide loading**, in the Live TV settings: Automatic, Normal or Light. Automatic switches to Light, from the next start, if the Roku runs out of memory or keeps closing while it loads your channels. Light uses less memory but loads less of the guide and fewer movies.
 - The last playlist and guide loads, with their times and lowest free memory, are at `/perf` on the app's phone page address.
+- **Original-language titles**, in Settings → Integrations → TMDB, under the metadata language. Off until you turn it on. Titles, synopses, episode text and logos then show in the language the movie or show was made in, and everything else stays as it is.
+  - **Original languages** limits it to the languages you pick.
+  - The globe on a title's page switches that title back, or on again. Each profile remembers its own.
+  - It covers the title's page, the big picture on Home and the player. Rows of titles don't change.
+  - Roku has no letters for Japanese, Korean, Chinese, Arabic, Hebrew, Hindi, Thai and some other alphabets. For those titles only the logo changes.
+  - The settings sync with your Nuvio account. Apps that don't have them leave yours alone.
 - **Playlist sync**, in the Live TV settings when signed in to Nuvio: keeps this profile's playlists the same as in our other apps. Off until you turn it on. It only appears in builds that have the sync service's address.

@@ -1419,5 +1419,17 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "None of your channels has a replay of this event.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Couldn't load the details. Press OK to try again.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Scores and plays are hidden. Change this in the Sports options.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "There are no more details about this event yet."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "There are no more details about this event yet.",
+ "Preferir t\u00edtulos y sinopsis en el idioma original": "Prefer original-language titles and synopses",
+ "Para los t\u00edtulos, las sinopsis y los episodios de TMDB. Roku no tiene letras para el japon\u00e9s, el coreano, el chino, el \u00e1rabe y otros alfabetos: en esos t\u00edtulos solo cambia el logo.": "For TMDB titles, synopses and episodes. Roku has no letters for Japanese, Korean, Chinese, Arabic and other alphabets: for those titles only the logo changes.",
+ "Idiomas originales": "Original languages",
+ "Los t\u00edtulos en otros idiomas siguen en el idioma de la metadata.": "Titles in other languages stay in the metadata language.",
+ "Todos los idiomas": "All languages",
+ "Chino y canton\u00e9s": "Chinese and Cantonese",
+ "T\u00edtulos cambiados con el globo": "Titles switched with the globe",
+ "Se muestran en el idioma de la metadata.": "They show in the metadata language.",
+ "Mostrarlos en su idioma original": "Show them in their original language",
+ "Mostrar en el idioma original": "Show in original language",
+ "Mostrar en el idioma de la metadata": "Show in metadata language",
+ "Tu Roku no tiene letras para este idioma. El texto que falta sigue en el idioma de la metadata.": "Your Roku has no letters for this language. Text it can't show stays in the metadata language."
 }

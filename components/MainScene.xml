@@ -38,6 +38,8 @@
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OriginalLanguage.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OriginalUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />

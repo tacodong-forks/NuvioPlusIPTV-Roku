@@ -1419,5 +1419,17 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "\u017baden z Twoich kana\u0142\u00f3w nie ma powt\u00f3rki tego wydarzenia.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Nie uda\u0142o si\u0119 wczyta\u0107 szczeg\u00f3\u0142\u00f3w. Naci\u015bnij OK, aby spr\u00f3bowa\u0107 ponownie.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Wyniki i akcje s\u0105 ukryte. Zmie\u0144 to w opcjach sekcji Sport.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Nie ma jeszcze wi\u0119cej szczeg\u00f3\u0142\u00f3w o tym wydarzeniu."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Nie ma jeszcze wi\u0119cej szczeg\u00f3\u0142\u00f3w o tym wydarzeniu.",
+ "Preferir t\u00edtulos y sinopsis en el idioma original": "Preferuj tytu\u0142y i opisy w j\u0119zyku oryginalnym",
+ "Para los t\u00edtulos, las sinopsis y los episodios de TMDB. Roku no tiene letras para el japon\u00e9s, el coreano, el chino, el \u00e1rabe y otros alfabetos: en esos t\u00edtulos solo cambia el logo.": "Dotyczy tytu\u0142\u00f3w, opis\u00f3w i odcink\u00f3w z TMDB. Roku nie ma liter dla japo\u0144skiego, korea\u0144skiego, chi\u0144skiego, arabskiego i innych alfabet\u00f3w: w tych tytu\u0142ach zmienia si\u0119 tylko logo.",
+ "Idiomas originales": "J\u0119zyki oryginalne",
+ "Los t\u00edtulos en otros idiomas siguen en el idioma de la metadata.": "Tytu\u0142y w innych j\u0119zykach pozostaj\u0105 w j\u0119zyku metadanych.",
+ "Todos los idiomas": "Wszystkie j\u0119zyki",
+ "Chino y canton\u00e9s": "Chi\u0144ski i kanto\u0144ski",
+ "T\u00edtulos cambiados con el globo": "Tytu\u0142y prze\u0142\u0105czone globusem",
+ "Se muestran en el idioma de la metadata.": "S\u0105 wy\u015bwietlane w j\u0119zyku metadanych.",
+ "Mostrarlos en su idioma original": "Poka\u017c je w ich j\u0119zyku oryginalnym",
+ "Mostrar en el idioma original": "Poka\u017c w j\u0119zyku oryginalnym",
+ "Mostrar en el idioma de la metadata": "Poka\u017c w j\u0119zyku metadanych",
+ "Tu Roku no tiene letras para este idioma. El texto que falta sigue en el idioma de la metadata.": "Twoje Roku nie ma liter dla tego j\u0119zyka. Brakuj\u0105cy tekst pozostaje w j\u0119zyku metadanych."
 }

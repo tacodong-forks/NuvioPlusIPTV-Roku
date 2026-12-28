@@ -1236,7 +1236,7 @@ function heroData(item as object, meta as dynamic) as object
     if item.videoId <> "" and item.episodeLabel <> "" then metaLine = item.metaLine
     if item.hasField("badge") and item.badge <> "" then metaLine = Cw_HeroLine(item, meta)
     if not Bool_Of(St_Pref("homeRatings"), true) then rating = ""
-    return { title: title, logo: Img_Sized(Str_Of(logo), "w500"), background: Img_Sized(Str_Of(background), "w1280"), rating: rating, metaLine: metaLine, description: description }
+    return OrigUi_Hero({ title: title, logo: Img_Sized(Str_Of(logo), "w500"), background: Img_Sized(Str_Of(background), "w1280"), rating: rating, metaLine: metaLine, description: description }, meta)
 end function
 
 function Cw_HeroLine(item as object, meta as dynamic) as string
@@ -1302,6 +1302,7 @@ sub onHeroMeta(event as object)
 end sub
 
 sub cacheMeta(id as string, meta as object)
+    if not OrigUi_Fresh(meta) then return
     if m.metaCacheCount > 80
         m.metaCache = {}
         m.metaCacheCount = 0

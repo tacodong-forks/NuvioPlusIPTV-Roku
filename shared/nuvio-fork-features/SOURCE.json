@@ -1,0 +1,9 @@
+{
+  "repository": "tacodong/nuvio-fork-features",
+  "commit": "055c8515fdbe69b4285a0d00bb87e899e8dd23eb",
+  "committed": "2026-12-28T07:46:06-08:00",
+  "features": [
+    "multi-language"
+  ],
+  "note": "Copied by tools/vendor.mjs in nuvio-fork-features. Do not edit: change the fixtures there and run the tool again."
+}

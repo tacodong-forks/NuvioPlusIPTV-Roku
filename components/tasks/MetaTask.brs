@@ -37,7 +37,7 @@ sub execute()
     end for
     if Left(id, 2) = "tt" then urls.Push(Addon_ResourceUrl("https://v3-cinemeta.strem.io", "meta", kind, id))
     results = Http_FetchJsonAll(urls, 15000)
-    merged = { id: id, kind: kind }
+    merged = { id: id, kind: kind, origTag: Orig_Begin() }
     for each data in results
         if type(data) = "roAssociativeArray" and type(data.meta) = "roAssociativeArray"
             Meta_Merge(merged, data.meta)
@@ -103,7 +103,7 @@ function Tmdb_Enrich(merged as object, integ as object, kind as string, id as st
         end if
     end if
     if tmdbId = "" then return false
-    url = "https://api.themoviedb.org/3/" + media + "/" + tmdbId + "?api_key=" + key + "&language=" + lang + "&append_to_response=images,external_ids,videos,credits,recommendations&include_image_language=" + lang2 + ",en,null&include_video_language=" + lang2 + ",en"
+    url = "https://api.themoviedb.org/3/" + media + "/" + tmdbId + "?api_key=" + key + "&language=" + lang + "&append_to_response=images,external_ids,videos,credits,recommendations" + Orig_Append() + "&include_image_language=" + lang2 + ",en,null&include_video_language=" + lang2 + ",en"
     d = Http_FetchJson(url, 12000)
     if type(d) <> "roAssociativeArray" then return false
     title = Str_Of(d.title)
@@ -174,6 +174,7 @@ function Tmdb_Enrich(merged as object, integ as object, kind as string, id as st
         end for
     end if
     if media = "tv" then Tmdb_Episodes(merged, key, lang, tmdbId, d)
+    Orig_Apply(merged, d, media, tmdbId, key, lang, integ)
     return true
 end function
 

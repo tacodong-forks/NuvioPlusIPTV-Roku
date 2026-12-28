@@ -1419,5 +1419,17 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Aucune de vos cha\u00eenes ne propose la rediffusion de cet \u00e9v\u00e9nement.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Impossible de charger les d\u00e9tails. Appuyez sur OK pour r\u00e9essayer.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Les scores et les actions sont masqu\u00e9s. Modifiez ce choix dans les options de Sports.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Il n'y a pas encore d'autres d\u00e9tails sur cet \u00e9v\u00e9nement."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Il n'y a pas encore d'autres d\u00e9tails sur cet \u00e9v\u00e9nement.",
+ "Preferir t\u00edtulos y sinopsis en el idioma original": "Pr\u00e9f\u00e9rer les titres et synopsis en langue originale",
+ "Para los t\u00edtulos, las sinopsis y los episodios de TMDB. Roku no tiene letras para el japon\u00e9s, el coreano, el chino, el \u00e1rabe y otros alfabetos: en esos t\u00edtulos solo cambia el logo.": "Pour les titres, synopsis et \u00e9pisodes de TMDB. Roku n'a pas de lettres pour le japonais, le cor\u00e9en, le chinois, l'arabe et d'autres alphabets : pour ces titres, seul le logo change.",
+ "Idiomas originales": "Langues originales",
+ "Los t\u00edtulos en otros idiomas siguen en el idioma de la metadata.": "Les titres dans d'autres langues restent dans la langue des m\u00e9tadonn\u00e9es.",
+ "Todos los idiomas": "Toutes les langues",
+ "Chino y canton\u00e9s": "Chinois et cantonais",
+ "T\u00edtulos cambiados con el globo": "Titres chang\u00e9s avec le globe",
+ "Se muestran en el idioma de la metadata.": "Ils s'affichent dans la langue des m\u00e9tadonn\u00e9es.",
+ "Mostrarlos en su idioma original": "Les afficher dans leur langue originale",
+ "Mostrar en el idioma original": "Afficher en langue originale",
+ "Mostrar en el idioma de la metadata": "Afficher dans la langue des m\u00e9tadonn\u00e9es",
+ "Tu Roku no tiene letras para este idioma. El texto que falta sigue en el idioma de la metadata.": "Votre Roku n'a pas de lettres pour cette langue. Le texte manquant reste dans la langue des m\u00e9tadonn\u00e9es."
 }

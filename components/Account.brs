@@ -1046,6 +1046,7 @@ sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as stri
     if type(tm) = "roAssociativeArray"
         lang = Str_Of(tm.tmdb_language)
         if lang <> "" then prefs["tmdbLanguage"] = lang
+        Orig_SyncRead(prefs, tm)
         if IsBool(tm.tmdb_enabled) and Key_Tmdb(integ) <> "" then integ["tmdbEnabled"] = tm.tmdb_enabled
         if primary and IsBool(tm.tmdb_use_artwork) then integ["tmdbArtwork"] = tm.tmdb_use_artwork
     end if
@@ -1456,6 +1457,7 @@ function Nuvio_PushSettings(pid as string, index as integer) as boolean
             if Nuvio_WriteSetting(f, k, local) then changed = true
         end if
     end for
+    if Orig_SyncWrite(f, local, touched) then changed = true
     if changed then Nuvio_Encode(raw, f, orig)
     if changed
         r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profile_settings_blob", { p_profile_id: index, p_settings_json: blob, p_platform: "tv" })

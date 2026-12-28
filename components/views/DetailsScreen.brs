@@ -823,7 +823,7 @@ sub buildButtons()
         width = Int(label.boundingRect().width) + 112
         if d.label = "" then width = 76
         pill.width = width
-        m.buttons.Push({ id: d.id, pill: pill, icon: icon, label: label, group: g, width: width, full: width })
+        m.buttons.Push({ id: d.id, pill: pill, icon: icon, label: label, group: g, width: width, full: width, on: d.on = true })
     end for
     Buttons_Place()
     if m.index >= m.buttons.Count() then m.index = 0
@@ -874,6 +874,7 @@ sub paint()
             b.label.color = "0x0C0C0FFF"
         else
             b.pill.blendColor = "0xFFFFFF33"
+            if b.on then b.pill.blendColor = m.top.accent
             b.icon.blendColor = "0xFFFFFFFF"
             b.label.color = "0xFFFFFFFF"
         end if

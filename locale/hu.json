@@ -1419,5 +1419,17 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Egyik csatorn\u00e1don sincs meg az esem\u00e9ny ism\u00e9tl\u00e9se.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Nem siker\u00fclt bet\u00f6lteni a r\u00e9szleteket. Nyomd meg az OK gombot az \u00fajrapr\u00f3b\u00e1l\u00e1shoz.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Az eredm\u00e9nyek \u00e9s az akci\u00f3k rejtve vannak. Ezt a Sport be\u00e1ll\u00edt\u00e1saiban m\u00f3dos\u00edthatod.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Err\u0151l az esem\u00e9nyr\u0151l m\u00e9g nincsenek tov\u00e1bbi r\u00e9szletek."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Err\u0151l az esem\u00e9nyr\u0151l m\u00e9g nincsenek tov\u00e1bbi r\u00e9szletek.",
+ "Preferir t\u00edtulos y sinopsis en el idioma original": "Eredeti nyelv\u0171 c\u00edmek \u00e9s le\u00edr\u00e1sok el\u0151nyben r\u00e9szes\u00edt\u00e9se",
+ "Para los t\u00edtulos, las sinopsis y los episodios de TMDB. Roku no tiene letras para el japon\u00e9s, el coreano, el chino, el \u00e1rabe y otros alfabetos: en esos t\u00edtulos solo cambia el logo.": "A TMDB c\u00edmeihez, le\u00edr\u00e1saihoz \u00e9s epiz\u00f3djaihoz. A Roku nem tartalmazza a jap\u00e1n, koreai, k\u00ednai, arab \u00e9s m\u00e1s \u00edr\u00e1sok bet\u0171it: ezekn\u00e9l a c\u00edmekn\u00e9l csak a log\u00f3 v\u00e1ltozik.",
+ "Idiomas originales": "Eredeti nyelvek",
+ "Los t\u00edtulos en otros idiomas siguen en el idioma de la metadata.": "A m\u00e1s nyelv\u0171 c\u00edmek a metaadatok nyelv\u00e9n maradnak.",
+ "Todos los idiomas": "Minden nyelv",
+ "Chino y canton\u00e9s": "K\u00ednai \u00e9s kantoni",
+ "T\u00edtulos cambiados con el globo": "A f\u00f6ldg\u00f6mbbel \u00e1tv\u00e1ltott c\u00edmek",
+ "Se muestran en el idioma de la metadata.": "A metaadatok nyelv\u00e9n jelennek meg.",
+ "Mostrarlos en su idioma original": "Megjelen\u00edt\u00e9s az eredeti nyelv\u00fck\u00f6n",
+ "Mostrar en el idioma original": "Megjelen\u00edt\u00e9s eredeti nyelven",
+ "Mostrar en el idioma de la metadata": "Megjelen\u00edt\u00e9s a metaadatok nyelv\u00e9n",
+ "Tu Roku no tiene letras para este idioma. El texto que falta sigue en el idioma de la metadata.": "A Roku nem tartalmazza ennek a nyelvnek a bet\u0171it. A hi\u00e1nyz\u00f3 sz\u00f6veg a metaadatok nyelv\u00e9n marad."
 }

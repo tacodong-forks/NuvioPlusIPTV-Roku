@@ -1419,5 +1419,17 @@
  "Ninguno de tus canales guarda la repetici\u00f3n de este evento.": "Keiner deiner Sender hat eine Aufzeichnung dieses Events.",
  "No se pudieron cargar los detalles. Presiona OK para reintentar.": "Die Details konnten nicht geladen werden. Dr\u00fccke OK, um es erneut zu versuchen.",
  "Los marcadores y las jugadas est\u00e1n ocultos. C\u00e1mbialo en las opciones de Deportes.": "Ergebnisse und Spielz\u00fcge sind ausgeblendet. \u00c4ndere das in den Sport-Optionen.",
- "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Zu diesem Event gibt es noch keine weiteren Details."
+ "Todav\u00eda no hay m\u00e1s detalles de este evento.": "Zu diesem Event gibt es noch keine weiteren Details.",
+ "Preferir t\u00edtulos y sinopsis en el idioma original": "Titel und Beschreibungen in Originalsprache bevorzugen",
+ "Para los t\u00edtulos, las sinopsis y los episodios de TMDB. Roku no tiene letras para el japon\u00e9s, el coreano, el chino, el \u00e1rabe y otros alfabetos: en esos t\u00edtulos solo cambia el logo.": "F\u00fcr Titel, Beschreibungen und Folgen von TMDB. Roku hat keine Buchstaben f\u00fcr Japanisch, Koreanisch, Chinesisch, Arabisch und andere Schriften: Bei diesen Titeln \u00e4ndert sich nur das Logo.",
+ "Idiomas originales": "Originalsprachen",
+ "Los t\u00edtulos en otros idiomas siguen en el idioma de la metadata.": "Titel in anderen Sprachen bleiben in der Sprache der Metadaten.",
+ "Todos los idiomas": "Alle Sprachen",
+ "Chino y canton\u00e9s": "Chinesisch und Kantonesisch",
+ "T\u00edtulos cambiados con el globo": "Mit dem Globus umgestellte Titel",
+ "Se muestran en el idioma de la metadata.": "Sie werden in der Sprache der Metadaten angezeigt.",
+ "Mostrarlos en su idioma original": "In ihrer Originalsprache anzeigen",
+ "Mostrar en el idioma original": "In Originalsprache anzeigen",
+ "Mostrar en el idioma de la metadata": "In der Sprache der Metadaten anzeigen",
+ "Tu Roku no tiene letras para este idioma. El texto que falta sigue en el idioma de la metadata.": "Dein Roku hat keine Buchstaben f\u00fcr diese Sprache. Fehlender Text bleibt in der Sprache der Metadaten."
 }

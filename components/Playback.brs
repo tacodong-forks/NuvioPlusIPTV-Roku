@@ -146,7 +146,7 @@ sub onDetailsMeta(event as object)
     if type(meta.videos) = "roArray" then videos = meta.videos
     if LCase(m.ctx.kind) <> "movie" and videos.Count() > 0 then m.ctx.seasons = groupSeasons(videos)
     m.details.data = {
-        title: m.ctx.title
+        title: OrigUi_Title()
         logo: m.ctx.logo
         background: m.ctx.background
         rating: Str_Of(meta.imdbRating)
@@ -293,6 +293,7 @@ sub renderDetailButtons()
     else
         buttons.Push({ id: "library", icon: "pkg:/images/ic_add.png", label: L("Mi lista") })
     end if
+    OrigUi_Button(buttons)
     m.details.buttons = buttons
 end sub
 
@@ -312,6 +313,7 @@ sub runDetailAction(action as string)
         pickEpisodeById(Mid(action, 4))
         return
     end if
+    if OrigUi_Action(action) then return
     if action = "trailer"
         if m.ctx.trailer <> invalid then openTrailer(m.ctx.trailer)
         return
@@ -1011,7 +1013,7 @@ sub openStreams()
     m.streamsScreen.accent = m.accent
     m.streamsScreen.resume = resumeText
     m.streamsScreen.fromStart = m.ctx.fromStart
-    m.streamsScreen.info = { title: m.ctx.title, logo: m.ctx.logo, background: m.ctx.background, code: code, episodeTitle: epTitle, place: place, showLogo: Bool_Of(St_Pref("addonLogo"), true) }
+    m.streamsScreen.info = { title: OrigUi_Title(), logo: m.ctx.logo, background: m.ctx.background, code: code, episodeTitle: epTitle, place: place, showLogo: Bool_Of(St_Pref("addonLogo"), true) }
     m.streamsScreen.note = ""
     m.streamsScreen.loading = m.ctx.loading
     m.streamsScreen.streams = m.ctx.streams
@@ -1262,7 +1264,7 @@ end sub
 sub showPlayer(index as integer)
     Poster_Stop()
     metaLine = m.ctx.metaLine
-    title = m.ctx.title
+    title = OrigUi_Title()
     description = m.ctx.description
     if m.ctx.episodeLabel <> ""
         metaLine = m.ctx.episodeLabel
@@ -1419,7 +1421,7 @@ sub launchAttempt()
     attempt = attempts[ToInt(m.ctx.attempt, 0)]
     content = CreateObject("roSGNode", "ContentNode")
     content.url = attempt.url
-    content.title = m.ctx.title
+    content.title = OrigUi_Title()
     if attempt.fmt <> "" then content.streamFormat = attempt.fmt
     heads = Stream_Heads(s, attempt.url)
     if heads.Count() > 0 then content.HttpHeaders = heads

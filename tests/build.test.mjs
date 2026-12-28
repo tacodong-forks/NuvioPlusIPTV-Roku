@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FORK_KEYS, fillConfig, mergeManifest, stage } from "../tools/build.mjs";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -31,6 +31,7 @@ test("the Setup Sync address goes in ForkConfig.brs, and is blank in the source"
     assert.match(readFileSync(join(folder, "components/ForkConfig.brs"), "utf8"), /return "https:\/\/sync\.test"/);
     stage(folder);
     assert.equal(readFileSync(join(folder, "components/ForkConfig.brs"), "utf8"), source);
+    assert.ok(!existsSync(join(folder, "shared")), "the shared test cases stay out of the zip");
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
