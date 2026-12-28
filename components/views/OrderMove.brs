@@ -63,7 +63,7 @@ function Order_Command(action as string, cmd as object) as boolean
     else if what = "move"
         grp = m.groups[m.groupIdx]
         c = Live_Chan(m.sel)
-        if m.mode = "guide" and grp <> invalid and c <> invalid
+        if m.mode = "guide" and grp <> invalid and c <> invalid and (grp.id = "g" or grp.id = "fav") and m.view.Count() > 1
             kind = "channel"
             if grp.id = "fav" then kind = "fav"
             Order_Start(kind, m.sel, c.k)

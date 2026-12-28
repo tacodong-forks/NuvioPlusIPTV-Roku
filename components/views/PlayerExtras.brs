@@ -344,7 +344,7 @@ sub Ex_Next(at0 as float, dur as float)
     m.nextPlayLabel.translation = [left0 + 42, 196]
     m.nextPlayLabel.width = tw + 4
     m.nextLeft = -1
-    if Bool_Of(Ex_Info("autoNext", true), true)
+    if not Bool_Of(nxt.waitForEnd, false) and Bool_Of(Ex_Info("autoNext", true), true)
         remain = Int(dur - at0)
         if remain > 10 then remain = 10
         if remain < 3 then remain = 3
