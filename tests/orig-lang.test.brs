@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/Store.brs components/OrigLang.brs components/OrigLangData.brs
+' uses: components/Util.brs components/I18n.brs components/OrigLang.brs components/OrigLangData.brs
 ' The cases in fixtures/original-language.json are a copy of nuvio-fork-features'
 ' features/multi-language/fixtures/original-language.json (spec version 2).
 sub Main()
