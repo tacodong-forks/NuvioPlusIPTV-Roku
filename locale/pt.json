@@ -1366,5 +1366,12 @@
  "V\u00f3leibol": "V\u00f4lei",
  "y {n} m\u00e1s": "e mais {n}",
  "Ninguno de los partidos de este d\u00eda est\u00e1 en tus canales.": "Nenhum dos jogos deste dia est\u00e1 nos seus canais.",
- "Solo los que est\u00e1n en mis canales": "S\u00f3 os que est\u00e3o nos meus canais"
+ "Solo los que est\u00e1n en mis canales": "S\u00f3 os que est\u00e3o nos meus canais",
+ "Carga de canales y gu\u00eda": "Carregamento de canais e guia",
+ "Ligero usa menos memoria, pero carga menos gu\u00eda y pel\u00edculas.": "Leve usa menos mem\u00f3ria, mas carrega menos guia e filmes.",
+ "Esta versi\u00f3n (Lite) siempre lo usa.": "Esta vers\u00e3o (Lite) sempre o usa.",
+ "El cambio se aplica al volver a abrir la app.": "A mudan\u00e7a vale ao reabrir o app.",
+ "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Escolhido porque o app fechou v\u00e1rias vezes ao carregar.",
+ "Elegido porque casi se acaba la memoria.": "Escolhido porque a mem\u00f3ria quase acabou.",
+ "Autom\u00e1tico lo usa solo si hace falta.": "Autom\u00e1tico s\u00f3 o usa se for preciso."
 }

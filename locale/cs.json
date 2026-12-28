@@ -1366,5 +1366,12 @@
  "V\u00f3leibol": "Volejbal",
  "y {n} m\u00e1s": "a dal\u0161\u00ed: {n}",
  "Ninguno de los partidos de este d\u00eda est\u00e1 en tus canales.": "\u017d\u00e1dn\u00fd ze z\u00e1pas\u016f tohoto dne nen\u00ed na va\u0161ich kan\u00e1lech.",
- "Solo los que est\u00e1n en mis canales": "Jen z\u00e1pasy na m\u00fdch kan\u00e1lech"
+ "Solo los que est\u00e1n en mis canales": "Jen z\u00e1pasy na m\u00fdch kan\u00e1lech",
+ "Carga de canales y gu\u00eda": "Na\u010d\u00edt\u00e1n\u00ed kan\u00e1l\u016f a programu",
+ "Ligero usa menos memoria, pero carga menos gu\u00eda y pel\u00edculas.": "Lehk\u00fd pou\u017e\u00edv\u00e1 m\u00e9n\u011b pam\u011bti, ale na\u010dte m\u00e9n\u011b programu a film\u016f.",
+ "Esta versi\u00f3n (Lite) siempre lo usa.": "Tato verze (Lite) ho pou\u017e\u00edv\u00e1 v\u017edy.",
+ "El cambio se aplica al volver a abrir la app.": "Zm\u011bna se projev\u00ed po nov\u00e9m otev\u0159en\u00ed aplikace.",
+ "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Zvoleno, proto\u017ee se aplikace p\u0159i na\u010d\u00edt\u00e1n\u00ed n\u011bkolikr\u00e1t zav\u0159ela.",
+ "Elegido porque casi se acaba la memoria.": "Zvoleno, proto\u017ee m\u00e1lem do\u0161la pam\u011b\u0165.",
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automaticky ho pou\u017eije, jen kdy\u017e je to nutn\u00e9."
 }

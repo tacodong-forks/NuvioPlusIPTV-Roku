@@ -46,7 +46,8 @@ sub Main()
     Lm_SaveState(Lm_Blank("a"))
     ok = Check("out of memory", Cut("guide", 200, memory), true) and ok
     Lm_SaveState(Lm_Blank("a"))
-    ok = Check("unknown, little memory", Cut("guide", 5, {}), true) and ok
+    ok = Check("unknown, little memory", Cut("guide", 5, {}), false) and ok
+    ok = Check("unknown, little memory again", Cut("guide", 5, {}), true) and ok
     Lm_SaveState(Lm_Blank("a"))
     ok = Check("unknown, memory not known", Cut("guide", -1, {}), false) and ok
 

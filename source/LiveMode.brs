@@ -9,7 +9,7 @@
 function Lm_Limits() as object
     return {
         lowmb: 20 ' free MB during a load that count as running out
-        lowtimes: 2 ' loads in a row that finished with that little
+        lowtimes: 2 ' loads that got that low and finished, or stopped for no known reason
         failtimes: 3 ' loads in a row cut short, when we can't tell that it was memory
     }
 end function
@@ -118,6 +118,12 @@ function Lm_Judge(state as object, mark as object, kind as string) as object
     if state.sig <> mark.sig then state = Lm_Blank(mark.sig)
     limits = Lm_Limits()
     low = Lm_IsLow(rec)
+    if low and kind = "unknown"
+        ' Perhaps the person just left: that takes a second time
+        state.lows = state.lows + 1
+        state.mb = rec.low
+        if state.lows < limits.lowtimes then return state
+    end if
     if kind = "memory" or low
         state.light = true
         state.why = "memory"

@@ -18,3 +18,5 @@ Not released yet.
   - Press `*` to pick leagues, hide scores, or show only games on your channels.
   - Channels you hid or locked with a PIN are left out.
   - On the Lite version with an Xtream playlist, games are found by channel and network name only, because Lite doesn't load the whole guide.
+- **Channel and guide loading**, in the Live TV settings: Automatic, Normal or Light. Automatic switches to Light, from the next start, if the Roku runs out of memory or keeps closing while it loads your channels. Light uses less memory but loads less of the guide and fewer movies.
+- The last playlist and guide loads, with their times and lowest free memory, are at `/perf` on the app's phone page address.
