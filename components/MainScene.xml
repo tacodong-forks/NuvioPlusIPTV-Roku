@@ -38,6 +38,7 @@
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceWeb.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />

@@ -5,6 +5,8 @@
         <field id="addonNames" type="assocarray" />
         <field id="status" type="string" />
         <field id="searchQuery" type="string" />
+        <field id="iptvRequest" type="assocarray" />
+        <field id="iptvReply" type="assocarray" />
         <field id="changed" type="string" alwaysNotify="true" />
         <field id="hls" type="assocarray" />
         <field id="hlsp" type="assocarray" />

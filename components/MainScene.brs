@@ -275,6 +275,7 @@ end sub
 sub startServer()
     m.server = CreateObject("roSGNode", "ServerTask")
     m.server.observeField("changed", "onServerChanged")
+    m.server.observeField("iptvRequest", "onSourceWebRequest")
     m.server.observeField("state", "onServerState")
     if m.serverNames <> invalid then m.server.addonNames = m.serverNames
     if m.catalogs <> invalid then m.server.catalogs = m.catalogs
