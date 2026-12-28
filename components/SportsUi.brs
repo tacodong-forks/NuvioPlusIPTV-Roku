@@ -152,7 +152,7 @@ sub onSportsEvent()
     else if ev.action = "options"
         Sports_OptionsSheet(Str_Of(ev.id))
     else if ev.action = "game"
-        Sf_GoTo(ev.id)
+        if Sf_GoTo(ev.id) then return
         for each game in m.sportsData.events
             if game.id = ev.id then Sports_OpenGame(game)
         end for

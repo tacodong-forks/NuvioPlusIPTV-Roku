@@ -33,6 +33,7 @@ end sub
 sub Sports_GameEnd()
     if m.gamePage = invalid then return
     Sports_GameStop()
+    Sfix_StopSearch()
     m.gamePage.unobserveField("event")
     m.gamePage.getParent().removeChild(m.gamePage)
     m.gamePage = invalid
@@ -135,15 +136,26 @@ sub onGameEvent()
         Sports_GameView()
         Sports_GameLoad()
     else if ev.action = "go"
-        m.gamePicked = ev.id
+        m.gamePicked = ev.picked
         Sports_Sheet("sportsGame", ev.id, { game: m.game, list: Sports_GameList() })
     end if
 end sub
 
 function Sports_GameList() as object
     list = m.sportsData.found[m.game.id]
-    if list = invalid or list.Count() = 0 then return Sclip_Past()
-    return list
+    past = Sclip_Past()
+    if list = invalid or list.Count() = 0 then return past
+    if past.Count() = 0 then return list
+    out = []
+    seen = {}
+    for each c in past
+        out.Push(c)
+        seen[c.k] = true
+    end for
+    for each c in list
+        if not seen.DoesExist(c.k) then out.Push(c)
+    end for
+    return out
 end function
 
 ' Replays first, then the channels it's on.
@@ -153,7 +165,7 @@ function Sports_GameButtons() as object
     now = CreateObject("roDateTime").AsSeconds()
     if m.game.state <> "pre" and m.game.state <> "off"
         for i = 0 to list.Count() - 1
-            if items.Count() < 3 and Catch_Can(Catch_Unpack(list[i].cu, list[i].u), Sports_Show(m.game, list[i]).a, now) then items.Push({ id: "r:" + i.ToStr(), label: L("Ver desde el principio"), note: list[i].n })
+            if items.Count() < 3 and Sclip_CanReplay(m.game, list[i], now) then items.Push({ id: "r:" + i.ToStr(), label: L("Ver desde el principio"), note: list[i].n, focusKey: "r:" + list[i].k })
         end for
     end if
     if m.game.state <> "post"
@@ -163,7 +175,7 @@ function Sports_GameButtons() as object
                 note = ""
                 if list[i].a > 0 then note = Live_ClockAt(list[i].a)
             end if
-            items.Push({ id: "c:" + i.ToStr(), label: list[i].n, note: note })
+            items.Push({ id: "c:" + i.ToStr(), label: list[i].n, note: note, focusKey: "c:" + list[i].k })
         end for
     end if
     return Sfix_Buttons(items, list)

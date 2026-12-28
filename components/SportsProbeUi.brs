@@ -81,5 +81,9 @@ end function
 ' For a live game: the other channels, in case this one fails.
 function Sprobe_Backups(game as object, list as object, key as string) as object
     if game.state <> "live" then return []
-    return Sprobe_Rest(list, key, Sprobe_Known())
+    out = []
+    for each c in Sprobe_Rest(list, key, Sprobe_Known())
+        out.Push({ key: c.k, row: Source_Row(c) })
+    end for
+    return out
 end function

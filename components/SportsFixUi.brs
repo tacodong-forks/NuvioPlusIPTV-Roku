@@ -23,6 +23,10 @@ function Sfix_CanPlay(items as object) as boolean
 end function
 
 function Sfix_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if handler = "sportsFollow" and choice = "fix"
+        if m.game <> invalid and m.game.state <> "off" then Sfix_MainSheet() else focusCurrent()
+        return true
+    end if
     if handler = "sportsGame"
         Sprobe_Stop(30)
         if choice = "fix"
@@ -68,13 +72,17 @@ function Sfix_Sheet(handler as string, choice as string, data as dynamic) as boo
         end if
     else if handler = "sportsFixFound"
         if Left(choice, 2) = "f:"
-            Sfix_ScopeSheet(data.list[Mid(choice, 3).ToInt()])
+            Sfix_ScopeSheet(data.list[Mid(choice, 3).ToInt()], data, Mid(choice, 3).ToInt())
         else if choice = "again" or choice = "__back__"
             Sfix_Ask(data.query)
         else
             focusCurrent()
         end if
     else if handler = "sportsFixScope"
+        if choice = "__back__"
+            Sfix_Results(data.found.list, data.found.query, data.index)
+            return true
+        end if
         cut = Instr(1, choice, ":")
         if cut > 0
             c = data.channel
@@ -116,6 +124,7 @@ function Sfix_Keyboard(kind as string, text as string) as boolean
         Toast_Show(L("Escribe al menos 2 letras."))
         return true
     end if
+    Sfix_StopSearch()
     showBusy(L("Buscando..."))
     m.sfixQuery = text.Trim()
     m.sfixTask = Sfix_Run({ mode: "search", query: m.sfixQuery }, "onSfixFound")
@@ -130,6 +139,14 @@ function Sfix_Run(params as object, handler as string) as object
     return task
 end function
 
+sub Sfix_StopSearch()
+    if m.sfixTask = invalid then return
+    m.sfixTask.unobserveField("result")
+    m.sfixTask.control = "STOP"
+    m.sfixTask = invalid
+    hideBusy()
+end sub
+
 sub onSfixFound(event as object)
     m.lastAct = "onSfixFound"
     if m.sfixTask = invalid or not event.getRoSGNode().isSameNode(m.sfixTask) then return
@@ -142,16 +159,20 @@ sub onSfixFound(event as object)
         focusCurrent()
         return
     end if
+    Sfix_Results(list, m.sfixQuery)
+end sub
+
+sub Sfix_Results(list as object, query as string, index = 0 as integer)
     items = []
     for i = 0 to list.Count() - 1
         items.Push({ id: "f:" + i.ToStr(), label: list[i].n })
     end for
     items.Push({ id: "again", label: L("Buscar otra vez") })
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: L("Elegir canal"), subtitle: Sports_Title(m.game), items: items, leftAction: "back" }, "sportsFixFound", { list: list, query: m.sfixQuery })
+    Sheet_Open({ title: L("Elegir canal"), subtitle: Sports_Title(m.game), items: items, focus: index, leftAction: "back" }, "sportsFixFound", { list: list, query: query })
 end sub
 
-sub Sfix_ScopeSheet(c as object)
+sub Sfix_ScopeSheet(c as object, found as object, index as integer)
     g = m.game
     items = [{ id: "ev:", label: L("Solo este evento") }]
     for each side in [g.away, g.home]
@@ -164,14 +185,15 @@ sub Sfix_ScopeSheet(c as object)
         if i < 4 and key <> "" then items.Push({ id: "net:" + key, label: L("Cuando sea en {n}").Replace("{n}", g.tv[i]) })
     end for
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: c.n, subtitle: L("¿Cuándo usar este canal?"), items: items }, "sportsFixScope", { channel: c })
+    Sheet_Open({ title: c.n, subtitle: L("¿Cuándo usar este canal?"), items: items, leftAction: "back" }, "sportsFixScope", { channel: c, found: found, index: index })
 end sub
 
 ' Shows the change at once, then searches again: other games can change too.
 sub Sfix_Save(fix as object)
     Iptv_SaveStore("SportsFix", fix)
     list = Sfix_Without(Sports_GameList(), m.game, fix)
-    m.sclipPast = invalid
+    Sclip_StopPast()
+    m.sclipCache = invalid
     m.sportsData.found[m.game.id] = list
     m.sportsData.matchAt = 0
     m.sportsData.matched = false

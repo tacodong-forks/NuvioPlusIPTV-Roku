@@ -63,7 +63,7 @@ function Sprobe_Rest(list as object, key as string, known as object) as object
     bad = []
     for each c in list
         if c.k <> key
-            if known[c.k] <> invalid and known[c.k].s = "bad" then bad.Push(c.k) else good.Push(c.k)
+            if known[c.k] <> invalid and known[c.k].s = "bad" then bad.Push(c) else good.Push(c)
         end if
     end for
     good.Append(bad)

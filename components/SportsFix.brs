@@ -51,9 +51,10 @@ end function
 
 ' A channel as the lists of a game have it.
 function Sfix_Item(f as object, names as object) as object
-    c = { k: f[0], n: f[1], score: 0, cu: "", u: f[4], e: f[5], a: 0, b: 0, t: "" }
+    c = { k: f[0], n: f[1], score: 0, cu: "", u: f[4], e: f[5], g: f[2], l: f[3], alts: "", a: 0, b: 0, t: "" }
     if c.e = "" then c.e = f[1]
     c.e = LCase(c.e)
+    if f.Count() > 6 then c.alts = f[6]
     if f.Count() > 7 then c.cu = f[7]
     if names.DoesExist(c.k) then c.n = Str_Of(names[c.k])
     return c
