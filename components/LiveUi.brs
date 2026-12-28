@@ -69,6 +69,7 @@ sub onLiveEvent()
         if m.liveWatchOn and m.livePage.visible and not m.settingsOpen then m.livePage.setFocus(true)
     else if action = "panel"
         m.livePanelOn = Bool_Of(ev.on, false)
+        if Bool_Of(ev.leave, false) then m.sportsBack = false
         m.nav.visible = not (Bool_Of(m.liveWatchOn, false) or Bool_Of(m.livePanelOn, false))
     else if action = "options"
         Live_OptionsSheet(ev)
@@ -156,6 +157,7 @@ sub Live_OptionsSheet(ev as object)
         items.Push({ id: "rename", label: L("Renombrar canal") })
         items.Push({ id: "hide", label: L("Ocultar canal") })
     end if
+    items.Push({ id: "search", label: L("Buscar canales y programas") })
     items.Push({ id: "refresh", label: L("Actualizar canales y guía") })
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: Str_Of(ev.name), items: items }, "liveOpts", ev)
@@ -177,6 +179,10 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
         if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }
             if Bool_Of(data.fav, false) then Toast_Show(L("Quitado de favoritos.")) else Toast_Show(L("Agregado a favoritos."))
+        else if choice = "search"
+            Live_FocusBack()
+            m.livePage.command = { action: "search" }
+            return true
         else if choice = "refresh"
             m.livePage.command = { action: "refresh" }
         else if choice = "prev"
@@ -872,6 +878,7 @@ function Live_Select(item as object) as boolean
     if m.livePage = invalid or not item.hasField("channelKey") then return false
     key = Str_Of(item.channelKey)
     if key = "" then return false
+    if LiveSearch_Select(item) then return true
     m.area = "page"
     showPage("live")
     m.livePage.command = { action: "play", key: key }

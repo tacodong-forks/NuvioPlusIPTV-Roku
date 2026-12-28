@@ -69,6 +69,7 @@ sub Live_BuildGroups()
         if m.keyIndex <> invalid and m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then recentCount = recentCount + 1
     end for
     m.groups = [{ id: "fav", label: L("Favoritos"), count: favCount }, { id: "recent", label: L("Vistos recientemente"), count: recentCount }, { id: "all", label: L("Todos"), count: total }]
+    m.groups.Unshift(LiveSearch_Group())
     for each g in order
         if m.favGroups.DoesExist(g) then m.groups.Push({ id: "g", label: g, count: counts[g], star: true, locked: m.locks.DoesExist(g) })
     end for
@@ -220,6 +221,10 @@ sub Groups_Render()
             node.lb.text = grp.label
             node.cnt.text = ToInt(grp.count, 0).ToStr()
             icon = ""
+            if grp.id = "search"
+                node.cnt.text = ""
+                icon = "pkg:/images/ic_search.png"
+            end if
             if grp.id = "fav" or Bool_Of(grp.star, false) then icon = "pkg:/images/ic_star.png"
             if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label) then icon = "pkg:/images/ic_lock.png"
             if grp.id = "recent" then icon = "pkg:/images/ic_replay.png"
@@ -283,6 +288,10 @@ end function
 sub Groups_Pick(idx as integer)
     if idx < 0 or idx >= m.groups.Count() then return
     grp = m.groups[idx]
+    if grp.id = "search"
+        LiveSearch_Open()
+        return
+    end if
     if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label)
         m.top.event = { action: "pin", group: grp.label }
         return

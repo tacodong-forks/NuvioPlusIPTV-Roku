@@ -250,6 +250,7 @@ sub onActive()
         m.previewTimer.control = "stop"
         m.watchdog.control = "stop"
         m.retryTimer.control = "stop"
+        LiveSearch_Close()
         Groups_Close()
         Watch_Leave()
         Live_StopVideo()
@@ -341,7 +342,7 @@ sub onChannels_Run(event as object)
         key = m.pendingPlay
         m.pendingPlay = invalid
         Live_PlayKey(key)
-    else
+    else if not LiveSearch_Pending()
         Live_StartLast()
     end if
 end sub
@@ -625,7 +626,7 @@ function Live_Cells(c as object) as object
         for each pr in progs
             if pr.b > winA and pr.a < winB
                 if pr.a > t then out.Push({ a: t, b: pr.a, gap: true })
-                out.Push({ a: pr.a, b: pr.b, t: pr.t, d: pr.d, i: pr.i, c: pr.c, e: pr.e, gap: false })
+                out.Push({ a: pr.a, b: pr.b, t: pr.t, d: pr.d, i: pr.i, c: pr.c, e: pr.e, live: pr.live, isNew: pr.isNew, gap: false })
                 t = pr.b
             end if
         end for
@@ -824,6 +825,7 @@ sub Live_Render()
                     node.title.text = Str_Of(cell.t)
                     node.tm.text = Live_Span(cell.a, cell.b)
                 end if
+                Marks_Cell(node, cell, w)
                 if i = fi
                     node.bell.blendColor = "0x111114FF"
                 else
@@ -922,6 +924,7 @@ sub Live_RenderInfo()
         m.liveText.visible = false
         m.infoTrack.visible = false
         m.infoBar.visible = false
+        Marks_Info(invalid, false, 0)
         return
     end if
     now = Live_Now()
@@ -996,6 +999,7 @@ sub Live_RenderInfo()
     m.liveText.visible = isLive
     m.liveBadge.translation = [348 + cw + 18, 116]
     m.liveText.translation = [348 + cw + 18, 116]
+    Marks_Info(cell, isLive, 348 + cw + 18)
 end sub
 
 sub onClockTimer()
@@ -1281,6 +1285,10 @@ sub onCommand()
         m.top.event = { action: "channels" }
     else if action = "play"
         Live_PlayKey(key)
+    else if action = "search"
+        LiveSearch_Open()
+    else if action = "find"
+        LiveSearch_Find(key, ToInt(cmd.at, 0))
     else if action = "refresh"
         onReload()
     else if action = "screen"
@@ -1463,6 +1471,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "LiveScreen.onKeyEvent")
     if not press then return false
     if key <> "options" and m.global.passStar then m.global.passStar = false
+    if m.zone = "search" then return LiveSearch_Key(key)
     if m.zone = "groups" then return Groups_Key(key)
     if m.mode = "watch" then return Watch_Key(key)
     if key = "options" and m.global.passStar
