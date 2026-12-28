@@ -1366,5 +1366,12 @@
  "V\u00f3leibol": "Siatk\u00f3wka",
  "y {n} m\u00e1s": "i {n} wi\u0119cej",
  "Ninguno de los partidos de este d\u00eda est\u00e1 en tus canales.": "\u017badnego z mecz\u00f3w tego dnia nie ma na twoich kana\u0142ach.",
- "Solo los que est\u00e1n en mis canales": "Tylko mecze na moich kana\u0142ach"
+ "Solo los que est\u00e1n en mis canales": "Tylko mecze na moich kana\u0142ach",
+ "Carga de canales y gu\u00eda": "Wczytywanie kana\u0142\u00f3w i przewodnika",
+ "Ligero usa menos memoria, pero carga menos gu\u00eda y pel\u00edculas.": "Lekki zu\u017cywa mniej pami\u0119ci, ale wczytuje mniej przewodnika i film\u00f3w.",
+ "Esta versi\u00f3n (Lite) siempre lo usa.": "Ta wersja (Lite) zawsze go u\u017cywa.",
+ "El cambio se aplica al volver a abrir la app.": "Zmiana zadzia\u0142a po ponownym otwarciu aplikacji.",
+ "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Wybrano, bo aplikacja kilka razy zamkn\u0119\u0142a si\u0119 przy wczytywaniu.",
+ "Elegido porque casi se acaba la memoria.": "Wybrano, bo prawie zabrak\u0142o pami\u0119ci.",
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automatycznie u\u017cywa go tylko w razie potrzeby."
 }
