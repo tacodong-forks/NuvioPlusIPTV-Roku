@@ -62,8 +62,8 @@ sub onLiveEvent()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.done, false) then Progress_Soon()
     else if action = "watch"
         m.liveWatchOn = Bool_Of(ev.on, false)
-        if not m.liveWatchOn and Sports_Return() then return
         m.nav.visible = not (Bool_Of(m.liveWatchOn, false) or Bool_Of(m.livePanelOn, false))
+        if not m.liveWatchOn and Sports_Return() then return
         if m.liveWatchOn and m.livePage.visible and not m.settingsOpen then m.livePage.setFocus(true)
     else if action = "panel"
         m.livePanelOn = Bool_Of(ev.on, false)

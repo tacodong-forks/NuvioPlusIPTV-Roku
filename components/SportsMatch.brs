@@ -13,15 +13,20 @@ function Sp_Escape(text as string) as string
 end function
 
 ' One pattern for every name looked for, allowing any punctuation between words.
+' Names are grouped by their first letter, so most words of a guide are passed
+' over after a single look: this runs over tens of megabytes on slow devices.
 function Sp_Pattern(jobs as object) as string
     seen = {}
+    letters = {}
     parts = []
     for each job in jobs
         for each list in [job.t.a, job.t.b, job.t.words, job.t.fa, job.t.fb]
             for each w in list
                 if not seen.DoesExist(w)
                     seen[w] = true
-                    parts.Push(w.Replace(" ", "[^A-Za-z0-9]+"))
+                    first = Left(w, 1)
+                    if letters[first] = invalid then letters[first] = []
+                    letters[first].Push(Mid(w, 2).Replace(" ", "[^A-Za-z0-9]+"))
                 end if
             end for
         end for
@@ -32,7 +37,28 @@ function Sp_Pattern(jobs as object) as string
             end if
         end for
     end for
+    groups = []
+    for each first in letters
+        groups.Push(first + "(?:" + letters[first].Join("|") + ")")
+    end for
+    if groups.Count() > 0 then parts.Push("\b(?:" + groups.Join("|") + ")\b")
     return parts.Join("|")
+end function
+
+' The start times worth reading, as a pattern: every listing that begins on
+' another day is skipped at its first digits.
+function Sp_TimePattern(jobs as object, shift as integer) as string
+    lo = jobs[0].ev.a
+    hi = lo
+    for each job in jobs
+        if job.ev.a < lo then lo = job.ev.a
+        if job.ev.a > hi then hi = job.ev.a
+    end for
+    parts = []
+    for n = Int((lo - 6000 - shift) / 100000) to Int((hi + 3600 - shift) / 100000)
+        parts.Push(n.ToStr())
+    end for
+    return "(?:" + parts.Join("|") + ")\d{5}"
 end function
 
 ' Names written with accents, which a guide may write either way.
@@ -83,7 +109,7 @@ function Sp_MatchAll(p as object) as object
 
     ' 1. Shows in the guide that name a team or the event.
     if pattern <> ""
-        rx = CreateObject("roRegex", "^([^\t\n]+)\t(\d+)\t(\d+)\t([^\n]*(?:" + pattern + ")[^\n]*)$", "im")
+        rx = CreateObject("roRegex", "^([^\t\n]+)\t(" + Sp_TimePattern(jobs, p.shift) + ")\t(\d+)\t([^\n]*?(?:" + pattern + ")[^\n]*)$", "im")
         shard = 0
         for each file in ListDir(p.guideDir)
             shard = shard + 1

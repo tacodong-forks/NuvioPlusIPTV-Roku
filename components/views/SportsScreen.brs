@@ -156,7 +156,7 @@ sub Sports_Row(s as object, ev as object, on as boolean)
         s.time.text = Sports_Clock(ev.a)
     else
         s.time.text = ev.status
-        if s.time.text = "" then s.time.text = L("Final")
+        if s.time.text = "" or (m.view.hide and ev.state = "post") then s.time.text = L("Final")
     end if
     two = ev.away <> invalid and ev.home <> invalid
     s.logo1.visible = two
@@ -172,8 +172,8 @@ sub Sports_Row(s as object, ev as object, on as boolean)
             a = ev.home
             b = ev.away
         end if
-        s.logo1.uri = Sports_Small(a.logo)
-        s.logo2.uri = Sports_Small(b.logo)
+        s.logo1.uri = Sports_Small(a.logo, on)
+        s.logo2.uri = Sports_Small(b.logo, on)
         s.name1.text = a.name
         s.name2.text = b.name
         s.name1.color = main
@@ -211,10 +211,12 @@ sub Sports_Row(s as object, ev as object, on as boolean)
     end if
 end sub
 
-' ESPN can send a small copy of a logo, which saves memory.
-function Sports_Small(uri as string) as string
+' ESPN can send a small copy of a logo, which saves memory. The big American
+' leagues also have logos drawn for dark backgrounds.
+function Sports_Small(uri as string, light as boolean) as string
     at = Instr(1, uri, "a.espncdn.com/i/")
     if at = 0 then return uri
+    if not light and Sp_Rx("/teamlogos/(nfl|nba|wnba|mlb|nhl|ncaa)/500/").IsMatch(uri) then uri = uri.Replace("/500/", "/500-dark/")
     return "https://a.espncdn.com/combiner/i?img=/i/" + Mid(uri, at + 16) + "&w=80&h=80"
 end function
 
