@@ -30,12 +30,14 @@ end function
 sub Live_SaveLists(list as object)
     Iptv_SaveLists(list)
     if m.livePage <> invalid then m.livePage.reload = true
+    SSync_Changed()
 end sub
 
 sub Live_ShowPage(visible as boolean)
     if m.livePage = invalid then return
     m.livePage.visible = visible
     if m.livePage.active <> visible then m.livePage.active = visible
+    if visible then SSync_Opened()
 end sub
 
 sub onLiveEvent()
@@ -348,6 +350,8 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
                     Live_EpgSheet(lst)
                 else if choice <> "remove"
                     out.Push(lst)
+                else
+                    SSync_NoteRemoved(lst)
                 end if
             else
                 out.Push(lst)
@@ -431,6 +435,7 @@ function Live_Sections() as object
     sec.rows.Push(Set_Header(L("Agregar")))
     sec.rows.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
     sec.rows.Push(Set_Row("liveAdd:xtream", L("Cuenta Xtream"), L("Servidor, usuario y contraseña de tu proveedor. La guía se carga sola."), ""))
+    SSync_Rows(sec.rows)
     sec.rows.Push(Set_Header(L("Guía (EPG)")))
     if m.liveStats = invalid or m.liveStats.pid <> Iptv_Pid() then m.liveStats = { pid: Iptv_Pid(), epgs: ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json")), stat: ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json")) }
     epgs = m.liveStats.epgs
@@ -565,6 +570,7 @@ function Live_Cycle(list as object, cur as dynamic) as dynamic
 end function
 
 function Live_Row(row as string) as boolean
+    if SSync_Row(row) then return true
     if Left(row, 8) = "liveSet:"
         name = Mid(row, 9)
         pr = Iptv_Prefs()

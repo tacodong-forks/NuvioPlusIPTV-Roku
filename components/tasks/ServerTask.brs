@@ -635,6 +635,8 @@ function Srv_IptvApply(act as string, body as object, res as object) as object
                     lst.epg = Str_Of(body.epg).Trim()
                     if body.DoesExist("add") then lst.epgAdd = Bool_Of(body.add, false)
                     out.Push(lst)
+                else
+                    SSync_NoteRemoved(lst)
                 end if
             else
                 out.Push(lst)

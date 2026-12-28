@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fillConfig, mergeManifest } from "../tools/build.mjs";
-import { readFileSync } from "node:fs";
+import { FORK_KEYS, fillConfig, mergeManifest, stage } from "../tools/build.mjs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 test("fork values replace upstream's manifest lines and new ones are added", () => {
   assert.equal(
@@ -17,4 +19,19 @@ test("app keys go in Config.brs, without a trailing slash, and quotes are refuse
   assert.match(filled, /Config_TraktClientId\(\) as string\s+return "a\$1b"/);
   assert.match(filled, /Config_TmdbKey\(\) as string\s+return ""/);
   assert.throws(() => fillConfig(source, { TMDB_API_KEY: 'x"y' }));
+});
+
+test("the Setup Sync address goes in ForkConfig.brs, and is blank in the source", () => {
+  const source = readFileSync(new URL("../components/ForkConfig.brs", import.meta.url), "utf8");
+  assert.match(source, /Config_SetupSyncUrl\(\) as string\s+return ""/);
+  assert.throws(() => fillConfig(source, { LIVETV_SYNC_URL: "http://sync.test" }, FORK_KEYS));
+  const folder = mkdtempSync(join(tmpdir(), "roku-stage-"));
+  try {
+    stage(folder, { properties: { LIVETV_SYNC_URL: "https://sync.test/" } });
+    assert.match(readFileSync(join(folder, "components/ForkConfig.brs"), "utf8"), /return "https:\/\/sync\.test"/);
+    stage(folder);
+    assert.equal(readFileSync(join(folder, "components/ForkConfig.brs"), "utf8"), source);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
