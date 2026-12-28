@@ -17,6 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: 'sources-verify-1', set: sources, case: verify, envs: '', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"],["wait",25],["shot","e"]]' }
+          - { name: 'sources-verify-2', set: sources, case: verify, envs: '', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"],["wait",25],["shot","e"]]' }
+          - { name: 'sources-verify-3', set: sources, case: verify, envs: '', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"],["wait",25],["shot","e"]]' }
+          - { name: 'sources-verify-lite-1', set: sources, case: verify, envs: 'LITE=1', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"],["wait",25],["shot","e"]]' }
+          - { name: 'sources-verify-lite-2', set: sources, case: verify, envs: 'LITE=1', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"],["wait",25],["shot","e"]]' }
+          - { name: 'sources-verify-lite-3', set: sources, case: verify, envs: 'LITE=1', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"],["wait",25],["shot","e"]]' }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
