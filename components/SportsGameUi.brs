@@ -77,6 +77,7 @@ end sub
 ' True if the page took the focus. Coming back from a replay or a menu it
 ' catches up with a game that went on.
 function Sports_GameFocus() as boolean
+    if Sf_PageFocus() then return true
     if m.gamePage = invalid then return false
     m.gamePage.setFocus(true)
     if m.gameStale then Sports_GameLoad()
@@ -126,6 +127,8 @@ sub onGameEvent()
         focusPage()
     else if ev.action = "nav"
         focusNav()
+    else if ev.action = "options"
+        Sf_GameSheet()
     else if ev.action = "retry"
         m.gameLoaded = false
         Sports_GameView()

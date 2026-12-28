@@ -20,6 +20,7 @@ end sub
 
 sub Sports_ShowPage(visible as boolean)
     if m.sportsPage = invalid then return
+    Sf_PageEnd()
     m.sportsPage.visible = visible
     if visible
         Sports_Load(false)
@@ -45,14 +46,15 @@ sub Sports_Load(fresh as boolean, wait = false as boolean)
     end if
     leagues = Sp_Picked(Iptv_Store("Sports"))
     Sports_View()
-    if leagues.Count() = 0 then return
+    Sf_LoadSoon()
+    if leagues.Count() = 0 and Sf_Param() = invalid then return
     if wait
         m.sportsTimer.duration = 0.5
         m.sportsTimer.control = "start"
         return
     end if
     m.sportsTask = CreateObject("roSGNode", "SportsTask")
-    m.sportsTask.params = { leagues: leagues, day: day, match: now - d.matchAt > 600 }
+    m.sportsTask.params = { leagues: leagues, day: day, match: now - d.matchAt > 600, follow: Sf_Param(), soon: Sf_State().soon }
     m.sportsTask.observeField("result", "onSportsResult")
     m.sportsTask.control = "RUN"
 end sub
@@ -118,6 +120,7 @@ sub Sports_View()
             if d.found.DoesExist(ev.id) then events.Push(ev)
         end for
     end if
+    events = Sf_View(events)
     message = ""
     if Sp_Picked(saved).Count() = 0
         message = L("Presiona * para elegir tus ligas.")
@@ -128,6 +131,7 @@ sub Sports_View()
     else if d.events.Count() = 0
         if d.failed > 0 then message = L("No se pudieron cargar los resultados. Presiona OK para reintentar.") else message = L("No hay partidos este día en tus ligas.")
     end if
+    message = Sf_Message(message, events)
     note = L("* Ligas y opciones")
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
     m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched }
@@ -146,8 +150,9 @@ sub onSportsEvent()
     else if ev.action = "refresh"
         Sports_Load(true)
     else if ev.action = "options"
-        Sports_OptionsSheet()
+        Sports_OptionsSheet(Str_Of(ev.id))
     else if ev.action = "game"
+        Sf_GoTo(ev.id)
         for each game in m.sportsData.events
             if game.id = ev.id then Sports_OpenGame(game)
         end for
@@ -170,9 +175,10 @@ function Sports_Show(game as object, c as object) as object
     return pr
 end function
 
-sub Sports_OptionsSheet()
+sub Sports_OptionsSheet(id = "" as string)
     saved = Iptv_Store("Sports")
     items = [{ id: "leagues", label: L("Elegir ligas") }]
+    items.Append(Sf_Options(id))
     items.Push({ id: "mine", label: L("Solo los que están en mis canales"), checked: Bool_Of(saved.mine, false) })
     items.Push({ id: "hide", label: L("Ocultar marcadores"), checked: Bool_Of(saved.hide, false) })
     items.Push({ id: "refresh", label: L("Actualizar") })
@@ -224,6 +230,7 @@ end sub
 
 function Sports_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 6) <> "sports" then return false
+    if Sf_Choice(choice) then return true
     if handler = "sportsGame"
         kind = Left(choice, 2)
         if kind = "c:" or kind = "r:"

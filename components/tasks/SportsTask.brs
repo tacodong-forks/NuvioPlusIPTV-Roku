@@ -11,7 +11,7 @@ sub execute()
     events = []
     seen = {}
     jobs = []
-    for each id in p.leagues
+    for each id in Sf_With(p.leagues, p.follow, p.soon, p.day)
         lg = Sp_League(id)
         if lg <> invalid
             for each url in Sp_Urls(lg, p.day)
@@ -50,7 +50,7 @@ sub execute()
                 if type(body) = "roAssociativeArray" and type(body.events) = "roArray"
                     for each raw in body.events
                         ev = Sp_Event(job.lg, raw, now)
-                        if ev <> invalid and not seen.DoesExist(ev.id) and ((ev.a >= p.day and ev.a < p.day + 86400) or (ev.state = "live" and p.day <= now and now < p.day + 86400))
+                        if ev <> invalid and Sf_Keep(ev, raw, p) and not seen.DoesExist(ev.id) and ((ev.a >= p.day and ev.a < p.day + 86400) or (ev.state = "live" and p.day <= now and now < p.day + 86400))
                             seen[ev.id] = true
                             events.Push(ev)
                         end if

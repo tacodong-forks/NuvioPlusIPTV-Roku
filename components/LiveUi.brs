@@ -942,6 +942,7 @@ end function
 
 sub Live_CheckReminders()
     m.lastAct = "Live_CheckReminders"
+    Sa_Tick()
     list = Iptv_Reminders()
     if list.Count() = 0 then return
     now = CreateObject("roDateTime").AsSeconds()
