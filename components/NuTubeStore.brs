@@ -79,6 +79,11 @@ sub NuSt_Watched(item as object, at as integer, total as integer)
     NuSt_SaveList("History", Nu_AddFirst(NuSt_List("History"), e, 60))
 end sub
 
+function NuSt_VisibleHistory() as object
+    if not Bool_Of(NuSt_Prefs().history, true) then return []
+    return NuSt_List("History")
+end function
+
 function NuSt_ResumeAt(id as string) as integer
     if not Bool_Of(NuSt_Prefs().history, true) then return 0
     list = NuSt_List("History")

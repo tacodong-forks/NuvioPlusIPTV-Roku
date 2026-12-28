@@ -33,13 +33,16 @@ function NuP_Do(c as object) as dynamic
         m.queue = c.queue
         NuP_Start(c.item)
     else if c.act = "focus"
-        if m.list.visible then m.listRows.setFocus(true) else m.top.setFocus(true)
+        NuP_Focus()
     else if c.act = "stop"
         NuP_Save()
+        m.over = true
         NuP_StopTasks()
         m.watch.control = "stop"
         m.video.control = "stop"
         m.video.content = invalid
+    else if c.act = "sheet"
+        m.caption.visible = false
     else if c.act = "restart"
         NuP_SeekTo(0)
     else if c.act = "light"
@@ -57,7 +60,10 @@ end function
 sub NuP_Start(item as object)
     NuP_Save()
     NuP_StopTasks()
+    m.over = true
+    m.watch.control = "stop"
     m.video.control = "stop"
+    m.video.content = invalid
     m.item = item
     m.info = invalid
     m.place = 0
@@ -74,6 +80,7 @@ sub NuP_Start(item as object)
     m.related = invalid
     m.caption.visible = false
     m.list.visible = false
+    m.listRows.content = invalid
     m.skipped.visible = false
     m.marks.removeChildrenIndex(m.marks.getChildCount(), 0)
     m.fill.width = 0
@@ -82,7 +89,7 @@ sub NuP_Start(item as object)
     NuP_Names()
     NuP_ShowBar(false)
     m.top.setFocus(true)
-    m.resume = NuSt_ResumeAt(item.id)
+    m.place = NuSt_ResumeAt(item.id)
     NuP_Ask("play", { kind: "play", id: item.id, light: NuP_Light() })
 end sub
 
@@ -94,16 +101,20 @@ function NuP_Light() as boolean
 end function
 
 sub NuP_Ask(name as string, params as object)
-    old = m.tasks[name]
-    if old <> invalid
-        old.unobserveField("result")
-        old.control = "STOP"
-    end if
+    NuP_StopTask(name)
     task = CreateObject("roSGNode", "NuTubeTask")
     task.params = params
     task.observeField("result", "onTask")
     m.tasks[name] = task
     task.control = "RUN"
+end sub
+
+sub NuP_StopTask(name as string)
+    task = m.tasks[name]
+    if task = invalid then return
+    task.unobserveField("result")
+    task.control = "STOP"
+    m.tasks.Delete(name)
 end sub
 
 sub NuP_StopTasks()
@@ -141,7 +152,7 @@ sub onTask(event as object)
             url = r.play
             m.tried = true
         end if
-        NuP_Open(url, m.resume)
+        NuP_Open(url, Int(m.place))
     else if r.kind = "h264"
         if r.error <> "" then NuP_Fail(r.error) else NuP_Open(r.url, Int(m.place))
     else if r.kind = "segments"
@@ -165,31 +176,37 @@ sub NuP_Open(url as string, at as integer)
     c.live = m.info.live
     c.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
     c.HttpHeaders = ["User-Agent: " + Nu_Agent()]
-    if at > 0 and not m.info.live then c.playStart = at
+    if m.info.live then at = 0
+    m.place = at
+    if at > 0 then c.playStart = at
     m.clockStill = CreateObject("roTimespan")
     m.lastAt = -1
     m.steps = 0
     m.moved = false
     m.video.content = c
     m.video.control = "play"
-    m.watch.control = "start"
+    if m.tasks.play = invalid and not m.over then m.watch.control = "start"
 end sub
 
 ' The second try: the same video with only its H.264 versions.
 sub NuP_Shorter()
     if m.info = invalid then return
+    if m.tried or m.over or m.info.url = "" then return
     m.tried = true
-    if m.info.url = "" then return
     NuP_Message(L("Probando otra versión del video..."))
     m.watch.control = "stop"
-    m.video.control = "stop"
+    m.jump.control = "stop"
+    m.target = -1
     NuP_Ask("play", { kind: "h264", url: m.info.url })
+    m.video.control = "stop"
 end sub
 
 sub NuP_Fail(reason as string)
+    m.over = true
+    m.caption.visible = false
+    NuP_CloseList()
     m.watch.control = "stop"
     m.video.control = "stop"
-    m.over = true
     NuP_Message(reason + Chr(10) + Chr(10) + L("Presiona OK para reintentar o Atrás para salir."))
     NuP_ShowBar(false)
 end sub
@@ -213,7 +230,7 @@ end sub
 sub onState()
     m.global.setField("uiAct", "NuTubePlayer.onState")
     st = m.video.state
-    if m.info = invalid or m.over then return
+    if m.info = invalid or m.over or m.tasks.play <> invalid then return
     if st = "playing"
         NuP_Message("")
         if m.bar.visible or not m.moved then NuP_ShowBar(true)
@@ -231,7 +248,7 @@ end sub
 
 ' A frozen picture isn't an error for the Roku, so the position is watched too.
 sub onWatch()
-    if m.info = invalid or m.over then return
+    if m.info = invalid or m.over or m.tasks.play <> invalid then return
     st = m.video.state
     at = m.video.position
     if st = "paused" or at <> m.lastAt
@@ -247,7 +264,7 @@ sub onWatch()
 end sub
 
 sub onPosition()
-    if m.info = invalid or m.over then return
+    if m.info = invalid or m.over or m.tasks.play <> invalid then return
     ' A new list starts from 0 until it has jumped to its place.
     at = m.video.position
     if at <= 0 and m.place > 0 then return
@@ -268,9 +285,9 @@ end sub
 sub NuP_SkipPart(s as object)
     landing = s.b
     if landing > NuP_Length() - 1 and NuP_Length() > 2 then landing = NuP_Length() - 1
-    m.video.seek = landing
     m.clockStill.Mark()
     NuP_Note(L("Se omitió: {c}").Replace("{c}", NuP_KindName(s.kind)))
+    m.video.seek = landing
 end sub
 
 function NuP_KindName(kind as string) as string
@@ -310,6 +327,7 @@ end sub
 ' ---- SponsorBlock and captions ----
 
 sub NuP_LoadSegments()
+    NuP_StopTask("segments")
     p = NuSt_Prefs()
     m.segments = []
     NuP_Marks()
@@ -336,6 +354,7 @@ sub NuP_Marks()
 end sub
 
 sub NuP_PickCaptions(index as integer, keep = true as boolean)
+    NuP_StopTask("captions")
     m.track_ = index
     m.pages = invalid
     m.pageAt = -1
@@ -349,6 +368,10 @@ sub NuP_PickCaptions(index as integer, keep = true as boolean)
 end sub
 
 sub NuP_Caption(at as dynamic)
+    if m.list.visible or not m.top.isInFocusChain()
+        m.caption.visible = false
+        return
+    end if
     if m.pages = invalid then return
     ms = Int(at * 1000)
     page = Int(ms / 60000)
@@ -468,6 +491,7 @@ end sub
 
 sub NuP_OpenList()
     m.list.visible = true
+    m.caption.visible = false
     m.bar.visible = false
     if m.over then NuP_Message("")
     if m.queue.Count() > 0
@@ -490,6 +514,8 @@ sub NuP_FillList(items as object)
     m.listTitle.text = L("Relacionados")
     if m.queue.Count() > 0 then m.listTitle.text = L("A continuación")
     if items.Count() = 0
+        m.listRows.content = invalid
+        NuP_Focus()
         m.listTitle.text = L("No se encontró nada.")
         return
     end if
@@ -501,7 +527,7 @@ sub NuP_FillList(items as object)
         c.addFields({ nu: items[i] })
     end for
     m.listRows.content = root
-    m.listRows.setFocus(true)
+    if m.top.isInFocusChain() then NuP_Focus()
 end sub
 
 sub onListSelected()
@@ -526,7 +552,17 @@ end sub
 
 sub NuP_CloseList()
     m.list.visible = false
-    m.top.setFocus(true)
+    NuP_Focus()
+end sub
+
+sub NuP_Focus()
+    if m.list.visible and m.listRows.content <> invalid
+        m.listRows.setFocus(true)
+    else
+        m.listRows.setFocus(false)
+        m.top.setFocus(true)
+    end if
+    NuP_Caption(m.place)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

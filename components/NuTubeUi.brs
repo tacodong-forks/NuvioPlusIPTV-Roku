@@ -160,6 +160,7 @@ sub NuTube_CardSheet(ev as object)
 end sub
 
 sub NuTube_PlayerSheet(ev as object)
+    m.nutubePlayer.callFunc("NuP_Do", { act: "sheet" })
     items = []
     if not ev.live
         items.Push({ id: "captions", label: L("Subtítulos") })

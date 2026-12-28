@@ -17,7 +17,11 @@ sub init()
     m.newest = { at: 0, ids: "", items: [] }
     m.pages = []
     m.limit = 400
-    if App_Lite() then m.limit = 160
+    m.depth = 6
+    if App_Lite()
+        m.limit = 160
+        m.depth = 3
+    end if
 end sub
 
 function NuS_Page() as dynamic
@@ -64,7 +68,7 @@ sub NuS_Push(page as object)
     end if
     m.pages.Push(page)
     ' Every page keeps its cards: forget the oldest ones, but not the start page.
-    if m.pages.Count() > 6 then m.pages.Delete(1)
+    if m.pages.Count() > m.depth then m.pages.Delete(1)
     m.zone = "chips"
     if page.kind = "home"
         NuS_Home()
@@ -196,9 +200,13 @@ end sub
 sub NuS_Home()
     page = NuS_Page()
     keep = m.rows.rowItemFocused
+    if page.zone <> invalid
+        keep = page.focus
+        page.zone = invalid
+    end if
     root = CreateObject("roSGNode", "ContentNode")
     seen = []
-    for each h in NuSt_List("History")
+    for each h in NuSt_VisibleHistory()
         if seen.Count() < 20 and Str_Of(h.id) <> ""
             h.kind = "video"
             h.p = Nu_Thumb(h.id)
@@ -378,8 +386,13 @@ sub NuS_ChipPressed()
         NuS_Load()
     else if c.id = "follow"
         m.top.event = { action: "follow", id: page.id, title: Str_Of(page.title), pic: Str_Of(page.pic) }
-    else if c.id = "playall" and page.items.Count() > 0
-        NuS_Play(0)
+    else if c.id = "playall"
+        for i = 0 to page.items.Count() - 1
+            if page.items[i].kind = "video"
+                NuS_Play(i)
+                exit for
+            end if
+        end for
     end if
 end sub
 
@@ -442,6 +455,7 @@ function NuS_Focus(unused = invalid as dynamic) as dynamic
         m.rows.setFocus(true)
     else
         m.zone = "chips"
+        m.rows.setFocus(false)
         m.top.setFocus(true)
     end if
     NuS_PaintChips()
