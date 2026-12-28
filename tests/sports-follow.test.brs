@@ -72,6 +72,9 @@ sub Main()
     ' Reminders
     ok = Check("too early", Sa_Due([cup], {}, cup.a - 100).Count(), 0) and ok
     ok = Check("about to start", Sa_Due([cup], {}, cup.a - 80).Count(), 1) and ok
+    cup.tbd = true
+    ok = Check("no time yet", Sa_Due([cup], {}, cup.a).Count(), 0) and ok
+    cup.tbd = false
     seen = {}
     seen[cup.id] = true
     ok = Check("only once", Sa_Due([cup], seen, cup.a).Count(), 0) and ok

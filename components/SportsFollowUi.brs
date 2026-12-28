@@ -296,14 +296,17 @@ sub Sf_PageEnd()
     m.followPage.getParent().removeChild(m.followPage)
     m.followPage = invalid
     m.followItems = {}
+    if not m.followDirty then return
+    m.followDirty = false
+    ' Load the list again, whenever it is shown.
+    m.sportsData.day = 0
+    Sf_Changed()
 end sub
 
 sub Sf_PageClose()
     Sf_PageEnd()
     m.sportsPage.visible = true
-    if m.followDirty then Sf_Changed()
-    Sports_Load(m.followDirty)
-    m.followDirty = false
+    Sports_Load(false)
     focusPage()
 end sub
 

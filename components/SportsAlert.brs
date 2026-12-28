@@ -1,11 +1,12 @@
 ' When a followed game is worth a reminder or a score alert. No screens or
 ' network here, so it can be tested.
 
-' Games about to start, or that started a moment ago.
+' Games about to start, or that started a moment ago. Not those whose time isn't
+' set yet (tbd).
 function Sa_Due(events as object, shown as object, now as integer) as object
     out = []
     for each ev in events
-        if Bool_Of(ev.tell, false) and ev.state <> "off" and ev.state <> "post" and not shown.DoesExist(ev.id) and now >= ev.a - 90 and now < ev.a + 600 then out.Push(ev)
+        if Bool_Of(ev.tell, false) and not Bool_Of(ev.tbd, false) and ev.state <> "off" and ev.state <> "post" and not shown.DoesExist(ev.id) and now >= ev.a - 90 and now < ev.a + 600 then out.Push(ev)
     end for
     return out
 end function

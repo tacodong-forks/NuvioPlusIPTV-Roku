@@ -336,7 +336,9 @@ function Sf_ParseNext(team as object, root as object, now as integer) as dynamic
             if type(c.team) = "roAssociativeArray" and Str_Of(c.team.logo) = "" then c.team.logo = Str_Of(Sf_First(c.team.logos).href)
         end for
     end if
-    return Sp_Event(lg, raw, now)
+    ev = Sp_Event(lg, raw, now)
+    if ev <> invalid and not (Bool_Of(raw.timeValid, true) and Bool_Of(comp.timeValid, true)) then ev.tbd = true
+    return ev
 end function
 
 ' People found by ESPN's search, with the league and team they are in.
