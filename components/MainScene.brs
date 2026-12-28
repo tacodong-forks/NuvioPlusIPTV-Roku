@@ -295,6 +295,7 @@ end sub
 
 sub applyTheme()
     m.prefs = St_Prefs()
+    NuTube_Apply()
     if m.disc <> invalid then Disc_Location()
     m.accent = "0x" + m.prefs.accent + "FF"
     m.global.accent = m.accent
@@ -823,7 +824,7 @@ sub showEmptyState(addonCount as integer, failed as integer)
 end sub
 
 function overlayOpen() as boolean
-    return m.ambient.active or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen
+    return m.ambient.active or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen or m.nutubePlayer <> invalid
 end function
 
 sub focusCurrent()
@@ -1375,6 +1376,7 @@ sub Deep_Try()
     kind = "movie"
     if mt = "series" or mt = "season" or mt = "episode" or base <> id then kind = "series"
     if m.player.visible then closePlayer(true)
+    NuTube_Close()
     item = CreateObject("roSGNode", "ContentNode")
     item.title = ""
     item.addFields({ itemType: kind, metaId: base, videoId: "", background: "", metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: "" })
