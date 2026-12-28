@@ -116,8 +116,23 @@ function Source_Xtream(lst as object, out as object, epgs as object) as integer
     return channels.Count()
 end function
 
+' Two refreshes can overlap, so each keeps its downloads in a file of its own.
+function Source_ListFile() as string
+    if m.srcListFile = invalid
+        m.srcListFile = "cachefs:/iptv_list_" + CreateObject("roDeviceInfo").GetRandomUUID() + ".m3u"
+    end if
+    return m.srcListFile
+end function
+
+' A refresh that was cut short leaves its file behind.
+sub Source_DropLists()
+    for each name in CreateObject("roFileSystem").GetDirectoryListing("cachefs:/")
+        if Left(name, 10) = "iptv_list_" then DeleteFile("cachefs:/" + name)
+    end for
+end sub
+
 function Source_ReadLineup(lst as object, channels as object, epgs as object) as object
-    tmp = "cachefs:/iptv_list.m3u"
+    tmp = Source_ListFile()
     DeleteFile(tmp)
     url = Source_LineupUrl(lst)
     if Instr(1, url, "://") = 0 then url = "http://" + url

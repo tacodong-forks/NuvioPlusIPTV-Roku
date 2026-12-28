@@ -332,7 +332,7 @@ function Iptv_Load(force as boolean) as object
             else if Str_Of(lst.type) = "addon"
                 n = Source_Addon(lst, channels)
             else
-                tmp = "cachefs:/iptv_list.m3u"
+                tmp = Source_ListFile()
                 DeleteFile(tmp)
                 code = Iptv_FetchFile(Iptv_RawUrl(Str_Of(lst.url)), tmp, 180000)
                 Lp_Step("download")
@@ -698,6 +698,7 @@ sub Iptv_DropLeftovers()
     for each f in ["cachefs:/iptv_epg_src.xml", "cachefs:/iptv_epg_plain.xml", "tmp:/iptv_epg_src.gz", "tmp:/iptv_epg_src.xml", "tmp:/iptv_epg_plain.xml", "cachefs:/iptv_list.m3u"]
         DeleteFile(f)
     end for
+    Source_DropLists()
 end sub
 
 sub Iptv_ClearDir(dir as string)
