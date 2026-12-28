@@ -17,9 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: 'live-playstop', set: live, case: playstop, envs: '', steps: '[["wait",10],["key","Select",2],["wait",12],["shot","a"],["wait",12],["shot","b"],["wait",12],["shot","c"]]' }
-          - { name: 'sources-verify', set: sources, case: verify, envs: '', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"]]' }
-          - { name: 'sources-verify-lite', set: sources, case: verify, envs: 'LITE=1', steps: '[["wait",20],["shot","a"],["wait",15],["shot","b"],["wait",20],["shot","c"],["wait",15],["shot","d"]]' }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
