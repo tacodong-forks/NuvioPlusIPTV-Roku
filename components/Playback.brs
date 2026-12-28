@@ -1113,6 +1113,11 @@ sub playStream(index as integer, startAt as integer)
         m.probeTask.control = "RUN"
         return
     end if
+    if type(s.attempts) = "roArray" and s.attempts.Count() > 0
+        m.ctx.attempts = s.attempts
+        launchAttempt()
+        return
+    end if
     if Probe_Needed(s.url) or Hlsp_Needed(s.url) then Load_Status(L("Revisando el enlace..."))
     if Probe_Needed(s.url)
         m.probeTask = CreateObject("roSGNode", "ProbeTask")

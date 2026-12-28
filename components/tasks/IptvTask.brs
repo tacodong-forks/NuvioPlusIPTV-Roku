@@ -69,6 +69,11 @@ sub execute()
             end if
         end if
         m.top.result = { mode: "guide", ok: true, guide: guide, none: none, token: Str_Of(p.token) }
+    else if mode = "history"
+        r = Catch_History(p)
+        r.mode = "history"
+        r.token = Str_Of(p.token)
+        m.top.result = r
     else if mode = "vodCandidates"
         m.top.result = { mode: "vodCandidates", list: Vod_Candidates(Str_Of(p.query), Str_Of(p.kind)) }
     else if mode = "vodFix"

@@ -69,6 +69,8 @@ sub onLiveEvent()
         Live_OptionsSheet(ev)
     else if action = "remind"
         Live_RemindSheet(ev)
+    else if action = "replay"
+        Catch_Start(ev.catchup, ev.prog)
     else if action = "groupOptions"
         Live_GroupSheet(ev)
     else if action = "pin"
@@ -135,6 +137,10 @@ sub Live_OptionsSheet(ev as object)
             items.Push({ id: "fav", label: L("Agregar a favoritos") })
         end if
     end if
+    if type(ev.catchup) = "roAssociativeArray"
+        if type(ev.prog) = "roAssociativeArray" then items.Push({ id: "restart", label: L("Ver desde el principio") })
+        items.Push({ id: "past", label: L("Programas anteriores") })
+    end if
     if Bool_Of(ev.watch, false)
         if type(ev.audio) = "roArray" and ev.audio.Count() > 1 then items.Push({ id: "audio", label: L("Audio") })
         items.Push({ id: "subs", label: L("Subtítulos") })
@@ -160,6 +166,7 @@ sub Live_FocusBack()
 end sub
 
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if Catch_Sheet(handler, choice, data) then return true
     if handler = "liveOpts"
         if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }

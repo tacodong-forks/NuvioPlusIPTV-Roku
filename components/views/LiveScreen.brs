@@ -478,6 +478,7 @@ function Live_Rec(i as dynamic) as dynamic
             if pair.Count() >= 2 then c.a.Push({ u: pair[0], n: pair[1] }) else c.a.Push({ u: part, n: "" })
         end for
     end if
+    if f.Count() > 7 then c.cu = f[7]
     if ToInt(m.recCount, 0) > 600
         m.recCache = {}
         m.recCount = 0
@@ -931,6 +932,8 @@ sub Live_RenderInfo()
     name = Live_Name(c)
     head = Live_Number(m.sel) + "   " + name
     if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Of(c.g)
+    info = Catch_Unpack(Str_Of(c.cu), Str_Of(c.u))
+    if info <> invalid then head = head + "  ·  " + L("Repetición: {n} d").Replace("{n}", info.days.ToStr())
     m.chLine.width = 0
     m.chLine.text = head
     cw = m.chLine.boundingRect().width
@@ -1358,6 +1361,10 @@ sub onCommand()
         m.remind = Iptv_ReminderMap()
         Live_Render()
         if m.mode = "watch" and m.bar.visible then Watch_ShowBar()
+    else if action = "stop"
+        m.previewTimer.control = "stop"
+        Watch_Leave()
+        Live_StopVideo()
     else if action = "previous"
         if m.mode = "watch" then Watch_Previous()
     else if action = "unlock"
@@ -1431,7 +1438,25 @@ function Live_Options() as object
             end for
         end if
     end if
-    return { action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live") }
+    return { action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }
+end function
+
+function Live_CatchInfo(c as object) as dynamic
+    if Str_Of(c.cu) = "" then return invalid
+    return { cu: c.cu, url: Str_Of(c.u), id: Live_Eid(c), key: c.k, name: Live_Name(c), logo: Str_Of(c.l), shift: ToInt(m.prefs.epgShift, 0) * 60 }
+end function
+
+function Live_CatchNow(c as object) as dynamic
+    now = Live_Now()
+    pr = Live_At(c, now)
+    if pr = invalid or not Catch_Can(Catch_Unpack(Str_Of(c.cu), Str_Of(c.u)), pr.a, now) then return invalid
+    return { a: pr.a, b: pr.b, t: Str_Of(pr.t) }
+end function
+
+function Live_Replay(c as object, pr as object) as boolean
+    if not Catch_Can(Catch_Unpack(Str_Of(c.cu), Str_Of(c.u)), pr.a, Live_Now()) then return false
+    m.top.event = { action: "replay", catchup: Live_CatchInfo(c), prog: { a: pr.a, b: pr.b, t: Str_Of(pr.t) } }
+    return true
 end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -1528,6 +1553,7 @@ function Live_GridKey(key as string) as boolean
             m.top.event = { action: "remind", key: c.k, channel: Live_Name(c), logo: Str_Of(c.l), title: Str_Of(cell.t), a: cell.a, b: cell.b, set: m.remind.DoesExist(c.k + "|" + cell.a.ToStr()) }
             return true
         end if
+        if key = "OK" and fi >= 0 and not cells[fi].gap and cells[fi].b <= now and Live_Replay(c, cells[fi]) then return true
         Watch_Start()
         return true
     else if key = "back"

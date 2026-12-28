@@ -1337,5 +1337,10 @@
  "Tienda de Roku": "Roku Channel Store",
  "Todav\u00eda no hay nada registrado.": "Nothing logged yet.",
  "Versi\u00f3n": "Version",
- "l\u00edneas": "lines"
+ "l\u00edneas": "lines",
+ "Ver desde el principio": "Watch from the beginning",
+ "Programas anteriores": "Past programs",
+ "Repetici\u00f3n: {n} d": "Catch-up: {n} d",
+ "Buscando programas anteriores...": "Finding past programs...",
+ "No hay programas anteriores para este canal.": "No past programs for this channel."
 }
