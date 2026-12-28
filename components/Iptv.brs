@@ -242,11 +242,14 @@ function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
         end for
     end if
     r = Iptv_Fetch(api + "&action=get_live_streams", 90000)
+    Lp_Step("download")
+    Lp_Add("listkb", Int(Len(r.body) / 1024))
     if App_Lite()
         Dbg_Log("iptv xtream got " + Int(Len(r.body) / 1024).ToStr() + "KB" + Dbg_Mem())
         sleep(50)
     end if
     j = ParseJson(r.body)
+    Lp_Low()
     r = invalid
     if type(j) <> "roArray" then return -1
     lid = Str_Of(lst.id)
@@ -271,6 +274,7 @@ end function
 function Iptv_Load(force as boolean) as object
     if App_Lite() then Iptv_DropLeftovers()
     lists = Iptv_Lists()
+    Lp_Begin(lists)
     cache = "cachefs:/iptv_channels_" + Iptv_Pid() + ".json"
     base = "cachefs:/iptv_rows_" + Iptv_Pid()
     if not force
@@ -292,6 +296,8 @@ function Iptv_Load(force as boolean) as object
                         end for
                     end if
                     m.epgPast = j.past
+                    Lp_Add("shown", pack.count)
+                    Lp_Step("cache")
                     return { ok: true, pack: pack, wanted: wanted, epgs: j.epgs, errors: [] }
                 end if
             end if
@@ -319,10 +325,15 @@ function Iptv_Load(force as boolean) as object
                 tmp = "cachefs:/iptv_list.m3u"
                 DeleteFile(tmp)
                 code = Iptv_FetchFile(Iptv_RawUrl(Str_Of(lst.url)), tmp, 180000)
+                Lp_Step("download")
+                Lp_AddFile("listkb", tmp)
                 if code >= 200 and code < 300 then n = Iptv_ParseM3u(tmp, lst, channels, extra) else n = -1
                 DeleteFile(tmp)
                 Dbg_Log("iptv list " + Str_Of(lst.name) + " code=" + code.ToStr() + " channels=" + n.ToStr() + Dbg_Mem())
             end if
+            Lp_Step("parse")
+            Lp_Add("found", n)
+            if n < 0 then Lp_Add("failed", 1)
             if n < 0 then errors.Push(Str_Of(lst.name))
             own = Iptv_GuideUrls(lst, { list: extra })
             listEpg[lst.id] = { custom: Str_Of(lst.epg).Trim() <> "", urls: own, list: extra, short: short }
@@ -341,8 +352,11 @@ function Iptv_Load(force as boolean) as object
     end if
     if App_Lite() then Dbg_Log("iptv merge" + Dbg_Mem())
     channels = Iptv_Merge(channels)
+    Lp_Step("merge")
     if App_Lite() then Dbg_Log("iptv pack " + channels.Count().ToStr() + Dbg_Mem())
     pack = Iptv_Pack({ ok: true, errors: errors, channels: channels })
+    Lp_Step("pack")
+    Lp_Add("shown", pack.count)
     channels = invalid
     if App_Lite() then Dbg_Log("iptv packed " + Int(Len(pack.rows) / 1024).ToStr() + "KB" + Dbg_Mem())
     wanted = pack.wanted
@@ -355,8 +369,10 @@ function Iptv_Load(force as boolean) as object
     WriteAsciiFile(base + "_k.txt", pack.keys)
     WriteAsciiFile(base + "_g.txt", pack.groups)
     WriteAsciiFile(cache, FormatJson({ fmt: 3, past: m.epgPast, sig: Iptv_Sig(lists), at: CreateObject("roDateTime").AsSeconds(), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
+    Lp_Step("movies")
     return { ok: true, pack: pack, wanted: wanted, epgs: epgs, errors: errors, vodChanged: vodChanged }
 end function
 
@@ -568,6 +584,8 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
         if Left(file, 5) = "tmp:/" then capMb = 60
         capMb = Iptv_EpgCap(capMb, Left(file, 5) = "tmp:/")
         code = Iptv_FetchFile(Iptv_RawUrl(url), file, 900000, { step: "get", i: i, n: nUrls }, capMb)
+        Lp_Step("guide-download")
+        Lp_AddFile("guidekb", file)
         if code >= 200 and code < 300 and Iptv_IsGzip(file)
             Iptv_Progress({ step: "unzip", i: i, n: nUrls })
             plain = big + "iptv_epg_plain.xml"
@@ -577,6 +595,8 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
             if App_Lite() then plainCap = 50
             plainCap = Iptv_EpgCap(plainCap, false)
             code = Iptv_FetchFile("http://127.0.0.1:8888/gz?f=" + file.EncodeUriComponent(), plain, 900000, { step: "unzip", i: i, n: nUrls }, plainCap)
+            Lp_Step("guide-unzip")
+            Lp_AddFile("plainkb", plain)
             fs.Delete(file)
             file = plain
         end if
@@ -586,6 +606,7 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
             cut = not Iptv_XmlComplete(file)
             n = Iptv_EpgParse(file, dir, wanted, fromT, toT)
         end if
+        Lp_Step("guide-read")
         if n < 0 then failed.Push(url) else total = total + n
         Dbg_Log("epg " + i.ToStr() + "/" + nUrls.ToStr() + " code=" + code.ToStr() + " shows=" + n.ToStr() + Dbg_Mem())
         stats[url] = { n: n, code: code, ch: ToInt(m.epgMatched, 0), cut: cut }
@@ -647,6 +668,7 @@ sub Iptv_Sweep(fs as object)
 end sub
 
 sub Iptv_Progress(info as object)
+    Lp_Low()
     if m.top <> invalid and m.top.hasField("progress") then m.top.progress = info
 end sub
 
