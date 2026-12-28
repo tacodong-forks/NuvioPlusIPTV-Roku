@@ -302,6 +302,7 @@ function NuTube_Row(row as string) as boolean
             m.nav.active = "settings"
         end if
     end if
+    if (name = "clear" or name = "history") and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
     refreshSettings()
     return true
 end function

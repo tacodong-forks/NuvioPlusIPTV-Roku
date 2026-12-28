@@ -87,9 +87,9 @@ sub NuP_Start(item as object)
     m.clock.text = ""
     NuP_Message(L("Cargando..."))
     NuP_Names()
-    NuP_ShowBar(false)
-    m.top.setFocus(true)
     m.place = NuSt_ResumeAt(item.id)
+    NuP_ShowBar(false)
+    NuP_Focus()
     NuP_Ask("play", { kind: "play", id: item.id, light: NuP_Light() })
 end sub
 
@@ -368,7 +368,7 @@ sub NuP_PickCaptions(index as integer, keep = true as boolean)
 end sub
 
 sub NuP_Caption(at as dynamic)
-    if m.list.visible or not m.top.isInFocusChain()
+    if m.over or m.list.visible or not m.top.isInFocusChain()
         m.caption.visible = false
         return
     end if
@@ -456,7 +456,7 @@ end sub
 
 ' Several presses in a row make one jump.
 sub NuP_Move(seconds as integer)
-    if m.info = invalid or m.info.live or m.over then return
+    if m.info = invalid or m.info.live or m.over or m.tasks.play <> invalid then return
     total = NuP_Length()
     if total <= 0 then return
     at = m.target
@@ -479,7 +479,7 @@ sub onJump()
 end sub
 
 sub NuP_SeekTo(at as integer)
-    if m.info = invalid or m.over then return
+    if m.info = invalid or m.over or m.tasks.play <> invalid then return
     m.place = at
     m.clockStill.Mark()
     m.video.seek = at
