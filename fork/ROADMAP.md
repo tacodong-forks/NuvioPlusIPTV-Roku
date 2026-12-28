@@ -7,9 +7,9 @@ Main test device: Roku Ultra. Cheaper Rokus should work too, so memory use is ch
 | Step | What | Where it goes | Needs a real Roku |
 |---|---|---|---|
 | 1 | **Base:** own name, build, checks and simulator start test | Fork | To confirm it installs |
-| 2 | **Measure:** log load time and lowest free memory for playlists and guides of several sizes, on an Ultra and a cheap Roku | Upstream | Yes |
+| 2 | **Measure** (tools built, needs a real Roku)**:** log load time and lowest free memory for playlists and guides of several sizes, on an Ultra and a cheap Roku | Upstream | Yes |
 | 3 | **Catch-up** (built, needs a real Roku): watch past programs from the guide, for Xtream and M3U playlists | Offer upstream | Yes, for playback |
-| 4 | **Light mode by itself:** choose the Lite loading method from the Roku's free memory and the playlist's size, so there is one zip instead of two | Upstream | Yes |
+| 4 | **Light mode by itself** (built, limits are estimates)**:** choose the Lite loading method from the Roku's free memory and from loads that were cut short, so there is one zip instead of two | Upstream | Yes |
 | 5 | **Playlist sync** with our other apps, off until turned on | Fork | Yes |
 | 6 | **Sports:** scores and games matched to channels (built, needs a real Roku), then game pages and the calendar | Fork | Yes |
 
@@ -22,6 +22,10 @@ Not planned: multiview, recording, downloads and VPN. NuTube is on hold because 
 - That Xtream replays open as HLS, how long the fallbacks take when they don't, and whether `.ts` replays can seek.
 - Guide loading time and storage for M3U playlists with catch-up. Their past programs come from the guide file: titles only, up to 7 days and 16 MB (Lite: 2 days and 4 MB).
 - Programs from before a clock change can open an hour off, because the provider only tells us its current time.
+
+**Measuring.** Each playlist and guide load is recorded: sizes, the time of each step, and the lowest free memory. The app's phone page server shows the last ones at `/perf`. `node tools/fake-provider.mjs --channels 20000 --lan` serves a made-up playlist of any size to test with; the app shows at most 20,000 channels per playlist. `components/LoadPerf.brs` has the code.
+
+**Light mode by itself.** `source/LiveMode.brs` has the rules and, in `Lm_Limits()`, the limits: under 20 MB free counts as running out, two such loads or three loads cut short pick Light. These are estimates until they're checked with `/perf` on a real Roku. The Lite zip stays until then.
 
 **Sports.** The first part is built: scores and channels. `components/Sports.brs` reads scores and has the name rules, `components/SportsMatch.brs` searches the saved channels and guide in a Task, and `components/SportsUi.brs` has the menus. `node tools/sports-data.mjs <Smart TV fork>` refreshes the leagues and channel names from the Smart TV fork. Compared with that fork, it leaves out sports that ESPN has no scores for (boxing, wrestling, darts, snooker), stream checks and multiview, and matches tournaments and races more simply. To check on a real Roku: how long finding channels takes with a big guide. The app's log (`/log`) has the time on the lines starting with "sports".
 

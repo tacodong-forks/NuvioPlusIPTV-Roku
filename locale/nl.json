@@ -1366,5 +1366,12 @@
  "V\u00f3leibol": "Volleybal",
  "y {n} m\u00e1s": "en nog {n}",
  "Ninguno de los partidos de este d\u00eda est\u00e1 en tus canales.": "Geen van de wedstrijden van deze dag is op je zenders.",
- "Solo los que est\u00e1n en mis canales": "Alleen wedstrijden op mijn zenders"
+ "Solo los que est\u00e1n en mis canales": "Alleen wedstrijden op mijn zenders",
+ "Carga de canales y gu\u00eda": "Zenders en gids laden",
+ "Ligero usa menos memoria, pero carga menos gu\u00eda y pel\u00edculas.": "Licht gebruikt minder geheugen, maar laadt minder gids en films.",
+ "Esta versi\u00f3n (Lite) siempre lo usa.": "Deze versie (Lite) gebruikt het altijd.",
+ "El cambio se aplica al volver a abrir la app.": "De wijziging geldt als je de app opnieuw opent.",
+ "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Gekozen omdat de app vaker sloot tijdens het laden.",
+ "Elegido porque casi se acaba la memoria.": "Gekozen omdat het geheugen bijna op was.",
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automatisch gebruikt het alleen als het nodig is."
 }

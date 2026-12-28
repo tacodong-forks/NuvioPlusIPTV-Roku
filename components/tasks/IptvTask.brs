@@ -25,6 +25,7 @@ sub execute()
             Dbg_Log("iptv ack " + clock.TotalMilliseconds().ToStr() + "ms")
             if count > Iptv_BigList() then sleep(3000)
         end if
+        Lp_Step("show")
         if Bool_Of(r.vodChanged, false) then m.top.vod = { changed: true }
         wanted = r.wanted
         if type(wanted) <> "roAssociativeArray" then wanted = {}
@@ -32,6 +33,7 @@ sub execute()
         if type(epgs) <> "roArray" then epgs = []
         if Iptv_Stale()
             Dbg_Log("iptv load replaced, stop")
+            Lp_Drop()
             return
         end if
         if epgs.Count() = 0
@@ -41,13 +43,17 @@ sub execute()
             res = Iptv_Epg(force or Bool_Of(p.forceEpg, false), epgs, wanted)
             res.mode = "epg"
             m.top.result = res
+            Lp_Add("programs", ToInt(res.count, 0))
         end if
+        Lp_Save()
         wanted = invalid
         r = invalid
         if Vod_Building() and not Iptv_Stale()
             if App_Lite() then Dbg_Log("vod start" + Dbg_Mem())
             if Vod_Finish() then m.top.vod = { changed: true }
+            Lp_Step("movies")
         end if
+        Lp_End()
     else if mode = "guide"
         ids = p.ids
         if type(ids) <> "roArray" then ids = []

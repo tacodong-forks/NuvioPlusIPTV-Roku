@@ -1366,5 +1366,12 @@
  "V\u00f3leibol": "Volleyball",
  "y {n} m\u00e1s": "and {n} more",
  "Ninguno de los partidos de este d\u00eda est\u00e1 en tus canales.": "None of this day's games are on your channels.",
- "Solo los que est\u00e1n en mis canales": "Only games on my channels"
+ "Solo los que est\u00e1n en mis canales": "Only games on my channels",
+ "Carga de canales y gu\u00eda": "Channel and guide loading",
+ "Ligero usa menos memoria, pero carga menos gu\u00eda y pel\u00edculas.": "Light uses less memory, but loads less of the guide and fewer movies.",
+ "Esta versi\u00f3n (Lite) siempre lo usa.": "This version (Lite) always uses it.",
+ "El cambio se aplica al volver a abrir la app.": "The change applies when you reopen the app.",
+ "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Picked because the app closed several times while loading.",
+ "Elegido porque casi se acaba la memoria.": "Picked because memory nearly ran out.",
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automatic uses it only if needed."
 }

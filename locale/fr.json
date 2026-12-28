@@ -1366,5 +1366,12 @@
  "V\u00f3leibol": "Volley-ball",
  "y {n} m\u00e1s": "et {n} de plus",
  "Ninguno de los partidos de este d\u00eda est\u00e1 en tus canales.": "Aucun des matchs de ce jour n'est sur vos cha\u00eenes.",
- "Solo los que est\u00e1n en mis canales": "Seulement ceux sur mes cha\u00eenes"
+ "Solo los que est\u00e1n en mis canales": "Seulement ceux sur mes cha\u00eenes",
+ "Carga de canales y gu\u00eda": "Chargement des cha\u00eenes et du guide",
+ "Ligero usa menos memoria, pero carga menos gu\u00eda y pel\u00edculas.": "L\u00e9ger utilise moins de m\u00e9moire, mais charge moins de guide et de films.",
+ "Esta versi\u00f3n (Lite) siempre lo usa.": "Cette version (Lite) l'utilise toujours.",
+ "El cambio se aplica al volver a abrir la app.": "Le changement s'applique \u00e0 la r\u00e9ouverture de l'app.",
+ "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Choisi car l'app s'est ferm\u00e9e plusieurs fois au chargement.",
+ "Elegido porque casi se acaba la memoria.": "Choisi car la m\u00e9moire \u00e9tait presque \u00e9puis\u00e9e.",
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automatique ne l'utilise que si n\u00e9cessaire."
 }

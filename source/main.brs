@@ -9,7 +9,7 @@ sub Main(args as dynamic)
         parsed = ParseJson(ReadAsciiFile("pkg:/locale/" + lang + ".json"))
         if type(parsed) = "roAssociativeArray" then table = parsed
     end if
-    screen.getGlobalNode().addFields({ uiLang: lang, i18n: table })
+    screen.getGlobalNode().addFields({ uiLang: lang, i18n: table, liveLight: Lm_Start(args) })
 
     sceneName = "MainScene"
     model = UCase(CreateObject("roDeviceInfo").GetModel())
@@ -43,9 +43,15 @@ sub Main(args as dynamic)
         msg = wait(0, port)
         msgType = type(msg)
         if msgType = "roSGScreenEvent"
-            if msg.IsScreenClosed() then return
+            if msg.IsScreenClosed()
+                Lm_Closed()
+                return
+            end if
         else if msgType = "roSGNodeEvent"
-            if msg.getField() = "exitApp" and msg.getData() = true then return
+            if msg.getField() = "exitApp" and msg.getData() = true
+                Lm_Closed()
+                return
+            end if
         else if msgType = "roAppMemoryNotificationEvent" or msgType = "roDeviceInfoEvent"
             scene.memWarning = true
         else if msgType = "roInputEvent"

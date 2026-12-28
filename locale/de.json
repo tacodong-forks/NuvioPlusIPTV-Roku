@@ -1366,5 +1366,12 @@
  "V\u00f3leibol": "Volleyball",
  "y {n} m\u00e1s": "und {n} weitere",
  "Ninguno de los partidos de este d\u00eda est\u00e1 en tus canales.": "Keines der Spiele an diesem Tag l\u00e4uft auf deinen Sendern.",
- "Solo los que est\u00e1n en mis canales": "Nur Spiele auf meinen Sendern"
+ "Solo los que est\u00e1n en mis canales": "Nur Spiele auf meinen Sendern",
+ "Carga de canales y gu\u00eda": "Laden von Sendern und Programmf\u00fchrer",
+ "Ligero usa menos memoria, pero carga menos gu\u00eda y pel\u00edculas.": "Leicht braucht weniger Speicher, l\u00e4dt aber weniger Programm und Filme.",
+ "Esta versi\u00f3n (Lite) siempre lo usa.": "Diese Version (Lite) nutzt es immer.",
+ "El cambio se aplica al volver a abrir la app.": "Die \u00c4nderung gilt nach erneutem \u00d6ffnen der App.",
+ "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Gew\u00e4hlt, weil die App beim Laden mehrmals beendet wurde.",
+ "Elegido porque casi se acaba la memoria.": "Gew\u00e4hlt, weil der Speicher fast voll war.",
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automatisch nutzt es nur, wenn n\u00f6tig."
 }
