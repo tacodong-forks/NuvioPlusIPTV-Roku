@@ -68,13 +68,20 @@ end function
 function Sfix_Find(picks as object, p as object) as object
     out = {}
     if picks.Count() = 0 or p.rows = "" then return out
-    words = {}
+    ' By key, by name and by guide id, each in its own column.
+    keys = {}
+    names = {}
+    ids = {}
     for each pick in picks
-        for each w in [Str_Of(pick.k), Str_Of(pick.e), Str_Of(pick.n)]
-            if w <> "" then words[Sfix_Escape(LCase(w))] = true
-        end for
+        if Str_Of(pick.k) <> "" then keys[Sfix_Escape(pick.k)] = true
+        if Str_Of(pick.n) <> "" then names[Sfix_Escape(pick.n)] = true
+        if Str_Of(pick.e) <> "" then ids[Sfix_Escape(pick.e)] = true
     end for
-    rx = CreateObject("roRegex", "^[^\n]*(?:" + words.Keys().Join("|") + ")[^\n]*$", "im")
+    parts = []
+    if keys.Count() > 0 then parts.Push("(?:" + keys.Keys().Join("|") + ")\t[^\n]*")
+    if names.Count() > 0 then parts.Push("[^\t\n]*\t(?:" + names.Keys().Join("|") + ")\t[^\n]*")
+    if ids.Count() > 0 then parts.Push("(?:[^\t\n]*\t){5}(?:" + ids.Keys().Join("|") + ")(?:\t[^\n]*)?")
+    rx = CreateObject("roRegex", "^(?:" + parts.Join("|") + ")$", "im")
     best = {}
     n = 0
     for each hit in rx.MatchAll(p.rows)
