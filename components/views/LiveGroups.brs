@@ -39,6 +39,7 @@ sub Groups_Init()
 end sub
 
 sub Live_BuildGroups()
+    Order_Stop()
     counts = {}
     for each g in m.gOrder
         counts[g] = m.gCounts[g]
@@ -53,7 +54,7 @@ sub Live_BuildGroups()
         end if
     end for
     order = []
-    for each g in m.gOrder
+    for each g in Order_Groups(m.gOrder)
         if m.hiddenGroups.DoesExist(g)
             total = total - counts[g]
         else if counts[g] > 0
@@ -109,6 +110,7 @@ function Groups_Initial() as integer
 end function
 
 sub Live_ApplyGroup(resetSel as boolean)
+    Order_Stop()
     m.view = []
     if m.groups.Count() = 0 then Live_BuildGroups()
     if m.groupIdx >= m.groups.Count() then m.groupIdx = Groups_Find("all")
@@ -152,7 +154,7 @@ sub Live_ApplyGroup(resetSel as boolean)
             end if
             list = m.gIndex[grp.label]
             if list <> invalid
-                for each i in list
+                for each i in Order_Channels(grp.label, list)
                     if not (hasHidden and m.hidden.DoesExist(keys[i])) then m.view.Push(i)
                 end for
             end if
@@ -274,7 +276,7 @@ function Groups_Key(key as string) as boolean
     else if key = "options"
         grp = m.groups[m.gpSel]
         if grp.id = "g"
-            m.top.event = { action: "groupOptions", group: grp.label, fav: Bool_Of(grp.star, false), locked: Bool_Of(grp.locked, false), hasPin: Str_Of(m.prefs.pin) <> "" }
+            m.top.event = { action: "groupOptions", group: grp.label, fav: Bool_Of(grp.star, false), locked: Bool_Of(grp.locked, false), moved: Order_HasRuns(m.groupOrder, "list"), hasPin: Str_Of(m.prefs.pin) <> "" }
         end if
     end if
     return true

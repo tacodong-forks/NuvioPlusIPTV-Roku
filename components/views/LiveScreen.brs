@@ -86,6 +86,7 @@ sub Live_PrefsLoad()
     m.locks = Iptv_Store("Locks")
     m.trackMemory = Iptv_Store("Tracks")
     m.remind = Iptv_ReminderMap()
+    Order_Load()
 end sub
 
 sub Live_Layout()
@@ -861,6 +862,7 @@ sub Live_Render()
         m.nowLine.visible = false
         m.nowDot.visible = false
     end if
+    Order_Paint()
     Live_RenderInfo()
 end sub
 
@@ -1273,6 +1275,7 @@ sub onCommand()
     if cmd = invalid then return
     action = Str_Of(cmd.action)
     key = Str_Of(cmd.key)
+    if Order_Command(action, cmd) then return
     if action = "fav"
         Live_FavToggle(key)
         Live_BuildGroups()
@@ -1438,7 +1441,7 @@ function Live_Options() as object
             end for
         end if
     end if
-    return { action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }
+    return Order_Options({ action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
 end function
 
 function Live_CatchInfo(c as object) as dynamic
@@ -1461,6 +1464,7 @@ end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "LiveScreen.onKeyEvent")
+    if m.order <> invalid then return Order_Key(key, press)
     if not press then return false
     if key <> "options" and m.global.passStar then m.global.passStar = false
     if m.zone = "groups" then return Groups_Key(key)
