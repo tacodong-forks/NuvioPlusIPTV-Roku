@@ -177,7 +177,8 @@ function Nu_FromLockup(v as object) as dynamic
     else
         it.l = badge
         it.ci = Nu_ChannelIn(info)
-        if it.ci <> "" and lines.Count() > 0 then it.c = lines[0][0]
+        ' On a channel's own page the first line only says what it is.
+        if it.ci <> "" and lines.Count() > 0 and lines[0].Count() > 1 then it.c = lines[0][0]
         pic = Nu_At(v, "contentImage.collectionThumbnailViewModel.primaryThumbnail.thumbnailViewModel.image.sources")
         it.p = Nu_Picture(pic, 300)
     end if

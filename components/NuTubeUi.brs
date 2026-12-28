@@ -154,6 +154,7 @@ sub NuTube_CardSheet(ev as object)
         if Nu_IndexOf(NuSt_List("History"), it.id) >= 0 then items.Push({ id: "forget", label: L("Quitar del historial") })
     end if
     if ev.kind = "home" and NuSt_List("Searches").Count() > 0 then items.Push({ id: "searches", label: L("Borrar búsquedas recientes") })
+    if items.Count() = 0 then return
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: title, items: items }, "nutubeCard", it)
 end sub

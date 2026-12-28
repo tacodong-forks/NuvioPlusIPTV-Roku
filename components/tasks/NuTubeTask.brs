@@ -54,7 +54,7 @@ end sub
 function NuT_Ask(endpoint as string, fields as string, client as string) as object
     if m.global.nutubePause > NuT_Now() then return { json: invalid, error: NuT_Busy() }
     visitor = m.global.nutubeVisitor
-    headers = { "User-Agent": Nu_Agent(), "Content-Type": "application/json", "Origin": "https://www.youtube.com", "X-Youtube-Client-Name": "1", "X-Youtube-Client-Version": Nu_WebVersion() }
+    headers = { "User-Agent": Nu_Agent(), "Content-Type": "application/json", "X-Youtube-Client-Name": "1", "X-Youtube-Client-Version": Nu_WebVersion() }
     if client = "player"
         headers["X-Youtube-Client-Name"] = "101"
         headers["X-Youtube-Client-Version"] = "1.02"
@@ -133,6 +133,8 @@ function NuT_Browse(p as object) as object
         out.items = []
         out.more = ""
     end if
+    ' After a short playlist come suggestions, not more of its videos.
+    if p.kind = "playlist" and out.items.Count() < 95 then out.more = ""
     for each it in out.items
         if p.kind = "channel" and it.c = ""
             it.c = out.head.t
