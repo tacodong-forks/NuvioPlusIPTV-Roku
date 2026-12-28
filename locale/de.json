@@ -1373,5 +1373,21 @@
  "El cambio se aplica al volver a abrir la app.": "Die \u00c4nderung gilt nach erneutem \u00d6ffnen der App.",
  "Elegido porque la app se cerr\u00f3 varias veces al cargar.": "Gew\u00e4hlt, weil die App beim Laden mehrmals beendet wurde.",
  "Elegido porque casi se acaba la memoria.": "Gew\u00e4hlt, weil der Speicher fast voll war.",
- "Autom\u00e1tico lo usa solo si hace falta.": "Automatisch nutzt es nur, wenn n\u00f6tig."
+ "Autom\u00e1tico lo usa solo si hace falta.": "Automatisch nutzt es nur, wenn n\u00f6tig.",
+ "Sincronizar listas": "Listen synchronisieren",
+ "Sincronizar con tu cuenta de Nuvio": "Mit deinem Nuvio-Konto synchronisieren",
+ "Guarda en l\u00ednea las listas y contrase\u00f1as de este perfil. Lo que agregues o quites cambia en todos tus dispositivos.": "Speichert Listen und Passw\u00f6rter dieses Profils online. Was du hinzuf\u00fcgst oder entfernst, \u00e4ndert sich auf allen Ger\u00e4ten.",
+ "Todav\u00eda no se ha sincronizado.": "Noch nicht synchronisiert.",
+ "Sincronizando...": "Wird synchronisiert...",
+ "\u00daltima sincronizaci\u00f3n: {h}": "Zuletzt synchronisiert: {h}",
+ "Vuelve a iniciar sesi\u00f3n en Nuvio para sincronizar.": "Melde dich erneut bei Nuvio an, um zu synchronisieren.",
+ "Setup Sync no est\u00e1 activado para esta cuenta de Nuvio.": "Setup Sync ist f\u00fcr dieses Nuvio-Konto nicht freigeschaltet.",
+ "Tu configuraci\u00f3n es demasiado grande para sincronizarla.": "Deine Einrichtung ist zu gro\u00df zum Synchronisieren.",
+ "Hoy ya se sincroniz\u00f3 demasiadas veces. Intenta ma\u00f1ana.": "Heute zu oft synchronisiert. Versuche es morgen wieder.",
+ "Otro dispositivo est\u00e1 guardando. Intenta de nuevo en un momento.": "Ein anderes Ger\u00e4t speichert gerade. Versuche es gleich noch einmal.",
+ "La cuenta de Nuvio cambi\u00f3. Intenta de nuevo.": "Das Nuvio-Konto wurde gewechselt. Versuche es erneut.",
+ "No se pudo leer la configuraci\u00f3n guardada. No se cambi\u00f3 nada.": "Die gespeicherte Einrichtung konnte nicht gelesen werden. Es wurde nichts ge\u00e4ndert.",
+ "No se pudieron leer las listas de este Roku. No se cambi\u00f3 nada.": "Die Listen auf diesem Roku konnten nicht gelesen werden. Es wurde nichts ge\u00e4ndert.",
+ "No se pudo conectar con Setup Sync.": "Setup Sync ist nicht erreichbar.",
+ "Setup Sync respondi\u00f3 con un error (HTTP {n}).": "Setup Sync hat mit einem Fehler geantwortet (HTTP {n})."
 }

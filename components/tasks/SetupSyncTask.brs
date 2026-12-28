@@ -1,0 +1,84 @@
+' Reads the saved setup, combines this profile's playlists with it and saves it if
+' that changed anything. It never writes playlists here: SetupSyncUi does, after
+' combining again with what's here by then.
+sub init()
+    m.top.functionName = "execute"
+end sub
+
+sub execute()
+    p = m.top.params
+    result = { ok: false, code: 0, why: "" }
+    for attempt = 1 to 2
+        result = SSync_Once(p)
+        if result.why <> "again" then exit for
+    end for
+    m.top.result = result
+end sub
+
+function SSync_Once(p as object) as object
+    r = SSync_Call("GET", p, "")
+    if r.why <> "" then return r
+    base = p.base
+    revision = "0"
+    data = "{}"
+    list = { found: false, text: "[]" }
+    if r.code = 200
+        reply = SSync_ReadReply(r.body)
+        r.body = ""
+        r.json = invalid
+        if not reply.ok then return { ok: false, code: 200, why: "unreadable" }
+        list = SSync_ReadPlaylists(reply.data)
+        if not list.ok then return { ok: false, code: 200, why: "unreadable" }
+        revision = reply.revision
+        data = reply.data
+    else if r.code <> 404
+        return { ok: false, code: r.code, why: "http" }
+    end if
+    ' No saved playlist list (never saved, or deleted): start over, remove nothing here.
+    if not list.found then base = []
+    merged = SSync_Merge(base, p.all, p.pid, list.text, p.gone)
+    if not merged.ok then return { ok: false, code: 200, why: "unreadable" }
+    if merged.remoteChanged
+        data = SSync_WithPlaylists(data, merged.text)
+        if data = invalid then return { ok: false, code: 200, why: "unreadable" }
+        r = SSync_Call("PUT", p, SSync_Body(revision, "Nuvio + IPTV Roku", St_ClientId(), data))
+        if r.why <> "" then return r
+        if r.code = 409 then return { ok: false, code: 409, why: "again" }
+        if r.code <> 200 then return { ok: false, code: r.code, why: "http" }
+    end if
+    return { ok: true, code: 200, why: "", text: merged.text, base: base }
+end function
+
+' One request, and once more with a fresh sign-in if it was refused.
+function SSync_Call(method as string, p as object, body as string) as object
+    if not Nuvio_Ensure() then return { ok: false, code: 0, why: "http" }
+    integ = St_Integrations()
+    if not SSync_Same(integ, p) then return { ok: false, code: 0, why: "account" }
+    r = SSync_Send(method, p.address, integ, body)
+    if r.code = 401
+        ' Another task may have renewed the sign-in already: a second renewal
+        ' with the same refresh token could sign this Roku out.
+        used = integ.nuvioAccess
+        sleep(1600)
+        integ = St_Integrations()
+        fresh = integ.nuvioAccess <> used
+        if not fresh then fresh = SSync_Same(integ, p) and Nuvio_Refresh()
+        if fresh
+            integ = St_Integrations()
+            if not SSync_Same(integ, p) then return { ok: false, code: 0, why: "account" }
+            r = SSync_Send(method, p.address, integ, body)
+        end if
+    end if
+    r.why = ""
+    return r
+end function
+
+function SSync_Same(integ as object, p as object) as boolean
+    return SSync_CanUse(integ, p.address, Config_NuvioServer()) and SSync_Uid(integ.nuvioAccess) = p.uid
+end function
+
+function SSync_Send(method as string, address as string, integ as object, body as string) as object
+    payload = invalid
+    if body <> "" then payload = body
+    return Http_Request(method, address + "/v1/setup", Nuvio_Headers(integ, true), payload, 20000)
+end function
