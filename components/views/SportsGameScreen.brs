@@ -109,21 +109,27 @@ sub onView()
     fresh = v.id <> m.id
     ' The channel chosen before stays chosen when more are found.
     keep = v.picked
-    if not fresh and m.sel < m.view.buttons.Count() then keep = m.view.buttons[m.sel].id
+    if not fresh and m.sel < m.view.buttons.Count() and m.userPicked then keep = Game_ButtonKey(m.view.buttons[m.sel])
     m.view = v
     m.id = v.id
     if fresh
+        m.userPicked = keep <> ""
         m.zone = "buttons"
         m.first = 0
     end if
     m.sel = 0
     for i = 0 to v.buttons.Count() - 1
-        if v.buttons[i].id = keep then m.sel = i
+        if Game_ButtonKey(v.buttons[i]) = keep or v.buttons[i].id = keep then m.sel = i
     end for
     Game_HeadView()
     Game_Rows()
     Game_Paint()
 end sub
+
+function Game_ButtonKey(button as object) as string
+    if Str_Of(button.focusKey) <> "" then return button.focusKey
+    return button.id
+end function
 
 sub Game_HeadView()
     v = m.view
@@ -446,8 +452,9 @@ end sub
 sub Game_Buttons(on as boolean)
     list = m.view.buttons
     m.none.text = m.view.none
-    m.none.visible = m.none.text <> ""
+    m.none.visible = m.none.text <> "" and list.Count() <= 6
     m.none.translation = [4, 8 + list.Count() * 98]
+    if m.none.visible then m.none.height = m.tall - (8 + list.Count() * 98)
     first = m.sel - m.btns.Count() + 1
     if first < 0 then first = 0
     for i = 0 to m.btns.Count() - 1
@@ -500,11 +507,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
         else if key = "right"
             m.zone = "rows"
         else if key = "up" and m.sel > 0
+            m.userPicked = true
             m.sel = m.sel - 1
         else if key = "down" and m.sel < list.Count() - 1
+            m.userPicked = true
             m.sel = m.sel + 1
         else if key = "OK" or key = "play"
-            m.top.event = { action: "go", id: list[m.sel].id }
+            m.userPicked = true
+            m.top.event = { action: "go", id: list[m.sel].id, picked: Game_ButtonKey(list[m.sel]) }
             return true
         end if
         Game_Paint()

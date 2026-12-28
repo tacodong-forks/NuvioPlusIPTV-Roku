@@ -119,12 +119,41 @@ end function
 
 ' ---- replays ---------------------------------------------------------------
 
+function Sclip_CanReplay(game as object, c as object, now as integer) as boolean
+    info = Catch_Unpack(c.cu, c.u)
+    if info = invalid then return false
+    ' A network name alone doesn't establish what its archive actually contains.
+    if game.state = "post" and c.a = 0 and Catch_Xtream(info.url) <> invalid then return false
+    return Catch_Can(info, Sports_Show(game, c).a, now)
+end function
+
+sub Sclip_StopPast()
+    if m.sclipTask = invalid then return
+    m.sclipTask.unobserveField("result")
+    m.sclipTask.control = "STOP"
+    m.sclipTask = invalid
+end sub
+
 ' A game that ended a while ago isn't looked for with the others: its channels
 ' are searched when its page opens, in the guide of the days before.
 sub Sclip_AskPast(list as object)
-    if m.game.state <> "post" or list.Count() > 0 or not m.sportsData.matched then return
-    if m.sclipPast <> invalid and m.sclipPast.id = m.game.id then return
-    m.sclipPast = { id: m.game.id, list: [], done: false }
+    if m.game.state <> "post" or not m.sportsData.matched then return
+    now = CreateObject("roDateTime").AsSeconds()
+    if now - m.game.b > 7 * 86400 then return
+    for each c in list
+        if Sclip_CanReplay(m.game, c, now) then return
+    end for
+    pid = Iptv_Pid()
+    if m.sclipCache = invalid or m.sclipPid <> pid
+        Sclip_StopPast()
+        m.sclipCache = {}
+        m.sclipOrder = []
+        m.sclipPid = pid
+    end if
+    id = m.game.id
+    if m.sclipCache.DoesExist(id) or (m.sclipTask <> invalid and m.sclipId = id) then return
+    Sclip_StopPast()
+    m.sclipId = id
     m.sclipTask = Sfix_Run({ mode: "past", game: m.game }, "onSclipPast")
 end sub
 
@@ -132,17 +161,20 @@ sub onSclipPast(event as object)
     m.lastAct = "onSclipPast"
     if m.sclipTask = invalid or not event.getRoSGNode().isSameNode(m.sclipTask) then return
     m.sclipTask = invalid
-    if m.sclipPast = invalid or m.game = invalid or m.sclipPast.id <> m.game.id then return
-    m.sclipPast.list = event.getData().list
-    m.sclipPast.done = true
+    if m.sclipPid <> Iptv_Pid() then return
+    m.sclipCache[m.sclipId] = event.getData().list
+    m.sclipOrder.Push(m.sclipId)
+    if m.sclipOrder.Count() > 12 then m.sclipCache.Delete(m.sclipOrder.Shift())
     Sports_GameView()
 end sub
 
 function Sclip_Past() as object
-    if m.sclipPast = invalid or m.game = invalid or m.sclipPast.id <> m.game.id then return []
-    return m.sclipPast.list
+    if m.sclipCache = invalid or m.game = invalid or m.sclipPid <> Str_Of(m.sportsData.pid) then return []
+    list = m.sclipCache[m.game.id]
+    if list = invalid then return []
+    return list
 end function
 
 function Sclip_Searching() as boolean
-    return m.sclipPast <> invalid and m.game <> invalid and m.sclipPast.id = m.game.id and not m.sclipPast.done
+    return m.sclipTask <> invalid and m.game <> invalid and m.sclipId = m.game.id
 end function

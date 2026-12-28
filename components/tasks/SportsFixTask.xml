@@ -27,5 +27,7 @@
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsMatch.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsFix.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsReplay.brs" />
+    <script type="text/brightscript" uri="pkg:/components/tasks/SportsReplayTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/SportsFixTask.brs" />
 </component>

@@ -110,10 +110,10 @@ function Sf_Message(message as string, events as object) as string
 end function
 
 ' A next game is on another day: OK goes to that day.
-sub Sf_GoTo(id as string)
+function Sf_GoTo(id as string) as boolean
     now = CreateObject("roDateTime").AsSeconds()
     for each ev in m.sportsData.events
-        if ev.id = id then return
+        if ev.id = id then return false
     end for
     for each ev in Sf_State().soon
         if ev.id = id
@@ -122,12 +122,14 @@ sub Sf_GoTo(id as string)
                     m.sportsDay = i
                     m.sportsFirst = i - 2
                     Sports_Load(false)
-                    return
+                    Sports_OpenGame(ev)
+                    return true
                 end if
             end for
         end if
     end for
-end sub
+    return false
+end function
 
 function Sf_Game(id as string) as dynamic
     for each ev in m.sportsData.events
@@ -187,6 +189,7 @@ end function
 sub Sf_GameSheet()
     items = Sf_GameItems(m.game)
     items.Append(Sf_AlertItems())
+    if m.game.state <> "off" then items.Push({ id: "fix", label: L("Corregir canal") })
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: Sports_Title(m.game), items: items }, "sportsFollow", {})
 end sub
@@ -382,14 +385,16 @@ end function
 sub onFollowTeams(event as object)
     m.lastAct = "onFollowTeams"
     r = event.getData()
-    if m.followPage = invalid or r = invalid then return
+    if m.followPage = invalid or r = invalid or m.followTask = invalid or not event.getRoSGNode().isSameNode(m.followTask) then return
     m.followTask = invalid
     if r.kind = "people"
         items = []
-        for each n in r.list
-            items.Push(Sf_NameItem(n))
-        end for
-        items.Push(Sf_NameItem({ n: r.text, lg: "", t: "" }))
+        if type(r.list) = "roArray"
+            for each n in r.list
+                items.Push(Sf_NameItem(n))
+            end for
+        end if
+        if Str_Of(r.text) <> "" then items.Push(Sf_NameItem({ n: r.text, lg: "", t: "" }))
         m.followItems["ask"] = { kind: "ask" }
         items.Push({ k: "ask", name: L("Escribir un nombre"), sub: "", logo: "", color: "" })
         message = ""
@@ -458,7 +463,8 @@ function Sf_Keyboard(kind as string, text as string) as boolean
     else
         Sf_TeamsStop()
         m.followItems = {}
-        Sf_Show("people", [], L("Buscando..."))
+        m.followItems["ask"] = { kind: "ask" }
+        Sf_Show("people", [{ k: "ask", name: L("Escribir un nombre"), sub: "", logo: "", color: "" }], L("Buscando..."))
         m.followTask = CreateObject("roSGNode", "SportsFollowTask")
         m.followTask.observeField("result", "onFollowTeams")
         m.followTask.params = { kind: "people", text: Left(text, 60) }

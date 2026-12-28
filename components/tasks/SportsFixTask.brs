@@ -19,8 +19,10 @@ sub execute()
         p.events = [q.game]
         p.past = true
         p.now = q.game.b
-        found = Sfix_Apply(Sp_MatchAll(p), p, Iptv_Store("SportsFix"))
+        fix = Iptv_Store("SportsFix")
+        found = Sfix_Apply(Sp_MatchAll(p), p, fix)
         if found[q.game.id] <> invalid then list = found[q.game.id]
+        list = Sreplay_Archive(q.game, p, list, fix, now)
     end if
     Dbg_Log("sports " + q.mode + " " + list.Count().ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms" + Dbg_Mem())
     m.top.result = { mode: q.mode, list: list }

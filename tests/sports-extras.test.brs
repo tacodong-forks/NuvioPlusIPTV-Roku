@@ -1,8 +1,9 @@
-' uses: components/Util.brs components/I18n.brs components/Iptv.brs components/IptvPrefs.brs components/Catch.brs components/CatchData.brs components/Sports.brs components/SportsMatch.brs components/SportsGame.brs components/SportsFix.brs components/SportsProbe.brs components/SportsClips.brs components/SportsMore.brs components/SportsMoreGame.brs
+' uses: components/Util.brs components/I18n.brs components/Iptv.brs components/IptvPrefs.brs components/Catch.brs components/CatchData.brs components/Sports.brs components/SportsMatch.brs components/SportsGame.brs components/SportsFix.brs components/SportsProbe.brs components/SportsClips.brs components/SportsReplay.brs components/SportsMore.brs components/SportsMoreGame.brs
 sub Main()
     ok = Fix_Tests()
     ok = Probe_Tests() and ok
     ok = Clip_Tests() and ok
+    ok = Replay_Tests() and ok
     ok = More_Tests() and ok
     if ok then print "ALL PASSED"
 end sub
@@ -189,4 +190,27 @@ function Check(name as string, got as dynamic, want as dynamic) as boolean
     if got = want then return true
     print "FAILED "; name; ": got "; got; ", want "; want
     return false
+end function
+
+function Replay_Tests() as boolean
+    a = Sp_IsoTime("2027-01-15T08:00Z")
+    game = Fix_Game("1", a)
+    game.state = "post"
+    now = a + 86400
+    cu = Catch_Pack("shift", 3, "", 0, "")
+    rows = []
+    for each c in [{ k: "x:1", n: "FOX HD", g: "Sports" }, { k: "x:2", n: "Chosen", g: "Sports" }, { k: "x:3", n: "FOX Hidden", g: "Sports" }, { k: "x:4", n: "FOX Locked", g: "Locked" }, { k: "x:5", n: "Unrelated", g: "Sports" }, { k: "x:6", n: "FOX Blocked", g: "Sports" }, { k: "x:7", n: "Bears at Lions", g: "Sports" }]
+        rows.Push([c.k, c.n, c.g, "", "http://h/live/u/p/" + Right(c.k, 1) + ".ts", c.k, "", cu].Join(Chr(9)))
+    end for
+    p = { rows: rows.Join(Chr(10)), names: {}, hidden: { "x:3": true }, hiddenGroups: {}, locks: { Locked: true }, blocked: { "x:6": true } }
+    hint = [{ k: "x:2", score: 200 }]
+    list = Sreplay_Candidates(game, p, hint, now, 3)
+    ok = Check("archive selection is bounded, ranked and respects visibility", Keys(list), "x:2=200 x:7=95 x:1=45")
+    ok = Check("drop expired archive channels", Sreplay_Candidates(game, p, hint, a + 345600, 3).Count(), 0) and ok
+    hist = [{ a: a, b: a + 9000, t: "NFL: Packers at Seahawks" }, { a: a - 86400, b: a - 77400, t: "NFL: Bears at Lions" }, { a: a, b: a + 23000, t: "NFL: Bears at Lions" }]
+    ok = Check("reject the wrong game, day and filler", Sreplay_Show(game, list[0], hist, now) = invalid, true) and ok
+    hist.Push({ a: a - 900, b: a + 9000, t: "NFL: Bears at Lions" })
+    show = Sreplay_Show(game, list[0], hist, now)
+    ok = Check("use the archived broadcast time", show <> invalid and show.a = a - 900, true) and ok
+    return ok
 end function
