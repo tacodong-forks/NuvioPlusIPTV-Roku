@@ -53,6 +53,12 @@ sub Sports_Build()
         s = { g: g, bg: bg }
         s.league = Sports_Label(g, 28, 14, 250, 40, 27, true)
         s.time = Sports_Label(g, 28, 56, 262, 40, 25, false)
+        s.star = g.createChild("Poster")
+        s.star.uri = "pkg:/images/ic_star.png"
+        s.star.blendColor = "0xFFC94DFF"
+        s.star.translation = [226, 20]
+        s.star.width = 28
+        s.star.height = 28
         s.logo1 = Sports_Logo(g, 12)
         s.logo2 = Sports_Logo(g, 60)
         s.name1 = Sports_Label(g, 356, 10, 560, 44, 30, true)
@@ -98,6 +104,20 @@ function Sports_Clock(t as integer) as string
     d.FromSeconds(t)
     d.ToLocalTime()
     return Fmt_Clock(d)
+end function
+
+function Sports_DayOf(t as integer) as string
+    d = CreateObject("roDateTime")
+    d.FromSeconds(t)
+    d.ToLocalTime()
+    parts = Fmt_Date(d.GetYear().ToStr() + "-" + d.GetMonth().ToStr() + "-" + d.GetDayOfMonth().ToStr()).Split(" ")
+    return parts[0] + " " + parts[1]
+end function
+
+' The game chosen in the list, "" while on the days.
+function Sports_At() as string
+    if m.zone = "days" or m.events.Count() = 0 then return ""
+    return m.events[m.sel].id
 end function
 
 sub Sports_Paint()
@@ -147,6 +167,7 @@ sub Sports_Row(s as object, ev as object, on as boolean)
     end if
     s.league.text = ev.short
     s.league.color = main
+    s.star.visible = Bool_Of(ev.mine, false)
     s.time.color = soft
     if ev.state = "live"
         s.time.text = L("EN VIVO")
@@ -154,6 +175,7 @@ sub Sports_Row(s as object, ev as object, on as boolean)
         s.time.color = "0xE53935FF"
     else if ev.state = "pre"
         s.time.text = Sports_Clock(ev.a)
+        if Bool_Of(ev.later, false) then s.time.text = Sports_DayOf(ev.a) + "  ·  " + s.time.text
     else
         s.time.text = ev.status
         if s.time.text = "" or (m.view.hide and ev.state = "post") then s.time.text = L("Final")
@@ -207,7 +229,7 @@ sub Sports_Row(s as object, ev as object, on as boolean)
     else if ev.tv.Count() > 0
         s.chan.text = ev.tv[0]
         s.chan.color = soft
-        if ev.state <> "post" and m.view.matched then s.more.text = L("No está en tus canales")
+        if ev.state <> "post" and m.view.matched and not Bool_Of(ev.later, false) then s.more.text = L("No está en tus canales")
     end if
 end sub
 
@@ -225,7 +247,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.view = invalid then return false
     if m.global.hasField("activity") then m.global.activity = true
     if key = "options"
-        m.top.event = { action: "options" }
+        m.top.event = { action: "options", id: Sports_At() }
         return true
     end if
     if key = "back"
