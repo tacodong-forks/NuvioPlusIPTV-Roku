@@ -423,6 +423,7 @@ function Live_Sections() as object
     for each lst in lists
         kind = "M3U"
         if Str_Of(lst.type) = "xtream" then kind = "Xtream"
+        if Str_Of(lst.type) = "addon" then kind = "Addon"
         status = L("Activada")
         if lst.on = false then status = L("Desactivada")
         desc = kind + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
@@ -438,6 +439,7 @@ function Live_Sections() as object
     sec.rows.Push(Set_Header(L("Agregar")))
     sec.rows.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
     sec.rows.Push(Set_Row("liveAdd:xtream", L("Cuenta Xtream"), L("Servidor, usuario y contraseña de tu proveedor. La guía se carga sola."), ""))
+    sec.rows.Push(Source_AddRow())
     SSync_Rows(sec.rows)
     sec.rows.Push(Set_Header(L("Guía (EPG)")))
     if m.liveStats = invalid or m.liveStats.pid <> Iptv_Pid() then m.liveStats = { pid: Iptv_Pid(), epgs: ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json")), stat: ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json")) }
@@ -574,6 +576,7 @@ end function
 
 function Live_Row(row as string) as boolean
     if SSync_Row(row) then return true
+    if Source_AddonRow(row) then return true
     if Left(row, 8) = "liveSet:"
         name = Mid(row, 9)
         pr = Iptv_Prefs()

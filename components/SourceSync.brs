@@ -3,7 +3,7 @@
 ' lineupM3uUrl ("" once it was cleared, so the others clear theirs too).
 
 function Source_Fields() as object
-    return ["backups", "sportsonly", "lineup"]
+    return ["backups", "sportsonly", "lineup", "addontype", "addoncat"]
 end function
 
 ' Adds to s what the saved playlist f (its members) has set.
@@ -24,6 +24,7 @@ function Source_Prints(s as object) as object
     hosts = Source_Backups(s)
     if hosts.Count() > 0 then out.Push("backups " + hosts.Join(" "))
     if Source_LineupUrl(s) <> "" then out.Push("lineup " + Source_LineupUrl(s))
+    if Str_Of(s.type) = "addon" then out.Push(Source_AddonIdentity(s))
     return out
 end function
 
@@ -43,6 +44,15 @@ function Source_WriteCloud(f as object, s as object) as boolean
         if Source_SportsOnly(s) then raw = "true"
         Source_Put(f, "sportsOnly", raw)
     end if
+    if Str_Of(s.type) = "addon"
+        for each pair in [["addonType", Str_Of(s.addontype)], ["addonCatalog", Str_Of(s.addoncat)]]
+            if SSync_Text(f, pair[0]) <> pair[1]
+                raw = SSync_Raw(pair[1])
+                if raw = "" then return false
+                Source_Put(f, pair[0], raw)
+            end if
+        end for
+    end if
     if not Source_IsXtream(s) then return true
     hosts = Source_Backups(s)
     if Source_Backups(now).Join(" ") <> hosts.Join(" ")
@@ -60,6 +70,17 @@ function Source_WriteCloud(f as object, s as object) as boolean
         Source_Put(f, "lineupM3uUrl", raw)
     end if
     return true
+end function
+
+' A channel list of an addon: its address, and the list in it.
+function Source_ReadAddon(f as object, name as string, url as string) as dynamic
+    cat = SSync_Text(f, "addonCatalog")
+    if url = "" or cat = "" then return invalid
+    return { type: "addon", name: name, url: url, server: "", user: "", pass: "", addontype: SSync_Text(f, "addonType"), addoncat: cat }
+end function
+
+function Source_AddonIdentity(s as object) as string
+    return "a|" + LCase(St_NormalizeUrl(s.url)) + "|" + LCase(Str_Of(s.addontype)) + "|" + Str_Of(s.addoncat)
 end function
 
 sub Source_Put(f as object, key as string, raw as string)

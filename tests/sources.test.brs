@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/IptvPrefs.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/VodBuild.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/SourceLoad.brs components/SourceLive.brs components/SourceUi.brs components/SourceWeb.brs
+' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/IptvPrefs.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/VodBuild.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/SourceLoad.brs components/SourceLive.brs components/SourceUi.brs components/SourceWeb.brs components/Addon.brs components/SourceAddon.brs
 sub Main()
     ok = true
 
@@ -122,6 +122,21 @@ sub Main()
     ok = Check("player: once", m.all.Count(), 2) and ok
     Source_LiveStop()
     ok = Check("player: gone after", m.all.Count() = 1 and m.view.Count() = 0 and not m.keyIndex.DoesExist("h:1") and Source_ExtraCount() = 0, true) and ok
+
+    ' Channels of an addon
+    man = ParseJson("{'catalogs':[{'type':'tv','id':'all','name':'World TV (tv)','extra':[{'name':'genre','isRequired':true,'options':['US',' UK ','US']},{'name':'skip'}]},{'type':'tv','id':'r','name':'Replays'},{'type':'tv','id':'s','name':'Find','extra':[{'name':'search','isRequired':true}]},{'type':'movie','id':'m','name':'Films'},{'type':'channel','id':'c','extraSupported':['genre'],'genres':['News']}]}".Replace("'", q))
+    lists = Source_AddonLists(man)
+    ok = Check("addon: lists", lists.Count().ToStr() + lists[0].name + lists[1].name, "2World TVc") and ok
+    ok = Check("addon: groups", Source_AddonGroups(lists[0].cat).Join("|") + " " + Source_AddonGroups(lists[1].cat).Join("|"), "US|UK News") and ok
+    pl = { id: "ad", type: "addon", name: "World TV", url: "http://add.example/key?x=1", addontype: "tv", addoncat: "all" }
+    got = []
+    seen = {}
+    page = ParseJson("[{'id':'us:1','type':'tv','name':'One','logo':'http://l'},{'id':'us:1','name':'Again'},{'id':'2','name':'Two','poster':'x','genres':['Kids']},{'name':'none'}]".Replace("'", q))
+    ok = Check("addon: page", Source_AddonPage(page, pl, "", seen, got), 2) and ok
+    ok = Check("addon: channel", got[0].k + " " + got[0].g + " " + got[0].l + " " + got[1].g + " " + got[1].l, "ad:us:1 World TV http://l Kids ") and ok
+    ok = Check("addon: what to ask", got[0].u, "addon-ref:http://add.example/key/stream/tv/us%3A1.json?x=1") and ok
+    links = Source_AddonLinks(ParseJson("{'streams':[{'name':'Support us','url':'http://a'},{'infoHash':'x'},{'url':'http://b','behaviorHints':{'proxyHeaders':{'request':{'Referer':'http://r'}}}},{'url':'http://b'}]}".Replace("'", q)))
+    ok = Check("addon: links", links.Count().ToStr() + links[0].url + links[0].headers.Join(","), "1http://bReferer: http://r") and ok
 
     ' The phone page
     lst = { type: "xtream", server: "http://one.example" }

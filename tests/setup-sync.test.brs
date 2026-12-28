@@ -147,6 +147,19 @@ sub Main()
     r = SSync_Merge([{ i: "p2", h: SSync_Print(p2) }], [mark], "A", "[" + sports + "]", [])
     ok = Check("sports only: was off, now on", r.all[0].on.ToStr() + r.all[0].sportsonly.ToStr(), "truetrue") and ok
 
+    ' An addon's channel list, as Android saves it
+    add = J("{'id':'a1','name':'World','sourceType':'addon','url':'https://add.example/key','addonType':'tv','addonCatalog':'all','guideNameMatch':false}")
+    r = SSync_Merge([], [], "A", "[" + add + "]", [])
+    ok = Check("addon: taken", r.all[0].type + r.all[0].url + r.all[0].addontype + r.all[0].addoncat, "addonhttps://add.example/keytvall") and ok
+    again = SSync_Merge(r.base, r.all, "A", r.text, [])
+    ok = Check("addon: settled", again.localChanged or again.remoteChanged or again.text <> "[" + add + "]", false) and ok
+    raw = SSync_ToCloud(r.all[0], "a2")
+    ok = Check("addon: there and back", Saved(raw, "sourceType") + FormatJson(SSync_Item(raw).src), "addon" + FormatJson(SSync_Item(add).src)) and ok
+    two = SSync_Copy(r.all[0])
+    two.id = "b"
+    two.addoncat = "other"
+    ok = Check("addon: another of its lists", SSync_Merge([], [two], "A", "[" + add + "]", []).all.Count(), 2) and ok
+
     ' Profiles: each syncs its own, others' are never touched or sent
     theirs = { id: "p1", type: "m3u", name: "Kid", url: "http://kid.example", on: true, owner: "B" }
     r = SSync_Merge([], [theirs], "A", "[" + xt + "]", [])

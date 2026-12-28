@@ -343,7 +343,7 @@ function render() {
     <li class="item${l.on ? '' : ' off'}">
       ${l.mine ? `<label class="switch" title="Activar o desactivar"><input type="checkbox" data-iptv-toggle="${esc(l.id)}" ${l.on ? 'checked' : ''}><span></span></label>` : ''}
       <div class="grow">
-        <div class="name">${esc(l.name)} \u00b7 ${l.type === 'xtream' ? 'Xtream' : 'M3U'}</div>
+        <div class="name">${esc(l.name)} \u00b7 ${l.type === 'xtream' ? 'Xtream' : l.type === 'addon' ? 'Addon' : 'M3U'}</div>
         <div class="meta">${esc(l.type === 'xtream' ? l.server + ' \u00b7 ' + l.user : l.url)}</div>
         ${!l.mine ? `<div class="meta">Compartida por ${esc(l.owner)}</div>` : ''}
         ${l.epg ? `<div class="meta">Gu\u00eda: ${esc(l.epg)}</div>` : ''}

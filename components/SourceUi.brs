@@ -91,6 +91,11 @@ function Source_Sheet(handler as string, choice as string, data as dynamic) as b
         end if
         return true
     end if
+    if handler = "srcAddons"
+        if Left(choice, 2) = "a:" then Source_AddAddon(data.list[Mid(choice, 3).ToInt()])
+        focusCurrent()
+        return true
+    end if
     if handler <> "srcHosts" and handler <> "srcLineup" then return false
     lst = Source_Get(Str_Of(data.id))
     if lst <> invalid
@@ -155,3 +160,53 @@ function Source_Row(c as object) as string
     if Str_Of(c.cu) <> "" then parts.Push(c.cu)
     return parts.Join(Chr(9))
 end function
+
+' ---- Channels of an addon ----
+
+function Source_AddRow() as object
+    return Set_Row("srcAddon", L("Canales de un addon"), L("Listas de canales de TV de tus addons instalados."), "")
+end function
+
+function Source_AddonRow(row as string) as boolean
+    if row <> "srcAddon" then return false
+    if m.srcTask <> invalid then return true
+    Toast_Show(L("Buscando canales en tus addons..."))
+    m.srcTask = CreateObject("roSGNode", "IptvTask")
+    m.srcTask.mode = "addonLists"
+    m.srcTask.observeField("result", "onSourceAddons")
+    m.srcTask.control = "RUN"
+    return true
+end function
+
+sub onSourceAddons()
+    m.lastAct = "onSourceAddons"
+    task = m.srcTask
+    m.srcTask = invalid
+    if task = invalid or not m.settingsOpen or m.sheet.visible or m.top.dialog <> invalid then return
+    items = []
+    list = task.result.list
+    for i = 0 to list.Count() - 1
+        items.Push({ id: "a:" + i.ToStr(), label: list[i].name + "  ·  " + list[i].addon })
+    end for
+    if items.Count() = 0
+        showMessage(L("Canales de un addon"), L("Ninguno de tus addons tiene listas de canales de TV."))
+        return
+    end if
+    items.Push({ id: "close", label: L("Cerrar") })
+    Sheet_Open({ title: L("Canales de un addon"), items: items }, "srcAddons", { list: list })
+end sub
+
+sub Source_AddAddon(pick as dynamic)
+    if pick = invalid then return
+    lists = Live_Lists()
+    for each lst in lists
+        if Str_Of(lst.type) = "addon" and lst.url = pick.url and Str_Of(lst.addoncat) = pick.cat
+            Toast_Show(L("Esa lista ya está agregada."))
+            return
+        end if
+    end for
+    lists.Push({ id: CreateObject("roDeviceInfo").GetRandomUUID(), type: "addon", name: pick.name, url: pick.url, server: "", user: "", pass: "", addontype: pick.kind, addoncat: pick.cat, epg: "", on: true, owner: Iptv_Pid(), shared: false })
+    Live_SaveLists(lists)
+    refreshSettings()
+    Toast_Show(L("Lista agregada. Cargando canales..."))
+end sub

@@ -326,6 +326,8 @@ function Iptv_Load(force as boolean) as object
                 end if
                 if App_Lite() then Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + " short=" + short.ToStr() + Dbg_Mem()) else Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + Dbg_Mem())
                 if n >= 0 and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
+            else if Str_Of(lst.type) = "addon"
+                n = Source_Addon(lst, channels)
             else
                 tmp = "cachefs:/iptv_list.m3u"
                 DeleteFile(tmp)

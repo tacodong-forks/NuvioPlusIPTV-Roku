@@ -26,6 +26,7 @@
     <script type="text/brightscript" uri="pkg:/components/Iptv.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceLoad.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceAddon.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceWeb.brs" />
     <script type="text/brightscript" uri="pkg:/components/LoadPerf.brs" />

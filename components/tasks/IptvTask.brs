@@ -76,6 +76,10 @@ sub execute()
             end if
         end if
         m.top.result = { mode: "guide", ok: true, guide: guide, none: none, token: Str_Of(p.token) }
+    else if mode = "addonLinks"
+        m.top.result = { mode: mode, links: Source_AddonTune(Str_Of(p.ref)) }
+    else if mode = "addonLists"
+        m.top.result = { mode: mode, list: Source_AddonChoices() }
     else if mode = "history"
         r = Catch_History(p)
         r.mode = "history"

@@ -1063,6 +1063,7 @@ function Iptv_PlayUrlUi(url as string) as string
 end function
 
 sub Live_StartUrl(url as string, title as string)
+    if Source_LiveAsk(url, title) then return
     content = CreateObject("roSGNode", "ContentNode")
     content.url = Source_LiveUrl(url)
     content.title = title
@@ -1075,7 +1076,7 @@ sub Live_StartUrl(url as string, title as string)
     else if Instr(1, low, ".m3u8") > 0 or Instr(1, low, ".ts") = 0
         content.streamFormat = "hls"
     end if
-    content.HttpHeaders = ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"]
+    content.HttpHeaders = Source_LiveHeaders(["User-Agent: VLC/3.0.20 LibVLC/3.0.20"])
     m.video.control = "stop"
     m.video.content = content
     m.video.control = "play"

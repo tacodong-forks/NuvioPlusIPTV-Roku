@@ -66,6 +66,7 @@ end function
 function Source_Sig(lst as object) as string
     out = ""
     if Source_SportsOnly(lst) then out = "|sports"
+    if Str_Of(lst.type) = "addon" then out = out + "|" + Str_Of(lst.addontype) + "|" + Str_Of(lst.addoncat)
     if Source_LineupUrl(lst) <> "" then out = out + "|" + Source_LineupUrl(lst)
     return out
 end function

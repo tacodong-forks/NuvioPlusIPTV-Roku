@@ -43,6 +43,9 @@ end sub
 
 sub Source_LiveStop()
     m.srcWho = invalid
+    m.srcLinkFor = invalid
+    if m.srcAsk <> invalid then m.srcAsk.unobserveField("result")
+    m.srcAsk = invalid
     Source_DropExtra()
 end sub
 
@@ -91,3 +94,56 @@ sub Source_DropExtra()
     if m.prevKey = m.srcExtra then m.prevKey = ""
     m.srcExtra = ""
 end sub
+
+' ---- Channels of an addon ----
+
+' Asks the addon for the link of the channel being opened. True while it does.
+function Source_LiveAsk(url as string, title as string) as boolean
+    if m.srcAsk <> invalid then m.srcAsk.unobserveField("result")
+    m.srcAsk = invalid
+    if Left(url, 10) <> "addon-ref:" then return false
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.watchdog.control = "stop"
+    m.srcAskFor = { key: m.playingKey, url: url, title: title }
+    m.srcAsk = CreateObject("roSGNode", "IptvTask")
+    m.srcAsk.mode = "addonLinks"
+    m.srcAsk.params = { ref: url }
+    m.srcAsk.observeField("result", "onSourceLinks")
+    m.srcAsk.control = "RUN"
+    return true
+end function
+
+sub onSourceLinks(event as object)
+    m.global.setField("uiAct", "LiveScreen.onSourceLinks")
+    task = event.getRoSGNode()
+    if m.srcAsk = invalid or not task.isSameNode(m.srcAsk) then return
+    m.srcAsk = invalid
+    ask = m.srcAskFor
+    if ask.key <> m.playingKey or ask.key = "" then return
+    links = task.result.links
+    if links.Count() = 0
+        Live_Trouble(true)
+        return
+    end if
+    ' A later try of the same channel takes the next link.
+    if m.srcLinkFor <> ask.url
+        m.srcLinkFor = ask.url
+        m.srcLink = -1
+    end if
+    m.srcLink = (m.srcLink + 1) mod links.Count()
+    m.srcHeaders = links[m.srcLink].headers
+    Live_StartUrl(links[m.srcLink].url, ask.title)
+    m.srcHeaders = invalid
+end sub
+
+function Source_LiveHeaders(usual as object) as object
+    if type(m.srcHeaders) <> "roArray" or m.srcHeaders.Count() = 0 then return usual
+    for each h in m.srcHeaders
+        if LCase(Left(h, 11)) = "user-agent:" then return m.srcHeaders
+    end for
+    out = []
+    out.Append(usual)
+    out.Append(m.srcHeaders)
+    return out
+end function
