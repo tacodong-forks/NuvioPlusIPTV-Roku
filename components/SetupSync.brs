@@ -241,8 +241,8 @@ function SSync_WithPlaylists(data as string, text as string) as dynamic
     if entry.v <> "" then inner = SSync_Members(entry.v)
     v = invalid
     if inner <> invalid then v = SSync_Find(inner, "v")
-    if v <> invalid and Left(v.v, 1) = Chr(34)
-        v.v = SSync_Wrap(text)
+    if v <> invalid and Left(entry.v, 1) = "{"
+        if Left(v.v, 1) = "[" then v.v = text else v.v = SSync_Wrap(text)
         entry.v = SSync_Object(inner)
     else
         entry.v = SSync_Object([{ k: "t", v: SSync_Raw("str") }, { k: "v", v: SSync_Wrap(text) }])
@@ -433,6 +433,7 @@ end function
 ' Returns { ok, all, text, base, gone, localChanged, remoteChanged }; gone is what's left of it.
 function SSync_Merge(base as object, all as object, pid as string, text as string, gone as object) as object
     res = { ok: false, all: [], text: text, base: [], gone: [], localChanged: false, remoteChanged: false }
+    if Left(text.Trim(), 1) <> "[" or type(ParseJson(text)) <> "roArray" then return res
     raws = SSync_Members(text)
     if raws = invalid then return res
     items = []
@@ -508,7 +509,7 @@ function SSync_Merge(base as object, all as object, pid as string, text as strin
                             lst[k] = it.src[k]
                         end for
                         Source_Take(lst, it.src)
-                        if Stalker_Is(it.src) then lst.Append(it.src)
+                        Stalker_TakeEdit(lst, it.src)
                         res.localChanged = true
                     end if
                 end if

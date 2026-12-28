@@ -73,3 +73,13 @@ function Stalker_ToCloud(fields as object, s as object) as boolean
     e.v = SSync_Object(config)
     return true
 end function
+
+' Replace only portal-specific attributes; never copy ownership or sharing here.
+sub Stalker_TakeEdit(lst as object, src as object)
+    for each pair in Stalker_SyncNames()
+        k = pair[0]
+        if k <> "server" and k <> "user" and k <> "pass"
+            if Stalker_Is(src) and src.DoesExist(k) then lst[k] = src[k] else lst.Delete(k)
+        end if
+    end for
+end sub

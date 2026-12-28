@@ -44,9 +44,15 @@ end sub
 sub Source_LiveStop()
     m.srcWho = invalid
     m.srcLinkFor = invalid
-    if m.srcAsk <> invalid then m.srcAsk.unobserveField("result")
-    m.srcAsk = invalid
+    Source_LiveCancel()
     Source_DropExtra()
+end sub
+
+sub Source_LiveCancel()
+    if m.srcAsk = invalid then return
+    m.srcAsk.unobserveField("result")
+    m.srcAsk.control = "STOP"
+    m.srcAsk = invalid
 end sub
 
 ' ---- Sports only ----
@@ -99,8 +105,6 @@ end sub
 
 ' Asks the addon for the link of the channel being opened. True while it does.
 function Source_LiveAsk(url as string, title as string) as boolean
-    if m.srcAsk <> invalid then m.srcAsk.unobserveField("result")
-    m.srcAsk = invalid
     if Left(url, 10) <> "addon-ref:" then return false
     m.video.control = "stop"
     m.video.content = invalid
