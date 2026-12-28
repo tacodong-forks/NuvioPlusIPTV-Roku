@@ -30,6 +30,7 @@ sub Main()
     ok = Check("not live", r.items[1].live, false) and ok
     ok = Check("playlist size", r.items[4].l, "197 videos") and ok
     ok = Check("a limit", Nu_Parse({ contents: page }, 2).items.Count(), 2) and ok
+    ok = Check("compact Related renderer", Nu_Related({ contents: { twoColumnWatchNextResults: { secondaryResults: [Wrap("compactVideoRenderer", a)] } } }).Count(), 1) and ok
     ok = Check("nothing", Nu_Parse(invalid).items.Count(), 0) and ok
 
     it = Nu_FromLockup(Lockup("VIDEO", "v1", "3:10", [["Artist"], ["5M views", "2 days ago"]]))
@@ -83,6 +84,18 @@ sub Main()
     ok = Check("second caption", Nu_CaptionAt(lines, 3000), "three") and ok
     ok = Check("after it", Nu_CaptionAt(lines, 5000), "") and ok
     ok = Check("into the next minute", Nu_CaptionAt(Nu_CaptionPage(pages, 1), 61000), "over" + Chr(10) + "it") and ok
+    big = []
+    for i = 0 to 999
+        big.Push({ tStartMs: i * 1000, dDurationMs: 1000, segs: [{ utf8: String(1024, "X") }] })
+    end for
+    limited = Nu_Captions({ events: big })
+    ok = Check("caption payload limit", Len(FormatJson(limited)) < 420000, true) and ok
+    ok = Check("oversized cue trimmed", Len(Nu_CaptionAt(Nu_CaptionPage(limited, 0), 0)), 512) and ok
+    long = []
+    for i = 0 to 4499
+        long.Push({ tStartMs: i * 2400, dDurationMs: 2400, segs: [{ utf8: "about thirty-eight letters in this line" }] })
+    end for
+    ok = Check("a three hour video keeps its captions", Nu_Captions({ events: long }).Count(), 180) and ok
     ok = Check("no captions", Nu_CaptionPage(invalid, 0).Count(), 0) and ok
     tracks = [{ lang: "en", auto: true }, { lang: "en-GB", auto: false }, { lang: "de", auto: false }]
     ok = Check("written ones win", Nu_PickTrack(tracks, "en"), 1) and ok

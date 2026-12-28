@@ -109,7 +109,7 @@ end function
 ' kind: video, channel or playlist. t title, c channel, ci channel id,
 ' n views and age, l length, live, p picture.
 function Nu_Item(kind as string, id as string, title as string) as object
-    return { kind: kind, id: id, t: title, c: "", ci: "", n: "", l: "", live: false, p: "" }
+    return { kind: kind, id: id, t: Left(title, 240), c: "", ci: "", n: "", l: "", live: false, p: "" }
 end function
 
 function Nu_FromVideo(v as object) as dynamic
@@ -231,6 +231,7 @@ function Nu_Parse(reply as dynamic, limit = 100 as integer) as object
 end function
 
 sub Nu_Walk(node as dynamic, out as object)
+    if out.items.Count() >= out.limit and out.more <> "" then return
     if type(node) = "roArray"
         for each entry in node
             Nu_Walk(entry, out)
@@ -242,12 +243,12 @@ sub Nu_Walk(node as dynamic, out as object)
         v = node[k]
         if type(v) = "roArray" or type(v) = "roAssociativeArray"
             it = invalid
-            if k = "videoRenderer"
-                it = Nu_FromVideo(v)
+            if k = "videoRenderer" or k = "compactVideoRenderer" or k = "playlistVideoRenderer"
+                if out.items.Count() < out.limit then it = Nu_FromVideo(v)
             else if k = "lockupViewModel"
-                it = Nu_FromLockup(v)
+                if out.items.Count() < out.limit then it = Nu_FromLockup(v)
             else if k = "channelRenderer"
-                it = Nu_FromChannel(v)
+                if out.items.Count() < out.limit then it = Nu_FromChannel(v)
             else if k = "continuationItemRenderer" or k = "continuationItemViewModel"
                 if out.more = "" and v.trigger = "CONTINUATION_TRIGGER_ON_ITEM_SHOWN" then out.more = Nu_Token(v)
             else if k <> "reelShelfRenderer" and k <> "gridShelfViewModel" and k <> "shortsLockupViewModel" and k <> "header"
@@ -255,6 +256,10 @@ sub Nu_Walk(node as dynamic, out as object)
             end if
             if it <> invalid and it.t <> "" and out.items.Count() < out.limit and not out.seen.DoesExist(it.kind + it.id)
                 out.seen[it.kind + it.id] = true
+                it.c = Left(it.c, 120)
+                it.n = Left(it.n, 160)
+                it.l = Left(it.l, 32)
+                it.p = Left(it.p, 2048)
                 out.items.Push(it)
             end if
         end if
@@ -438,8 +443,10 @@ function Nu_Segments(reply as dynamic, id as string, kinds as object) as object
                 act = Str_Of(s.actionType)
                 if (act = "" or act = "skip") and wanted.DoesExist(Str_Of(s.category)) and type(s.segment) = "roArray" and s.segment.Count() > 1
                     if s.segment[1] > s.segment[0] then out.Push({ a: s.segment[0], b: s.segment[1], kind: s.category })
+                    if out.Count() >= 200 then exit for
                 end if
             end for
+            exit for
         end if
     end for
     out.SortBy("a")
@@ -488,10 +495,15 @@ function Nu_Captions(reply as dynamic) as object
         end for
     end if
     pages = {}
+    bytes = 0
     for each c in cues
-        if c.b > c.a
-            line = c.a.ToStr() + Chr(9) + c.b.ToStr() + Chr(9) + c.t.Replace(Chr(9), " ")
+        if c.b > c.a and c.a >= 0
+            ' An individual line must not fill a page or span hundreds of them.
+            if c.b - c.a > 120000 then c.b = c.a + 120000
+            line = c.a.ToStr() + Chr(9) + c.b.ToStr() + Chr(9) + Left(c.t.Replace(Chr(9), " "), 512)
             for p = Int(c.a / 60000) to Int((c.b - 1) / 60000)
+                bytes = bytes + Len(line) + 24
+                if bytes > 400000 then return pages
                 k = p.ToStr()
                 if pages[k] = invalid then pages[k] = line else pages[k] = pages[k] + Chr(10) + line
             end for

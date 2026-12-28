@@ -99,7 +99,14 @@ function NuT_Fetch(url as string, headers as object, body as string) as object
         t.AsyncCancel()
         return { code: 0, body: "" }
     end if
-    return { code: msg.GetResponseCode(), body: msg.GetString() }
+    code = msg.GetResponseCode()
+    if code <> 200 then return { code: code, body: "" }
+    text = msg.GetString()
+    ' Playlists can exceed 1 MB; cap what is parsed, even in the Task.
+    maxBytes = 4194304
+    if App_Lite() then maxBytes = 2097152
+    if Len(text) > maxBytes then return { code: 413, body: "" }
+    return { code: code, body: text }
 end function
 
 function NuT_List(r as object) as object
