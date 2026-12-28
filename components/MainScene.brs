@@ -1428,6 +1428,7 @@ sub onServerChanged()
     end if
     if what = "iptv"
         if m.livePage <> invalid then m.livePage.reload = true
+        SSync_Changed()
         if m.settingsOpen then refreshSettings()
         return
     end if
