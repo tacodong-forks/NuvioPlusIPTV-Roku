@@ -97,7 +97,7 @@ end function
 function CatchNext_Info() as object
     nxt = CatchNext_Now()
     if nxt = invalid then return {}
-    out = { kicker: L("Siguiente programa"), hint: L("Atrás: parar aquí"), last: 11, thumb: Str_Of(m.ctx.catchAt.chan.logo) }
+    out = { kicker: L("Siguiente programa"), hint: L("Atrás: parar aquí"), last: 11, waitForEnd: true, thumb: Str_Of(m.ctx.catchAt.chan.logo) }
     if Bool_Of(nxt.live, false)
         out.code = L("EN VIVO")
         out.title = Str_Of(m.ctx.catchAt.chan.name)
@@ -159,10 +159,11 @@ function CatchNext_Event(kind as string, ev as object) as boolean
         length = ToInt(ev.duration, 0)
         if length <= 0 then length = c.edge - c.a
         if not playbackEnded(ToInt(ev.position, 0), length) then return false
-        if CatchNext_Now() <> invalid and Bool_Of(St_Pref("autoNext"), true)
+        if Bool_Of(m.sleepAtEnd, false)
+            Sleep_Fire()
+        else if CatchNext_Now() <> invalid and Bool_Of(St_Pref("autoNext"), true)
             Next_Auto()
         else
-            m.sleepAtEnd = false
             closePlayer(true)
         end if
         return true

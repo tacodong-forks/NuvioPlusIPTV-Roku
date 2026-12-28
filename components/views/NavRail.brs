@@ -29,8 +29,10 @@ sub Nav_Build()
     items.Push({ id: "library", label: L("Biblioteca"), icon: "pkg:/images/ic_library.png" })
     if m.top.calendar then items.Push({ id: "calendar", label: L("Calendario"), icon: "pkg:/images/ic_calendar.png" })
     items.Push({ id: "settings", label: L("Ajustes"), icon: "pkg:/images/ic_settings.png" })
+    ' Keep the last 76px pill 52px above the bottom, even with all entries on.
     y = 400
-    if items.Count() > 7 then y = 1036 - items.Count() * 92
+    maxY = 1028 - 76 - (items.Count() - 1) * 92
+    if y > maxY then y = maxY
     gap = 104
     if items.Count() > 8 then gap = 98
     my = 180 + Int((872 - ((items.Count() - 1) * gap + 76)) / 2)

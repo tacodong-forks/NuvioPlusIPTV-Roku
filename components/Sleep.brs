@@ -14,7 +14,7 @@ sub Sleep_Open(ends as integer)
     if m.sleep <> invalid then line = L("Quedan {n} min").Replace("{n}", Int((Sleep_Left() + 59) / 60).ToStr())
     items = [{ id: "off", label: L("Desactivado"), checked: cur = "" }]
     focus = 0
-    if ends > CreateObject("roDateTime").AsSeconds() + 90
+    if ends > CreateObject("roDateTime").AsSeconds()
         items.Push({ id: "end", label: L("Al terminar este programa"), badge: Live_ClockAt(ends), checked: cur = "end" })
     else if m.player.visible and CatchNext_On()
         items.Push({ id: "end", label: L("Al terminar este programa"), checked: cur = "end" })
@@ -43,7 +43,7 @@ function Sleep_Sheet(handler as string, choice as string, data as dynamic) as bo
     else if choice = "end"
         if ToInt(data.ends, 0) > 0
             Sleep_Set("end", data.ends - CreateObject("roDateTime").AsSeconds())
-        else
+        else if m.player.visible and CatchNext_On()
             m.sleepAtEnd = true
         end if
         Toast_Show(L("Temporizador de apagado: {n}").Replace("{n}", L("Al terminar este programa")))
