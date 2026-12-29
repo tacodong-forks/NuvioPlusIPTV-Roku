@@ -232,6 +232,8 @@ sub Watch_Start()
     m.previewTimer.control = "stop"
     m.mode = "watch"
     m.guideGroup.visible = false
+    m.groupPanel.visible = false
+    m.caps.visible = false
     m.watch.visible = true
     m.watchMsg.text = ""
     Screen_Apply(m.video, Screen_Mode("live"), false)
@@ -259,9 +261,7 @@ sub Watch_Leave()
     m.barTimer.control = "stop"
     m.watch.visible = false
     m.guideGroup.visible = true
-    m.video.translation = [1302, 112]
-    m.video.width = 498
-    m.video.height = 280
+    Live_PlacePreview()
     if not Bool_Of(m.prefs.preview, true) then Live_StopVideo()
     if m.playingKey <> "" and Key_Has(m.playingKey)
         idx = Key_At(m.playingKey)
@@ -270,6 +270,7 @@ sub Watch_Leave()
         end for
     end if
     m.zone = "grid"
+    Tabs_Show()
     Live_ClampTop()
     Live_ResetWindow()
     Live_AskGuide()

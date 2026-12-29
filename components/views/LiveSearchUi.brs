@@ -81,6 +81,8 @@ sub LiveSearch_Open()
     m.previewTimer.control = "stop"
     if m.mode = "watch" then Overlay_Hide() else Live_StopVideo()
     m.groupPanel.visible = false
+    m.gridBody.translation = [0, 0]
+    m.caps.visible = false
     m.zone = "search"
     m.ls.g.visible = true
     m.ls.onList = false
@@ -111,6 +113,7 @@ sub LiveSearch_Close(leave = false as boolean)
     if m.mode = "watch"
         Watch_ShowBar()
     else
+        Tabs_Show()
         Live_Render()
         Live_SchedulePreview()
     end if
@@ -311,6 +314,9 @@ sub LiveSearch_Find(key as string, at as integer)
     end if
     if vp < 0 then return
     m.zone = "grid"
+    m.tab = "guide"
+    m.nRows = m.gridRows
+    Tabs_Show()
     m.sel = vp
     Live_ClampTop()
     m.winStart = at - (at mod 1800)

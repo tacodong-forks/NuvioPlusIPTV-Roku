@@ -75,6 +75,8 @@ sub onLiveEvent()
         m.nav.visible = not (Bool_Of(m.liveWatchOn, false) or Bool_Of(m.livePanelOn, false))
     else if action = "options"
         Live_OptionsSheet(ev)
+    else if action = "tools"
+        Sheet_Open({ title: L("Herramientas"), subtitle: L("TV en vivo"), items: [{ id: "search", label: L("Buscar canales y programas") }, { id: "settings", label: L("Ajustes de TV en vivo") }, { id: "refresh", label: L("Actualizar canales y guía") }] }, "liveTools", {})
     else if action = "remind"
         Live_RemindSheet(ev)
     else if action = "replay"
@@ -184,6 +186,16 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if Source_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
     if Stalker_Sheet(handler, choice, data) then return true
+    if handler = "liveTools"
+        Live_FocusBack()
+        if choice = "settings"
+            openSettings()
+            if m.settings.hasField("section") then m.settings.section = "live"
+        else if choice = "search" or choice = "refresh"
+            m.livePage.command = { action: choice }
+        end if
+        return true
+    end if
     if handler = "liveOpts"
         if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }
@@ -511,9 +523,9 @@ function Live_Sections() as object
     sec.rows.Push(Set_Toggle("liveSet:twoLine", L("Nombres en dos líneas"), L("Para nombres largos."), Bool_Of(pr.twoLine, false)))
     sec.rows.Push(Set_Toggle("liveSet:times", L("Horario en cada programa"), "", Bool_Of(pr.times, true)))
     sec.rows.Push(Set_Toggle("liveSet:nowLine", L("Línea de la hora actual"), "", Bool_Of(pr.nowLine, true)))
-    sec.rows.Push(Set_Toggle("liveSet:markPlaying", L("Marcar el canal que se está viendo"), L("Un borde rojo en el canal que suena."), Bool_Of(pr.markPlaying, true)))
+    sec.rows.Push(Set_Toggle("liveSet:markPlaying", L("Marcar el canal que se está viendo"), L("Un borde en el canal que suena."), Bool_Of(pr.markPlaying, true)))
     sec.rows.Push(Set_Toggle("liveSet:tmdbArt", L("Imágenes de películas y series"), L("Si la guía no trae imagen, la busca en TMDB por el título del programa. Necesita tu clave de TMDB."), Bool_Of(pr.tmdbArt, true)))
-    sec.rows.Push(Set_Toggle("liveSet:preview", L("Vista previa"), L("Reproduce el canal en la esquina al quedarte en él."), Bool_Of(pr.preview, true)))
+    sec.rows.Push(Set_Toggle("liveSet:preview", L("Vista previa"), L("OK reproduce el canal en la esquina. Otra vez OK lo abre en pantalla completa."), Bool_Of(pr.preview, true)))
     sec.rows.Push(Set_Header(L("Al abrir TV en vivo")))
     sec.rows.Push(Set_Toggle("liveSet:lastGroup", L("Abrir en el último grupo"), "", Bool_Of(pr.lastGroup, true)))
     sec.rows.Push(Set_Toggle("liveSet:startLast", L("Empezar en el último canal"), L("Abre directo en pantalla completa el último canal que viste."), Bool_Of(pr.startLast, false)))

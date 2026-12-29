@@ -55,6 +55,13 @@ function Mui_Button(parent as object, icon as string, text as string, h = 62 as 
     s = Int(h * 0.46)
     b.h = h
     b.s = s
+    ' A dark gap, or the outline would not show around the selected one.
+    b.gap = b.g.createChild("Poster")
+    b.gap.uri = "pkg:/images/pill60.9.png"
+    b.gap.blendColor = Mui_Color("bg")
+    b.gap.translation = [-4, -4]
+    b.g.removeChild(b.gap)
+    b.g.insertChild(b.gap, 1)
     b.icon = b.g.createChild("Poster")
     b.icon.uri = icon
     b.icon.width = s
@@ -80,6 +87,15 @@ function Mui_PaintButton(b as object, selected as boolean, focused as boolean) a
         w = 20 + b.s + 12 + b.tw + 22
     end if
     Mui_SizeBox(b, w, b.h)
+    b.gap.width = w + 8
+    b.gap.height = b.h + 8
+    b.gap.visible = selected and focused
+    b.ring.translation = [-4, -4]
+    if selected and focused
+        b.ring.translation = [-8, -8]
+        b.ring.width = w + 16
+        b.ring.height = b.h + 16
+    end if
     b.icon.translation = [x, Int((b.h - b.s) / 2)]
     b.label.translation = [x + b.s + 12, 0]
     b.label.visible = open
@@ -95,4 +111,18 @@ function Mui_PaintButton(b as object, selected as boolean, focused as boolean) a
     b.icon.blendColor = ink
     b.label.color = ink
     return w
+end function
+
+' amount 0 to 1 of the second color over the first.
+function Mui_Mix(under as string, over as string, amount as float) as string
+    out = "0x"
+    for i = 3 to 7 step 2
+        a = Val(Mid(under, i, 2), 16)
+        b = Val(Mid(over, i, 2), 16)
+        n = Int(a + (b - a) * amount + 0.5)
+        h = StrI(n, 16).Trim()
+        if Len(h) < 2 then h = "0" + h
+        out = out + UCase(h)
+    end for
+    return out + "FF"
 end function

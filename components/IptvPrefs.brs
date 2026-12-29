@@ -32,9 +32,9 @@ sub Iptv_SaveStore(kind as string, v as object)
 end sub
 
 function Iptv_SizeSpec(size as string) as object
-    if size = "compact" then return { step: 64, h: 58, title: 22, time: 19, name: 22, num: 22, logoW: 80, logoH: 44, nameW: 220 }
-    if size = "large" then return { step: 102, h: 94, title: 30, time: 24, name: 28, num: 28, logoW: 128, logoH: 72, nameW: 280 }
-    return { step: 80, h: 72, title: 25, time: 21, name: 24, num: 24, logoW: 104, logoH: 56, nameW: 250 }
+    if size = "compact" then return { step: 73, h: 63, title: 22, time: 17, name: 22, num: 18, logoW: 80, logoH: 44, nameW: 220 }
+    if size = "large" then return { step: 108, h: 96, title: 29, time: 22, name: 28, num: 24, logoW: 120, logoH: 74, nameW: 280 }
+    return { step: 91, h: 79, title: 24, time: 18, name: 24, num: 20, logoW: 93, logoH: 62, nameW: 250 }
 end function
 
 sub Iptv_SetFont(label as object, size as integer, bold as boolean)

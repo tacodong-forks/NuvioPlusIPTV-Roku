@@ -8,34 +8,83 @@ sub Groups_Init()
     m.gpSel = 0
     m.gpTop = 0
     m.gpN = 8
+    m.gpKind = ""
     m.gpNodes = []
-    for r = 0 to m.gpN - 1
+    for r = 0 to 10
         g = m.gpRows.createChild("Group")
-        g.translation = [0, r * 108]
+        ring = g.createChild("Poster")
+        ring.uri = "pkg:/images/card.9.png"
+        ring.translation = [-4, -4]
+        ring.blendColor = m.accent
         bg = g.createChild("Poster")
         bg.uri = "pkg:/images/card.9.png"
-        bg.width = 660
-        bg.height = 100
         icon = g.createChild("Poster")
-        icon.translation = [30, 37]
         icon.width = 26
         icon.height = 26
         lb = g.createChild("Label")
-        lb.translation = [78, 0]
-        lb.width = 460
-        lb.height = 100
         lb.vertAlign = "center"
         lb.maxLines = 1
-        Iptv_SetFont(lb, 25, true)
+        Iptv_SetFont(lb, 24, false)
         cnt = g.createChild("Label")
-        cnt.translation = [540, 0]
-        cnt.width = 92
-        cnt.height = 100
         cnt.vertAlign = "center"
         cnt.horizAlign = "right"
         Iptv_SetFont(cnt, 22, false)
-        m.gpNodes.Push({ g: g, bg: bg, icon: icon, lb: lb, cnt: cnt })
+        m.gpNodes.Push({ g: g, ring: ring, bg: bg, icon: icon, lb: lb, cnt: cnt })
     end for
+    Groups_Place("watch")
+end sub
+
+' "watch": a panel over the video. "guide": beside the listings, which move over.
+' "channels": the first panel of the Channels page. Search stays in the first row
+' of the last two.
+sub Groups_Place(kind as string)
+    if m.gpKind = kind then return
+    m.gpKind = kind
+    over = kind = "watch"
+    for each id in ["gpShade", "gpBack", "gpTitle", "gpHint"]
+        m.top.findNode(id).visible = over
+    end for
+    at = [56, 148]
+    w = 660
+    h = 100
+    pitch = 108
+    m.gpN = 8
+    if kind = "guide"
+        at = [151, 420]
+        w = 424
+        h = 79
+        pitch = 91
+    else if kind = "channels"
+        at = [159, 235]
+        w = 374
+        h = 68
+        pitch = 75
+        m.gpN = 11
+    end if
+    m.gpRows.translation = at
+    for r = 0 to m.gpNodes.Count() - 1
+        n = m.gpNodes[r]
+        y = r * pitch
+        rh = h
+        if not over then y = y - pitch
+        if kind = "guide" and r = 0
+            y = -66
+            rh = 57
+        end if
+        n.g.translation = [0, y]
+        n.ring.width = w + 8
+        n.ring.height = rh + 8
+        n.bg.width = w
+        n.bg.height = rh
+        n.icon.translation = [20, Int(rh / 2) - 13]
+        n.lb.translation = [62, 0]
+        n.lb.width = w - 160
+        n.lb.height = rh
+        n.cnt.translation = [w - 112, 0]
+        n.cnt.width = 92
+        n.cnt.height = rh
+    end for
+    m.gpTop = 0
 end sub
 
 sub Live_BuildGroups()
@@ -193,28 +242,50 @@ sub Groups_Open()
     m.zone = "groups"
     m.gpSel = m.groupIdx
     m.previewTimer.control = "stop"
-    if m.mode = "watch" then m.overlay.visible = false
+    if m.mode = "watch"
+        m.overlay.visible = false
+        Groups_Place("watch")
+        m.top.event = { action: "panel", on: true }
+    else
+        Groups_Place(m.tab)
+        if m.tab = "guide" then m.gridBody.translation = [444, 0]
+        Live_Render()
+    end if
     m.groupPanel.visible = true
-    m.top.event = { action: "panel", on: true }
     Groups_Render()
 end sub
 
 sub Groups_Close()
     if m.zone <> "groups" then return
-    m.groupPanel.visible = false
-    m.top.event = { action: "panel", on: false }
     m.zone = "grid"
-    if m.mode = "watch" then Overlay_Show()
-    if m.mode = "guide" then Live_Render()
+    if m.mode = "watch"
+        m.groupPanel.visible = false
+        m.top.event = { action: "panel", on: false }
+        Overlay_Show()
+        return
+    end if
+    m.groupPanel.visible = m.tab = "channels"
+    m.gridBody.translation = [0, 0]
+    Live_Render()
 end sub
 
 sub Groups_Render()
-    if m.gpSel < m.gpTop then m.gpTop = m.gpSel
+    ' Beside the guide and the channels, the first row is always the search.
+    keep = 0
+    if m.gpKind <> "watch" then keep = 1
+    if m.gpSel >= keep and m.gpSel < m.gpTop + keep then m.gpTop = m.gpSel - keep
     if m.gpSel > m.gpTop + m.gpN - 1 then m.gpTop = m.gpSel - m.gpN + 1
     if m.gpTop < 0 then m.gpTop = 0
+    for r = m.gpN to m.gpNodes.Count() - 1
+        m.gpNodes[r].g.visible = false
+    end for
+    rest = "0x1A1A21E6"
+    if m.gpKind = "guide" then rest = Mui_Color("sheer")
+    if m.gpKind = "channels" then rest = Mui_Color("card")
     for r = 0 to m.gpN - 1
         node = m.gpNodes[r]
         i = m.gpTop + r
+        if keep = 1 and r = 0 then i = 0
         if i >= m.groups.Count()
             node.g.visible = false
         else
@@ -225,6 +296,7 @@ sub Groups_Render()
             icon = ""
             if grp.id = "search"
                 node.cnt.text = ""
+                if keep = 1 then node.lb.text = L("Buscar")
                 icon = "pkg:/images/ic_search.png"
             end if
             if grp.id = "fav" or Bool_Of(grp.star, false) then icon = "pkg:/images/ic_star.png"
@@ -232,21 +304,19 @@ sub Groups_Render()
             if grp.id = "recent" then icon = "pkg:/images/ic_replay.png"
             node.icon.uri = icon
             node.icon.visible = icon <> ""
-            if i = m.gpSel
-                node.bg.blendColor = "0xF2F2F7FF"
-                node.lb.color = "0x111114FF"
-                node.cnt.color = "0x3A3A44FF"
-                node.icon.blendColor = "0x111114FF"
+            focused = i = m.gpSel and m.zone = "groups"
+            node.ring.visible = focused
+            node.ring.blendColor = m.accent
+            node.lb.color = "0xFFFFFFFF"
+            node.cnt.color = Mui_Color("dim")
+            node.icon.blendColor = "0xFFFFFFFF"
+            if icon = "pkg:/images/ic_star.png" then node.icon.blendColor = Mui_Color("star")
+            if focused
+                node.bg.blendColor = Mui_Color("focus")
             else if i = m.groupIdx
-                node.bg.blendColor = "0x2C2C36F0"
-                node.lb.color = "0xFFFFFFFF"
-                node.cnt.color = "0xE5E5EEFF"
-                node.icon.blendColor = "0xFFC94DFF"
+                node.bg.blendColor = Mui_Mix(Mui_Color("card"), m.accent, 0.2)
             else
-                node.bg.blendColor = "0x1A1A21E6"
-                node.lb.color = "0xC9C9D6FF"
-                node.cnt.color = "0x80808EFF"
-                node.icon.blendColor = "0xFFC94DFF"
+                node.bg.blendColor = rest
             end if
         end if
     end for
@@ -254,7 +324,10 @@ end sub
 
 function Groups_Key(key as string) as boolean
     n = m.groups.Count()
-    if key = "up" or key = "down"
+    if key = "up" and m.gpSel = 0 and m.mode <> "watch"
+        Groups_Close()
+        Top_Enter()
+    else if key = "up" or key = "down"
         if key = "up" then m.gpSel = m.gpSel - 1 else m.gpSel = m.gpSel + 1
         if m.gpSel < 0 then m.gpSel = n - 1
         if m.gpSel >= n then m.gpSel = 0
@@ -270,12 +343,12 @@ function Groups_Key(key as string) as boolean
         if m.mode = "watch"
             Groups_Close()
         else
-            m.groupPanel.visible = false
-            m.zone = "grid"
-            Live_Render()
-            m.top.event = { action: "panel", on: false }
+            Groups_Close()
             m.top.event = { action: "nav" }
         end if
+    else if key = "back" and m.mode <> "watch"
+        Groups_Close()
+        m.top.event = { action: "nav" }
     else if key = "right" or key = "back"
         Groups_Close()
     else if key = "options"
@@ -300,9 +373,7 @@ sub Groups_Pick(idx as integer)
     end if
     m.groupIdx = idx
     St_Set("iptvLastGroup_" + St_ActiveProfile().id, grp.label)
-    m.groupPanel.visible = false
-    m.zone = "grid"
-    m.top.event = { action: "panel", on: false }
+    Groups_Close()
     Live_ApplyGroup(true)
     if m.mode = "watch"
         m.sel = Watch_PlayingPos()
