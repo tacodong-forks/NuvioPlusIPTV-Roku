@@ -234,8 +234,8 @@ end sub
 
 function Live_Name(c as object) as string
     if c = invalid then return ""
-    if m.names.DoesExist(c.k) then return Str_Shown(Str_Of(m.names[c.k]))
-    return Str_Shown(Str_Of(c.n))
+    if m.names.DoesExist(c.k) then return Str_Shown(Str_Of(m.names[c.k]), true)
+    return Str_Shown(Str_Of(c.n), true)
 end function
 
 function Live_Number(vp as integer) as string
@@ -446,11 +446,11 @@ sub Live_ClockText()
         m.top.event = { action: "toast", text: L("La guía tardó demasiado en cargar. Revisa el enlace en Ajustes → TV en vivo.") }
     end if
     if m.epgLoading and m.epgText <> ""
-        m.topStatus.text = m.epgText
+        Cjk_Text(m.topStatus, m.epgText)
     else if m.epgLoading
-        m.topStatus.text = L("Cargando guía...")
+        Cjk_Text(m.topStatus, L("Cargando guía..."))
     else
-        m.topStatus.text = ""
+        Cjk_Text(m.topStatus, "")
     end if
     m.clock.text = Fmt_Clock(Live_LocalNow())
 end sub
@@ -838,7 +838,7 @@ sub Live_Render()
             focusedRow = m.zone = "grid" and vp = m.sel
             if m.colLogo >= 0 then row.logo.uri = Str_Of(c.l)
             row.num.text = Live_Number(vp)
-            row.name.text = Live_Name(c)
+            if row.name.visible then Cjk_Text(row.name, Live_Name(c))
             row.star.visible = m.favs.DoesExist(c.k)
             row.past.visible = Str_Of(c.cu) <> "" and m.colName >= 0
             row.focus.visible = false
@@ -873,14 +873,16 @@ sub Live_Render()
                 node.title.visible = showText
                 node.tm.visible = showText and showTimes and w > 120
                 if cell.gap
-                    if type(Live_Progs(c)) = "roArray" then node.title.text = L("Sin información") else node.title.text = Live_Name(c)
+                    if showText
+                        if type(Live_Progs(c)) = "roArray" then Cjk_Text(node.title, L("Sin información")) else Cjk_Text(node.title, Live_Name(c))
+                    end if
                     node.tm.text = ""
                     node.title.translation = [22, 0]
                     node.title.height = m.rowH
                 else
                     node.title.translation = [22, node.ty]
                     node.title.height = node.th
-                    node.title.text = Str_Of(cell.t)
+                    if showText then Cjk_Text(node.title, Str_Of(cell.t))
                     node.tm.text = Live_Span(cell.a, cell.b)
                 end if
                 Marks_Cell(node, cell, w)
@@ -969,10 +971,10 @@ end function
 sub Live_RenderInfo()
     c = Live_Chan(m.sel)
     if c = invalid
-        m.infoTitle.text = ""
-        m.infoLine.text = ""
-        m.infoDesc.text = ""
-        m.chLine.text = ""
+        Cjk_Text(m.infoTitle, "")
+        Cjk_Text(m.infoLine, "")
+        Cjk_Text(m.infoDesc, "")
+        Cjk_Text(m.chLine, "")
         m.artLogo.uri = ""
         m.artImg.uri = ""
         m.liveBadge.visible = false
@@ -990,34 +992,34 @@ sub Live_RenderInfo()
     name = Live_Name(c)
     head = name
     if Bool_Of(m.prefs.nums, true) then head = Live_Number(m.sel) + "   " + name
-    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Shown(Str_Of(c.g))
+    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Shown(Str_Of(c.g), true)
     info = Catch_Unpack(Str_Of(c.cu), Str_Of(c.u))
     if info <> invalid then head = head + "  ·  " + L("Repetición: {n} d").Replace("{n}", info.days.ToStr())
     m.chLine.width = m.infoW
-    m.chLine.text = head
+    Cjk_Text(m.chLine, head)
     icon = ""
     if cell = invalid or cell.gap
-        m.infoTitle.text = name
+        Cjk_Text(m.infoTitle, name)
         isLive = cell <> invalid and cell.a <= now and cell.b > now
-        m.infoLine.text = ""
+        Cjk_Text(m.infoLine, "")
         if type(Live_Progs(c)) = "roArray"
-            m.infoDesc.text = L("Sin información del programa.")
+            Cjk_Text(m.infoDesc, L("Sin información del programa."))
         else if m.epgLoading and not m.epgReady
-            m.infoDesc.text = L("Leyendo guía") + "..."
+            Cjk_Text(m.infoDesc, L("Leyendo guía") + "...")
         else
-            m.infoDesc.text = L("Este canal no tiene guía.")
+            Cjk_Text(m.infoDesc, L("Este canal no tiene guía."))
         end if
         m.infoTrack.visible = false
         m.infoBar.visible = false
     else
         isLive = cell.a <= now and cell.b > now
-        m.infoTitle.text = Str_Of(cell.t)
+        Cjk_Text(m.infoTitle, Str_Of(cell.t))
         meta = [Live_DayWord(cell.a) + "  " + Live_Span(cell.a, cell.b)]
         if isLive then meta.Push(Live_Left(cell.b, now))
         if Str_Of(cell.e) <> "" then meta.Push(Str_Of(cell.e))
         if Str_Of(cell.c) <> "" then meta.Push(Str_Of(cell.c))
-        m.infoLine.text = meta.Join("   ·   ")
-        m.infoDesc.text = Str_Of(cell.d)
+        Cjk_Text(m.infoLine, meta.Join("   ·   "))
+        Cjk_Text(m.infoDesc, Str_Of(cell.d))
         icon = Str_Of(cell.i)
         if isLive
             m.infoTrack.visible = true

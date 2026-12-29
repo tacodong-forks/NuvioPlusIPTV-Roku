@@ -204,7 +204,7 @@ function Recs_Fetch(p as object) as object
         rating = ""
         v10 = Int(Val(Str_Any(r.vote_average)) * 10 + 0.5)
         if v10 > 0 then rating = Int(v10 / 10).ToStr() + "." + (v10 mod 10).ToStr()
-        out.Push({ id: rid, kind: kind, name: Str_Glyphs(name), poster: "https://image.tmdb.org/t/p/w342" + r.poster_path, background: back, logo: logo, overview: Str_OneLine(Str_Of(r.overview)), year: year, rating: rating })
+        out.Push({ id: rid, kind: kind, name: Str_Glyphs(name, true), poster: "https://image.tmdb.org/t/p/w342" + r.poster_path, background: back, logo: logo, overview: Str_OneLine(Str_Of(r.overview)), year: year, rating: rating })
     end for
     return out
 end function

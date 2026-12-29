@@ -60,6 +60,7 @@ export function stage(folder, { lite = false, properties = {} } = {}) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   for (const name of FOLDERS) cpSync(join(ROOT, name), join(folder, name), { recursive: true });
+  if (!lite) cpSync(join(ROOT, "fonts"), join(folder, "fonts"), { recursive: true });
   cpSync(join(ROOT, "fork/images"), join(folder, "images"), { recursive: true });
   const values = JSON.parse(readFileSync(join(ROOT, "fork/manifest.json"), "utf8"));
   if (lite) values.lite = "1";

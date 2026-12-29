@@ -71,7 +71,7 @@ sub Sheet_BindRow(slot as object, it as object)
         slot.label.font.size = 34
         if m.side then slot.label.font.size = 27
     end if
-    slot.label.text = label
+    Cjk_Text(slot.label, label)
     if slot.badge <> invalid
         if badge <> "" and not m.tv
             badgeRight = m.sheetW - m.pad - 12
@@ -79,7 +79,7 @@ sub Sheet_BindRow(slot as object, it as object)
             if iconUri <> "" then badgeRight = badgeRight - 58
             slot.badge.width = 210
             slot.badge.translation = [badgeRight - 210, 0]
-            slot.badge.text = badge
+            Cjk_Text(slot.badge, badge)
             slot.badge.visible = true
         else
             slot.badge.visible = false
@@ -209,8 +209,8 @@ sub render()
     m.step = rowH + gap
     m.title.width = width - pad * 2
     m.subtitle.width = width - pad * 2
-    m.title.text = Sheet_Str(cfg.title)
-    m.subtitle.text = Sheet_Str(cfg.subtitle)
+    Cjk_Text(m.title, Sheet_Str(cfg.title))
+    Cjk_Text(m.subtitle, Sheet_Str(cfg.subtitle))
     y = 40
     if m.cards then y = 52
     if m.title.text <> ""

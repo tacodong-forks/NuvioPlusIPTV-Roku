@@ -13,7 +13,7 @@ sub execute()
         if resolved = ""
             meta = Vod_Meta(id, LCase(kind), m.top.withComments)
             if Str_Of(meta.poster) = "" then meta.Delete("poster")
-            m.top.meta = Str_CleanDeep(meta)
+            m.top.meta = Str_CleanDeep(meta, true)
             return
         end if
         id = resolved
@@ -70,7 +70,7 @@ sub execute()
         merged.iptv = iptvRef
         Vod_Link(iptvRef, [Str_Of(merged.imdb), origId])
     end if
-    merged = Str_CleanDeep(merged)
+    merged = Str_CleanDeep(merged, true)
     m.top.meta = merged
     if m.top.withComments and Bool_Of(integ.traktComments, true) and Key_TraktId(integ) <> "" and Str_Of(merged.imdb) <> ""
         comments = Trakt_Comments(integ, kind, merged.imdb)

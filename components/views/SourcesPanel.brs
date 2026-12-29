@@ -46,7 +46,7 @@ sub onData()
     m.streams = []
     if type(d.streams) = "roArray" then m.streams = d.streams
     m.current = ToInt(d.current, -1)
-    m.info.text = Str_Of(d.info)
+    Cjk_Text(m.info, Str_Of(d.info))
     names = []
     seen = {}
     for each s in m.streams
@@ -95,7 +95,7 @@ sub Chips_Build()
         pill.height = 58
         label = g.createChild("Label")
         label.font = "font:SmallestBoldSystemFont"
-        label.text = Left(c.label, 28)
+        Cjk_Text(label, Left(c.label, 28))
         label.height = 58
         label.vertAlign = "center"
         label.translation = [24, 0]

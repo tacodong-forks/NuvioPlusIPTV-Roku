@@ -1,7 +1,7 @@
 sub BrowseVod_Init()
     m.vodPage = m.top.findNode("browseVodPage")
     m.vodBar = m.top.findNode("browseVodBar")
-    m.vodCats = m.top.findNode("browseVodCategories")
+    m.vodCats = Cjk_List(m.top.findNode("browseVodCategories"))
     m.vodRows = m.top.findNode("browseVodRows")
     m.vodStatus = m.top.findNode("browseVodStatus")
     m.vodCaption = m.top.findNode("browseVodCaption")
@@ -92,14 +92,14 @@ sub BrowseVod_Request(offset as integer)
     m.vodRows.visible = false
     m.vodStatus.visible = true
     m.vodButtons.visible = false
-    m.vodCaption.text = m.vodQuery
+    Cjk_Text(m.vodCaption, m.vodQuery)
     if m.vodChoices.Count() = 0
         m.vodStatus.text = L("No hay elementos para mostrar")
         return
     end if
     group = m.vodChoices[m.vodGroupAt]
     m.vodGroupKey = group.key
-    if m.vodQuery = "" then m.vodCaption.text = BrowseVod_Name(group)
+    if m.vodQuery = "" then Cjk_Text(m.vodCaption, BrowseVod_Name(group))
     m.vodStatus.text = L("Cargando...")
     m.vodTask = CreateObject("roSGNode", "BrowseVodTask")
     m.vodTask.gid = ToInt(group.id, -1)

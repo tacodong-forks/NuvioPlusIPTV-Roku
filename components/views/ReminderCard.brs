@@ -29,9 +29,9 @@ sub Card_Next()
     m.busy = true
     info = m.queue.Shift()
     m.logo.uri = Str_Of(info.logo)
-    m.head.text = Str_Of(info.head)
-    m.title.text = Str_Of(info.title)
-    m.line.text = Str_Of(info.line)
+    Cjk_Text(m.head, Str_Of(info.head))
+    Cjk_Text(m.title, Str_Of(info.title))
+    Cjk_Text(m.line, Str_Of(info.line))
     m.slideIn.control = "start"
     m.stay.control = "stop"
     m.stay.control = "start"

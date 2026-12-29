@@ -88,6 +88,35 @@ sub Main()
     b = { name: "The Movie", description: "A story." }
     Ol_Apply(b, d, "movie", "9", "k", "en-US", false)
     ok = Check("text the Roku can't draw", b.name + "|" + b.origKey, "The Movie|") and ok
+    zh = Chr(31616) + Chr(20307) + " / " + Chr(32321) + Chr(39636)
+    overview = zh + Chr(12290)
+    kana = Chr(12354)
+    ok = Check("without font, Chinese still filtered", not Ol_CanDraw("zh") and not Ol_CanDraw("cn") and Str_HasForeign(zh), true) and ok
+    ok = Check("without font, glyph cleanup unchanged", Str_Glyphs("Title " + zh, true), "Title") and ok
+    m.global = { hasCjk: true }
+    ok = Check("with font, both Chinese codes enabled", Ol_CanDraw("zh-TW") and Ol_CanDraw("cn"), true) and ok
+    ok = Check("Chinese and punctuation render", not Str_HasForeign(overview) and Str_Glyphs(overview, true) = overview, true) and ok
+    ok = Check("uncovered Han still filtered", Str_HasForeign(Chr(40869)) and Str_Glyphs(Chr(40869), true) = "", true) and ok
+    ok = Check("other scripts still filtered", not Ol_CanDraw("ja") and not Ol_CanDraw("ko") and not Ol_CanDraw("th") and not Ol_CanDraw("ar") and Str_HasForeign(zh + kana) and Str_HasForeign(zh + Chr(54620)), true) and ok
+    ok = Check("opt-in cleaner preserves existing callers", Str_Glyphs("Title " + zh), "Title") and ok
+    d = { original_language: "cn", original_title: zh, origin_country: ["HK"], translations: { translations: [{ iso_639_1: "zh", iso_3166_1: "HK", data: { overview: overview } }] } }
+    b = { name: "The Movie", description: "A story." }
+    Ol_Apply(b, d, "movie", "9", "k", "en-US", false)
+    ok = Check("Chinese globe changes text", b.name = zh and b.description = overview and b.origOn, true) and ok
+    m.pref.tmdbOriginalOff = "movie:9"
+    b = { name: "The Movie", description: "A story." }
+    Ol_Apply(b, d, "movie", "9", "k", "en-US", false)
+    ok = Check("Chinese globe switches back", b.name = "The Movie" and b.description = "A story." and not b.origOn, true) and ok
+    m.pref.tmdbOriginalOff = ""
+    d.original_language = "ja"
+    b = { name: "The Movie", description: "A story." }
+    Ol_Apply(b, d, "movie", "9", "k", "en-US", false)
+    ok = Check("Japanese original in Han only is still filtered", b.name = "The Movie" and b.origKey = "", true) and ok
+    d.original_language = "cn"
+    m.seasons = [{ episodes: [{ season_number: 1, episode_number: 1, name: zh, overview: overview }, { season_number: 1, episode_number: 2, name: zh + Chr(54620), overview: overview }] }]
+    b = { name: "The Show", videos: [{ season: 1, episode: 1 }, { season: 1, episode: 2, name: "Fallback" }] }
+    Ol_Apply(b, d, "tv", "9", "k", "en-US", false)
+    ok = Check("Chinese original episodes and per-field fallback", b.videos[0].name = zh and b.videos[0].overview = overview and b.videos[1].name = "Fallback" and b.videos[1].overview = overview, true) and ok
     if ok then print "ALL PASSED"
 end sub
 
@@ -100,6 +129,7 @@ function Http_FetchJson(url as string, timeoutMs as integer) as dynamic
 end function
 
 function Http_FetchJsonAll(urls as object, timeoutMs as integer) as object
+    if m.seasons <> invalid then return m.seasons
     return []
 end function
 

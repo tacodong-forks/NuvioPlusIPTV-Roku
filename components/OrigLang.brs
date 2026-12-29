@@ -142,7 +142,8 @@ end function
 ' pictures, so those still work.
 function Ol_CanDraw(original as string) as boolean
     code = LCase(original).Split("-")[0]
-    for each c in ["ja", "ko", "zh", "cn", "th", "ar", "he", "iw", "fa", "ur", "ps", "hi", "mr", "ne", "bn", "pa", "gu", "ta", "te", "kn", "ml", "si", "km", "lo", "my", "bo", "ka", "am", "dz", "ug", "yi", "sd"]
+    if Ol_IsChinese(code) then return Cjk_Available()
+    for each c in ["ja", "ko", "th", "ar", "he", "iw", "fa", "ur", "ps", "hi", "mr", "ne", "bn", "pa", "gu", "ta", "te", "kn", "ml", "si", "km", "lo", "my", "bo", "ka", "am", "dz", "ug", "yi", "sd"]
         if c = code then return false
     end for
     return true

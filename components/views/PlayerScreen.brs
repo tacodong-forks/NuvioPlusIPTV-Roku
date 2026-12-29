@@ -165,14 +165,14 @@ sub onInfo()
     if not Bool_Of(info.isSeries, false) then m.fallbackDur = runtimeOf(Str_Of(info.metaLine))
     m.clock.visible = Bool_Of(info.clock, true)
     m.ends.visible = Bool_Of(info.clock, true)
-    m.title.text = Str_Of(info.title)
-    m.pauseTitle.text = Str_Of(info.title)
-    m.meta.text = Str_Of(info.metaLine)
-    m.pauseMeta.text = Str_Of(info.metaLine)
-    m.pauseDesc.text = Str_Of(info.description)
+    Cjk_Text(m.title, Str_Of(info.title))
+    Cjk_Text(m.pauseTitle, Str_Of(info.title))
+    Cjk_Text(m.meta, Str_Of(info.metaLine))
+    Cjk_Text(m.pauseMeta, Str_Of(info.metaLine))
+    Cjk_Text(m.pauseDesc, Str_Of(info.description))
     m.pauseBg.uri = Img_Sized(Str_Of(info.background), "w1280")
     m.loadBg.uri = Img_Sized(Str_Of(info.background), "w1280")
-    m.loadTitle.text = Str_Of(info.title)
+    Cjk_Text(m.loadTitle, Str_Of(info.title))
     m.loadTitle.visible = true
     m.loadLogo.visible = false
     m.loadLogo.uri = Img_Sized(Str_Of(info.logo), "w500")
@@ -307,11 +307,11 @@ sub onMetaPatch()
     p = m.top.metaPatch
     if type(p) <> "roAssociativeArray" then return
     if Str_Of(p.metaLine) <> "" and m.meta.text = ""
-        m.meta.text = Str_Of(p.metaLine)
-        m.pauseMeta.text = Str_Of(p.metaLine)
+        Cjk_Text(m.meta, Str_Of(p.metaLine))
+        Cjk_Text(m.pauseMeta, Str_Of(p.metaLine))
         Badges_Show()
     end if
-    if Str_Of(p.description) <> "" and m.pauseDesc.text = "" then m.pauseDesc.text = Str_Of(p.description)
+    if Str_Of(p.description) <> "" and m.pauseDesc.text = "" then Cjk_Text(m.pauseDesc, Str_Of(p.description))
     if Str_Of(p.background) <> "" and m.pauseBg.uri = ""
         m.pauseBg.uri = Img_Sized(Str_Of(p.background), "w1280")
         if not Bool_Of(m.started, false) then m.loadBg.uri = m.pauseBg.uri

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="CjkListItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="paint" />
+        <field id="width" type="float" onChange="paint" />
+        <field id="height" type="float" onChange="paint" />
+        <field id="focusPercent" type="float" onChange="paint" />
+        <field id="listHasFocus" type="boolean" onChange="paint" />
+        <field id="itemHasFocus" type="boolean" onChange="paint" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/CjkListItem.brs" />
+    <children>
+        <Label id="label" translation="[20,0]" vertAlign="center" maxLines="1" font="font:MediumSystemFont" />
+    </children>
+</component>

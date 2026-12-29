@@ -69,8 +69,8 @@ sub Top_Paint()
     m.topStatus.width = room
     if m.epgText = "" and not m.epgLoading
         label = ""
-        if m.tab = "guide" and m.groups.Count() > m.groupIdx then label = Str_Shown(Str_Of(m.groups[m.groupIdx].label))
-        m.topStatus.text = label
+        if m.tab = "guide" and m.groups.Count() > m.groupIdx then label = Str_Shown(Str_Of(m.groups[m.groupIdx].label), true)
+        Cjk_Text(m.topStatus, label)
     end if
 end sub
 
@@ -323,12 +323,12 @@ sub Chans_Render()
                 end if
             end for
             pr = Live_At(c, now)
-            b.name.text = Live_Name(c)
+            Cjk_Text(b.name, Live_Name(c))
             b.name.width = right - x - 10
             b.show.width = right - x - 10
             b.show.visible = pr <> invalid
             if pr <> invalid
-                b.show.text = Str_Of(pr.t)
+                Cjk_Text(b.show, Str_Of(pr.t))
                 b.name.translation = [x, 6]
                 b.show.translation = [x, 40]
             else
@@ -362,22 +362,22 @@ sub Chans_Card(now as integer)
     k.left.visible = has
     if has
         k.time.text = Live_Clock(pr.a)
-        k.title.text = Str_Of(pr.t)
-        k.kind.text = Live_Name(c)
-        if Str_Of(pr.c) <> "" then k.kind.text = Str_Of(pr.c) + "  ·  " + Live_Name(c)
+        Cjk_Text(k.title, Str_Of(pr.t))
+        Cjk_Text(k.kind, Live_Name(c))
+        if Str_Of(pr.c) <> "" then Cjk_Text(k.kind, Str_Of(pr.c) + "  ·  " + Live_Name(c))
         k.fill.width = Int(290 * (now - pr.a) / (pr.b - pr.a))
         k.left.text = Live_Left(pr.b, now)
         nxt = Live_After(c, pr.b)
     else
-        k.title.text = Live_Name(c)
-        k.kind.text = L("Este canal no tiene guía.")
+        Cjk_Text(k.title, Live_Name(c))
+        Cjk_Text(k.kind, L("Este canal no tiene guía."))
         nxt = Live_After(c, now)
     end if
     k.next.visible = nxt <> invalid
     if nxt <> invalid
         k.nextTime.text = Live_Clock(nxt.a)
-        k.nextTitle.text = Str_Of(nxt.t)
-        k.nextKind.text = Str_Of(nxt.c)
+        Cjk_Text(k.nextTitle, Str_Of(nxt.t))
+        Cjk_Text(k.nextKind, Str_Of(nxt.c))
     end if
     focused = m.zone = "card"
     fill = Mui_Color("raised")
