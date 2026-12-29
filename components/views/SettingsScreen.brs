@@ -1,6 +1,8 @@
 sub init()
     m.nav = m.top.findNode("nav")
     m.rows = m.top.findNode("rows")
+    m.cards = m.top.findNode("cards")
+    m.cardNodes = []
     m.sectionTitle = m.top.findNode("sectionTitle")
     m.sectionSubtitle = m.top.findNode("sectionSubtitle")
     m.moreUp = m.top.findNode("moreUp")
@@ -9,18 +11,21 @@ sub init()
     m.navDown = m.top.findNode("navDown")
     m.sectionTitle.font.size = 56
     m.sectionSubtitle.font.size = 30
-    m.sectionIndex = 0
+    m.sectionIndex = 1
+    m.query = ""
+    m.searchJump = false
     m.rowIndex = 0
     m.offset = 0
     m.navOffset = 0
+    m.groupId = ""
     m.zone = "nav"
-    m.listHeight = 721
-    m.navVisible = 6
+    m.listHeight = 768
+    m.navVisible = 7
     m.navNodes = []
     m.rowNodes = []
-    m.icons = { account: "set_account", profiles: "set_profiles", party: "set_party", appearance: "set_appearance", layout: "set_layout", content: "set_content", integration: "set_integration", debrid: "set_debrid", servers: "set_servers", live: "set_live", nutube: "ic_nutube", fusion: "set_fusion", playback: "set_playback", tracking: "set_tracking", advanced: "set_advanced", about: "set_about" }
+    m.icons = { search: "ic_search", account: "set_account", profiles: "set_profiles", party: "set_party", appearance: "set_appearance", layout: "set_layout", content: "set_content", integration: "set_integration", debrid: "set_debrid", servers: "set_servers", live: "set_live", nutube: "set_live", fusion: "set_fusion", playback: "set_playback", tracking: "set_tracking", advanced: "set_advanced", about: "set_about" }
     m.rowsTimer = m.top.createChild("Timer")
-    m.rowsTimer.duration = 0.12
+    m.rowsTimer.duration = 0.14
     m.rowsTimer.repeat = false
     m.rowsTimer.observeField("fire", "onRowsTimer")
     m.top.observeField("focusedChild", "paint")
@@ -38,10 +43,11 @@ end sub
 
 sub onReset()
     m.global.setField("uiAct", "SettingsScreen.onReset")
-    m.sectionIndex = 0
+    m.searchJump = false
     m.rowIndex = 0
     m.offset = 0
     m.navOffset = 0
+    m.groupId = ""
     m.zone = "nav"
     render()
 end sub
@@ -51,6 +57,7 @@ sub onModel()
     model = m.top.model
     m.sectionList = []
     if model <> invalid and type(model.sections) = "roArray" then m.sectionList = model.sections
+    Set_BuildSearch()
     render()
 end sub
 
@@ -83,7 +90,6 @@ sub drawAll()
     list = sections()
     if list.Count() = 0 then return
     if m.sectionIndex >= list.Count() then m.sectionIndex = list.Count() - 1
-    m.navSig = ""
     drawNav()
     renderRows()
 end sub
@@ -92,59 +98,46 @@ sub drawNav()
     list = sections()
     if m.sectionIndex < m.navOffset then m.navOffset = m.sectionIndex
     if m.sectionIndex >= m.navOffset + m.navVisible then m.navOffset = m.sectionIndex - m.navVisible + 1
-    navSig = m.navOffset.ToStr() + "|" + list.Count().ToStr() + "|" + Str_Of(list[m.navOffset].label)
-    if m.navNodes.Count() > 0 and m.navSig = navSig
-        paint()
-        return
-    end if
-    m.navSig = navSig
-    m.nav.removeChildrenIndex(m.nav.getChildCount(), 0)
-    m.navNodes = []
-    y = 0
-    last = m.navOffset + m.navVisible - 1
-    if last > list.Count() - 1 then last = list.Count() - 1
-    for i = m.navOffset to last
-        s = list[i]
-        g = m.nav.createChild("Group")
-        g.translation = [0, y]
-        bg = g.createChild("Poster")
-        bg.uri = "pkg:/images/navpill.9.png"
-        bg.width = 440
-        bg.height = 112
-        ring = g.createChild("Poster")
-        ring.uri = "pkg:/images/navpill_ring.9.png"
-        ring.width = 440
-        ring.height = 112
-        ring.visible = false
-        icon = invalid
-        name = m.icons[Str_Of(s.id)]
-        if name <> invalid
-            icon = g.createChild("Poster")
-            icon.uri = "pkg:/images/s/" + name + "_40.png"
-            icon.width = 40
-            icon.height = 40
-            icon.translation = [30, 36]
+    if m.navOffset > 0 and list.Count() - m.navOffset < m.navVisible then m.navOffset = list.Count() - m.navVisible
+    if m.navOffset < 0 then m.navOffset = 0
+    for slot = 0 to m.navVisible - 1
+        if slot >= m.navNodes.Count()
+            pill = Mui_Box(m.nav, "pkg:/images/navpill.9.png")
+            Mui_SizeBox(pill, 440, 112)
+            pill.selected = pill.g.createChild("Poster")
+            pill.selected.setFields({ uri: "pkg:/images/navpill_ring.9.png", width: 440, height: 112 })
+            pill.divider = pill.g.createChild("Rectangle")
+            pill.divider.setFields({ translation: [36, -11], width: 368, height: 2, color: Mui_Color("line") })
+            pill.icon = pill.g.createChild("Poster")
+            pill.icon.setFields({ width: 40, height: 40, translation: [36, 36] })
+            pill.label = Set_Label(pill.g, 32, false)
+            pill.label.setFields({ translation: [96, 0], width: 308, height: 112, vertAlign: "center" })
+            m.navNodes.Push(pill)
         end if
-        label = g.createChild("Label")
-        label.translation = [92, 0]
-        label.width = 290
-        label.height = 112
-        label.vertAlign = "center"
-        label.font = "font:MediumSystemFont"
-        label.font.size = 32
-        label.text = s.label
-        chev = g.createChild("Poster")
-        chev.uri = "pkg:/images/s/chevron_36.png"
-        chev.width = 36
-        chev.height = 36
-        chev.translation = [376, 38]
-        m.navNodes.Push({ index: i, bg: bg, ring: ring, icon: icon, label: label, chev: chev })
-        y = y + 140
+        n = m.navNodes[slot]
+        index = m.navOffset + slot
+        n.index = index
+        n.g.visible = index < list.Count()
+        if n.g.visible
+            section = list[index]
+            n.g.translation = [0, slot * 132]
+            name = m.icons[Str_Of(section.id)]
+            if name = invalid then name = "set_advanced"
+            n.icon.uri = "pkg:/images/s/" + name + "_40.png"
+            n.label.text = section.label
+            n.divider.visible = slot > 0 and Bool_Of(section.divider, false)
+        end if
     end for
     m.navUp.visible = m.navOffset > 0
-    m.navDown.visible = last < list.Count() - 1
+    m.navDown.visible = m.navOffset + m.navVisible < list.Count()
     paint()
 end sub
+
+function Set_Label(parent as object, size as integer, strong as boolean) as object
+    label = parent.createChild("Label")
+    Set_Font(label, size, strong)
+    return label
+end function
 
 sub renderRows()
     try
@@ -155,237 +148,212 @@ sub renderRows()
 end sub
 
 function rowHeightOf(r as object) as integer
-    kind = Str_Of(r.kind)
-    if kind = "header" then return 64
-    if kind = "logo" then return 250
-    if Str_Of(r.desc) = "" then return 92
-    if Len(Str_Of(r.desc)) > 62 then return 128
-    return 106
+    if r.kind = "header" then return 46
+    if r.kind = "logo" then return 250
+    return 124
 end function
 
 function isFocusable(r as object) as boolean
-    kind = Str_Of(r.kind)
-    return kind <> "header" and kind <> "logo"
+    return r.kind <> "header" and r.kind <> "logo" and r.kind <> "info" and not Bool_Of(r.disabled, false)
+end function
+
+' Heights include each card's 28 px upper/lower inset and 20 px between rows/cards.
+function Set_RowBottom(rows as object, first as integer, last as integer) as integer
+    used = 56
+    for i = first to last
+        used = used + rowHeightOf(rows[i])
+        if i > first
+            used = used + 20
+            if rows[i].kind = "header" then used = used + 56
+        end if
+    end for
+    return used
 end function
 
 sub drawRows()
     list = sections()
     if list.Count() = 0 then return
     section = list[m.sectionIndex]
+    group = Set_CurrentGroup()
     m.sectionTitle.text = section.label
+    if group <> invalid then m.sectionTitle.text = group.label
     m.sectionSubtitle.text = Str_Of(section.subtitle)
-    rows = section.rows
-    if type(rows) <> "roArray" then rows = []
+    if group <> invalid then m.sectionSubtitle.text = section.label
+    rows = currentRows()
     if m.rowIndex >= rows.Count() then m.rowIndex = rows.Count() - 1
-    if m.rowIndex < 0 then m.rowIndex = 0
-    if rows.Count() > 0 and not isFocusable(rows[m.rowIndex]) then m.rowIndex = nextFocusable(rows, m.rowIndex, 1)
-    if m.rowIndex < m.offset then m.offset = m.rowIndex
-    if m.offset > 0 and m.offset = m.rowIndex
-        if not isFocusable(rows[m.offset - 1]) then m.offset = m.offset - 1
-    end if
-    while true
-        used = 0
-        for i = m.offset to m.rowIndex
-            used = used + rowHeightOf(rows[i]) + 12
-        end for
-        if used <= m.listHeight or m.offset >= m.rowIndex then exit while
+    if m.rowIndex >= 0 and not isFocusable(rows[m.rowIndex]) then m.rowIndex = nextFocusable(rows, m.rowIndex, 1)
+    if m.rowIndex < 0 then m.rowIndex = nextFocusable(rows, 0, 1)
+    if m.rowIndex >= 0 and m.rowIndex < m.offset then m.offset = m.rowIndex
+    while m.offset < m.rowIndex and Set_RowBottom(rows, m.offset, m.rowIndex) > m.listHeight
         m.offset = m.offset + 1
     end while
-    m.rows.removeChildrenIndex(m.rows.getChildCount(), 0)
-    m.rowNodes = []
+    if m.offset > 0 and rows[m.offset - 1].kind = "header" and Set_RowBottom(rows, m.offset - 1, m.rowIndex) <= m.listHeight then m.offset = m.offset - 1
+    for each n in m.rowNodes
+        n.g.visible = false
+    end for
+    for each card in m.cardNodes
+        card.visible = false
+    end for
+    first = m.offset
+    last = first - 1
+    while last + 1 < rows.Count() and Set_RowBottom(rows, first, last + 1) <= m.listHeight
+        last = last + 1
+    end while
+    ' Don't show the next heading without at least the first option beneath it.
+    if last > first and last < rows.Count() - 1 and rows[last].kind = "header" then last = last - 1
     y = 0
-    last = m.offset - 1
-    i = m.offset
-    while i < rows.Count()
-        r = rows[i]
-        h = rowHeightOf(r)
-        if y + h > m.listHeight then exit while
-        drawRow(r, i, y, h)
-        last = i
-        y = y + h + 12
-        i = i + 1
+    slot = 0
+    cardIndex = 0
+    while first <= last
+        finish = first
+        while finish < last and rows[finish + 1].kind <> "header"
+            finish = finish + 1
+        end while
+        h = Set_RowBottom(rows, first, finish)
+        if cardIndex = m.cardNodes.Count()
+            card = m.cards.createChild("Poster")
+            card.setFields({ uri: "pkg:/images/pill72.9.png", width: 1172, blendColor: Mui_Color("card") })
+            m.cardNodes.Push(card)
+        end if
+        card = m.cardNodes[cardIndex]
+        card.setFields({ translation: [0, y], height: h, visible: true })
+        cardIndex = cardIndex + 1
+        rowY = y + 28
+        for i = first to finish
+            drawRow(rows[i], i, slot, rowY)
+            rowY = rowY + rowHeightOf(rows[i]) + 20
+            slot = slot + 1
+        end for
+        y = y + h + 20
+        first = finish + 1
     end while
     m.moreUp.visible = m.offset > 0
     m.moreDown.visible = last < rows.Count() - 1
     paint()
 end sub
 
-sub drawRow(r as object, index as integer, y as integer, h as integer)
-    width = 1112
-    g = m.rows.createChild("Group")
-    g.translation = [0, y]
-    kind = Str_Of(r.kind)
-    if kind = "header"
-        t = g.createChild("Label")
-        t.translation = [8, 18]
-        t.width = width
-        t.font = "font:MediumBoldSystemFont"
-        t.font.size = 30
-        t.color = "0xFFFFFFFF"
-        t.text = Str_Of(r.label)
-        m.rowNodes.Push({ index: index, header: true })
-        return
+function Set_NewRow() as object
+    n = Mui_Box(m.rows, "pkg:/images/setrow.9.png")
+    Mui_SizeBox(n, 1116, 124)
+    n.title = Set_Label(n.g, 30, false)
+    n.desc = Set_Label(n.g, 22, false)
+    n.desc.setFields({ wrap: true, maxLines: 2, color: "0xB3B3B3FF" })
+    n.value = Set_Label(n.g, 26, false)
+    n.value.setFields({ width: 310, height: 124, horizAlign: "right", vertAlign: "center", color: "0xD0D0D0FF" })
+    n.chev = n.g.createChild("Poster")
+    n.chev.setFields({ uri: "pkg:/images/s/chevron_36.png", width: 36, height: 36, translation: [1042, 44] })
+    n.track = n.g.createChild("Poster")
+    n.track.setFields({ uri: "pkg:/images/toggle_track.png", width: 76, height: 42, translation: [1004, 41] })
+    n.knob = n.g.createChild("Poster")
+    n.knob.setFields({ uri: "pkg:/images/c/d32.png", width: 32, height: 32 })
+    n.logo = n.g.createChild("Poster")
+    n.logo.setFields({ uri: "pkg:/images/wordmark.png", width: 315, height: 100, translation: [400, 20] })
+    n.heading = Set_Label(n.g, 30, true)
+    n.heading.setFields({ translation: [12, 0], width: 1092, height: 46, vertAlign: "center" })
+    return n
+end function
+
+sub drawRow(r as object, index as integer, slot as integer, y as integer)
+    if slot = m.rowNodes.Count() then m.rowNodes.Push(Set_NewRow())
+    n = m.rowNodes[slot]
+    n.index = index
+    n.kind = r.kind
+    n.canFocus = isFocusable(r)
+    n.on = Bool_Of(r.on, false)
+    n.g.setFields({ translation: [28, y], visible: true })
+    n.heading.visible = r.kind = "header"
+    n.logo.visible = r.kind = "logo"
+    n.bg.visible = not n.heading.visible and not n.logo.visible
+    n.ring.visible = false
+    n.title.visible = not n.heading.visible
+    n.desc.visible = n.title.visible and Str_Of(r.desc) <> ""
+    n.track.visible = r.kind = "toggle"
+    n.knob.visible = n.track.visible
+    n.chev.visible = n.bg.visible and n.canFocus and not n.track.visible
+    n.value.visible = n.bg.visible and not n.track.visible
+    n.g.opacity = 1.0
+    if Bool_Of(r.disabled, false) then n.g.opacity = 0.4
+    n.heading.text = Str_Of(r.label)
+    n.title.setFields({ text: Str_Of(r.label), horizAlign: "left", translation: [36, 0], height: 124, vertAlign: "center", width: 678 })
+    n.desc.setFields({ text: Str_Of(r.desc), translation: [36, 60], width: 678, horizAlign: "left" })
+    if n.desc.visible then n.title.setFields({ translation: [36, 14], height: 44 })
+    if n.logo.visible
+        n.title.setFields({ translation: [0, 132], width: 1116, height: 42, horizAlign: "center" })
+        n.desc.setFields({ translation: [28, 178], width: 1060, horizAlign: "center" })
     end if
-    if kind = "logo"
-        logo = g.createChild("Poster")
-        logo.uri = "pkg:/images/wordmark.png"
-        logo.width = 315
-        logo.height = 100
-        logo.translation = [Int((width - 315) / 2), 20]
-        t = g.createChild("Label")
-        t.translation = [0, 134]
-        t.width = width
-        t.horizAlign = "center"
-        t.font = "font:SmallSystemFont"
-        t.font.size = 24
-        t.color = "0xB3B3B3FF"
-        t.text = Str_Of(r.label)
-        d = g.createChild("Label")
-        d.translation = [0, 172]
-        d.width = width
-        d.horizAlign = "center"
-        d.wrap = true
-        d.maxLines = 2
-        d.font = "font:SmallestSystemFont"
-        d.font.size = 22
-        d.color = "0x808080FF"
-        d.text = Str_Of(r.desc)
-        m.rowNodes.Push({ index: index, header: true })
-        return
-    end if
-    bg = g.createChild("Poster")
-    bg.uri = "pkg:/images/setrow.9.png"
-    bg.width = width
-    bg.height = h
-    ring = g.createChild("Poster")
-    ring.uri = "pkg:/images/setrow_ring.9.png"
-    ring.width = width
-    ring.height = h
-    ring.visible = false
-    hasDesc = Str_Of(r.desc) <> ""
-    title = g.createChild("Label")
-    title.font = "font:MediumSystemFont"
-    title.font.size = 30
-    title.text = Str_Of(r.label)
-    title.width = 720
-    desc = g.createChild("Label")
-    desc.font = "font:SmallestSystemFont"
-    desc.font.size = 22
-    desc.text = Str_Of(r.desc)
-    desc.width = 740
-    desc.wrap = true
-    desc.maxLines = 2
-    if hasDesc
-        title.translation = [36, 16]
-        desc.translation = [36, 58]
-    else
-        title.translation = [36, 0]
-        title.height = h
-        title.vertAlign = "center"
-    end if
-    value = g.createChild("Label")
-    value.width = 300
-    value.height = h
-    value.horizAlign = "right"
-    value.vertAlign = "center"
-    value.font = "font:SmallSystemFont"
-    value.font.size = 26
-    track = invalid
-    knob = invalid
-    chev = invalid
-    if kind = "toggle"
-        track = g.createChild("Poster")
-        track.uri = "pkg:/images/toggle_track.png"
-        track.width = 76
-        track.height = 42
-        track.translation = [width - 112, Int((h - 42) / 2)]
-        knob = g.createChild("Poster")
-        knob.uri = "pkg:/images/c/d32.png"
-        knob.width = 32
-        knob.height = 32
-        if Bool_Of(r.on, false)
-            knob.translation = [width - 112 + 39, Int((h - 32) / 2)]
-        else
-            knob.translation = [width - 112 + 5, Int((h - 32) / 2)]
-        end if
-    else
-        value.text = Str_Of(r.value)
-        if kind = "info"
-            value.translation = [width - 336, 0]
-        else
-            value.translation = [width - 384, 0]
-            chev = g.createChild("Poster")
-            chev.uri = "pkg:/images/s/chevron_36.png"
-            chev.width = 36
-            chev.height = 36
-            chev.translation = [width - 72, Int((h - 36) / 2)]
-        end if
-    end if
-    m.rowNodes.Push({ index: index, bg: bg, ring: ring, title: title, desc: desc, value: value, track: track, knob: knob, chev: chev, on: Bool_Of(r.on, false), kind: kind })
+    n.value.text = Str_Of(r.value)
+    n.value.translation = [722, 0]
+    if not n.chev.visible then n.value.translation = [770, 0]
+    knobX = 1009
+    if n.on then knobX = 1043
+    n.knob.translation = [knobX, 46]
 end sub
 
 sub paint()
-    m.global.setField("uiAct", "SettingsScreen.paint")
     if m.navNodes = invalid then return
     focused = m.top.isInFocusChain()
     accent = m.top.accent
     for each n in m.navNodes
-        active = n.index = m.sectionIndex
-        if active and focused and m.zone = "nav"
-            n.bg.blendColor = "0x2A2A2AFF"
-            n.ring.visible = true
-            n.ring.blendColor = "0xFFFFFFFF"
-            n.label.color = "0xFFFFFFFF"
-            if n.icon <> invalid then n.icon.blendColor = "0xFFFFFFFF"
-            n.chev.blendColor = "0xFFFFFFFF"
-        else if active
-            n.bg.blendColor = "0x262626FF"
-            n.ring.visible = false
-            n.label.color = "0xFFFFFFFF"
-            if n.icon <> invalid then n.icon.blendColor = "0xFFFFFFFF"
-            n.chev.blendColor = "0xB3B3B3FF"
-        else
-            n.bg.blendColor = "0x111111FF"
-            n.ring.visible = false
-            n.label.color = "0xB3B3B3FF"
-            if n.icon <> invalid then n.icon.blendColor = "0x9E9E9EFF"
-            n.chev.blendColor = "0x808080FF"
+        if n.g.visible
+            active = n.index = m.sectionIndex
+            hasFocus = active and focused and m.zone = "nav"
+            fill = Mui_Color("sheer")
+            ink = "0xB3B3B3FF"
+            if active
+                fill = Mui_Color("card")
+                ink = Mui_Color("text")
+            end if
+            if hasFocus then fill = Mui_Color("focus")
+            Mui_PaintBox(n, fill, hasFocus)
+            n.selected.visible = active and not hasFocus
+            n.selected.blendColor = accent
+            n.label.color = ink
+            n.icon.blendColor = ink
         end if
     end for
     for each n in m.rowNodes
-        if not Bool_Of(n.header, false)
-            active = focused and m.zone = "rows" and n.index = m.rowIndex
-            n.ring.visible = active
-            if active
-                n.bg.blendColor = "0x2E2E2EFF"
-                n.ring.blendColor = "0xFFFFFFFF"
-                n.title.color = "0xFFFFFFFF"
-                n.desc.color = "0xC9C9C9FF"
-                n.value.color = "0xFFFFFFFF"
-                if n.chev <> invalid then n.chev.blendColor = "0xFFFFFFFF"
+        if n.g.visible and n.bg.visible
+            active = n.canFocus and focused and m.zone = "rows" and n.index = m.rowIndex
+            fill = Mui_Color("bg")
+            if active then fill = Mui_Color("focus")
+            Mui_PaintBox(n, fill, active)
+            if n.on
+                n.track.blendColor = accent
+                n.knob.blendColor = Ui_Ink(accent)
             else
-                n.bg.blendColor = "0x161616FF"
-                n.title.color = "0xF2F2F2FF"
-                n.desc.color = "0x9E9E9EFF"
-                n.value.color = "0xB3B3B3FF"
-                if n.chev <> invalid then n.chev.blendColor = "0x9E9E9EFF"
-            end if
-            if n.track <> invalid
-                if n.on
-                    n.track.blendColor = accent
-                    if n.knob <> invalid then n.knob.blendColor = Ui_Ink(accent)
-                else
-                    n.track.blendColor = "0x4D4D4DFF"
-                    if n.knob <> invalid then n.knob.blendColor = "0xFFFFFFFF"
-                end if
+                n.track.blendColor = Mui_Color("track")
+                n.knob.blendColor = Mui_Color("text")
             end if
         end if
     end for
+end sub
+
+function Set_CurrentGroup() as dynamic
+    list = sections()
+    if m.groupId = "" or m.sectionIndex >= list.Count() then return invalid
+    for each row in list[m.sectionIndex].rows
+        if row.id = m.groupId and row.kind = "group" then return row
+    end for
+    return invalid
+end function
+
+sub Set_CloseGroup()
+    id = m.groupId
+    m.groupId = ""
+    m.offset = 0
+    rows = currentRows()
+    for i = 0 to rows.Count() - 1
+        if rows[i].id = id then m.rowIndex = i
+    end for
+    renderRows()
 end sub
 
 function currentRows() as object
     list = sections()
     if list.Count() = 0 then return []
+    if list[m.sectionIndex].id = "search" then return m.searchRows
+    group = Set_CurrentGroup()
+    if group <> invalid then return group.rows
     rows = list[m.sectionIndex].rows
     if type(rows) <> "roArray" then return []
     return rows
@@ -408,7 +376,11 @@ function Settings_Key(key as string, press as boolean) as boolean
     if not press then return false
     list = sections()
     if key = "back"
-        if m.zone = "rows"
+        if m.searchJump
+            Set_BackToSearch()
+        else if m.groupId <> ""
+            Set_CloseGroup()
+        else if m.zone = "rows"
             m.zone = "nav"
             paint()
         else
@@ -418,12 +390,14 @@ function Settings_Key(key as string, press as boolean) as boolean
     end if
     if m.zone = "nav"
         if key = "up" and m.sectionIndex > 0
+            m.searchJump = false
             m.sectionIndex = m.sectionIndex - 1
             m.rowIndex = 0
             m.offset = 0
             drawNav()
             Set_QueueRows()
         else if key = "down" and m.sectionIndex < list.Count() - 1
+            m.searchJump = false
             m.sectionIndex = m.sectionIndex + 1
             m.rowIndex = 0
             m.offset = 0
@@ -446,9 +420,6 @@ function Settings_Key(key as string, press as boolean) as boolean
         if target >= 0
             m.rowIndex = target
             if m.rowIndex < m.offset then m.offset = m.rowIndex
-            while m.offset > 0 and not isFocusable(rows[m.offset - 1])
-                m.offset = m.offset - 1
-            end while
             renderRows()
         end if
     else if key = "down"
@@ -458,12 +429,27 @@ function Settings_Key(key as string, press as boolean) as boolean
             renderRows()
         end if
     else if key = "left"
-        m.zone = "nav"
-        paint()
+        if m.groupId <> ""
+            Set_CloseGroup()
+        else
+            m.zone = "nav"
+            paint()
+        end if
     else if key = "OK"
-        if m.rowIndex < rows.Count()
+        if m.rowIndex >= 0 and m.rowIndex < rows.Count()
             r = rows[m.rowIndex]
-            if Str_Of(r.kind) <> "info" then m.top.event = { section: list[m.sectionIndex].id, row: Str_Of(r.id) }
+            if r.kind = "search"
+                Set_SearchDialog()
+            else if r.kind = "result"
+                Set_Jump(r.target)
+            else if r.kind = "group"
+                m.groupId = r.id
+                m.rowIndex = 0
+                m.offset = 0
+                renderRows()
+            else if isFocusable(r)
+                m.top.event = { section: list[m.sectionIndex].id, row: r.id }
+            end if
         end if
     end if
     return true
@@ -487,18 +473,155 @@ sub showError(e as object)
         b = e.backtrace[0]
         if type(b) = "roAssociativeArray" then text = text + "  " + Str_Of(b.function) + " " + Str(b.line_number).Trim()
     end if
-    m.sectionTitle.text = "Error"
     m.sectionSubtitle.text = text
-    Set_Log("settings error " + text)
+    print "SettingsScreen: "; text
 end sub
 
-sub Set_Log(text as string)
-    try
-        clock = CreateObject("roDateTime")
-        clock.ToLocalTime()
-        ba = CreateObject("roByteArray")
-        ba.FromAsciiString(Right("0" + clock.GetHours().ToStr(), 2) + ":" + Right("0" + clock.GetMinutes().ToStr(), 2) + ":" + Right("0" + clock.GetSeconds().ToStr(), 2) + " " + text + Chr(10))
-        ba.AppendFile("cachefs:/nuvio_debug.log")
-    catch e
-    end try
+' Mui's button helper shares this signature with the IPTV components.
+sub Iptv_SetFont(label as object, size as integer, strong as boolean)
+    Set_Font(label, size, strong)
+end sub
+
+sub Set_Font(label as object, size as integer, strong as boolean)
+    label.font = "font:MediumSystemFont"
+    if strong then label.font = "font:MediumBoldSystemFont"
+    label.font.size = size
+end sub
+
+sub Set_SearchDialog()
+    scene = m.top.getScene()
+    if scene = invalid or scene.dialog <> invalid then return
+    dlg = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dlg.title = L("Buscar ajustes")
+    dlg.buttons = [L("Buscar"), L("Cancelar")]
+    dlg.observeFieldScoped("buttonSelected", "Set_SearchButton")
+    dlg.observeFieldScoped("wasClosed", "Set_SearchClosed")
+    scene.dialog = dlg
+    dlg.text = m.query
+    editField = dlg.textEditBox
+    if editField <> invalid
+        editField.hintText = L("Escribe un ajuste o una palabra clave")
+        editField.maxTextLength = 100
+        editField.cursorPosition = Len(m.query)
+    end if
+end sub
+
+sub Set_SearchButton(event as object)
+    dlg = event.getRoSGNode()
+    if dlg.buttonSelected = 0
+        m.query = Str_Of(dlg.text).Trim()
+        if m.query = "" and dlg.hasField("keyboard") and dlg.keyboard <> invalid then m.query = Str_Of(dlg.keyboard.text).Trim()
+        Set_BuildSearch()
+        m.rowIndex = 0
+        m.offset = 0
+        renderRows()
+    end if
+    dlg.close = true
+end sub
+
+sub Set_SearchClosed(event as object)
+    scene = m.top.getScene()
+    if scene = invalid then return
+    dlg = scene.dialog
+    if dlg <> invalid and dlg.isSameNode(event.getRoSGNode()) then scene.dialog = invalid
+    if m.top.visible then m.top.setFocus(true)
+end sub
+
+sub Set_BuildSearch()
+    hint = L("Escribe un ajuste o una palabra clave")
+    if m.query <> "" then hint = m.query
+    m.searchRows = [{ kind: "search", id: "search", label: L("Buscar ajustes"), desc: hint }]
+    if m.query = "" then return
+    hits = Set_Find(sections(), m.query)
+    for each hit in hits
+        m.searchRows.Push({ id: "result", kind: "result", label: hit.label, desc: hit.path, target: hit })
+    end for
+    if hits.Count() = 0 then m.searchRows.Push({ id: "empty", kind: "info", label: L("No se encontraron ajustes.") })
+end sub
+
+sub Set_Jump(hit as object)
+    list = sections()
+    for i = 0 to list.Count() - 1
+        if list[i].id = hit.section then m.sectionIndex = i
+    end for
+    m.searchJump = true
+    m.groupId = hit.group
+    m.offset = 0
+    m.rowIndex = 0
+    rows = currentRows()
+    for i = 0 to rows.Count() - 1
+        if rows[i].id = hit.row and isFocusable(rows[i]) then m.rowIndex = i
+    end for
+    m.zone = "rows"
+    if not hasFocusable(rows) then m.zone = "nav"
+    render()
+end sub
+
+sub Set_BackToSearch()
+    m.searchJump = false
+    m.sectionIndex = 0
+    m.groupId = ""
+    m.zone = "rows"
+    m.rowIndex = 0
+    m.offset = 0
+    render()
+end sub
+
+' Index current labels, descriptions and breadcrumbs. Destinations use the same
+' stable row IDs as the normal pane; no duplicate settings handlers are needed.
+function Set_Find(list as object, text as string) as object
+    query = LCase(text.Trim())
+    if query = "" then return []
+    found = []
+    for each section in list
+        if section.id <> "search"
+            Set_Match(found, query, section.label, "", Str_Of(section.subtitle), section.id, "", "")
+            Set_MatchRows(found, query, section.rows, section.label, section.id, "")
+        end if
+    end for
+    return found
+end function
+
+sub Set_MatchRows(found as object, query as string, rows as object, path as string, section as string, group as string)
+    breadcrumb = path
+    for each row in rows
+        if row.kind = "header"
+            breadcrumb = path + "  /  " + row.label
+        else if row.kind = "group"
+            Set_Match(found, query, row.label, breadcrumb, "", section, row.id, "")
+            Set_MatchRows(found, query, row.rows, breadcrumb + "  /  " + row.label, section, row.id)
+        else if isFocusable(row)
+            Set_Match(found, query, row.label, breadcrumb, Str_Of(row.desc), section, group, row.id)
+        end if
+    end for
+end sub
+
+sub Set_Match(found as object, query as string, label as string, path as string, desc as string, section as string, group as string, row as string)
+    title = LCase(label)
+    context = title + " " + LCase(path + " " + desc)
+    rank = 4
+    if query = title
+        rank = 1
+    else if Left(title, Len(query)) = query
+        rank = 2
+    else
+        titleMatch = true
+        for each word in query.Tokenize(" ")
+            if Instr(1, context, word) = 0 then return
+            if Instr(1, title, word) = 0 then titleMatch = false
+        end for
+        if titleMatch then rank = 3
+    end if
+    sortKey = rank.ToStr() + ":" + title + ":" + LCase(path)
+    lo = 0
+    hi = found.Count()
+    while lo < hi
+        midIndex = Int((lo + hi) / 2)
+        if found[midIndex].sortKey <= sortKey then lo = midIndex + 1 else hi = midIndex
+    end while
+    found.Push(invalid)
+    for i = found.Count() - 1 to lo + 1 step -1
+        found[i] = found[i - 1]
+    end for
+    found[lo] = { sortKey: sortKey, label: label, path: path, section: section, group: group, row: row }
 end sub

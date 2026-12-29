@@ -1,11 +1,18 @@
 sub init()
     L_Texts(["trailerHint"])
     m.hero = m.top.findNode("hero")
+    m.crewLabel = m.top.findNode("crewLabel")
+    m.hero.findNode("backdrop").width = 1932
+    m.hero.translation = [-12, 0]
+    for each id in ["logo", "title", "description", "metaRow", "ratingsRow", "fadeBottom", "fadeLeft"]
+        m[id] = m.hero.findNode(id)
+    end for
+    if m.logo <> invalid then m.logo.observeField("loadStatus", "Det_Logo")
     m.buttonRow = m.top.findNode("buttonRow")
     m.statusLabel = m.top.findNode("statusLabel")
     m.buttons = []
     m.index = 0
-    m.top.observeField("focusedChild", "paint")
+    m.top.observeField("focusedChild", "Det_Focus")
     m.video = m.top.findNode("trailerVideo")
     m.trailerHint = m.top.findNode("trailerHint")
     m.trailerTimer = m.top.findNode("trailerTimer")
@@ -24,11 +31,16 @@ sub init()
     m.orgNodes = []
     m.orgIndex = 0
     m.seasonNodes = []
-    m.epNodes = []
     m.castNodes = []
     m.epGroup = invalid
     m.castGroup = invalid
+    m.commentGroup = invalid
+    m.commentNodes = []
+    m.rowCache = {}
+    m.epPool = []
+    m.commentIndex = 0
     m.layoutInfo = { seasonsY: -1, episodesY: -1, castY: -1 }
+    m.relatedClip = invalid
     m.opts = m.top.findNode("epOpts")
     m.optIndex = 0
     m.optActions = []
@@ -65,6 +77,7 @@ sub onTrailerState()
         m.video.visible = true
         m.hero.videoMode = true
         m.hero.visible = false
+        m.crewLabel.visible = false
         m.lower.visible = false
         m.buttonRow.visible = false
         m.statusLabel.visible = false
@@ -86,6 +99,7 @@ sub endTrailer()
     m.video.visible = false
     m.hero.videoMode = false
     m.hero.visible = true
+    m.crewLabel.visible = true
     m.lower.visible = true
     m.buttonRow.visible = true
     m.statusLabel.visible = true
@@ -101,6 +115,7 @@ end sub
 sub onFocusIndex()
     m.global.setField("uiAct", "DetailsScreen.onFocusIndex")
     m.index = m.top.focusIndex
+    if m.index < 0 or m.index >= m.buttons.Count() then m.index = 0
     m.zone = "buttons"
     paintLower()
     paint()
@@ -108,7 +123,32 @@ end sub
 
 sub render()
     m.global.setField("uiAct", "DetailsScreen.render")
-    m.hero.data = m.top.data
+    d = m.top.data
+    m.hero.data = d
+    Det_HeroLayout()
+end sub
+
+sub Det_HeroLayout()
+    if m.description = invalid then return
+    m.title.translation = [160, 442]
+    m.title.width = 1039
+    m.ratingsRow.translation = [160, 788]
+    m.description.setFields({ translation: [160, 842], width: 1039, height: 116, maxLines: 3 })
+    m.metaRow.translation = [160, 971]
+    m.fadeLeft.width = 1498
+    m.fadeBottom.translation = [0, 410]
+    m.fadeBottom.height = 670
+    Det_Logo()
+end sub
+
+sub Det_Logo()
+    if m.logo = invalid or m.logo.loadStatus <> "ready" then return
+    w = m.logo.bitmapWidth
+    h = m.logo.bitmapHeight
+    if w <= 0 or h <= 0 then return
+    k = 692.0 / w
+    if h * k > 200 then k = 200.0 / h
+    m.logo.setFields({ width: Int(w * k), height: Int(h * k), translation: [160, 592 - Int(h * k)] })
 end sub
 
 sub onExtra()
@@ -116,344 +156,472 @@ sub onExtra()
     ex = m.top.extra
     m.lower.removeChildrenIndex(m.lower.getChildCount(), 0)
     m.seasonNodes = []
-    m.epNodes = []
     m.castNodes = []
     m.orgNodes = []
     m.tabNodes = []
     m.epGroup = invalid
     m.castGroup = invalid
+    m.commentGroup = invalid
+    m.commentNodes = []
+    m.rowCache = {}
+    m.epPool = []
+    m.commentIndex = 0
     m.layoutInfo = { seasonsY: -1, episodesY: -1, castY: -1 }
-    if ex = invalid then return
-    y = 0
+    m.relatedClip = invalid
+    m.crewLabel.text = ""
+    if ex = invalid
+        m.zone = "buttons"
+        m.page.translation = [0, 0]
+        return
+    end if
+    m.crewLabel.text = Str_Of(ex.crew)
+    m.seasonPosterMode = false
+    y = 16
     seasons = ex.seasons
     if type(seasons) = "roArray" and seasons.Count() > 0
         if ex.seasonIndex <> invalid and not Bool_Of(ex.keep, false) then m.seasonIndex = ex.seasonIndex
         if m.seasonIndex >= seasons.Count() then m.seasonIndex = 0
         m.layoutInfo.seasonsY = y
-        chips = m.lower.createChild("Group")
-        chips.translation = [160, y]
+        clip = Det_Clip(148, y, 1732, 346)
+        chips = clip.createChild("Group")
         x = 0
         m.seasonPosterMode = Bool_Of(ex.seasonPosters, false)
         for i = 0 to seasons.Count() - 1
             if m.seasonPosterMode
                 m.seasonNodes.Push(Season_PosterNode(chips, seasons[i], x))
-                x = x + 188
+                x = x + 232
             else
-                g = chips.createChild("Group")
-                g.translation = [x, 0]
-                bg = g.createChild("Poster")
-                bg.uri = "pkg:/images/pill60.9.png"
-                bg.height = 60
-                lbl = g.createChild("Label")
-                lbl.font = "font:SmallBoldSystemFont"
-                lbl.font.size = 28
-                lbl.height = 60
+                chip = Mui_Box(chips, "pkg:/images/pill40.9.png")
+                chip.g.translation = [x, 0]
+                lbl = chip.g.createChild("Label")
+                Iptv_SetFont(lbl, 32, false)
+                lbl.height = 72
                 lbl.vertAlign = "center"
-                lbl.translation = [30, 0]
+                lbl.translation = [40, 0]
                 lbl.text = Str_Of(seasons[i].label)
                 w = Int(lbl.boundingRect().width)
-                est = Len(lbl.text) * 15
-                if w < est then w = est
-                bg.width = w + 60
-                m.seasonNodes.Push({ bg: bg, label: lbl, x: x, w: w + 60 })
-                x = x + w + 76
+                if w = 0 then w = Len(lbl.text) * 16
+                chip.x = x
+                chip.w = w + 80
+                chip.label = lbl
+                Mui_SizeBox(chip, chip.w, 72)
+                m.seasonNodes.Push(chip)
+                x = x + w + 112
             end if
         end for
         m.chips = chips
         m.chipOff = 0
-        y = y + 96
-        if m.seasonPosterMode then y = y + 200
+        y = y + 104
+        if m.seasonPosterMode then y = y + 246
         m.layoutInfo.episodesY = y
-        m.epGroup = m.lower.createChild("Group")
-        m.epGroup.translation = [160, y]
+        clip = Det_Clip(244, y, 1636, 426)
+        m.epGroup = clip.createChild("Group")
         buildEpisodes()
-        y = y + 470
-    end if
-    crew = Str_Of(ex.crew)
-    if crew <> ""
-        lbl = m.lower.createChild("Label")
-        lbl.font = "font:SmallSystemFont"
-        lbl.font.size = 26
-        lbl.color = "0xB3B3B3FF"
-        lbl.translation = [160, y]
-        lbl.width = 1600
-        lbl.text = crew
-        y = y + 60
+        y = y + 446
     end if
     if not Bool_Of(ex.keep, false)
         m.tabIndex = 0
         m.castIndex = 0
     end if
     m.tabs = []
-    if type(ex.cast) = "roArray" and ex.cast.Count() > 0 then m.tabs.Push({ id: "cast", label: L("Reparto") })
+    if type(ex.cast) = "roArray" and ex.cast.Count() > 0 then m.tabs.Push({ id: "cast", label: L("Creadores y reparto") })
     if type(ex.moreLike) = "roArray" and ex.moreLike.Count() > 0 then m.tabs.Push({ id: "more", label: L("Más como esto") })
+    for each b in m.buttons
+        if b.id = "trailer" then m.tabs.Push({ id: "trailer", label: L("Tráiler") })
+    end for
     if type(ex.collection) = "roAssociativeArray" and type(ex.collection.items) = "roArray" and ex.collection.items.Count() > 0
         name = Str_Of(ex.collection.name)
         if name = "" then name = L("Colección")
         m.tabs.Push({ id: "coll", label: name })
     end if
-    if type(ex.comments) = "roArray" and ex.comments.Count() > 0 then m.tabs.Push({ id: "comments", label: L("Comentarios") })
     m.tabNodes = []
     if m.tabs.Count() > 0
         if m.tabIndex = invalid or m.tabIndex >= m.tabs.Count() then m.tabIndex = 0
         m.layoutInfo.castY = y
-        fade = m.lower.createChild("Poster")
-        fade.uri = "pkg:/images/grad_bottom.png"
-        fade.loadDisplayMode = "scaleToFill"
-        fade.width = 1920
-        fade.height = 86
-        fade.translation = [0, y - 10]
-        band = m.lower.createChild("Rectangle")
-        band.color = "0x0C0C0FFF"
-        band.width = 1920
-        band.height = 440
-        band.translation = [0, y + 76]
-        tabsBox = m.lower.createChild("Group")
-        tabsBox.translation = [160, y]
+        tabsClip = Det_Clip(148, y, 1732, 82)
+        m.tabsStrip = tabsClip.createChild("Group")
+        tabsBox = m.tabsStrip
         x = 0
         for i = 0 to m.tabs.Count() - 1
-            g = tabsBox.createChild("Group")
-            g.translation = [x, 0]
-            bg = g.createChild("Poster")
-            bg.uri = "pkg:/images/pill60.9.png"
-            bg.height = 60
-            lbl = g.createChild("Label")
-            lbl.font = "font:SmallBoldSystemFont"
-            lbl.font.size = 28
-            lbl.height = 60
-            lbl.vertAlign = "center"
-            lbl.translation = [30, 0]
-            lbl.text = m.tabs[i].label
+            chip = Mui_Box(tabsBox, "pkg:/images/pill60.9.png")
+            chip.g.translation = [x, 0]
+            lbl = chip.g.createChild("Label")
+            Iptv_SetFont(lbl, 28, true)
+            lbl.setFields({ height: 60, vertAlign: "center", translation: [30, 0], text: m.tabs[i].label })
             w = Int(lbl.boundingRect().width)
-            est = Len(lbl.text) * 15
-            if w < est then w = est
-            bg.width = w + 60
-            m.tabNodes.Push({ bg: bg, label: lbl })
+            if w < 10 then w = Len(lbl.text) * 15
+            if w > 700 then w = 700
+            lbl.width = w
+            chip.label = lbl
+            chip.x = x
+            chip.w = w + 60
+            Mui_SizeBox(chip, chip.w, 60)
+            m.tabNodes.Push(chip)
             x = x + w + 76
         end for
         y = y + 96
-        m.castGroup = m.lower.createChild("Group")
-        m.castGroup.translation = [160, y]
+        m.relatedClip = Det_Clip(148, y, 1732, 372)
         buildRow()
-        y = y + 400
+        y = y + 388
+    end if
+    if type(ex.comments) = "roArray" and ex.comments.Count() > 0
+        m.layoutInfo.commentsY = y
+        heading = m.lower.createChild("Label")
+        heading.setFields({ text: L("Comentarios"), translation: [148, y], width: 1732, font: "font:MediumBoldSystemFont" })
+        clip = Det_Clip(148, y + 64, 1732, 470)
+        m.commentGroup = clip.createChild("Group")
+        for i = 0 to ex.comments.Count() - 1
+            Comment_Node(ex.comments[i], i)
+        end for
+        y = y + 554
     end if
     Companies_Build(ex, y)
     if m.castIndex >= m.castNodes.Count() then m.castIndex = 0
     if m.zone = "seasons" and m.seasonNodes.Count() = 0 then m.zone = "buttons"
-    if m.zone = "episodes" and m.epNodes.Count() = 0 then m.zone = "buttons"
+    if m.zone = "episodes" and Det_EpisodeCount() = 0 then m.zone = "buttons"
     if m.zone = "cast" and m.castNodes.Count() = 0 then m.zone = "buttons"
     if m.zone = "tabs" and m.tabNodes.Count() = 0 then m.zone = "buttons"
+    if m.zone = "comments" and m.commentNodes.Count() = 0 then m.zone = "buttons"
     if m.zone = "orgs" and m.orgNodes.Count() = 0 then m.zone = "buttons"
     if m.orgIndex >= m.orgNodes.Count() then m.orgIndex = 0
     paintLower()
 end sub
 
+function Det_Clip(x as integer, y as integer, w as integer, h as integer) as object
+    clip = m.lower.createChild("Group")
+    clip.translation = [x, y]
+    clip.clippingRect = [-6, -6, w + 6, h + 6]
+    return clip
+end function
+
 sub buildEpisodes()
     if m.epGroup = invalid then return
-    m.epGroup.removeChildrenIndex(m.epGroup.getChildCount(), 0)
-    m.epNodes = []
-    seasons = m.top.extra.seasons
-    eps = seasons[m.seasonIndex].episodes
-    if type(eps) <> "roArray" then eps = []
-    accent = m.top.accent
-    hide = Bool_Of(m.top.extra.hideSpoilers, false)
-    for i = 0 to eps.Count() - 1
-        e = eps[i]
-        spoil = hide and Ep_Spoiler(e)
-        g = m.epGroup.createChild("Group")
-        g.translation = [i * 478, 0]
-        frame = g.createChild("Poster")
-        frame.uri = "pkg:/images/card.9.png"
-        frame.width = 448
-        frame.height = 252
-        frame.blendColor = "0x1E1E22FF"
-        mask = g.createChild("MaskGroup")
-        mask.maskUri = "pkg:/images/mask_landscape.png"
-        Mask_Apply(mask, 448, 252)
-        pic = mask.createChild("Poster")
-        pic.width = 448
-        pic.height = 252
-        pic.loadWidth = 448
-        pic.loadHeight = 252
-        pic.loadDisplayMode = "scaleToZoom"
-        pic.uri = Ep_Thumb(e, spoil, 448, 252)
-        Mask_Caps(g, 448, 252, 22, "0x0C0C0FFF")
-        ring = g.createChild("Poster")
-        ring.uri = "pkg:/images/iring.9.png"
-        ring.width = 448
-        ring.height = 252
-        ring.translation = [0, 0]
-        ring.blendColor = accent
-        ring.visible = false
-        progress = 0.0
-        if e.progress <> invalid then progress = e.progress
-        if progress > 0.01
-            track = g.createChild("Rectangle")
-            track.translation = [16, 232]
-            track.width = 416
-            track.height = 6
-            track.color = "0xFFFFFF40"
-            bar = g.createChild("Rectangle")
-            bar.translation = [16, 232]
-            if progress > 1 then progress = 1
-            bar.width = Int(416 * progress)
-            bar.height = 6
-            bar.color = accent
-        end if
-        if e.watched = true
-            dot = g.createChild("Poster")
-            dot.uri = "pkg:/images/c/d38.png"
-            dot.width = 38
-            dot.height = 38
-            dot.blendColor = accent
-            dot.translation = [398, 12]
-            chk = g.createChild("Poster")
-            chk.uri = "pkg:/images/s/ic_check_s_26.png"
-            chk.width = 26
-            chk.height = 26
-            chk.blendColor = "0x0D0D0DFF"
-            chk.translation = [404, 18]
-        end if
-        t = g.createChild("Label")
-        t.font = "font:SmallBoldSystemFont"
-        t.font.size = 28
-        t.color = "0xFFFFFFFF"
-        t.translation = [0, 270]
-        t.width = 448
-        t.text = Str_Of(e.code) + "  " + Str_Of(e.name)
-        d = g.createChild("Label")
-        d.font = "font:SmallestSystemFont"
-        d.font.size = 22
-        d.color = "0xA6A6A6FF"
-        d.translation = [0, 310]
-        d.width = 448
-        d.height = 96
-        d.wrap = true
-        d.maxLines = 3
-        d.text = Ep_Overview(e, spoil)
-        infoX = 0
-        if Str_Of(e.rating) <> ""
-            star = g.createChild("Poster")
-            star.uri = "pkg:/images/ic_star.png"
-            star.width = 20
-            star.height = 20
-            star.blendColor = "0xF5C518FF"
-            star.translation = [0, 417]
-            rate = g.createChild("Label")
-            rate.font = "font:SmallestBoldSystemFont"
-            rate.font.size = 21
-            rate.color = "0xE6E6E6FF"
-            rate.translation = [26, 416]
-            rate.text = Str_Of(e.rating)
-            infoX = 26 + Int(rate.boundingRect().width) + 14
-        end if
-        info = g.createChild("Label")
-        info.font = "font:SmallestSystemFont"
-        info.font.size = 21
-        info.color = "0x808080FF"
-        info.translation = [infoX, 416]
-        info.width = 448 - infoX
-        info.text = Str_Of(e.meta)
-        m.epNodes.Push({ ring: ring, id: Str_Of(e.id) })
+    m.episodes = m.top.extra.seasons[m.seasonIndex].episodes
+    if type(m.episodes) <> "roArray" then m.episodes = []
+    if m.epIndex >= m.episodes.Count() then m.epIndex = 0
+    m.epFirst = -1
+    Det_PaintEpisodes()
+end sub
+
+function Det_NewEpisode() as object
+    g = m.epGroup.createChild("Group")
+    frame = g.createChild("Poster")
+    frame.setFields({ uri: "pkg:/images/card.9.png", width: 640, height: 414, blendColor: "0x242424FF" })
+    pic = g.createChild("Poster")
+    pic.setFields({ width: 640, height: 414, loadWidth: 640, loadHeight: 414, loadDisplayMode: "scaleToZoom" })
+    fade = g.createChild("Poster")
+    fade.setFields({ uri: "pkg:/images/grad_bottom.png", width: 640, height: 290, translation: [0, 124], loadDisplayMode: "scaleToFill" })
+    Mask_Caps(g, 640, 414, 24, "0x0C0C0FFF", true)
+    ring = g.createChild("Poster")
+    ring.setFields({ uri: "pkg:/images/iring.9.png", width: 640, height: 414, visible: false, blendColor: m.top.accent })
+    track = g.createChild("Rectangle")
+    track.setFields({ translation: [32, 397], width: 576, height: 5, color: "0xFFFFFF40" })
+    bar = g.createChild("Rectangle")
+    bar.setFields({ translation: [32, 397], height: 5, color: m.top.accent })
+    checked = g.createChild("Poster")
+    checked.setFields({ uri: "pkg:/images/ic_check.png", width: 32, height: 32, translation: [576, 24], blendColor: m.top.accent })
+    title = g.createChild("Label")
+    title.setFields({ font: "font:MediumBoldSystemFont", width: 576, height: 54, vertAlign: "bottom" })
+    title.font.size = 44
+    body = g.createChild("Label")
+    body.setFields({ font: "font:SmallSystemFont", width: 576, wrap: true, maxLines: 3, color: "0xE0E0E0FF" })
+    body.font.size = 30
+    info = g.createChild("Label")
+    info.setFields({ font: "font:SmallSystemFont", translation: [32, 342], width: 576, height: 32, color: "0xD0D0D0FF" })
+    info.font.size = 24
+    return { g: g, pic: pic, ring: ring, track: track, bar: bar, checked: checked, title: title, body: body, info: info }
+end function
+
+sub Det_PaintEpisodes()
+    if m.epGroup = invalid or m.episodes = invalid then return
+    first = Det_First(m.epIndex, 2)
+    if first <> m.epFirst
+        m.epFirst = first
+        hide = Bool_Of(m.top.extra.hideSpoilers, false)
+        for slot = 0 to 2
+            if slot = m.epPool.Count() then m.epPool.Push(Det_NewEpisode())
+            n = m.epPool[slot]
+            i = first + slot
+            n.g.visible = i < m.episodes.Count()
+            if n.g.visible
+                e = m.episodes[i]
+                spoil = hide and Ep_Spoiler(e)
+                n.g.translation = [slot * 672, 0]
+                n.pic.uri = Ep_Thumb(e, spoil, 640, 414)
+                progress = e.progress
+                if progress = invalid then progress = 0
+                if progress > 1 then progress = 1
+                n.track.visible = progress > 0.01
+                n.bar.visible = n.track.visible
+                if n.bar.visible then n.bar.width = Int(576 * progress)
+                n.checked.visible = e.watched = true
+                n.title.text = Str_Of(e.code) + "  " + Str_Of(e.name)
+                n.body.text = Ep_Overview(e, spoil)
+                n.info.text = Str_Of(e.meta)
+                if Str_Of(e.rating) <> "" then n.info.text = "IMDb " + e.rating + "  ·  " + n.info.text
+                h = Int(n.body.boundingRect().height)
+                if h > 108 then h = 108
+                n.body.translation = [32, 338 - h]
+                n.title.translation = [32, 280 - h]
+            end if
+        end for
+    end if
+    for i = 0 to m.epPool.Count() - 1
+        m.epPool[i].ring.visible = m.zone = "episodes" and m.top.isInFocusChain() and first + i = m.epIndex
     end for
-    if m.epIndex >= m.epNodes.Count() then m.epIndex = 0
 end sub
 
 sub buildRow()
-    if m.castGroup = invalid then return
-    m.castGroup.removeChildrenIndex(m.castGroup.getChildCount(), 0)
-    m.castNodes = []
+    if m.relatedClip = invalid then return
     ex = m.top.extra
     tabId = m.tabs[m.tabIndex].id
-    if tabId = "cast"
-        m.rowStep = 200
+    if m.castGroup <> invalid then m.castGroup.visible = false
+    cached = m.rowCache[tabId]
+    if cached <> invalid
+        m.castGroup = cached.group
+        m.castNodes = cached.nodes
+        m.rowStep = cached.stepX
+        m.castGroup.visible = true
+        return
+    end if
+    m.castGroup = m.relatedClip.createChild("Group")
+    m.castNodes = []
+    if tabId = "trailer"
+        m.rowStep = 552
+        card = Mui_Box(m.castGroup, "pkg:/images/card.9.png")
+        Mui_SizeBox(card, 520, 292)
+        Mui_PaintBox(card, Mui_Color("card"), false)
+        if m.top.data <> invalid
+            pic = card.g.createChild("Poster")
+            pic.setFields({ width: 520, height: 292, loadWidth: 520, loadHeight: 292, loadDisplayMode: "scaleToZoom", uri: Img_Sized(Str_Of(m.top.data.background), "w780") })
+        end if
+        icon = card.g.createChild("Poster")
+        icon.setFields({ uri: "pkg:/images/ic_play.png", width: 64, height: 64, translation: [228, 114] })
+        m.castNodes.Push(card)
+    else if tabId = "cast"
+        m.rowStep = 300
         for i = 0 to ex.cast.Count() - 1
             Cast_Node(ex.cast[i], i)
-        end for
-    else if tabId = "comments"
-        m.rowStep = 500
-        for i = 0 to ex.comments.Count() - 1
-            Comment_Node(ex.comments[i], i)
         end for
     else
         list = ex.moreLike
         if tabId = "coll" then list = ex.collection.items
-        m.rowStep = 230
+        m.rowStep = 552
         for i = 0 to list.Count() - 1
             Poster_Node(list[i], i)
         end for
     end if
-    if m.castIndex >= m.castNodes.Count() then m.castIndex = 0
+    m.rowCache[tabId] = { group: m.castGroup, nodes: m.castNodes, stepX: m.rowStep }
 end sub
 
 sub Cast_Node(c as object, i as integer)
     g = m.castGroup.createChild("Group")
-    g.translation = [i * 200, 0]
+    g.translation = [i * 300, 0]
     ring = g.createChild("Poster")
-    ring.uri = "pkg:/images/c/d160.png"
-    ring.width = 160
-    ring.height = 160
-    ring.translation = [-5, -5]
-    ring.visible = false
+    ring.setFields({ uri: "pkg:/images/c/d220.png", width: 208, height: 208, translation: [46, -4], blendColor: m.top.accent, visible: false })
     disc = g.createChild("Poster")
-    disc.uri = "pkg:/images/c/d150.png"
-    disc.width = 150
-    disc.height = 150
-    disc.blendColor = "0x262626FF"
+    disc.setFields({ uri: "pkg:/images/c/d220.png", width: 200, height: 200, translation: [50, 0], blendColor: "0x262626FF" })
     initial = g.createChild("Label")
-    initial.font = "font:LargeBoldSystemFont"
-    initial.font.size = 54
-    initial.width = 150
-    initial.height = 150
-    initial.horizAlign = "center"
-    initial.vertAlign = "center"
-    initial.color = "0x9E9E9EFF"
-    initial.text = UCase(Left(Str_Of(c.name), 1))
+    initial.setFields({ translation: [50, 0], width: 200, height: 200, horizAlign: "center", vertAlign: "center", color: "0x9E9E9EFF", text: UCase(Left(Str_Of(c.name), 1)) })
+    Iptv_SetFont(initial, 54, true)
     if Str_Of(c.photo) <> ""
         if Mask_On()
             mask = g.createChild("MaskGroup")
-            mask.maskUri = "pkg:/images/c/d150.png"
-            Mask_Apply(mask, 150, 150)
+            mask.translation = [50, 0]
+            mask.maskUri = "pkg:/images/c/d220.png"
+            Mask_Apply(mask, 200, 200)
             pic = mask.createChild("Poster")
         else
             pic = g.createChild("Poster")
+            pic.translation = [50, 0]
         end if
-        pic.width = 150
-        pic.height = 150
-        pic.loadWidth = 150
-        pic.loadHeight = 225
-        pic.loadDisplayMode = "scaleToZoom"
-        pic.uri = Str_Of(c.photo)
+        pic.setFields({ width: 200, height: 200, loadWidth: 200, loadHeight: 200, loadDisplayMode: "scaleToZoom", uri: Str_Of(c.photo) })
         if not Mask_On()
             cut = g.createChild("Poster")
-            cut.uri = "pkg:/images/c/cut150.png"
-            cut.width = 150
-            cut.height = 150
-            cut.blendColor = "0x0C0C0FFF"
+            cut.setFields({ uri: "pkg:/images/c/cut150.png", translation: [50, 0], width: 200, height: 200, blendColor: "0x0C0C0FFF" })
         end if
     end if
-    nm = g.createChild("Label")
-    nm.font = "font:SmallBoldSystemFont"
-    nm.font.size = 24
-    nm.color = "0xFFFFFFFF"
-    nm.translation = [-15, 166]
-    nm.width = 180
-    nm.horizAlign = "center"
-    nm.text = Str_Of(c.name)
-    rl = g.createChild("Label")
-    rl.font = "font:SmallestSystemFont"
-    rl.font.size = 21
-    rl.color = "0x9E9E9EFF"
-    rl.translation = [-15, 200]
-    rl.width = 180
-    rl.horizAlign = "center"
-    rl.text = Str_Of(c.role)
+    name = g.createChild("Label")
+    Iptv_SetFont(name, 28, true)
+    name.setFields({ translation: [10, 218], width: 280, horizAlign: "center", text: Str_Of(c.name) })
+    role = g.createChild("Label")
+    Iptv_SetFont(role, 24, false)
+    role.setFields({ translation: [10, 257], width: 280, horizAlign: "center", text: Str_Of(c.role), color: "0xB3B3B3FF" })
     m.castNodes.Push({ ring: ring })
 end sub
 
 sub Poster_Node(it as object, i as integer)
-    g = m.castGroup.createChild("Group")
-    g.translation = [i * 230, 0]
+    card = Mui_Box(m.castGroup, "pkg:/images/card.9.png")
+    card.g.translation = [i * 552, 0]
+    Mui_SizeBox(card, 520, 292)
+    Mui_PaintBox(card, Mui_Color("card"), false)
+    pic = card.g.createChild("Poster")
+    ' The existing related payload may only supply a portrait. Do not zoom off
+    ' most of that poster or request additional metadata on the render thread.
+    art = Str_Of(it.background)
+    mode = "scaleToZoom"
+    if art = ""
+        art = Str_Of(it.poster)
+        mode = "scaleToFit"
+    end if
+    pic.setFields({ width: 520, height: 292, loadWidth: 520, loadHeight: 292, loadDisplayMode: mode, uri: art })
+    Mask_Caps(card.g, 520, 292, 24, "0x0C0C0FFF", true)
+    name = card.g.createChild("Label")
+    Iptv_SetFont(name, 28, true)
+    name.setFields({ translation: [0, 304], width: 520, text: Str_Of(it.name) })
+    year = card.g.createChild("Label")
+    Iptv_SetFont(year, 22, false)
+    year.setFields({ translation: [0, 340], width: 520, text: Str_Of(it.year), color: "0xB3B3B3FF" })
+    card.ring.blendColor = m.top.accent
+    m.castNodes.Push(card)
+end sub
+
+sub Companies_Build(ex as object, y as integer)
+    m.orgNodes = []
+    m.layoutInfo.orgsY = y
+    if m.orgIndex = invalid then m.orgIndex = 0
+    groups = []
+    networks = 0
+    if type(ex.networks) = "roArray" then networks = ex.networks.Count()
+    order = [{ label: L("Productoras"), list: ex.companies, base: networks }, { label: L("Cadenas"), list: ex.networks, base: 0 }]
+    if m.seasonNodes.Count() > 0 then order = [order[1], order[0]]
+    for each groupSpec in order
+        if type(groupSpec.list) = "roArray" and groupSpec.list.Count() > 0 then groups.Push(groupSpec)
+    end for
+    for gi = 0 to groups.Count() - 1
+        grp = groups[gi]
+        head = m.lower.createChild("Label")
+        head.font = "font:MediumBoldSystemFont"
+        head.font.size = 30
+        head.color = "0xFFFFFFFF"
+        head.translation = [148, y]
+        head.text = grp.label
+        y = y + 56
+        clip = Det_Clip(148, y, 1732, 112)
+        row = clip.createChild("Group")
+        x = 0
+        for i = 0 to grp.list.Count() - 1
+            c = grp.list[i]
+            g = row.createChild("Group")
+            g.translation = [x, 0]
+            bg = g.createChild("Poster")
+            bg.uri = "pkg:/images/card.9.png"
+            bg.width = 280
+            bg.height = 100
+            bg.blendColor = "0xF2F2F2FF"
+            ring = g.createChild("Poster")
+            ring.uri = "pkg:/images/iring.9.png"
+            ring.width = 280
+            ring.height = 100
+            ring.blendColor = m.top.accent
+            ring.visible = false
+            m.orgNodes.Push({ ring: ring, group: gi, id: grp.base + i, index: i, row: row, y: y })
+            if Str_Of(c.logo) <> ""
+                lg = g.createChild("Poster")
+                lg.translation = [24, 16]
+                lg.width = 232
+                lg.height = 68
+                lg.loadWidth = 232
+                lg.loadHeight = 68
+                lg.loadDisplayMode = "scaleToFit"
+                lg.uri = Str_Of(c.logo)
+            else
+                nm = g.createChild("Label")
+                nm.font = "font:SmallBoldSystemFont"
+                nm.font.size = 22
+                nm.color = "0x111111FF"
+                nm.width = 280
+                nm.height = 100
+                nm.horizAlign = "center"
+                nm.vertAlign = "center"
+                nm.wrap = true
+                nm.maxLines = 2
+                nm.text = Str_Of(c.name)
+            end if
+            x = x + 304
+        end for
+        y = y + 130
+    end for
+end sub
+
+sub paintLower()
+    Seasons_Scroll()
+    focus = m.top.isInFocusChain()
+    for i = 0 to m.seasonNodes.Count() - 1
+        n = m.seasonNodes[i]
+        selected = i = m.seasonIndex
+        focused = focus and selected and m.zone = "seasons"
+        n.label.color = "0xB3B3B3FF"
+        if n.bg <> invalid
+            fill = Mui_Color("card")
+            if selected
+                fill = m.top.accent
+                n.label.color = Ui_Ink(fill)
+            end if
+            Mui_PaintBox(n, fill, focused)
+        else
+            n.ring.visible = focused or selected
+            n.ring.blendColor = "0xFFFFFF40"
+            if focused then n.ring.blendColor = m.top.accent
+            if selected then n.label.color = "0xFFFFFFFF"
+        end if
+    end for
+    Det_PaintEpisodes()
+    for i = 0 to m.castNodes.Count() - 1
+        m.castNodes[i].ring.visible = focus and m.zone = "cast" and i = m.castIndex
+    end for
+    if m.castGroup <> invalid
+        stepX = m.rowStep
+        first = Det_First(m.castIndex, Int(1732 / stepX))
+        m.castGroup.translation = [-first * stepX, 0]
+    end if
+    for i = 0 to m.commentNodes.Count() - 1
+        m.commentNodes[i].ring.visible = focus and m.zone = "comments" and i = m.commentIndex
+    end for
+    if m.commentGroup <> invalid then m.commentGroup.translation = [-Det_First(m.commentIndex, 2) * 752, 0]
+    for i = 0 to m.orgNodes.Count() - 1
+        m.orgNodes[i].ring.visible = focus and m.zone = "orgs" and i = m.orgIndex
+    end for
+    for i = 0 to m.tabNodes.Count() - 1
+        n = m.tabNodes[i]
+        active = focus and m.zone = "tabs" and i = m.tabIndex
+        color = Mui_Color("card")
+        ink = "0xB3B3B3FF"
+        if i = m.tabIndex
+            color = Mui_Color("raised")
+            ink = Mui_Color("text")
+        end if
+        if active then color = Mui_Color("focus")
+        Mui_PaintBox(n, color, active)
+        n.label.color = ink
+    end for
+    if m.tabNodes.Count() > 0
+        chip = m.tabNodes[m.tabIndex]
+        off = chip.x + chip.w - 1720
+        if off < 0 then off = 0
+        m.tabsStrip.translation = [-off, 0]
+    end if
+    target = 0
+    if m.zone = "seasons" or m.zone = "episodes"
+        y = m.layoutInfo.seasonsY
+        if m.zone = "episodes" and m.seasonPosterMode then y = m.layoutInfo.episodesY - 240
+        target = -(1080 + y - 112)
+    else if m.zone = "cast" or m.zone = "tabs"
+        target = -(1080 + m.layoutInfo.castY - 112)
+    else if m.zone = "comments"
+        target = -(1080 + m.layoutInfo.commentsY - 112)
+    else if m.zone = "orgs"
+        org = m.orgNodes[m.orgIndex]
+        org.row.translation = [-Det_First(org.index, 5) * 304, 0]
+        target = -(1080 + org.y - 176)
+    end if
+    m.page.translation = [0, target]
+    m.statusLabel.visible = m.zone = "buttons" and not m.top.trailerPlaying
+end sub
+
+function Season_PosterNode(parent as object, season as object, x as integer) as object
+    g = parent.createChild("Group")
+    g.translation = [x, 0]
     mask = g.createChild("MaskGroup")
     mask.maskUri = "pkg:/images/mask_poster.png"
     Mask_Apply(mask, 200, 300)
@@ -467,212 +635,35 @@ sub Poster_Node(it as object, i as integer)
     pic.loadWidth = 200
     pic.loadHeight = 300
     pic.loadDisplayMode = "scaleToZoom"
-    pic.uri = Str_Of(it.poster)
-    Mask_Caps(g, 200, 300, 18, "0x0C0C0FFF")
+    pic.uri = Img_Sized(Str_Of(season.poster), "w342")
+    Mask_Caps(g, 200, 300, 12, "0x0C0C0FFF")
     ring = g.createChild("Poster")
     ring.uri = "pkg:/images/iring.9.png"
     ring.width = 200
     ring.height = 300
-    ring.blendColor = m.top.accent
-    ring.visible = false
-    nm = g.createChild("Label")
-    nm.font = "font:SmallBoldSystemFont"
-    nm.font.size = 22
-    nm.color = "0xFFFFFFFF"
-    nm.translation = [0, 314]
-    nm.width = 200
-    nm.text = Str_Of(it.name)
-    yr = g.createChild("Label")
-    yr.font = "font:SmallestSystemFont"
-    yr.font.size = 20
-    yr.color = "0x9E9E9EFF"
-    yr.translation = [0, 346]
-    yr.width = 200
-    yr.text = Str_Of(it.year)
-    m.castNodes.Push({ ring: ring })
-end sub
-
-sub Companies_Build(ex as object, y as integer)
-    m.orgNodes = []
-    m.layoutInfo.orgsY = y
-    if m.orgIndex = invalid then m.orgIndex = 0
-    groups = []
-    if type(ex.networks) = "roArray" and ex.networks.Count() > 0 then groups.Push({ label: L("Cadenas"), list: ex.networks })
-    if type(ex.companies) = "roArray" and ex.companies.Count() > 0 then groups.Push({ label: L("Productoras"), list: ex.companies })
-    for gi = 0 to groups.Count() - 1
-        grp = groups[gi]
-        head = m.lower.createChild("Label")
-        head.font = "font:MediumBoldSystemFont"
-        head.font.size = 30
-        head.color = "0xFFFFFFFF"
-        head.translation = [160, y]
-        head.text = grp.label
-        y = y + 56
-        row = m.lower.createChild("Group")
-        row.translation = [160, y]
-        x = 0
-        for each c in grp.list
-            if x > 1500 then exit for
-            g = row.createChild("Group")
-            g.translation = [x, 0]
-            bg = g.createChild("Poster")
-            bg.uri = "pkg:/images/card.9.png"
-            bg.width = 220
-            bg.height = 100
-            bg.blendColor = "0xF2F2F2FF"
-            ring = g.createChild("Poster")
-            ring.uri = "pkg:/images/iring.9.png"
-            ring.width = 220
-            ring.height = 100
-            ring.blendColor = m.top.accent
-            ring.visible = false
-            m.orgNodes.Push({ ring: ring, group: gi })
-            if Str_Of(c.logo) <> ""
-                lg = g.createChild("Poster")
-                lg.translation = [24, 16]
-                lg.width = 172
-                lg.height = 68
-                lg.loadWidth = 172
-                lg.loadHeight = 68
-                lg.loadDisplayMode = "scaleToFit"
-                lg.uri = Str_Of(c.logo)
-            else
-                nm = g.createChild("Label")
-                nm.font = "font:SmallBoldSystemFont"
-                nm.font.size = 22
-                nm.color = "0x111111FF"
-                nm.width = 220
-                nm.height = 100
-                nm.horizAlign = "center"
-                nm.vertAlign = "center"
-                nm.wrap = true
-                nm.maxLines = 2
-                nm.text = Str_Of(c.name)
-            end if
-            x = x + 240
-        end for
-        y = y + 130
-    end for
-end sub
-
-sub paintLower()
-    Seasons_Scroll()
-    for i = 0 to m.seasonNodes.Count() - 1
-        n = m.seasonNodes[i]
-        if n.ring <> invalid
-            focused = m.zone = "seasons" and i = m.seasonIndex and m.top.isInFocusChain()
-            n.ring.visible = focused or i = m.seasonIndex
-            if focused
-                n.ring.blendColor = m.top.accent
-                n.label.color = "0xFFFFFFFF"
-            else if i = m.seasonIndex
-                n.ring.blendColor = "0xFFFFFF40"
-                n.label.color = "0xFFFFFFFF"
-            else
-                n.label.color = "0xB3B3B3FF"
-            end if
-        else if m.zone = "seasons" and i = m.seasonIndex and m.top.isInFocusChain()
-            n.bg.blendColor = "0xFFFFFFFF"
-            n.label.color = "0x0D0D0DFF"
-        else if i = m.seasonIndex
-            n.bg.blendColor = "0x3A3A3AFF"
-            n.label.color = "0xFFFFFFFF"
-        else
-            n.bg.blendColor = "0x1E1E1EFF"
-            n.label.color = "0xB3B3B3FF"
-        end if
-    end for
-    for i = 0 to m.epNodes.Count() - 1
-        m.epNodes[i].ring.visible = m.zone = "episodes" and i = m.epIndex
-    end for
-    if m.epGroup <> invalid
-        first = m.epIndex - 2
-        if first < 0 then first = 0
-        if m.zone <> "episodes" then first = 0
-        m.epGroup.translation = [160 - first * 478, m.layoutInfo.episodesY]
-    end if
-    for i = 0 to m.castNodes.Count() - 1
-        m.castNodes[i].ring.visible = m.zone = "cast" and i = m.castIndex
-    end for
-    if m.castGroup <> invalid
-        stepX = ToInt(m.rowStep, 200)
-        first = m.castIndex - Int(1500 / stepX) + 1
-        if first < 0 then first = 0
-        m.castGroup.translation = [160 - first * stepX, m.castGroup.translation[1]]
-    end if
-    for i = 0 to m.orgNodes.Count() - 1
-        m.orgNodes[i].ring.visible = m.zone = "orgs" and i = m.orgIndex
-    end for
-    for i = 0 to m.tabNodes.Count() - 1
-        n = m.tabNodes[i]
-        if m.zone = "tabs" and i = m.tabIndex and m.top.isInFocusChain()
-            n.bg.blendColor = "0xFFFFFFFF"
-            n.label.color = "0x0D0D0DFF"
-        else if i = m.tabIndex
-            n.bg.blendColor = "0x3A3A3AFF"
-            n.label.color = "0xFFFFFFFF"
-        else
-            n.bg.blendColor = "0x1E1E1EFF"
-            n.label.color = "0xB3B3B3FF"
-        end if
-    end for
-    target = 0
-    if m.zone = "seasons" or m.zone = "episodes"
-        target = -(Det_LowerY() + m.layoutInfo.seasonsY - 140)
-    else if (m.zone = "cast" or m.zone = "tabs" or m.zone = "orgs") and m.layoutInfo.castY >= 0
-        target = -(Det_LowerY() + m.layoutInfo.castY - 160)
-    else if m.zone = "orgs"
-        target = -(Det_LowerY() + m.layoutInfo.orgsY - 400)
-    end if
-    m.page.translation = [0, target]
-    m.statusLabel.visible = m.zone = "buttons" and not m.top.trailerPlaying
-end sub
-
-function Season_PosterNode(parent as object, season as object, x as integer) as object
-    g = parent.createChild("Group")
-    g.translation = [x, 0]
-    mask = g.createChild("MaskGroup")
-    mask.maskUri = "pkg:/images/mask_poster.png"
-    Mask_Apply(mask, 160, 240)
-    base = mask.createChild("Rectangle")
-    base.width = 160
-    base.height = 240
-    base.color = "0x262626FF"
-    pic = mask.createChild("Poster")
-    pic.width = 160
-    pic.height = 240
-    pic.loadWidth = 160
-    pic.loadHeight = 240
-    pic.loadDisplayMode = "scaleToZoom"
-    pic.uri = Img_Sized(Str_Of(season.poster), "w342")
-    Mask_Caps(g, 160, 240, 16, "0x0C0C0FFF")
-    ring = g.createChild("Poster")
-    ring.uri = "pkg:/images/iring.9.png"
-    ring.width = 160
-    ring.height = 240
     ring.visible = false
     lbl = g.createChild("Label")
     lbl.font = "font:SmallBoldSystemFont"
     lbl.font.size = 22
     lbl.color = "0xB3B3B3FF"
-    lbl.translation = [0, 252]
-    lbl.width = 160
+    lbl.translation = [0, 310]
+    lbl.width = 200
     lbl.horizAlign = "center"
     lbl.text = Str_Of(season.label)
-    return { ring: ring, label: lbl, x: x, w: 160 }
+    return { ring: ring, label: lbl, x: x, w: 200 }
 end function
 
 sub Seasons_Scroll()
     if m.chips = invalid or m.seasonNodes.Count() = 0 then return
     if m.seasonIndex < 0 or m.seasonIndex >= m.seasonNodes.Count() then return
-    view = 1600
+    view = 2000
     off = ToInt(m.chipOff, 0)
     n = m.seasonNodes[m.seasonIndex]
     if n.x + n.w - off > view then off = n.x + n.w - view
     if n.x < off then off = n.x
     if off < 0 then off = 0
     m.chipOff = off
-    m.chips.translation = [160 - off, m.chips.translation[1]]
+    m.chips.translation = [-off, 0]
 end sub
 
 function lowerKey(key as string) as boolean
@@ -686,19 +677,21 @@ function lowerKey(key as string) as boolean
             m.epIndex = 0
             buildEpisodes()
         else if key = "down"
-            if m.epNodes.Count() > 0 then m.zone = "episodes" else if m.tabNodes.Count() > 0 then m.zone = "tabs"
+            if Det_EpisodeCount() > 0 then m.zone = "episodes" else if m.tabNodes.Count() > 0 then m.zone = "tabs" else if m.commentNodes.Count() > 0 then m.zone = "comments" else if m.orgNodes.Count() > 0 then m.zone = "orgs"
         else if key = "up" or key = "back"
             m.zone = "buttons"
         end if
     else if m.zone = "episodes"
         if key = "left" and m.epIndex > 0
             m.epIndex = m.epIndex - 1
-        else if key = "right" and m.epIndex < m.epNodes.Count() - 1
+        else if key = "right" and m.epIndex < Det_EpisodeCount() - 1
             m.epIndex = m.epIndex + 1
         else if key = "up"
             m.zone = "seasons"
         else if key = "down" and m.tabNodes.Count() > 0
             m.zone = "tabs"
+        else if key = "down" and m.commentNodes.Count() > 0
+            m.zone = "comments"
         else if key = "down" and m.orgNodes.Count() > 0
             m.zone = "orgs"
             m.orgIndex = 0
@@ -706,7 +699,7 @@ function lowerKey(key as string) as boolean
             m.zone = "buttons"
         else if key = "OK"
             stopTrailer()
-            m.top.selected = "ep:" + m.epNodes[m.epIndex].id
+            m.top.selected = "ep:" + Str_Of(m.episodes[m.epIndex].id)
         else if key = "options"
             stopTrailer()
             Opts_Open()
@@ -724,9 +717,27 @@ function lowerKey(key as string) as boolean
         else if key = "down" and m.castNodes.Count() > 0
             m.zone = "cast"
         else if key = "up"
-            if m.epNodes.Count() > 0 then m.zone = "episodes" else m.zone = "buttons"
+            if Det_EpisodeCount() > 0 then m.zone = "episodes" else m.zone = "buttons"
         else if key = "back"
             m.zone = "buttons"
+        end if
+    else if m.zone = "comments"
+        if key = "left" and m.commentIndex > 0
+            m.commentIndex = m.commentIndex - 1
+        else if key = "right" and m.commentIndex < m.commentNodes.Count() - 1
+            m.commentIndex = m.commentIndex + 1
+        else if key = "up"
+            m.zone = "buttons"
+            if Det_EpisodeCount() > 0 then m.zone = "episodes"
+            if m.castNodes.Count() > 0 then m.zone = "cast"
+        else if key = "down" and m.orgNodes.Count() > 0
+            m.zone = "orgs"
+            m.orgIndex = 0
+        else if key = "back"
+            m.zone = "buttons"
+        else if key = "OK"
+            stopTrailer()
+            m.top.selected = "comments:" + m.commentIndex.ToStr()
         end if
     else if m.zone = "orgs"
         cur = m.orgNodes[m.orgIndex].group
@@ -755,11 +766,13 @@ function lowerKey(key as string) as boolean
                 end if
             end for
             if not moved
-                if m.castNodes.Count() > 0
+                if m.commentNodes.Count() > 0
+                    m.zone = "comments"
+                else if m.castNodes.Count() > 0
                     m.zone = "cast"
                 else if m.tabNodes.Count() > 0
                     m.zone = "tabs"
-                else if m.epNodes.Count() > 0
+                else if Det_EpisodeCount() > 0
                     m.zone = "episodes"
                 else
                     m.zone = "buttons"
@@ -769,7 +782,7 @@ function lowerKey(key as string) as boolean
             m.zone = "buttons"
         else if key = "OK"
             stopTrailer()
-            m.top.selected = "org:" + m.orgIndex.ToStr()
+            m.top.selected = "org:" + m.orgNodes[m.orgIndex].id.ToStr()
         end if
     else if m.zone = "cast"
         if key = "left" and m.castIndex > 0
@@ -778,6 +791,8 @@ function lowerKey(key as string) as boolean
             m.castIndex = m.castIndex + 1
         else if key = "up"
             m.zone = "tabs"
+        else if key = "down" and m.commentNodes.Count() > 0
+            m.zone = "comments"
         else if key = "down" and m.orgNodes.Count() > 0
             m.zone = "orgs"
             m.orgIndex = 0
@@ -785,7 +800,12 @@ function lowerKey(key as string) as boolean
             m.zone = "buttons"
         else if key = "OK"
             stopTrailer()
-            m.top.selected = m.tabs[m.tabIndex].id + ":" + m.castIndex.ToStr()
+            id = m.tabs[m.tabIndex].id
+            if id = "trailer"
+                m.top.selected = id
+            else
+                m.top.selected = id + ":" + m.castIndex.ToStr()
+            end if
         end if
     end if
     paintLower()
@@ -798,86 +818,99 @@ sub onStatus()
     m.statusLabel.text = m.top.status
 end sub
 
+sub Iptv_SetFont(label as object, size as integer, strong as boolean)
+    label.font = "font:MediumSystemFont"
+    if strong then label.font = "font:MediumBoldSystemFont"
+    label.font.size = size
+end sub
+
+function Det_First(index as integer, visibleCount as integer) as integer
+    if index < visibleCount then return 0
+    return index - visibleCount + 1
+end function
+
+function Det_ActionOrder(defs as object) as object
+    result = []
+    if defs = invalid then return result
+    order = ["play", "download", "library", "bell", "watched", "unwatched", "rate", "trailer", "shuffle"]
+    for each id in order
+        for each d in defs
+            if d.id = id then result.Push(d)
+        end for
+    end for
+    for each d in defs
+        known = false
+        for each id in order
+            if id = d.id then known = true
+        end for
+        if not known then result.Push(d)
+    end for
+    return result
+end function
+
 sub buildButtons()
-    m.global.setField("uiAct", "DetailsScreen.buildButtons")
+    prior = ""
+    if m.index >= 0 and m.index < m.buttons.Count() then prior = m.buttons[m.index].id
     m.buttonRow.removeChildrenIndex(m.buttonRow.getChildCount(), 0)
     m.buttons = []
-    defs = m.top.buttons
-    if defs = invalid then defs = []
-    for each d in defs
-        g = m.buttonRow.createChild("Group")
-        pill = g.createChild("Poster")
-        pill.uri = "pkg:/images/pill.9.png"
-        pill.height = 76
-        icon = g.createChild("Poster")
-        icon.uri = d.icon.Replace("/images/", "/images/s/").Replace(".png", "_36.png")
-        icon.width = 36
-        icon.height = 36
-        icon.translation = [28, 20]
-        label = g.createChild("Label")
-        label.font = "font:MediumBoldSystemFont"
-        label.text = d.label
-        label.translation = [80, 0]
-        label.height = 76
-        label.vertAlign = "center"
-        width = Int(label.boundingRect().width) + 112
-        if d.label = "" then width = 76
-        pill.width = width
-        m.buttons.Push({ id: d.id, pill: pill, icon: icon, label: label, group: g, width: width, full: width })
+    m.index = 0
+    for each d in Det_ActionOrder(m.top.buttons)
+        b = Mui_Box(m.buttonRow, "pkg:/images/pill84.9.png")
+        b.id = d.id
+        b.icon = b.g.createChild("Poster")
+        b.icon.uri = d.icon
+        size = 44
+        if d.id = "play" then size = 36
+        b.icon.setFields({ width: size, height: size })
+        b.label = b.g.createChild("Label")
+        Iptv_SetFont(b.label, 32, true)
+        b.label.setFields({ text: d.label, height: 96, vertAlign: "center" })
+        b.full = Int(b.label.boundingRect().width) + 128
+        if b.full = 128 and d.label <> "" then b.full = Len(d.label) * 17 + 128
+        if b.full > 580 then b.full = 580
+        if d.id = prior then m.index = m.buttons.Count()
+        m.buttons.Push(b)
     end for
-    Buttons_Place()
-    if m.index >= m.buttons.Count() then m.index = 0
     paint()
 end sub
 
-function Det_LowerY() as integer
-    if m.lowerY = invalid then return 900
-    return m.lowerY
-end function
-
-sub Buttons_Place()
-    Buttons_Layout(false)
-    m.lowerY = 900
-    m.lower.translation = [0, m.lowerY]
-    m.statusLabel.translation = [160, m.lowerY - 80]
-end sub
-
-sub Buttons_Layout(focused as boolean)
-    x = 0
-    for i = 0 to m.buttons.Count() - 1
-        b = m.buttons[i]
-        wide = i = 0 or (focused and i = m.index) or b.full <= 76
-        if wide
-            b.width = b.full
-            b.label.visible = b.full > 76
-            if b.full > 76 then b.icon.translation = [28, 20] else b.icon.translation = [20, 20]
-        else
-            b.width = 76
-            b.label.visible = false
-            b.icon.translation = [20, 20]
-        end if
-        b.pill.width = b.width
-        b.group.translation = [x, 0]
-        x = x + b.width + 20
-    end for
-end sub
-
 sub paint()
-    m.global.setField("uiAct", "DetailsScreen.paint")
+    if m.buttons = invalid then return
     focused = m.top.isInFocusChain() and m.zone = "buttons"
-    Buttons_Layout(focused)
+    x = 0
+    offset = 0
     for i = 0 to m.buttons.Count() - 1
         b = m.buttons[i]
-        if focused and i = m.index
-            b.pill.blendColor = "0xFFFFFFFF"
-            b.icon.blendColor = "0x0C0C0FFF"
-            b.label.color = "0x0C0C0FFF"
-        else
-            b.pill.blendColor = "0xFFFFFF33"
-            b.icon.blendColor = "0xFFFFFFFF"
-            b.label.color = "0xFFFFFFFF"
+        active = focused and i = m.index
+        wide = b.id = "play" or (active and b.label.text <> "")
+        w = 96
+        fill = Mui_Color("card")
+        ink = Mui_Color("text")
+        iconX = 26
+        if wide
+            w = b.full
+            iconX = 36
         end if
+        if b.id = "play"
+            fill = "0xFFFFFFFF"
+            ink = Ui_Ink(fill)
+            iconX = 48
+        else if active
+            fill = Mui_Color("focus")
+        end if
+        b.icon.translation = [iconX, Int((96 - b.icon.height) / 2)]
+        b.icon.blendColor = ink
+        b.label.visible = wide
+        b.label.color = ink
+        b.label.translation = [iconX + b.icon.width + 14, 0]
+        b.label.width = w - iconX - b.icon.width - 24
+        Mui_SizeBox(b, w, 96)
+        Mui_PaintBox(b, fill, active)
+        b.g.translation = [x, 0]
+        if active and x + w > 1726 then offset = x + w - 1726
+        x = x + w + 24
     end for
+    m.buttonRow.translation = [-offset, 0]
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -900,6 +933,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.zone = "seasons"
         else if m.tabNodes.Count() > 0
             m.zone = "tabs"
+        else if m.commentNodes.Count() > 0
+            m.zone = "comments"
         else if m.orgNodes.Count() > 0
             m.zone = "orgs"
             m.orgIndex = 0
@@ -943,6 +978,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return key = "up" or key = "down"
 end function
 
+
+function Det_EpisodeCount() as integer
+    if m.epGroup = invalid or m.episodes = invalid then return 0
+    return m.episodes.Count()
+end function
 
 function Opts_Episode() as dynamic
     seasons = m.top.extra.seasons
@@ -1134,7 +1174,7 @@ function Opts_Key(key as string) as boolean
         if m.optIndex < m.optActions.Count() - 1 then m.optIndex = m.optIndex + 1
         Opts_Paint()
     else if key = "left" or key = "right"
-        n = m.epNodes.Count()
+        n = Det_EpisodeCount()
         if key = "left" and m.epIndex > 0 then m.epIndex = m.epIndex - 1 else if key = "right" and m.epIndex < n - 1 then m.epIndex = m.epIndex + 1
         Opts_Build()
     else if key = "OK"
@@ -1149,25 +1189,25 @@ function Opts_Key(key as string) as boolean
 end function
 
 sub Comment_Node(c as object, i as integer)
-    g = m.castGroup.createChild("Group")
-    g.translation = [i * 500, 0]
+    g = m.commentGroup.createChild("Group")
+    g.translation = [i * 752, 0]
     bg = g.createChild("Poster")
     bg.uri = "pkg:/images/card.9.png"
-    bg.width = 470
-    bg.height = 300
+    bg.width = 720
+    bg.height = 460
     bg.blendColor = "0x1E1E22FF"
     ring = g.createChild("Poster")
     ring.uri = "pkg:/images/iring.9.png"
-    ring.width = 470
-    ring.height = 300
+    ring.width = 720
+    ring.height = 460
     ring.blendColor = m.top.accent
     ring.visible = false
     user = g.createChild("Label")
     user.font = "font:SmallBoldSystemFont"
     user.font.size = 24
     user.color = "0xFFFFFFFF"
-    user.translation = [24, 20]
-    user.width = 422
+    user.translation = [36, 36]
+    user.width = 648
     user.text = Str_Of(c.user)
     parts = []
     if ToInt(c.rating, 0) > 0 then parts.Push(ToInt(c.rating, 0).ToStr() + "/10")
@@ -1178,25 +1218,25 @@ sub Comment_Node(c as object, i as integer)
     meta.font = "font:SmallestSystemFont"
     meta.font.size = 20
     meta.color = "0x9E9E9EFF"
-    meta.translation = [24, 56]
-    meta.width = 422
+    meta.translation = [36, 78]
+    meta.width = 648
     meta.text = parts.Join("  ·  ")
     body = g.createChild("Label")
     body.font = "font:SmallestSystemFont"
     body.font.size = 22
     body.color = "0xD6D6E0FF"
-    body.translation = [24, 96]
-    body.width = 422
-    body.height = 180
+    body.translation = [36, 124]
+    body.width = 648
+    body.height = 296
     body.wrap = true
-    body.maxLines = 6
+    body.maxLines = 10
     if Bool_Of(c.spoiler, false)
         body.color = "0x8C8C96FF"
         body.text = L("Este comentario tiene spoilers. Presiona OK para leerlo.")
     else
         body.text = Str_Of(c.text)
     end if
-    m.castNodes.Push({ ring: ring })
+    m.commentNodes.Push({ ring: ring })
 end sub
 
 function Ep_Spoiler(e as object) as boolean
@@ -1215,3 +1255,8 @@ function Ep_Overview(e as object, spoil as boolean) as string
     if spoil and Str_Of(e.overview) <> "" then return L("Descripción oculta para evitar spoilers.")
     return Str_Of(e.overview)
 end function
+
+sub Det_Focus()
+    paint()
+    paintLower()
+end sub

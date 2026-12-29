@@ -225,6 +225,11 @@ function Sports_Show(game as object, c as object) as object
     return pr
 end function
 
+function Sports_SettingsGroup() as object
+    rows = [Set_Row("sportsOptions", L("Opciones de deportes"), "", "")]
+    return Set_Group("sports", L("Deportes"), rows)
+end function
+
 sub Sports_OptionsSheet(id = "" as string)
     saved = Iptv_Store("Sports")
     items = [{ id: "leagues", label: L("Elegir ligas") }]

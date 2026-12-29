@@ -57,8 +57,8 @@ sub Watch_Init()
 end sub
 
 function Watch_BarSecs() as integer
-    v = ToInt(m.prefs.barSecs, 6)
-    if v < 2 then v = 6
+    v = ToInt(m.prefs.barSecs, 5)
+    if v < 2 then v = 5
     return v
 end function
 

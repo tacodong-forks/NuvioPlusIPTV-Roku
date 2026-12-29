@@ -5,6 +5,7 @@ sub init()
     m.preview = m.top.findNode("preview")
     m.hero = m.top.findNode("hero")
     m.mode = ""
+    m.sport = ""
     m.zone = "bar"
     m.barAt = 0
     m.sportFirst = 0
