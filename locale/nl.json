@@ -1644,5 +1644,10 @@
  "Partidos en vivo": "Livewedstrijden",
  "Sigue equipos y ligas para crear Mis deportes": "Volg teams en competities om Mijn sporten samen te stellen",
  "vs": "tegen",
- "{visitante} en {local}": "{visitante} bij {local}"
+ "{visitante} en {local}": "{visitante} bij {local}",
+ "Vista general": "Overzicht",
+ "Forma": "Vorm",
+ "Tabla": "Stand",
+ "Repeticiones": "Herhalingen",
+ "Comienza": "Begint"
 }

@@ -1644,5 +1644,10 @@
  "Partidos en vivo": "Partite in diretta",
  "Sigue equipos y ligas para crear Mis deportes": "Segui squadre e campionati per creare I miei sport",
  "vs": "contro",
- "{visitante} en {local}": "{visitante} in casa di {local}"
+ "{visitante} en {local}": "{visitante} in casa di {local}",
+ "Vista general": "Panoramica",
+ "Forma": "Forma",
+ "Tabla": "Classifica",
+ "Repeticiones": "Repliche",
+ "Comienza": "Inizio"
 }

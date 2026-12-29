@@ -1644,5 +1644,10 @@
  "Partidos en vivo": "Live matches",
  "Sigue equipos y ligas para crear Mis deportes": "Follow teams and leagues to build My Sports",
  "vs": "vs",
- "{visitante} en {local}": "{visitante} at {local}"
+ "{visitante} en {local}": "{visitante} at {local}",
+ "Vista general": "Overview",
+ "Forma": "Form",
+ "Tabla": "Table",
+ "Repeticiones": "Replays",
+ "Comienza": "Starts"
 }

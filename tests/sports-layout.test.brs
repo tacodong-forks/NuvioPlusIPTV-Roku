@@ -15,8 +15,15 @@ sub Main()
     cup = { lg: "soccer/cup", away: { id: "123" }, home: { id: "456" }, a: 200 }
     ok = Sl_Expect("cross-league followed team", Sl_Followed([cup], "soccer/home", "123").Count(), 1) and ok
     ok = Sl_Expect("unrelated team", Sl_Followed([cup], "soccer/home", "789").Count(), 0) and ok
+    ok = Sl_Expect("score breakdown", Sl_SectionTab("plays", ""), "overview") and ok
+    ok = Sl_Expect("standing", Sl_SectionTab("table", ""), "table") and ok
+    ok = Sl_Expect("head-to-head", Sl_SectionTab("list", "form"), "form") and ok
+    ok = Sl_Expect("broadcast info", Sl_SectionTab("list", "info"), "info") and ok
+    ok = Sl_Expect("catch-up replay", Sl_IsReplay("r:7"), true) and ok
+    ok = Sl_Expect("clip tray", Sl_IsReplay("videos"), true) and ok
+    ok = Sl_Expect("fix stays in Channels", Sl_IsReplay("fix"), false) and ok
     if not ok then stop
-    print "Sports layout tests passed (12 assertions)"
+    print "Sports layout tests passed (19 assertions)"
 end sub
 
 function Sl_Expect(name as string, actual as dynamic, expected as dynamic) as boolean

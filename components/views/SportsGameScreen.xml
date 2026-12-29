@@ -8,15 +8,28 @@
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsFollow.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsLayout.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/SportsArt.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/SportsGameScreen.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />
-        <Group id="head" translation="[152,36]">
-            <Poster uri="pkg:/images/card.9.png" width="1660" height="208" blendColor="0x17171DFF" />
+        <Rectangle width="1920" height="1080" color="0x0000008C" />
+        <Group translation="[818,0]">
+            <Poster uri="pkg:/images/card.9.png" width="1102" height="1080" blendColor="0x242424FF" />
+            <Rectangle translation="[1060,0]" width="42" height="1080" color="0x242424FF" />
+            <Group id="head" translation="[42,36]">
+                <Poster uri="pkg:/images/card.9.png" width="1018" height="184" blendColor="0x1A1A1AFF" />
+            </Group>
+            <Group id="tabs" translation="[42,294]" />
+            <Rectangle translation="[42,365]" width="1018" height="2" color="0x444444FF" />
+            <Group id="cards" translation="[42,385]" />
+            <Group id="rows" translation="[42,385]" />
+            <Group id="buttons" translation="[42,385]" />
+            <Rectangle id="bar" translation="[1074,385]" width="5" visible="false" />
         </Group>
-        <Group id="buttons" translation="[152,268]" />
-        <Group id="cards" translation="[664,268]" />
-        <Group id="rows" translation="[664,268]" />
-        <Rectangle id="bar" translation="[1826,268]" width="6" visible="false" />
     </children>
 </component>

@@ -1644,5 +1644,10 @@
  "Partidos en vivo": "Mecze na \u017cywo",
  "Sigue equipos y ligas para crear Mis deportes": "Obserwuj dru\u017cyny i ligi, aby utworzy\u0107 Moje sporty",
  "vs": "kontra",
- "{visitante} en {local}": "{visitante} u dru\u017cyny {local}"
+ "{visitante} en {local}": "{visitante} u dru\u017cyny {local}",
+ "Vista general": "Przegl\u0105d",
+ "Forma": "Forma",
+ "Tabla": "Tabela",
+ "Repeticiones": "Powt\u00f3rki",
+ "Comienza": "Pocz\u0105tek"
 }

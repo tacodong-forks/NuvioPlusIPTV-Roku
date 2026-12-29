@@ -1644,5 +1644,10 @@
  "Partidos en vivo": "Meciuri \u00een direct",
  "Sigue equipos y ligas para crear Mis deportes": "Urm\u0103re\u0219te echipe \u0219i ligi pentru a crea Sporturile mele",
  "vs": "contra",
- "{visitante} en {local}": "{visitante} pe terenul lui {local}"
+ "{visitante} en {local}": "{visitante} pe terenul lui {local}",
+ "Vista general": "Prezentare",
+ "Forma": "Form\u0103",
+ "Tabla": "Clasament",
+ "Repeticiones": "Relu\u0103ri",
+ "Comienza": "\u00cencepe"
 }

@@ -50,3 +50,14 @@ function Sl_Followed(events as object, lg as string, team = "" as string) as obj
     out.SortBy("a")
     return out
 end function
+
+function Sl_SectionTab(kind as string, region as string) as string
+    if region <> "" then return region
+    if kind = "table" or kind = "form" then return kind
+    return "overview"
+end function
+
+function Sl_IsReplay(id as string) as boolean
+    prefix = Left(id, 2)
+    return prefix = "r:" or prefix = "v:" or id = "videos"
+end function

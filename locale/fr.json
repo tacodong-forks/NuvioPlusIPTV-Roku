@@ -1644,5 +1644,10 @@
  "Partidos en vivo": "Matchs en direct",
  "Sigue equipos y ligas para crear Mis deportes": "Suivez des \u00e9quipes et ligues pour cr\u00e9er Mes sports",
  "vs": "contre",
- "{visitante} en {local}": "{visitante} chez {local}"
+ "{visitante} en {local}": "{visitante} chez {local}",
+ "Vista general": "Aper\u00e7u",
+ "Forma": "Forme",
+ "Tabla": "Classement",
+ "Repeticiones": "Rediffusions",
+ "Comienza": "D\u00e9but"
 }

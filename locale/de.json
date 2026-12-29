@@ -1644,5 +1644,10 @@
  "Partidos en vivo": "Live-Spiele",
  "Sigue equipos y ligas para crear Mis deportes": "Folge Teams und Ligen f\u00fcr Mein Sport",
  "vs": "gegen",
- "{visitante} en {local}": "{visitante} bei {local}"
+ "{visitante} en {local}": "{visitante} bei {local}",
+ "Vista general": "\u00dcbersicht",
+ "Forma": "Form",
+ "Tabla": "Tabelle",
+ "Repeticiones": "Wiederholungen",
+ "Comienza": "Beginn"
 }

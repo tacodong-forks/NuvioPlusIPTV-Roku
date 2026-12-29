@@ -1,15 +1,16 @@
-' One game: who shows it on the left, everything about it on the right. The
-' right side is a list of rows drawn with a few labels that are used again
-' while scrolling, so a long game costs no more memory than a short one.
+' Game drawer. The score band and tab strip sit above a recycled content pool.
 
 sub init()
-    m.wide = 1148
-    m.tall = 782
-    m.white = "0xFFFFFFFF"
-    m.soft = "0xA9A9B8FF"
-    m.zone = "buttons"
+    m.wide = 1018
+    m.tall = 658
+    m.white = Mui_Color("white")
+    m.soft = "0xB9B9B9FF"
+    m.zone = "tabs"
+    m.tab = "channels"
+    m.tabAt = 0
     m.sel = 0
     m.first = 0
+    m.buttonFirst = 0
     m.id = ""
     m.rows = []
     m.slots = []
@@ -19,111 +20,120 @@ sub init()
     m.slotsNode = m.top.findNode("rows")
     m.cardsNode = m.top.findNode("cards")
     Game_Head()
-    parent = m.top.findNode("buttons")
-    for i = 0 to 7
-        g = parent.createChild("Group")
-        g.translation = [0, i * 98]
-        bg = g.createChild("Poster")
-        bg.uri = "pkg:/images/card.9.png"
-        bg.width = 488
-        bg.height = 88
-        m.btns.Push({ g: g, bg: bg, label: Game_Label(g, 24, 10, 440, 38, 27, true), note: Game_Label(g, 24, 46, 440, 32, 23, false) })
+    tabs = m.top.findNode("tabs")
+    m.tabDefs = [["channels", L("Canales")], ["overview", L("Vista general")], ["form", L("Forma")], ["table", L("Tabla")], ["info", L("Información")], ["replays", L("Repeticiones")]]
+    m.tabNodes = []
+    for i = 0 to m.tabDefs.Count() - 1
+        chip = Sa_Chip(tabs, 156, 59, 24)
+        chip.g.translation = [i * 171, 0]
+        m.tabNodes.Push(chip)
     end for
-    m.none = Game_Label(parent, 4, 8, 470, 200, 27, false)
+    parent = m.top.findNode("buttons")
+    for i = 0 to 6
+        b = Mui_Box(parent, "pkg:/images/card.9.png")
+        Mui_SizeBox(b, m.wide, 83)
+        b.g.translation = [0, i * 94]
+        b.label = Sa_Label(b.g, 24, 5, 962, 38, 27, true)
+        b.note = Sa_Label(b.g, 24, 43, 962, 34, 22)
+        m.btns.Push(b)
+    end for
+    m.none = Sa_Label(parent, 4, 8, 1008, 120, 26)
     m.none.wrap = true
-    m.none.maxLines = 5
+    m.none.maxLines = 4
     m.none.vertAlign = "top"
     m.none.color = m.soft
     m.top.observeField("focusedChild", "Game_Paint")
 end sub
 
-function Game_Label(parent as object, x as float, y as float, w as float, h as float, size as integer, bold as boolean) as object
-    lb = parent.createChild("Label")
-    if bold then lb.font = "font:MediumBoldSystemFont" else lb.font = "font:MediumSystemFont"
-    lb.font.size = size
-    lb.translation = [x, y]
-    lb.width = w
-    lb.height = h
-    lb.vertAlign = "center"
-    lb.maxLines = 1
-    return lb
-end function
-
 sub Game_Head()
     h = m.top.findNode("head")
-    m.logoA = Game_Logo(h, 32)
-    m.logoB = Game_Logo(h, 1508)
-    m.nameA = Game_Label(h, 172, 36, 390, 96, 36, true)
-    m.nameB = Game_Label(h, 1098, 36, 390, 96, 36, true)
+    m.logoA = Sa_Crest(h, 44, 20, 113)
+    m.logoB = Sa_Crest(h, 861, 20, 113)
+    m.nameA = Sa_Label(h, 169, 51, 205, 59, 27, true)
+    m.nameB = Sa_Label(h, 644, 51, 205, 59, 27, true, "right")
     m.nameA.wrap = true
     m.nameB.wrap = true
-    m.nameA.maxLines = 2
-    m.nameB.maxLines = 2
-    m.nameB.horizAlign = "right"
-    m.recA = Game_Label(h, 172, 136, 390, 36, 25, false)
-    m.recB = Game_Label(h, 1098, 136, 390, 36, 25, false)
-    m.recB.horizAlign = "right"
+    m.recA = Sa_Label(h, 169, 111, 205, 32, 21)
+    m.recB = Sa_Label(h, 644, 111, 205, 32, 21, false, "right")
     m.recA.color = m.soft
     m.recB.color = m.soft
-    m.scoreA = Game_Label(h, 570, 54, 130, 100, 68, true)
-    m.scoreA.horizAlign = "right"
-    m.scoreB = Game_Label(h, 960, 54, 130, 100, 68, true)
-    m.big = Game_Label(h, 706, 46, 248, 60, 32, true)
-    m.small = Game_Label(h, 706, 104, 248, 34, 24, false)
-    m.league = Game_Label(h, 706, 138, 248, 34, 24, false)
-    for each lb in [m.big, m.small, m.league]
-        lb.horizAlign = "center"
-    end for
-    m.small.color = m.soft
+    m.big = Sa_Label(h, 371, 10, 276, 36, 24, true, "center")
+    m.score = Sa_Label(h, 320, 43, 378, 76, 58, true, "center")
+    m.league = Sa_Label(h, 333, 124, 352, 35, 23, false, "center")
     m.league.color = m.soft
-    m.title = Game_Label(h, 40, 36, 1220, 96, 38, true)
-    m.title.wrap = true
-    m.title.maxLines = 2
-    m.sub = Game_Label(h, 40, 136, 1220, 36, 25, false)
+    m.title = Sa_Label(h, 0, 193, 1018, 48, 36, true)
+    m.sub = Sa_Label(h, 0, 240, 1018, 35, 23)
     m.sub.color = m.soft
 end sub
-
-function Game_Logo(parent as object, x as integer) as object
-    p = parent.createChild("Poster")
-    p.translation = [x, 44]
-    p.width = 120
-    p.height = 120
-    p.loadWidth = 120
-    p.loadHeight = 120
-    p.loadDisplayMode = "scaleToFit"
-    return p
-end function
-
-' ESPN can send a small copy of a logo, and the big American leagues have ones
-' drawn for dark backgrounds.
-function Game_Small(uri as string) as string
-    at = Instr(1, uri, "a.espncdn.com/i/")
-    if at = 0 then return uri
-    if Sp_Rx("/teamlogos/(nfl|nba|wnba|mlb|nhl|ncaa)/500/").IsMatch(uri) then uri = uri.Replace("/500/", "/500-dark/")
-    return "https://a.espncdn.com/combiner/i?img=/i/" + Mid(uri, at + 16) + "&w=120&h=120"
-end function
 
 sub onView()
     v = m.top.view
     if v = invalid then return
     fresh = v.id <> m.id
-    ' The channel chosen before stays chosen when more are found.
+    focusedTab = ""
+    if not fresh and m.tabs.Count() > 0 then focusedTab = m.tabs[m.tabAt][0]
     keep = v.picked
-    if not fresh and m.sel < m.view.buttons.Count() and m.userPicked then keep = Game_ButtonKey(m.view.buttons[m.sel])
+    if not fresh and m.zone = "body" and m.sel < m.buttons.Count() then keep = Game_ButtonKey(m.buttons[m.sel])
     m.view = v
     m.id = v.id
-    if fresh
-        m.userPicked = keep <> ""
-        m.zone = "buttons"
-        m.first = 0
-    end if
-    m.sel = 0
-    for i = 0 to v.buttons.Count() - 1
-        if Game_ButtonKey(v.buttons[i]) = keep or v.buttons[i].id = keep then m.sel = i
+    m.tabs = []
+    for each def in m.tabDefs
+        id = def[0]
+        if id = "channels" or id = "info" or Game_TabHasData(id) then m.tabs.Push(def)
     end for
+    if fresh
+        m.tab = "channels"
+        if v.state = "post" and Game_TabHasData("replays") then m.tab = "replays"
+        if Sl_IsReplay(keep) and Game_TabHasData("replays") then m.tab = "replays"
+        m.zone = "tabs"
+        m.first = 0
+        m.buttonFirst = 0
+    end if
+    if Game_TabIndex(m.tab) < 0 then m.tab = "channels"
+    m.tabAt = Game_TabIndex(focusedTab)
+    if m.tabAt < 0 or m.zone <> "tabs" then m.tabAt = Game_TabIndex(m.tab)
+    m.tabAt = Sl_Index(m.tabAt, m.tabs.Count())
     Game_HeadView()
-    Game_Rows()
+    Game_Content(keep)
     Game_Paint()
+end sub
+
+function Game_TabIndex(id as string) as integer
+    for i = 0 to m.tabs.Count() - 1
+        if m.tabs[i][0] = id then return i
+    end for
+    return -1
+end function
+
+function Game_TabHasData(id as string) as boolean
+    if id = "replays"
+        for each b in m.view.buttons
+            if Sl_IsReplay(b.id) then return true
+        end for
+    else
+        if id = "overview" and m.view.heads.Count() > 0 and not m.view.hidden then return true
+        for each s in m.view.sections
+            if Game_TabOf(s) = id then return true
+        end for
+    end if
+    return false
+end function
+
+function Game_TabOf(s as object) as string
+    return Sl_SectionTab(s.kind, Str_Of(s.tab))
+end function
+
+sub Game_Content(keep as string)
+    m.buttons = []
+    m.sel = 0
+    for each b in m.view.buttons
+        replay = Sl_IsReplay(b.id)
+        if (m.tab = "channels" and not replay) or (m.tab = "replays" and replay)
+            if Game_ButtonKey(b) = keep or b.id = keep then m.sel = m.buttons.Count()
+            m.buttons.Push(b)
+        end if
+    end for
+    Game_Rows()
 end sub
 
 function Game_ButtonKey(button as object) as string
@@ -133,52 +143,34 @@ end function
 
 sub Game_HeadView()
     v = m.view
-    two = v.a <> invalid
-    for each n in [m.logoA, m.logoB, m.nameA, m.nameB, m.recA, m.recB, m.scoreA, m.scoreB]
-        n.visible = two
+    a = v.a
+    b = v.b
+    Sa_PaintCrest(m.logoA, a)
+    Sa_PaintCrest(m.logoB, b)
+    for each n in [m.nameA, m.nameB, m.recA, m.recB]
+        n.visible = a <> invalid and b <> invalid
     end for
-    m.title.visible = not two
-    m.sub.visible = not two
-    x = 706
-    if not two then x = 1340
-    m.big.translation = [x, 46]
-    m.small.translation = [x, 104]
-    m.league.translation = [x, 138]
     m.big.text = v.big
-    m.big.font.size = 34
-    if Len(v.big) > 13 then m.big.font.size = 25
-    m.small.text = v.small
+    if v.state = "live" then m.big.color = Mui_Color("live") else m.big.color = m.white
     m.league.text = v.league
-    m.big.color = m.white
-    if v.state = "live" then m.big.color = "0xE53935FF"
-    if not two
-        m.title.text = v.title
-        m.sub.text = v.note
-        return
+    m.title.text = v.title
+    m.sub.text = v.small
+    if v.note <> "" then m.sub.text = v.small + "  ·  " + v.note
+    m.score.text = ""
+    if a = invalid or b = invalid then return
+    m.nameA.text = a.name
+    m.nameB.text = b.name
+    m.recA.text = ""
+    m.recB.text = ""
+    if not v.hidden
+        m.recA.text = a.record
+        m.recB.text = b.record
     end if
-    m.logoA.uri = Game_Small(v.a.logo)
-    m.logoB.uri = Game_Small(v.b.logo)
-    over = v.state = "post" and not v.hidden and (v.a.win or v.b.win)
-    Game_Team(v.a, m.nameA, m.recA, m.scoreA, over and not v.a.win)
-    Game_Team(v.b, m.nameB, m.recB, m.scoreB, over and not v.b.win)
-end sub
-
-sub Game_Team(t as object, name as object, rec as object, score as object, lost as boolean)
-    name.font.size = 36
-    if Len(t.name) > 26 then name.font.size = 29
-    name.text = t.name
-    name.color = m.white
-    if lost then name.color = m.soft
-    score.color = name.color
-    ' Cricket's "185/6 (20 ov)" is no headline.
-    long = Len(t.score) > 3
-    rec.text = t.record
-    score.text = t.score
-    rec.color = m.soft
-    if long
-        rec.text = t.score
-        rec.color = m.white
-        score.text = ""
+    m.score.text = L("vs")
+    m.score.font.size = 48
+    if a.score <> "" and b.score <> "" and not v.hidden
+        m.score.text = a.score + " - " + b.score
+        if Len(m.score.text) < 9 then m.score.font.size = 58 else m.score.font.size = 29
     end if
 end sub
 
@@ -211,12 +203,18 @@ sub Game_Rows()
     m.rows = []
     m.y = 0
     m.card = 0
-    if v.a <> invalid and v.heads.Count() > 0 and not v.hidden then Game_LineRows(v)
-    if v.message <> ""
+    if m.tab = "channels" or m.tab = "replays" then return
+    if m.tab = "overview" and v.a <> invalid and v.heads.Count() > 0 and not v.hidden then Game_LineRows(v)
+    if m.tab = "info"
+        Game_Card("")
+        Game_Add(56, [Game_Cell(28, 270, L("Comienza"), 25, m.soft), Game_Cell(310, 810, v.small + "  ·  " + v.startTime, 26, m.white)])
+    end if
+    if m.tab = "info" and v.message <> ""
         Game_Card("")
         Game_Add(110, [Game_Cell(28, 1092, v.message, 28, m.soft, false, "left", 10)])
     end if
     for each s in v.sections
+        if Game_TabOf(s) <> m.tab then goto nextSection
         Game_Card(s.title)
         if s.kind = "table" then Game_TableRows(s)
         for i = 0 to s.rows.Count() - 1
@@ -253,6 +251,7 @@ sub Game_Rows()
                 end if
             end if
         end for
+        nextSection:
     end for
     if m.rows.Count() > 0
         m.rows[m.rows.Count() - 1].h = m.rows[m.rows.Count() - 1].h + 14
@@ -352,8 +351,8 @@ end function
 sub Game_Paint()
     if m.view = invalid then return
     focused = m.top.hasFocus()
-    if m.view.buttons.Count() = 0 then m.zone = "rows"
-    Game_Buttons(focused and m.zone = "buttons")
+    Game_Tabs(focused and m.zone = "tabs")
+    Game_Buttons(focused and m.zone = "body")
     m.last = Game_Last()
     if m.first > m.last then m.first = m.last
     top = 0
@@ -375,7 +374,7 @@ sub Game_Paint()
     for i = used to m.slots.Count() - 1
         m.slots[i].g.visible = false
     end for
-    on = focused and m.zone = "rows"
+    on = focused and m.zone = "body"
     for i = 0 to cards.Count() - 1
         if i >= m.cards.Count()
             p = m.cardsNode.createChild("Poster")
@@ -387,7 +386,7 @@ sub Game_Paint()
         p.visible = true
         p.translation = [0, cards[i].y]
         p.height = cards[i].h
-        if on then p.blendColor = "0x23232CFF" else p.blendColor = "0x17171DFF"
+        if on then p.blendColor = Mui_Color("raised") else p.blendColor = Mui_Color("sheer")
     end for
     for i = cards.Count() to m.cards.Count() - 1
         m.cards[i].visible = false
@@ -397,7 +396,7 @@ sub Game_Paint()
         total = m.rows[m.rows.Count() - 1].y + m.rows[m.rows.Count() - 1].h
         size = Int(m.tall * m.tall / total)
         m.bar.height = size
-        m.bar.translation = [1826, 268 + Int((m.tall - size) * m.first / m.last)]
+        m.bar.translation = [1074, 385 + Int((m.tall - size) * m.first / m.last)]
         if on then m.bar.color = m.white else m.bar.color = "0x3A3A46FF"
     end if
 end sub
@@ -410,7 +409,7 @@ sub Game_Slot(at as integer, r as object, y as integer)
     for i = 0 to r.cells.Count() - 1
         c = r.cells[i]
         if i >= s.labels.Count()
-            s.labels.Push(Game_Label(s.g, 0, 0, 10, 10, 24, false))
+            s.labels.Push(Sa_Label(s.g, 0, 0, 10, 10, 24))
             s.looks.Push("")
         end if
         lb = s.labels[i]
@@ -422,8 +421,8 @@ sub Game_Slot(at as integer, r as object, y as integer)
         end if
         h = c[8]
         if h = 0 then h = r.h - r.pad - c[7]
-        lb.translation = [c[0], c[7]]
-        lb.width = c[1]
+        lb.translation = [Int(c[0] * 0.885), c[7]]
+        lb.width = Int(c[1] * 0.885)
         lb.height = h
         lb.wrap = h > 70
         if h > 70 then lb.maxLines = 2 else lb.maxLines = 1
@@ -439,8 +438,8 @@ sub Game_Slot(at as integer, r as object, y as integer)
         b = r.bars[i]
         if i >= s.bars.Count() then s.bars.Push(s.g.createChild("Rectangle"))
         s.bars[i].visible = true
-        s.bars[i].translation = [b[0], b[1]]
-        s.bars[i].width = b[2]
+        s.bars[i].translation = [Int(b[0] * 0.885), b[1]]
+        s.bars[i].width = Int(b[2] * 0.885)
         s.bars[i].height = b[3]
         s.bars[i].color = b[4]
     end for
@@ -449,41 +448,45 @@ sub Game_Slot(at as integer, r as object, y as integer)
     end for
 end sub
 
+sub Game_Tabs(focused as boolean)
+    for i = 0 to m.tabNodes.Count() - 1
+        b = m.tabNodes[i]
+        b.g.visible = i < m.tabs.Count()
+        if b.g.visible
+            d = m.tabs[i]
+            b.lb.text = d[1]
+            fill = Mui_Color("raised")
+            b.lb.color = m.white
+            if d[0] = m.tab
+                fill = Mui_Color("accent")
+                b.lb.color = Ui_Ink(fill)
+            end if
+            Mui_PaintBox(b, fill, focused and m.tabAt = i)
+        end if
+    end for
+end sub
+
 sub Game_Buttons(on as boolean)
-    list = m.view.buttons
+    list = m.buttons
+    m.buttonFirst = Sl_First(m.buttonFirst, m.sel, list.Count(), m.btns.Count())
     m.none.text = m.view.none
-    m.none.visible = m.none.text <> "" and list.Count() <= 6
-    m.none.translation = [4, 8 + list.Count() * 98]
-    if m.none.visible then m.none.height = m.tall - (8 + list.Count() * 98)
-    first = m.sel - m.btns.Count() + 1
-    if first < 0 then first = 0
+    m.none.visible = m.tab = "channels" and m.none.text <> "" and list.Count() <= 5
+    m.none.translation = [4, 8 + list.Count() * 94]
     for i = 0 to m.btns.Count() - 1
         b = m.btns[i]
-        b.g.visible = first + i < list.Count()
+        at = m.buttonFirst + i
+        b.g.visible = at < list.Count()
         if b.g.visible
-            item = list[first + i]
+            item = list[at]
             b.label.text = Str_Shown(Str_Of(item.label))
             b.note.text = Str_Shown(Str_Of(item.note))
-            ' A name alone may take two lines: many start with the same words.
-            alone = item.note = ""
-            b.label.wrap = alone
-            b.label.maxLines = 1
             b.label.height = 38
-            b.label.font.size = 27
-            if alone
-                b.label.maxLines = 2
-                b.label.height = 68
-                b.label.font.size = 25
-            end if
-            if on and first + i = m.sel
-                b.bg.blendColor = m.white
-                b.label.color = "0x0C0C0FFF"
-                b.note.color = "0x4A4A55FF"
-            else
-                b.bg.blendColor = "0x17171DFF"
-                b.label.color = m.white
-                b.note.color = m.soft
-            end if
+            if b.note.text = "" then b.label.height = 71
+            fill = Mui_Color("raised")
+            if on and at = m.sel then fill = Mui_Color("focus")
+            Mui_PaintBox(b, fill, on and at = m.sel)
+            b.label.color = m.white
+            b.note.color = m.soft
         end if
     end for
 end sub
@@ -495,48 +498,49 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "back"
         m.top.event = { action: "back" }
         return true
-    end if
-    if key = "options"
+    else if key = "options"
         m.top.event = { action: "options" }
         return true
     end if
-    list = m.view.buttons
-    if m.zone = "buttons" and list.Count() > 0
-        if key = "left"
-            m.top.event = { action: "nav" }
-        else if key = "right"
-            m.zone = "rows"
-        else if key = "up" and m.sel > 0
-            m.userPicked = true
-            m.sel = m.sel - 1
-        else if key = "down" and m.sel < list.Count() - 1
-            m.userPicked = true
-            m.sel = m.sel + 1
-        else if key = "OK" or key = "play"
-            m.userPicked = true
-            m.top.event = { action: "go", id: list[m.sel].id, picked: Game_ButtonKey(list[m.sel]) }
+    if m.zone = "tabs"
+        if key = "left" then m.tabAt = Sl_Index(m.tabAt - 1, m.tabs.Count())
+        if key = "right" then m.tabAt = Sl_Index(m.tabAt + 1, m.tabs.Count())
+        if key = "OK"
+            m.tab = m.tabs[m.tabAt][0]
+            m.first = 0
+            m.buttonFirst = 0
+            Game_Content("")
+        else if key = "down"
+            m.zone = "body"
+            m.tabAt = Game_TabIndex(m.tab)
+        end if
+    else if m.tab = "channels" or m.tab = "replays"
+        if key = "up" and m.sel = 0
+            m.zone = "tabs"
+        else if key = "up"
+            m.sel = Sl_Index(m.sel - 1, m.buttons.Count())
+        else if key = "down"
+            m.sel = Sl_Index(m.sel + 1, m.buttons.Count())
+        else if key = "fastforward"
+            m.sel = Sl_Index(m.sel + 6, m.buttons.Count())
+        else if key = "rewind"
+            m.sel = Sl_Index(m.sel - 6, m.buttons.Count())
+        else if (key = "OK" or key = "play") and m.buttons.Count() > 0
+            b = m.buttons[m.sel]
+            m.top.event = { action: "go", id: b.id, picked: Game_ButtonKey(b) }
             return true
         end if
-        Game_Paint()
-        return true
-    end if
-    if key = "left"
-        if list.Count() = 0
-            m.top.event = { action: "nav" }
-        else
-            m.zone = "buttons"
-        end if
     else if key = "down" or key = "fastforward"
-        by = 4
-        if key = "fastforward" then by = 12
-        m.first = m.first + by
-        if m.first > m.last then m.first = m.last
+        by = 3
+        if key = "fastforward" then by = 9
+        m.first = Sl_Index(m.first + by, m.last + 1)
+    else if key = "up" and m.first = 0
+        m.zone = "tabs"
     else if key = "up" or key = "rewind"
-        by = 4
-        if key = "rewind" then by = 12
-        m.first = m.first - by
-        if m.first < 0 then m.first = 0
-    else if key = "OK" and m.view.retry
+        by = 3
+        if key = "rewind" then by = 9
+        m.first = Sl_Index(m.first - by, m.last + 1)
+    else if key = "OK" and m.tab = "info" and m.view.retry
         m.top.event = { action: "retry" }
         return true
     end if
