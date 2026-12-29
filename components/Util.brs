@@ -1010,7 +1010,7 @@ function Cjk_List(list as object) as object
     if not Cjk_Available() then return list
     rows = CreateObject("roSGNode", "MarkupList")
     if rows = invalid then return list
-    rows.setFields({ itemComponentName: "CjkListItem", id: list.id, visible: list.visible, translation: list.translation, itemSize: list.itemSize, itemSpacing: list.itemSpacing, numRows: list.numRows, vertFocusAnimationStyle: list.vertFocusAnimationStyle, focusBitmapUri: list.focusBitmapUri, focusBitmapBlendColor: list.focusBitmapBlendColor, drawFocusFeedbackOnTop: false })
+    rows.setFields({ itemComponentName: "CjkListItem", id: list.id, visible: list.visible, translation: list.translation, itemSize: list.itemSize, itemSpacing: list.itemSpacing, numRows: list.numRows, vertFocusAnimationStyle: list.vertFocusAnimationStyle, focusBitmapUri: list.focusBitmapUri, focusBitmapBlendColor: list.focusBitmapBlendColor, focusFootprintBitmapUri: list.focusBitmapUri, focusFootprintBlendColor: "0x26262EFF", drawFocusFeedbackOnTop: false })
     parent = list.getParent()
     for i = 0 to parent.getChildCount() - 1
         if parent.getChild(i).isSameNode(list)

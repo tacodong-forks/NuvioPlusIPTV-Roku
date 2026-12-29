@@ -365,14 +365,14 @@ function NuT_SignIn(p as object) as object
         r = NuT_Post("token", { client_id: ids.id, client_secret: ids.secret, code: code.device_code, grant_type: "http://oauth.net/grant_type/device/1.0" })
         problem = Str_Of(r.error)
         if Str_Of(r.access_token) <> "" and Str_Of(r.refresh_token) <> ""
-            acc = { id: ids.id, secret: ids.secret, refresh: r.refresh_token, access: r.access_token, until: NuT_Now() + ToInt(r.expires_in, 3600), name: "", pic: "" }
+            acc = { id: ids.id, secret: ids.secret, refresh: r.refresh_token, access: r.access_token, until: NuT_Now() + ToInt(r.expires_in, 3600), name: "", pic: "", key: CreateObject("roDeviceInfo").GetRandomUUID() }
             NuA_Save(p.pid, acc)
-            m.global.nutubeSubs = ""
+            p.key = acc.key
             q = Chr(34)
-            who = NuT_AskOwn(p.pid, "account/accounts_list", q + "accountReadMask" + q + ":{" + q + "returnOwner" + q + ":true}")
+            who = NuT_AskOwn(p, "account/accounts_list", q + "accountReadMask" + q + ":{" + q + "returnOwner" + q + ":true}")
             found = NuA_Name(who.json)
             acc = NuA_Get(p.pid)
-            if acc <> invalid
+            if acc <> invalid and Str_Of(acc.key) = p.key
                 acc.name = found.name
                 acc.pic = found.pic
                 NuA_Save(p.pid, acc)
@@ -399,14 +399,15 @@ function NuT_SignOut(p as object) as object
 end function
 
 ' A new access token. Only YouTube refusing the sign-in ends it, never a lost connection.
-function NuT_Renew(pid as string) as object
+function NuT_Renew(pid as string, key as string) as object
     acc = NuA_Get(pid)
     if acc = invalid then return { token: "", ended: true }
+    if Str_Of(acc.key) <> key then return { token: "", ended: false }
     r = NuT_Post("token", { client_id: acc.id, client_secret: acc.secret, refresh_token: acc.refresh, grant_type: "refresh_token" })
     now = NuA_Get(pid)
     ' Signed out, or in as someone else, while waiting.
     if now = invalid then return { token: "", ended: true }
-    if now.refresh <> acc.refresh then return { token: "", ended: false }
+    if Str_Of(now.key) <> key then return { token: "", ended: false }
     if Str_Of(r.access_token) <> ""
         now.access = r.access_token
         now.until = NuT_Now() + ToInt(r.expires_in, 3600)
@@ -414,13 +415,15 @@ function NuT_Renew(pid as string) as object
         return { token: now.access, ended: false }
     end if
     if Str_Of(r.error) <> "invalid_grant" then return { token: "", ended: false }
-    NuA_Save(pid, invalid)
+    NuA_End(pid, key)
     return { token: "", ended: true }
 end function
 
 ' Asks as YouTube's TV app, with the account. The visitor id everything else uses
 ' stays out of it, so that what's watched here can't be tied to the account by it.
-function NuT_AskOwn(pid as string, endpoint as string, fields as string) as object
+function NuT_AskOwn(p as object, endpoint as string, fields as string) as object
+    pid = p.pid
+    key = Str_Of(p.key)
     bad = { json: invalid, error: L("No se pudo conectar con YouTube."), signedOut: false }
     if m.global.nutubePause > NuT_Now()
         bad.error = NuT_Busy()
@@ -428,8 +431,9 @@ function NuT_AskOwn(pid as string, endpoint as string, fields as string) as obje
     end if
     acc = NuA_Get(pid)
     got = { token: "", ended: acc = invalid }
-    if acc <> invalid
-        if ToInt(acc.until, 0) - 300 > NuT_Now() then got.token = acc.access else got = NuT_Renew(pid)
+    ' Only for the sign-in that asked.
+    if acc <> invalid and Str_Of(acc.key) = key
+        if ToInt(acc.until, 0) - 300 > NuT_Now() then got.token = acc.access else got = NuT_Renew(pid, key)
     end if
     for attempt = 0 to 1
         if got.token = ""
@@ -440,7 +444,7 @@ function NuT_AskOwn(pid as string, endpoint as string, fields as string) as obje
         headers = { "User-Agent": NuT_TvAgent(), "Content-Type": "application/json", "X-Youtube-Client-Name": "7", "X-Youtube-Client-Version": Nu_TvVersion(), "Authorization": "Bearer " + got.token }
         r = NuT_Fetch("https://www.youtube.com/youtubei/v1/" + endpoint + "?prettyPrint=false", headers, Nu_Body(fields, "tv", ""))
         if r.code <> 401 or attempt = 1 then exit for
-        got = NuT_Renew(pid)
+        got = NuT_Renew(pid, key)
     end for
     if r.code = 429
         NuT_Pause()
@@ -461,7 +465,7 @@ end function
 
 function NuT_Own(p as object) as object
     pages = { home: "default", subscriptions: "FEsubscriptions", history: "FEhistory", playlists: "FEplaylist_aggregation" }
-    r = NuT_AskOwn(p.pid, "browse", Nu_Field("browseId", pages[p.tab]))
+    r = NuT_AskOwn(p, "browse", Nu_Field("browseId", pages[p.tab]))
     out = NuA_Page(r.json, 100)
     out.tab = p.tab
     out.more = NuA_Next(r.json)
@@ -470,7 +474,7 @@ function NuT_Own(p as object) as object
     if r.error <> "" then return out
     if p.tab = "subscriptions"
         out.channels = NuA_Channels(r.json)
-        NuT_Subs(out.channels)
+        NuT_Subs(Str_Of(p.key), out.channels)
     else if p.tab = "playlists"
         later = false
         lists = []
@@ -488,9 +492,8 @@ function NuT_Own(p as object) as object
     return out
 end function
 
-' One text instead of a table: tables are slow to copy between the app's threads.
-sub NuT_Subs(channels as object)
-    ids = "|"
+sub NuT_Subs(key as string, channels as object)
+    ids = key + "|"
     for each c in channels
         ids = ids + c.id + "|"
     end for
@@ -498,7 +501,7 @@ sub NuT_Subs(channels as object)
 end sub
 
 function NuT_OwnMore(p as object) as object
-    r = NuT_AskOwn(p.pid, "browse", Nu_Field("continuation", p.token))
+    r = NuT_AskOwn(p, "browse", Nu_Field("continuation", p.token))
     out = NuA_Page(r.json, 100)
     out.more = NuA_Next(r.json)
     out.from = "browse"
@@ -514,25 +517,25 @@ function NuT_Do(p as object) as object
     channel = q + "channelIds" + q + ":[" + FormatJson(Str_Of(p.id)) + "]"
     videos = q + "videoIds" + q + ":[" + FormatJson(Str_Of(p.id)) + "]"
     if p.act = "like" or p.act = "dislike" or p.act = "removelike"
-        r = NuT_AskOwn(p.pid, "like/" + p.act, target)
+        r = NuT_AskOwn(p, "like/" + p.act, target)
     else if p.act = "subscribe" or p.act = "unsubscribe"
-        r = NuT_AskOwn(p.pid, "subscription/" + p.act, channel)
-        if r.error = "" and m.global.nutubeSubs <> ""
+        r = NuT_AskOwn(p, "subscription/" + p.act, channel)
+        if r.error = "" and NuA_SubsKnown(m.global.nutubeSubs, Str_Of(p.key))
             rest = m.global.nutubeSubs.Replace("|" + p.id + "|", "|")
             if p.act = "subscribe" then rest = rest + p.id + "|"
             m.global.nutubeSubs = rest
         end if
     else if p.act = "subs"
-        r = NuT_AskOwn(p.pid, "browse", Nu_Field("browseId", "FEsubscriptions"))
-        if r.error = "" then NuT_Subs(NuA_Channels(r.json))
+        r = NuT_AskOwn(p, "browse", Nu_Field("browseId", "FEsubscriptions"))
+        if r.error = "" then NuT_Subs(Str_Of(p.key), NuA_Channels(r.json))
     else if p.act = "lists"
-        r = NuT_AskOwn(p.pid, "playlist/get_add_to_playlist", videos)
+        r = NuT_AskOwn(p, "playlist/get_add_to_playlist", videos)
         return { act: p.act, id: p.id, lists: NuA_Lists(r.json), error: r.error, signedOut: r.signedOut }
     else if p.act = "newlist"
-        r = NuT_AskOwn(p.pid, "playlist/create", Nu_Field("title", p.title) + "," + videos)
+        r = NuT_AskOwn(p, "playlist/create", Nu_Field("title", p.title) + "," + videos)
     else
         if p.act = "add" then act = Nu_Field("action", "ACTION_ADD_VIDEO") + "," + Nu_Field("addedVideoId", p.id) else act = Nu_Field("action", "ACTION_REMOVE_VIDEO_BY_VIDEO_ID") + "," + Nu_Field("removedVideoId", p.id)
-        r = NuT_AskOwn(p.pid, "browse/edit_playlist", Nu_Field("playlistId", p.list) + "," + q + "actions" + q + ":[{" + act + "}]")
+        r = NuT_AskOwn(p, "browse/edit_playlist", Nu_Field("playlistId", p.list) + "," + q + "actions" + q + ":[{" + act + "}]")
     end if
     return { act: p.act, id: p.id, error: r.error, signedOut: r.signedOut }
 end function

@@ -13,6 +13,9 @@ sub init()
     m.note.text = L("* Opciones")
     m.rows.observeField("rowItemSelected", "onSelected")
     m.rows.observeField("rowItemFocused", "onFocused")
+    m.headFont = m.rows.rowLabelFont
+    m.headHan = false
+    m.pid = Str_Of(St_ActiveProfile().id)
     m.zone = "chips"
     m.newest = { at: 0, ids: "", items: [] }
     m.logo = m.top.findNode("logo")
@@ -63,6 +66,11 @@ function NuS_Do(c as object) as dynamic
         m.zone = "chips"
         NuS_Page().chip = 0
         NuS_Tab(true)
+    else if c.act = "where"
+        page = NuS_Page()
+        if page <> invalid then return m.pages.Count().ToStr() + page.kind + Str_Of(page.id) + Str_Of(page.query) + "/" + Str_Of(page.tab)
+    else if c.act = "subs"
+        NuS_Chips()
     else if c.act = "acted"
         ' A subscription or a playlist changed.
         m.tabs.Delete("subscriptions")
@@ -79,6 +87,7 @@ sub NuS_Push(page as object)
     page.from = ""
     page.focus = [0, 0]
     page.chip = 0
+    page.tries = 0
     page.message = ""
     old = NuS_Page()
     if old <> invalid
@@ -99,18 +108,20 @@ end sub
 
 ' ---- The account ----
 
+' The profile this screen was made for, also just after another one was chosen.
 function NuS_Pid() as string
-    return Str_Of(St_ActiveProfile().id)
+    return m.pid
 end function
 
 ' { on, name, pic } of the signed-in account.
 function NuS_Acc() as object
     if m.acc = invalid
         acc = NuA_Get(NuS_Pid())
-        m.acc = { on: acc <> invalid, name: "", pic: "" }
+        m.acc = { on: acc <> invalid, name: "", pic: "", key: "" }
         if acc <> invalid
             m.acc.name = Str_Of(acc.name)
             m.acc.pic = Str_Of(acc.pic)
+            m.acc.key = Str_Of(acc.key)
         end if
     end if
     return m.acc
@@ -127,6 +138,7 @@ sub NuS_Tab(fresh as boolean)
     saved = m.tabs[page.tab]
     NuS_StopTask()
     page.message = ""
+    page.tries = 0
     if NuS_OwnTab(page.tab) and not signed
         page.message = L("Inicia sesión con tu cuenta de YouTube para ver tus suscripciones, historial y listas. Elige Iniciar sesión arriba.")
         NuS_Home()
@@ -148,7 +160,7 @@ sub NuS_Tab(fresh as boolean)
         NuS_Status()
     end if
     m.parts = []
-    NuS_Ask({ kind: "tab", tab: page.tab, own: own, pid: NuS_Pid() })
+    NuS_Ask({ kind: "tab", tab: page.tab, own: own, pid: NuS_Pid(), key: NuS_Acc().key })
 end sub
 
 function NuS_Back() as boolean
@@ -199,12 +211,13 @@ sub NuS_Load()
     page.items = []
     page.seen = {}
     page.more = ""
+    page.tries = 0
     page.message = L("Cargando...")
     NuS_Layout(false)
     m.rows.content = CreateObject("roSGNode", "ContentNode")
     NuS_Chips()
     NuS_Status()
-    NuS_Ask({ kind: page.kind, id: page.id, query: page.query, tab: page.tab, own: page.own, pid: NuS_Pid() })
+    NuS_Ask({ kind: page.kind, id: page.id, query: page.query, tab: page.tab, own: page.own, pid: NuS_Pid(), key: NuS_Acc().key })
     NuS_Focus()
 end sub
 
@@ -219,6 +232,8 @@ sub onResult(event as object)
         return
     end if
     m.task = invalid
+    ' After an error the same part can be asked for again.
+    if m.asking <> invalid and r.error <> "" then m.asking.more = m.asking.pending
     m.asking = invalid
     if r.kind = "newest"
         m.newest.items = r.items
@@ -245,6 +260,7 @@ sub onResult(event as object)
         if r.head.p <> "" then page.pic = r.head.p
         page.about = r.head.n
     end if
+    had = page.items.Count()
     NuS_Append(page, r.items)
     page.message = r.error
     if page.items.Count() = 0
@@ -257,6 +273,29 @@ sub onResult(event as object)
         m.zone = "rows"
         NuS_Focus()
     end if
+    NuS_Fill(page, page.items.Count() > had)
+end sub
+
+sub NuS_More(page as object)
+    own = page.own = true or (page.kind = "home" and NuS_Acc().on)
+    NuS_Ask({ kind: "more", from: page.from, token: page.more, own: own, pid: NuS_Pid(), key: NuS_Acc().key })
+    page.pending = page.more
+    page.more = ""
+    m.asking = page
+end sub
+
+' A part can hold only things NuTube leaves out. Then nothing new gets the focus,
+' which is what asks for the next part, so it's asked for here, three times at most.
+sub NuS_Fill(page as object, added as boolean)
+    if added
+        page.tries = 0
+        return
+    end if
+    if page.more = "" or page.tries >= 3 or m.task <> invalid then return
+    page.tries = page.tries + 1
+    page.message = L("Cargando...")
+    NuS_Status()
+    NuS_More(page)
 end sub
 
 ' Adds cards in rows of four, filling the last one first.
@@ -323,8 +362,8 @@ sub NuS_TabResult(page as object, r as object)
     if type(r.channels) = "roArray" then shown.channels = r.channels
     m.tabs[r.tab] = shown
     page.message = ""
-    if shown.shelves.Count() + shown.items.Count() + shown.channels.Count() = 0 then page.message = L("No se encontró nada.")
     NuS_Home()
+    NuS_Fill(page, m.rows.content.getChildCount() > 0)
     if r.tab = "home" then NuS_Newest()
 end sub
 
@@ -340,6 +379,7 @@ sub NuS_TabMore(page as object, r as object)
     page.more = saved.more
     page.from = "browse"
     root = m.rows.content
+    had = root.getChildCount()
     for each s in r.shelves
         saved.shelves.Push(s)
         NuS_HomeRow(root, s.t, s.items)
@@ -353,6 +393,10 @@ sub NuS_TabMore(page as object, r as object)
         saved.more = ""
     end if
     NuS_Heights()
+    page.message = ""
+    if root.getChildCount() = 0 then page.message = L("No se encontró nada.")
+    NuS_Status()
+    NuS_Fill(page, root.getChildCount() > had)
 end sub
 
 ' The rows of the open tab. What this Roku keeps comes first on Home.
@@ -403,6 +447,9 @@ sub NuS_Home()
     NuS_Layout(true)
     m.rows.content = root
     NuS_Heights()
+    if root.getChildCount() = 0 and page.message = "" and saved <> invalid
+        if saved.part <> true then page.message = L("No se encontró nada.")
+    end if
     if root.getChildCount() = 0
         m.zone = "chips"
     else
@@ -420,7 +467,7 @@ sub NuS_Grid(root as object, title as string, items as object)
         if not NuS_Blocked(it)
             if row = invalid or row.getChildCount() >= 4
                 row = root.createChild("ContentNode")
-                row.title = title
+                row.title = Str_Glyphs(title, true)
                 title = ""
             end if
             NuS_Card(row, it)
@@ -432,15 +479,27 @@ end sub
 sub NuS_Heights()
     heights = []
     labels = []
+    han = false
     root = m.rows.content
     for i = 0 to root.getChildCount() - 1
         named = root.getChild(i).title <> ""
+        if named and not han then han = Cjk_HasHan(root.getChild(i).title)
         if named then heights.Push(400) else heights.Push(345)
         labels.Push(named)
     end for
     if heights.Count() = 0 then return
     m.rows.rowHeights = heights
     m.rows.showRowLabel = labels
+    ' One font for all the titles: the row list can't have one for each.
+    han = han and Cjk_Available()
+    if han = m.headHan then return
+    m.headHan = han
+    font = m.headFont
+    if han
+        font = CreateObject("roSGNode", "Font")
+        font.setFields({ uri: "pkg:/fonts/cjk.ttf", size: 30, fallbackGlyph: "u0020" })
+    end if
+    m.rows.rowLabelFont = font
 end sub
 
 ' The followed channels' feeds, without an account. Read again after half an hour
@@ -464,7 +523,7 @@ sub NuS_HomeRow(root as object, title as string, items as object)
         if not NuS_Blocked(it)
             if row = invalid
                 row = root.createChild("ContentNode")
-                row.title = title
+                row.title = Str_Glyphs(title, true)
             end if
             NuS_Card(row, it)
         end if
@@ -525,7 +584,7 @@ function NuS_ChipList(page as object) as object
     else if page.kind = "channel"
         if NuS_Acc().on
             text = L("Suscribirse")
-            if Instr(1, m.global.nutubeSubs, "|" + page.id + "|") > 0 then text = L("Cancelar suscripción")
+            if NuA_Subscribed(m.global.nutubeSubs, NuS_Acc().key, page.id) then text = L("Cancelar suscripción")
             out.Push({ id: "subscribe", t: text })
         else
             text = L("Seguir en este Roku")
@@ -627,7 +686,7 @@ sub NuS_ChipPressed()
         m.top.event = { action: c.id }
     else if c.id = "subscribe"
         act = "subscribe"
-        if Instr(1, m.global.nutubeSubs, "|" + page.id + "|") > 0 then act = "unsubscribe"
+        if NuA_Subscribed(m.global.nutubeSubs, NuS_Acc().key, page.id) then act = "unsubscribe"
         m.top.event = { action: "do", act: act, id: page.id, title: Str_Of(page.title) }
     else if kind = "t:"
         same = page.tab = Mid(c.id, 3)
@@ -700,11 +759,7 @@ sub onFocused()
     at = m.rows.rowItemFocused
     if type(at) <> "roArray" or at.Count() < 2 then return
     if at[0] < m.rows.content.getChildCount() - 3 then return
-    own = page.own = true or (page.kind = "home" and NuS_Acc().on)
-    NuS_Ask({ kind: "more", from: page.from, token: page.more, own: own, pid: NuS_Pid() })
-    page.pending = page.more
-    page.more = ""
-    m.asking = page
+    NuS_More(page)
 end sub
 
 function NuS_Focus(unused = invalid as dynamic) as dynamic

@@ -1455,6 +1455,7 @@ sub onServerChanged()
         if m.stack.Count() > 0 and not m.player.visible then renderMenu(m.stack.Peek().focus)
         return
     end if
+    NuTube_ProfileCheck()
     reloadWhenIdle()
 end sub
 

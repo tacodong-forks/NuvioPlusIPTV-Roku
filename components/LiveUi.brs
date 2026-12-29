@@ -59,6 +59,8 @@ sub onLiveEvent()
             m.needsReload = true
             if m.page = "vod" then BrowseVod_Request(0)
         end if
+    else if action = "vodSame"
+        BrowseVod_Same()
     else if action = "channels"
         Live_HomeRefresh()
         if Bool_Of(ev.loaded, false) then Sports_ChannelsIn()

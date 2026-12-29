@@ -1203,13 +1203,19 @@ sub Sync_Handle(task as object)
     toast = Bool_Of(m.syncToast, false)
     m.syncToast = false
     if not Bool_Of(r.ok, false)
-        if not quiet or toast then showMessage(L("No se pudo sincronizar"), Str_Of(r.error))
+        ' In the background only a short note: something else may be open by now.
+        if not quiet
+            showMessage(L("No se pudo sincronizar"), Str_Of(r.error))
+        else if toast
+            Toast_Show(L("No se pudo sincronizar") + ". " + Str_Of(r.error))
+        end if
         return
     end if
     if toast then Toast_Show(L("Sincronizado con Nuvio"))
     m.needsReload = true
     m.metaCache = {}
     m.watchedCache = invalid
+    NuTube_ProfileCheck()
     applyTheme()
     refreshSettings()
     if m.profiles.visible

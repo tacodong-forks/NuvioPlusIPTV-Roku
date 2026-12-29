@@ -11,13 +11,28 @@ sub NuTube_Apply()
     pid = Str_Of(St_ActiveProfile().id)
     if on and m.nutubeFor = pid then return
     m.nutubeFor = pid
-    if m.global.hasField("nutubeSubs") then m.global.nutubeSubs = ""
     NuTube_SignStop()
     NuTube_Close()
     if m.nutube <> invalid
         m.top.removeChild(m.nutube)
         m.nutube = invalid
+        if m.page = "nutube" and on then NuTube_ShowPage(true)
     end if
+end sub
+
+' Another profile was chosen on a phone, or by a sync, while NuTube was open. What's
+' on screen belongs to the old one, so it goes at once.
+sub NuTube_ProfileCheck()
+    if m.nutubeFor = invalid or m.nutubeFor = Str_Of(St_ActiveProfile().id) then return
+    NuTube_CloseSheet()
+    if m.top.dialog <> invalid and Left(Str_Of(m.kbKind), 6) = "nutube" then m.top.dialog.close = true
+    NuTube_Apply()
+    if m.page = "nutube" and not NuTube_On() then showPage("home")
+    if not overlayOpen() then focusPage()
+end sub
+
+sub NuTube_CloseSheet()
+    if m.sheet.visible and Left(Str_Of(m.sheetHandler), 6) = "nutube" then Sheet_Close()
 end sub
 
 sub NuTube_ShowPage(visible as boolean)
@@ -40,6 +55,7 @@ sub NuTube_ShowPage(visible as boolean)
     end if
     m.nutube.visible = true
     m.nutube.callFunc("NuS_Do", { act: "home" })
+    NuTube_LoadSubs()
 end sub
 
 ' Puts a new screen just below another one.
@@ -89,6 +105,9 @@ sub onNuTubePlayer()
         if not overlayOpen() then focusPage()
     else if ev.action = "menu"
         NuTube_PlayerSheet(ev)
+    else if ev.action = "over"
+        ' An open menu is about a video that isn't playing any more.
+        NuTube_CloseSheet()
     end if
 end sub
 
@@ -124,7 +143,7 @@ end sub
 
 function NuTube_Keyboard(kind as string, text as string) as boolean
     if kind = "nutubeList"
-        if text.Trim() <> "" then NuTube_Do({ act: "newlist", id: Str_Of(m.nutubeVideo), title: text.Trim() })
+        if text.Trim() <> "" then NuTube_Do({ act: "newlist", id: Str_Of(m.nutubeVideo), title: text.Trim() }, m.nutubeListKey)
         return true
     end if
     if kind <> "nutubeSearch" then return false
@@ -192,6 +211,7 @@ end sub
 
 sub NuTube_AccountChanged()
     if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "account" })
+    NuTube_LoadSubs()
     refreshSettings()
 end sub
 
@@ -208,8 +228,7 @@ end sub
 sub NuTube_SignOut()
     acc = NuA_Get(m.nutubeFor)
     if acc = invalid then return
-    NuA_Save(m.nutubeFor, invalid)
-    if m.global.hasField("nutubeSubs") then m.global.nutubeSubs = ""
+    NuA_End(m.nutubeFor, Str_Of(acc.key))
     NuTube_Run({ kind: "signout", token: acc.refresh })
     Toast_Show(L("Se cerró la sesión de YouTube."))
     NuTube_AccountChanged()
@@ -222,11 +241,40 @@ sub NuTube_Run(params as object)
     m.nutubeDo.control = "RUN"
 end sub
 
-sub NuTube_Do(params as object)
+' With a key, only while that sign-in is still the current one.
+sub NuTube_Do(params as object, key = "" as string)
+    now = NuA_KeyOf(m.nutubeFor)
+    if key <> "" and key <> now then return
     params.kind = "do"
     params.pid = m.nutubeFor
+    params.key = now
+    params.where = NuTube_Where()
     m.nutubeAsked = params
     NuTube_Run(params)
+end sub
+
+' The video or page in front.
+function NuTube_Where() as string
+    if m.nutubePlayer <> invalid then return "v" + Str_Of(m.nutubePlayer.callFunc("NuP_Do", { act: "where" }))
+    if m.nutube = invalid or m.page <> "nutube" then return ""
+    return Str_Of(m.nutube.callFunc("NuS_Do", { act: "where" }))
+end function
+
+' Which channels the account follows, for "Subscribe" and "Unsubscribe".
+sub NuTube_LoadSubs()
+    if m.nutube = invalid or not m.global.hasField("nutubeSubs") then return
+    key = NuA_KeyOf(m.nutubeFor)
+    if key = "" or NuA_SubsKnown(m.global.nutubeSubs, key) then return
+    m.nutubeSubsTask = CreateObject("roSGNode", "NuTubeTask")
+    m.nutubeSubsTask.params = { kind: "do", act: "subs", pid: m.nutubeFor, key: key }
+    m.nutubeSubsTask.observeField("result", "onNuTubeSubs")
+    m.nutubeSubsTask.control = "RUN"
+end sub
+
+sub onNuTubeSubs()
+    m.lastAct = "onNuTubeSubs"
+    m.nutubeSubsTask = invalid
+    if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "subs" })
 end sub
 
 sub onNuTubeDo(event as object)
@@ -235,18 +283,23 @@ sub onNuTubeDo(event as object)
     m.nutubeDo = invalid
     r = event.getData()
     if r.kind <> "do" then return
+    ' Signed out, or in as someone else, since.
+    now = NuA_KeyOf(m.nutubeFor)
+    if m.nutubeAsked.pid <> m.nutubeFor or (now <> "" and now <> m.nutubeAsked.key) then return
+    if now = "" and r.signedOut <> true then return
     if r.signedOut = true
         Toast_Show(r.error)
         NuTube_AccountChanged()
         return
     end if
     if r.error <> ""
-        if r.act <> "subs" then Toast_Show(r.error)
+        Toast_Show(r.error)
         return
     end if
     if r.act = "lists"
-        ' Only while the page or player that asked is still in front.
-        if (m.nutubePlayer <> invalid or m.page = "nutube") and not overlayOpen() then NuTube_ListsSheet(r)
+        ' Only while the page or video that asked is still in front.
+        if m.sheet.visible or m.settingsOpen or m.top.dialog <> invalid or m.nutubeAsked.where <> NuTube_Where() then return
+        if m.nutubePlayer <> invalid or not overlayOpen() then NuTube_ListsSheet(r)
         return
     end if
     said = { like: L("Te gusta este video."), dislike: L("No te gusta este video."), removelike: L("Se quitó tu valoración."), subscribe: L("Te suscribiste a {c}."), unsubscribe: L("Cancelaste la suscripción a {c}."), add: L("Guardado en {c}."), remove: L("Se quitó de {c}."), newlist: L("Guardado en {c}.") }
@@ -262,11 +315,12 @@ sub NuTube_ListsSheet(r as object)
     items.Push({ id: "new", label: L("Nueva lista de reproducción") })
     items.Push({ id: "close", label: L("Cerrar") })
     m.nutubeVideo = r.id
+    m.nutubeListKey = m.nutubeAsked.key
     Sheet_Open({ title: L("Guardar en una lista"), items: items }, "nutubeLists", r)
 end sub
 
 function NuTube_Subscribed(id as string) as boolean
-    return m.global.hasField("nutubeSubs") and Instr(1, m.global.nutubeSubs, "|" + id + "|") > 0
+    return m.global.hasField("nutubeSubs") and NuA_Subscribed(m.global.nutubeSubs, NuA_KeyOf(m.nutubeFor), id)
 end function
 
 ' ---- Menus ----
@@ -322,13 +376,14 @@ end sub
 sub NuTube_PlayerSheet(ev as object)
     m.nutubePlayer.callFunc("NuP_Do", { act: "sheet" })
     items = []
-    if not ev.live
+    if ev.over then items.Push({ id: "retry", label: L("Reintentar") })
+    if not ev.live and not ev.over
         items.Push({ id: "captions", label: L("Subtítulos") })
         if ev.chapters.Count() > 0 then items.Push({ id: "chapters", label: L("Capítulos") })
         items.Push({ id: "restart", label: L("Empezar desde el principio") })
         items.Push({ id: "sponsor", label: L("Saltar patrocinios (SponsorBlock)"), checked: Bool_Of(NuSt_Prefs().sponsor, false) })
     end if
-    if ev.sounds.Count() > 1 then items.Push({ id: "audio", label: L("Audio") })
+    if ev.sounds.Count() > 1 and not ev.over then items.Push({ id: "audio", label: L("Audio") })
     items.Push({ id: "quality", label: L("Calidad"), badge: NuTube_QualityName(ToInt(NuSt_Prefs().quality, 0)) })
     items.Push({ id: "about", label: L("Descripción") })
     if not ev.live then items.Push({ id: "comments", label: L("Comentarios") })
@@ -343,7 +398,7 @@ sub NuTube_PlayerSheet(ev as object)
         items.Push(NuTube_FollowItem(ev.item.ci))
     end if
     if ev.past then items.Push({ id: "previous", label: L("Video anterior") })
-    if not ev.tried then items.Push({ id: "light", label: L("El video no se ve bien: probar otra versión") })
+    if not ev.tried and not ev.over then items.Push({ id: "light", label: L("El video no se ve bien: probar otra versión") })
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: Str_Of(ev.item.t), items: items }, "nutubePlayer", ev)
 end sub
@@ -421,7 +476,7 @@ function NuTube_Sheet(handler as string, choice as string, data as dynamic) as b
             NuTube_Do({ act: choice, id: data.item.id, title: "" })
         else if choice = "subscribe" or choice = "unsubscribe"
             NuTube_Do({ act: choice, id: data.item.ci, title: Str_Of(data.item.c) })
-        else if choice = "restart" or choice = "light"
+        else if choice = "restart" or choice = "light" or choice = "retry"
             m.nutubePlayer.callFunc("NuP_Do", { act: choice })
         else if choice = "sponsor"
             NuSt_SetPref("sponsor", not Bool_Of(NuSt_Prefs().sponsor, false))
@@ -468,7 +523,7 @@ function NuTube_Sheet(handler as string, choice as string, data as dynamic) as b
             if one.id = choice
                 act = "add"
                 if one.has then act = "remove"
-                NuTube_Do({ act: act, id: data.id, list: one.id, title: one.t })
+                NuTube_Do({ act: act, id: data.id, list: one.id, title: one.t }, m.nutubeListKey)
             end if
         end for
     else if handler = "nutubeCard"

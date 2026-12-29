@@ -28,18 +28,30 @@ sub BrowseVod_Update(catalogs as dynamic)
         end if
     end for
     m.vodGroups = groups
+    BrowseVod_Menu()
+    if m.page = "vod" then BrowseVod_Enter()
+end sub
+
+sub BrowseVod_Menu()
     ' Right after a start the groups aren't read yet. The menu keeps its item then,
     ' so its rows don't move under the focus.
     key = "vodSeen_" + Str_Of(St_ActiveProfile().id)
     seen = St_Get(key, false) = true
-    has = groups.Count() > 0
+    has = m.vodGroups <> invalid and m.vodGroups.Count() > 0
     if has or Bool_Of(m.vodBuilt, false)
         if has <> seen then St_Set(key, has)
         m.nav.vod = has
     else
         m.nav.vod = seen and m.nav.live
     end if
-    if m.page = "vod" then BrowseVod_Enter()
+end sub
+
+' The playlists were read to the end and On Demand is as it was. If it's empty, the
+' menu needn't wait for it any longer.
+sub BrowseVod_Same()
+    if Bool_Of(m.vodBuilt, false) then return
+    m.vodBuilt = true
+    if Bool_Of(m.homeLoaded, false) and not m.needsReload then BrowseVod_Menu()
 end sub
 
 sub BrowseVod_Reset()

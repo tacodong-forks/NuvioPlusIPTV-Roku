@@ -276,7 +276,8 @@ end function
 
 function Nuvio_Owner() as string
     r = Nuvio_Call("POST", "/rest/v1/rpc/get_sync_owner", {})
-    if r.code >= 200 and r.code < 300
+    m.ownerSure = r.code >= 200 and r.code < 300
+    if m.ownerSure
         v = r.json
         if type(v) = "roArray" and v.Count() > 0 then v = v[0]
         if IsStr(v) and v.Trim() <> "" then return v.Trim()
@@ -290,6 +291,7 @@ function Nuvio_Owner() as string
             if Len(t) >= 32 and Instr(1, t, "{") = 0 and Instr(1, t, "[") = 0 then return t
         end if
     end if
+    m.ownerSure = false
     u = Nuvio_Call("GET", "/auth/v1/user", invalid)
     if type(u.json) = "roAssociativeArray" and IsStr(u.json.id) then return u.json.id
     return ""
@@ -363,6 +365,16 @@ function Nuvio_Sync() as object
     end if
     St_IntegMigrate()
     prevActive = Str_Of(St_ActiveProfile().id)
+    owner = Nuvio_Owner()
+    ' The other way of asking can name a linked account's own id instead.
+    known = ""
+    if m.ownerSure then known = owner
+    before = Str_Of(St_Get("nutubeOwner", ""))
+    for each p in St_Profiles()
+        ' Removed elsewhere, or these are now another person's profiles.
+        if (rows.Count() > 0 and St_ProfileIndex(profiles, p.id) < 0) or (before <> "" and known <> "" and before <> known) then St_ForgetNutube(p.id)
+    end for
+    if known <> "" and known <> before then St_Set("nutubeOwner", known)
     St_Set("profiles", profiles)
     s = St_Settings()
     s.shared = false
@@ -372,7 +384,6 @@ function Nuvio_Sync() as object
         if prevActive <> "" and type(carry) = "roAssociativeArray" and type(St_Get("integ_" + s.active, invalid)) <> "roAssociativeArray" then St_Set("integ_" + s.active, carry)
     end if
     St_SaveSettings(s)
-    owner = Nuvio_Owner()
     counts = { addons: 0, library: 0, progress: 0 }
     for each p in profiles
         addonProfile = p.remote

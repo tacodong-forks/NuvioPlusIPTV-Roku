@@ -11,12 +11,42 @@ function NuA_Get(pid as string) as dynamic
     if not sec.Exists(NuA_Key(pid)) then return invalid
     acc = ParseJson(sec.Read(NuA_Key(pid)))
     if type(acc) <> "roAssociativeArray" or Str_Of(acc.refresh) = "" then return invalid
+    ' Signed out while a task was still renewing it.
+    if sec.Exists("nutubeOut_" + pid) and sec.Read("nutubeOut_" + pid) = Str_Of(acc.key) then return invalid
     return acc
 end function
 
-sub NuA_Save(pid as string, acc as dynamic)
+' Every sign-in has a key of its own, so that an answer or a menu from an earlier
+' one is never used with the next.
+function NuA_KeyOf(pid as string) as string
+    acc = NuA_Get(pid)
+    if acc = invalid then return ""
+    return Str_Of(acc.key)
+end function
+
+' Ends one sign-in, but not a newer one.
+sub NuA_End(pid as string, key as string)
     sec = CreateObject("roRegistrySection", "nuviotv")
-    if acc = invalid then sec.Delete(NuA_Key(pid)) else sec.Write(NuA_Key(pid), FormatJson(acc))
+    sec.Write("nutubeOut_" + pid, key)
+    acc = invalid
+    if sec.Exists(NuA_Key(pid)) then acc = ParseJson(sec.Read(NuA_Key(pid)))
+    if type(acc) = "roAssociativeArray" and Str_Of(acc.key) = key then sec.Delete(NuA_Key(pid))
+    sec.Flush()
+end sub
+
+' The account's channels are one text, "key|id|id|": tables are slow to copy
+' between the app's threads. Without the right key they aren't known yet.
+function NuA_SubsKnown(subs as dynamic, key as string) as boolean
+    return key <> "" and Left(Str_Of(subs), Len(key) + 1) = key + "|"
+end function
+
+function NuA_Subscribed(subs as dynamic, key as string, id as string) as boolean
+    return NuA_SubsKnown(subs, key) and Instr(Len(key) + 1, subs, "|" + id + "|") > 0
+end function
+
+sub NuA_Save(pid as string, acc as object)
+    sec = CreateObject("roRegistrySection", "nuviotv")
+    sec.Write(NuA_Key(pid), FormatJson(acc))
     sec.Flush()
 end sub
 
@@ -392,6 +422,7 @@ function Nu_Versions(text as string, top as integer, light as boolean) as object
             end if
         else if Left(line, 18) = "#EXT-X-STREAM-INF:"
             h = Nu_Height(line)
+            if light and Instr(1, line, "avc1.") = 0 then h = 0
             if h > 0 and h <= top then fits = true
             if h > 0 and (lowest = 0 or h < lowest) then lowest = h
         end if

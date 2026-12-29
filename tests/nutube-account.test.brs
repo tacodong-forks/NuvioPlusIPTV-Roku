@@ -37,6 +37,21 @@ sub Main()
     ok = Check("lists", lists[0].has and not lists[1].has, true) and ok
     ok = Check("name", NuA_Name([Wrap("accountItem", { accountName: { simpleText: "A" } }), Wrap("accountItem", { isSelected: true, accountName: { simpleText: "Me" } })]).name, "Me") and ok
 
+    ok = Check("subscriptions of this sign-in", NuA_Subscribed("k|UC1|UC2|", "k", "UC1") and not NuA_Subscribed("k|UC1|", "k", "UC2"), true) and ok
+    ok = Check("not of another", NuA_Subscribed("k|UC1|", "j", "UC1") or NuA_SubsKnown("k|", "") or NuA_SubsKnown(invalid, "k"), false) and ok
+
+    ' A sign-in that ended stays ended, also when a late task saves it again
+    old = { refresh: "r", key: "one" }
+    NuA_Save("test", old)
+    ok = Check("signed in", NuA_KeyOf("test"), "one") and ok
+    NuA_End("test", "one")
+    NuA_Save("test", old)
+    ok = Check("signed out", NuA_Get("test") = invalid, true) and ok
+    NuA_Save("test", { refresh: "r2", key: "two" })
+    NuA_End("test", "one")
+    ok = Check("the next sign-in stays", NuA_KeyOf("test"), "two") and ok
+    NuA_End("test", "two")
+
     ' Chapters
     text = "Hi" + Chr(10) + "0:00 Intro" + Chr(10) + "1:05 - Middle" + Chr(10) + "1:02:03 End"
     parts = Nu_Chapters(text)
@@ -52,6 +67,9 @@ sub Main()
     ok = Check("up to 720p", made.count.ToStr() + (Instr(1, made.text, "h/1080") = 0).ToStr(), "1true") and ok
     ok = Check("any quality", Nu_Versions(master, 0, false).count, 2) and ok
     ok = Check("nothing that low: the lowest", Instr(1, Nu_Versions(master, 144, false).text, "h/360") > 0, true) and ok
+    ok = Check("H.264 only: the lowest of those", Nu_Versions(master, 144, true).count, 1) and ok
+    low = master + "#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS=" + q + "vp09" + q + ",RESOLUTION=256x144" + nl + "https://h/144" + nl
+    ok = Check("H.264 only, with a lower VP9", Instr(1, Nu_Versions(low, 144, true).text, "h/360") > 0, true) and ok
     ok = Check("a wide film is 1080p", Nu_Versions(master, 1080, false).count, 2) and ok
     ok = Check("the original sound", Instr(1, made.text, "original" + q + ",YT-EXT-AUDIO-CONTENT-ID=" + q + "zh.4" + q + ",DEFAULT=YES") > 0 and Instr(1, made.text, "original") < Instr(1, made.text, "Spanish"), true) and ok
     if ok then print "ALL PASSED"

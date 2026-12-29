@@ -45,6 +45,10 @@ function NuP_Do(c as object) as dynamic
         m.video.content = invalid
     else if c.act = "sheet"
         m.caption.visible = false
+    else if c.act = "where"
+        if m.item <> invalid then return m.item.id
+    else if c.act = "retry"
+        NuP_Start(m.item)
     else if c.act = "restart"
         NuP_SeekTo(0)
     else if c.act = "light"
@@ -60,7 +64,9 @@ function NuP_Do(c as object) as dynamic
         m.video.audioTrack = c.id
     else if c.act = "quality"
         ' Opens the same video again, in its place.
-        if m.info <> invalid and not m.over then NuP_Start(m.item)
+        at = -1
+        if m.moved and m.info <> invalid and not m.info.live then at = Int(m.place)
+        if m.info <> invalid and not m.list.visible then NuP_Start(m.item, at)
     else if c.act = "about"
         NuP_OpenText(L("Descripción"), m.info.about)
     else if c.act = "comments"
@@ -76,7 +82,7 @@ end function
 
 ' ---- Starting ----
 
-sub NuP_Start(item as object)
+sub NuP_Start(item as object, at = -1 as integer)
     NuP_Save()
     NuP_StopTasks()
     m.over = true
@@ -107,7 +113,8 @@ sub NuP_Start(item as object)
     m.clock.text = ""
     NuP_Message(L("Cargando..."))
     NuP_Names()
-    m.place = NuSt_ResumeAt(item.id)
+    m.place = at
+    if at < 0 then m.place = NuSt_ResumeAt(item.id)
     NuP_ShowBar(false)
     NuP_Focus()
     NuP_Ask("play", { kind: "play", id: item.id, light: NuP_Light(), top: ToInt(NuSt_Prefs().quality, 0) })
@@ -228,6 +235,7 @@ end sub
 
 sub NuP_Fail(reason as string)
     m.over = true
+    m.top.event = { action: "over" }
     m.caption.visible = false
     NuP_CloseList()
     m.watch.control = "stop"
@@ -332,6 +340,7 @@ end function
 
 sub NuP_Ended()
     m.over = true
+    m.top.event = { action: "over" }
     m.watch.control = "stop"
     m.caption.visible = false
     m.place = 0
@@ -680,7 +689,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 end if
             end for
         end if
-        m.top.event = { action: "menu", item: m.item, tracks: tracks, track: m.track_, live: m.info.live, tried: m.tried, sounds: sounds, sound: Str_Of(m.video.audioTrack), chapters: Nu_Chapters(m.info.about), at: Int(m.place), past: m.past.Count() > 0 }
+        m.top.event = { action: "menu", item: m.item, tracks: tracks, track: m.track_, live: m.info.live, tried: m.tried, sounds: sounds, sound: Str_Of(m.video.audioTrack), chapters: Nu_Chapters(m.info.about), at: Int(m.place), past: m.past.Count() > 0, over: m.over }
     end if
     return true
 end function

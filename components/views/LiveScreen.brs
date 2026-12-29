@@ -328,6 +328,8 @@ sub onVodReady(event as object)
     else if Bool_Of(m.vodRestoring, false)
         m.vodRestoring = false
         m.top.event = { action: "vod" }
+    else
+        m.top.event = { action: "vodSame" }
     end if
 end sub
 
