@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/IptvPrefs.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/VodBuild.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/SourceLoad.brs components/SourceLive.brs components/SourceUi.brs components/SourceWeb.brs components/Addon.brs components/SourceAddon.brs
+' uses: components/Util.brs components/KeyIndex.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/IptvPrefs.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/VodBuild.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/SourceLoad.brs components/SourceLive.brs components/SourceUi.brs components/SourceWeb.brs components/Addon.brs components/SourceAddon.brs
 sub Main()
     ok = true
 
@@ -111,17 +111,17 @@ sub Main()
     m.all = ["a" + Chr(9) + "A"]
     m.allKeys = ["a"]
     m.allGroups = ["G"]
-    m.keyIndex = { a: 0 }
+    m.keyIndex = Key_Build(["a"])
     m.view = [0]
     m.recCache = {}
     m.playingKey = ""
     m.srcRow = Source_Row({ k: "h:1", n: "Game", g: "", l: "", u: "http://h/1", e: "e", alts: "", cu: "" })
     Source_AddExtra("h:1")
-    ok = Check("player: added", m.keyIndex["h:1"] = 1 and m.view[0] = 1 and Source_ExtraCount() = 1 and Source_IsExtra("h:1"), true) and ok
+    ok = Check("player: added", Key_At("h:1") = 1 and m.view[0] = 1 and Source_ExtraCount() = 1 and Source_IsExtra("h:1"), true) and ok
     Source_AddExtra("h:1")
     ok = Check("player: once", m.all.Count(), 2) and ok
     Source_LiveStop()
-    ok = Check("player: gone after", m.all.Count() = 1 and m.view.Count() = 0 and not m.keyIndex.DoesExist("h:1") and Source_ExtraCount() = 0, true) and ok
+    ok = Check("player: gone after", m.all.Count() = 1 and m.view.Count() = 0 and not Key_Has("h:1") and Source_ExtraCount() = 0, true) and ok
 
     ' Channels of an addon
     man = ParseJson("{'catalogs':[{'type':'tv','id':'all','name':'World TV (tv)','extra':[{'name':'genre','isRequired':true,'options':['US',' UK ','US']},{'name':'skip'}]},{'type':'tv','id':'r','name':'Replays'},{'type':'tv','id':'s','name':'Find','extra':[{'name':'search','isRequired':true}]},{'type':'movie','id':'m','name':'Films'},{'type':'channel','id':'c','extraSupported':['genre'],'genres':['News']}]}".Replace("'", q))

@@ -1132,6 +1132,7 @@
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Nu s-a putut \u00eenc\u0103rca ghidul. Dac\u0103 e un fi\u0219ier .gz, folose\u0219te versiunea .xml.",
  "No se pudo cargar: {n}": "Nu s-a putut \u00eenc\u0103rca: {n}",
  "No se pudo reproducir este canal.": "Acest canal nu a putut fi redat.",
+ "Tu Roku no admite el formato de este canal.": "Roku nu accept\u0103 formatul acestui canal.",
  "Nombre de la lista": "Numele listei",
  "Quedan {n} min": "Mai sunt {n} min",
  "Quitado de favoritos.": "Eliminat din favorite.",

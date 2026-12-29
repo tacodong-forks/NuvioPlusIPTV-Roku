@@ -62,17 +62,17 @@ end sub
 sub Source_AddExtra(key as string)
     row = Str_Of(m.srcRow)
     if m.keyIndex = invalid or row = "" then return
-    if not m.keyIndex.DoesExist(key)
+    if not Key_Has(key)
         if Left(row, Len(key) + 1) <> key + Chr(9) then return
         if m.playingKey = Str_Of(m.srcExtra) then m.playingKey = ""
         Source_DropExtra()
         m.all.Push(row)
         m.allKeys.Push(key)
         m.allGroups.Push("")
-        m.keyIndex[key] = m.all.Count() - 1
+        Key_Set(key, m.all.Count() - 1)
         m.srcExtra = key
     end if
-    if key = Str_Of(m.srcExtra) then m.view = [m.keyIndex[key]]
+    if key = Str_Of(m.srcExtra) then m.view = [Key_At(key)]
 end sub
 
 function Source_ExtraCount() as integer
@@ -93,7 +93,7 @@ sub Source_DropExtra()
         m.all.Pop()
         m.allKeys.Pop()
         m.allGroups.Pop()
-        m.keyIndex.Delete(m.srcExtra)
+        Key_Drop(m.srcExtra)
         if m.recCache <> invalid then m.recCache.Delete(at.ToStr())
         if m.view.Count() = 1 and m.view[0] = at then m.view = []
     end if
