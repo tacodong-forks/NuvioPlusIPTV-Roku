@@ -38,6 +38,11 @@ sub execute()
             Lp_Drop()
             return
         end if
+        ' On Demand is waiting for its titles, and the guide can take minutes.
+        if Bool_Of(p.vodFirst, false) and Vod_Building()
+            if Vod_Finish() then m.top.vod = { changed: true }
+            Lp_Step("movies")
+        end if
         Stalker_Tidy(epgs)
         if epgs.Count() = 0
             if App_Lite() then Iptv_EpgDrop()
@@ -57,6 +62,7 @@ sub execute()
             Lp_Step("movies")
         end if
         Lp_End()
+        m.top.vod = { ended: true }
     else if mode = "guide"
         ids = p.ids
         if type(ids) <> "roArray" then ids = []

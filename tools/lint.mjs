@@ -2,7 +2,7 @@
 // counted in tools/lint-baseline.json; only new ones fail.
 // After a merge from upstream: npm run lint -- --update
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "./build.mjs";
@@ -19,13 +19,17 @@ writeFileSync(
     createPackage: false
   })
 );
+// Into a file, not a pipe: the checker can exit before a pipe has taken all its output.
+const outFile = join(temp, "out.txt");
+const out = openSync(outFile, "w");
 const run = spawnSync(process.execPath, [join(ROOT, "node_modules/brighterscript/dist/cli.js"), "--project", project], {
-  encoding: "utf8",
-  maxBuffer: 1 << 28,
+  stdio: ["ignore", out, out],
   cwd: ROOT
 });
+closeSync(out);
+const output = readFileSync(outFile, "utf8");
 rmSync(temp, { recursive: true, force: true });
-const text = (run.stdout + run.stderr).replace(/\x1b\[[0-9;]*m/g, "");
+const text = output.replace(/\x1b\[[0-9;]*m/g, "");
 if (!/Validating project/.test(text)) {
   console.error(text || run.error);
   process.exit(2);

@@ -766,6 +766,7 @@ function Iptv_EpgParse(file as string, dir as string, wanted as object, fromT as
     offset = 0
     carry = ""
     count = 0
+    seen = { all: 0, unknown: 0, blank: 0, later: 0 }
     chunk = 524288
     loops = 0
     lastPct = 0
@@ -835,6 +836,8 @@ function Iptv_EpgParse(file as string, dir as string, wanted as object, fromT as
                 end if
                 attrs = Mid(s, st, gt - st + 1)
                 raw = Iptv_Attr(attrs, "channel")
+                seen.all = seen.all + 1
+                if raw = "" then seen.blank = seen.blank + 1
                 if chCache.DoesExist(raw)
                     ch = chCache[raw]
                 else
@@ -844,11 +847,13 @@ function Iptv_EpgParse(file as string, dir as string, wanted as object, fromT as
                     chCache[raw] = ch
                 end if
                 keep = false
+                if ch = "" then seen.unknown = seen.unknown + 1
                 if ch <> ""
                     stop1 = Iptv_Time(Iptv_Attr(attrs, "stop"), dt)
                     if stop1 > fromT
                         start1 = Iptv_Time(Iptv_Attr(attrs, "start"), dt)
                         keep = start1 < toT and stop1 > start1
+                        if not keep then seen.later = seen.later + 1
                     else if past.DoesExist(ch) and pastRoom > 0
                         days = ToInt(past[ch], 1)
                         if days > pastDays then days = pastDays
@@ -917,6 +922,7 @@ function Iptv_EpgParse(file as string, dir as string, wanted as object, fromT as
     for i = 0 to 255
         if bufs[i].Count() > 0 then Iptv_Flush(dir, i, bufs[i].Join(""))
     end for
+    Dbg_Log("epg read " + Int(offset / 1024).ToStr() + "/" + Int(size / 1024).ToStr() + "KB programs=" + seen.all.ToStr() + " unknown=" + seen.unknown.ToStr() + " blank=" + seen.blank.ToStr() + " later=" + seen.later.ToStr() + " kept=" + count.ToStr() + " wanted=" + wanted.Count().ToStr())
     return count
 end function
 

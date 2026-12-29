@@ -288,6 +288,7 @@ end sub
 sub Live_Load(force as boolean)
     Dbg_Log("live load" + Dbg_Mem())
     m.loading = true
+    m.vodBusy = true
     m.loadedPid = Str_Of(St_ActiveProfile().id)
     m.status.text = L("Cargando canales...")
     m.status.visible = true
@@ -305,7 +306,7 @@ sub Live_Load(force as boolean)
     m.loadTask = CreateObject("roSGNode", "IptvTask")
     m.loadTask.mode = "load"
     ' Handed over, because the task could read them while they're being saved.
-    m.loadTask.params = { force: force, gen: gen, lists: Iptv_Lists() }
+    m.loadTask.params = { force: force, gen: gen, lists: Iptv_Lists(), vodFirst: Bool_Of(m.vodRestoring, false) }
     m.loadTask.observeField("channels", "onChannels")
     m.loadTask.observeField("result", "onEpgDone")
     m.loadTask.observeField("progress", "onEpgProgress")
@@ -313,9 +314,30 @@ sub Live_Load(force as boolean)
     m.loadTask.control = "RUN"
 end sub
 
-sub onVodReady()
+sub onVodReady(event as object)
     m.global.setField("uiAct", "LiveScreen.onVodReady")
-    m.top.event = { action: "vod" }
+    state = event.getData()
+    if state = invalid or not Bool_Of(state.ended, false)
+        m.vodRestoring = false
+        m.top.event = { action: "vod" }
+        return
+    end if
+    m.vodBusy = false
+    if Bool_Of(m.vodWanted, false)
+        Live_Restore()
+    else if Bool_Of(m.vodRestoring, false)
+        m.vodRestoring = false
+        m.top.event = { action: "vod" }
+    end if
+end sub
+
+' Reads what's still saved and fetches the rest again. Two loads at once would
+' write the same files, so it waits for one that's running.
+sub Live_Restore()
+    m.vodWanted = Bool_Of(m.vodBusy, false)
+    if m.vodWanted then return
+    m.vodRestoring = true
+    Live_Load(false)
 end sub
 
 sub onChannels(event as object)
@@ -1358,6 +1380,10 @@ sub onCommand()
         LiveSearch_Open()
     else if action = "find"
         LiveSearch_Find(key, ToInt(cmd.at, 0))
+    else if action = "load"
+        if not m.loaded and not Bool_Of(m.loading, false) then Live_Load(false)
+    else if action = "restore"
+        Live_Restore()
     else if action = "refresh"
         onReload()
     else if action = "screen"
