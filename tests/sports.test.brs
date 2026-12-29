@@ -31,7 +31,7 @@ sub Main()
 
     ' The whole search, with a guide on disk
     a = Sp_IsoTime("2026-12-28T18:00Z")
-    rows = [["k1", "US: FOX 2 Detroit", "US", "", "http://h/1", "fox2.us", ""], ["k2", "FOX News", "US", "", "http://h/2", "foxnews", ""], ["k3", "NFL 03: Bears @ Lions", "Events", "", "http://h/3", "", ""], ["k4", "Sky Action", "UK", "", "http://h/4", "sky.uk", "", "shift" + Chr(2) + "3"], ["k5", "Hidden Bears Lions", "US", "", "http://h/5", "", ""], ["k6", "US: FOX 4 Dallas", "US", "", "http://h/6", "fox4.us", ""]]
+    rows = [["k1", "US: FOX 2 Detroit", "US", "", "http://h/1", "fox2.us", ""], ["k2", "FOX News", "US", "", "http://h/2", "foxnews", ""], ["k3", "NFL 03: Bears @ Lions", "Events", "", "http://h/3", "", ""], ["k4", "Sky Action", "UK", "", "http://h/4", "sky.uk", "", "shift" + Chr(2) + "3"], ["k5", "Hidden Bears Lions", "US", "", "http://h/5", "", ""], ["k6", "US: FOX 4 Dallas", "US", "", "http://h/6", "fox4.us", ""], ["k7", "FOX 12: Bills vs. Raiders", "Events", "", "http://h/7", "", ""], ["k8", "##### US FOX PPV #####", "US", "", "http://h/8", "", ""], ["k9", "NFL 07: Bills vs. Raiders", "Events", "", "http://h/9", "sky.uk", ""]]
     lines = []
     for each r in rows
         lines.Push(r.Join(Chr(9)))
@@ -54,6 +54,10 @@ sub Main()
     end for
     ok = Check("channels found", names.Join(" "), "k3=95 k4=82 k1=52") and ok
     ok = Check("show times kept", got.Count() > 1 and got[1].a = a - 1800, true) and ok
+    ok = Check("Vietnamese", Str_Glyphs("Người Vợ Cuối Cùng · Lấy cảm hứng, Ử Ỹ đ"), "Nguòi Vo Cuôi Cùng · Lây cam húng, U Y đ") and ok
+    ok = Check("emoji", Str_Shown("📺 News"), "News") and ok
+    ok = Check("a heading", Sp_Banner("##### UK ESPN+ PPV #####"), true) and ok
+    ok = Check("not a heading", Sp_Banner("US: FOX 2 - Detroit (HD)"), false) and ok
     if ok then print "ALL PASSED"
 end sub
 

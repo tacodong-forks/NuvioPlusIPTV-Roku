@@ -187,7 +187,7 @@ function Sp_MatchAll(p as object) as object
             id = LCase(id)
             byName = named.IsMatch(f[1])
             byNet = netRx <> invalid and netRx.IsMatch(f[1].Replace("+", " plus "))
-            if byName or byNet or guideIds.DoesExist(id)
+            if (byName or byNet or guideIds.DoesExist(id)) and not Sp_Banner(f[1])
                 c = { k: f[0], n: f[1], g: f[2], u: f[4], id: id, cu: "", l: f[3], alts: "" }
                 if f.Count() > 6 then c.alts = f[6]
                 if f.Count() > 7 then c.cu = f[7]
@@ -197,7 +197,8 @@ function Sp_MatchAll(p as object) as object
                 if guideIds.DoesExist(id)
                     for each job in guideIds[id]
                         g = job.guide[id]
-                        if not Sp_Filler(f[1], g.t, g.a, g.b)
+                        ' Event channels often copy a network's listing: their name says which game.
+                        if not Sp_Filler(f[1], g.t, g.a, g.b) and not Sp_OtherGame(job.t, nn)
                             Sp_Put(job, c.k, g.score, g)
                             used = true
                         end if
@@ -211,7 +212,8 @@ function Sp_MatchAll(p as object) as object
                         end if
                     end for
                 end if
-                if byNet
+                ' A channel named after a game is for that game only, which its name already found.
+                if byNet and not Sp_Matchup(nn)
                     for each key in nets
                         if nets[key].ids.Count() < 60 and Sp_IsNetwork(nets[key], nn)
                             nets[key].ids.Push(c)

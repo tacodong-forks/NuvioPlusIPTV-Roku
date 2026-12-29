@@ -10,6 +10,9 @@ sub init()
     m.pillShort = false
     m.pillFor = ""
     m.entries = m.top.findNode("entries")
+    m.rows = m.top.findNode("rows")
+    m.line = m.top.findNode("line")
+    m.scrim = m.top.findNode("scrim")
     Nav_Build()
     m.index = 1
     m.top.observeField("focusedChild", "onFocusChanged")
@@ -18,43 +21,53 @@ end sub
 
 sub Nav_Build()
     m.put = {}
-    m.entries.removeChildrenIndex(m.entries.getChildCount(), 0)
-    m.defs = [{ id: "profile", label: L("Perfil"), icon: "", y: 56, my: 52 }]
+    m.rows.removeChildrenIndex(m.rows.getChildCount(), 0)
+    m.defs = [{ id: "profile", label: L("Perfil"), icon: "", y: 94, my: 52 }]
     items = [{ id: "home", label: L("Inicio"), icon: "pkg:/images/ic_home.png" }]
     ' The order of our Android TV app, not upstream's (which has Live TV second).
     if m.top.discover then items.Push({ id: "discover", label: L("Descubrir"), icon: "pkg:/images/ic_discover.png" })
     items.Push({ id: "search", label: L("Buscar"), icon: "pkg:/images/ic_search.png" })
     items.Push({ id: "library", label: L("Biblioteca"), icon: "pkg:/images/ic_library.png" })
     if m.top.calendar then items.Push({ id: "calendar", label: L("Calendario"), icon: "pkg:/images/ic_calendar.png" })
-    if m.top.live then items.Push({ id: "live", label: L("En vivo"), icon: "pkg:/images/ic_live.png" })
+    family = items.Count()
+    if m.top.live then items.Push({ id: "live", label: L("TV en vivo"), icon: "pkg:/images/ic_live.png" })
     if m.top.sports then items.Push({ id: "sports", label: L("Deportes"), icon: "pkg:/images/ic_sports.png" })
+    line = m.top.live or m.top.sports
     if m.top.nutube then items.Push({ id: "nutube", label: "NuTube", icon: "pkg:/images/ic_nutube.png" })
     items.Push({ id: "settings", label: L("Ajustes"), icon: "pkg:/images/ic_settings.png" })
-    ' Keep the last 76px pill 52px above the bottom, even with all entries on.
-    y = 400
-    maxY = 1028 - 76 - (items.Count() - 1) * 92
-    if y > maxY then y = maxY
-    gap = 104
-    if items.Count() > 8 then gap = 98
-    my = 180 + Int((872 - ((items.Count() - 1) * gap + 76)) / 2)
-    for each it in items
+    ' Android TV's rows: the first at 258, 92 apart, a line above Live TV, and
+    ' Settings always at the bottom. The icons are further left than Android TV's
+    ' (62, not 96), because the pages here start further left. Closer together when they don't all fit.
+    last = items.Count() - 1
+    gap = 92
+    if last > 1 and 258 + 22 + last * gap > 998 then gap = Int((998 - 258 - 22) / last)
+    myGap = 104
+    if items.Count() > 8 then myGap = 98
+    my = 180 + Int((872 - (last * myGap + 76)) / 2)
+    y = 258 - 42
+    for i = 0 to last
+        it = items[i]
+        if line and i = family
+            m.line.translation = [40, y - 4 + 11 - 1]
+            y = y + 22
+        end if
         it.y = y
+        if i = last then it.y = 998 - 42
         it.my = my
         m.defs.Push(it)
-        y = y + 92
-        my = my + gap
+        y = y + gap
+        my = my + myGap
     end for
+    m.hasLine = line
     m.nodes = []
     for each d in m.defs
-        g = m.entries.createChild("Group")
-        g.translation = [24, d.y]
+        g = m.rows.createChild("Group")
+        g.translation = [20, d.y]
         pill = g.createChild("Poster")
-        pill.uri = "pkg:/images/pill.9.png"
-        pill.width = 76
-        pill.height = 76
         pill.visible = false
         icon = invalid
         initial = invalid
+        mask = invalid
         if d.id = "profile"
             icon = g.createChild("Poster")
             icon.uri = "pkg:/images/c/d60.png"
@@ -95,8 +108,9 @@ sub Nav_Build()
         label.font = "font:MediumBoldSystemFont"
         label.text = d.label
         label.visible = false
-        m.nodes.Push({ group: g, pill: pill, icon: icon, initial: initial, label: label })
+        m.nodes.Push({ group: g, pill: pill, icon: icon, initial: initial, label: label, mask: mask })
     end for
+    Nav_FitLabels()
     if m.index <> invalid and m.index >= m.defs.Count() then m.index = m.defs.Count() - 1
     paint()
 end sub
@@ -177,7 +191,30 @@ sub Nav_Put(node as object, key as string, field as string, value as dynamic)
         node.translation = value
     else if field = "text"
         node.text = value
+    else if field = "uri"
+        node.uri = value
     end if
+end sub
+
+' The largest size at which every page's name fits, the same for all of them.
+sub Nav_FitLabels()
+    size = 32
+    while size > 22
+        widest = 0
+        for i = 1 to m.nodes.Count() - 1
+            lb = m.nodes[i].label
+            lb.width = 0
+            lb.font.size = size
+            w = lb.boundingRect().width
+            if w > widest then widest = w
+        end for
+        if widest <= 172 then exit while
+        size = size - 2
+    end while
+    for i = 0 to m.nodes.Count() - 1
+        m.nodes[i].label.font.size = size
+        m.nodes[i].label.width = 172
+    end for
 end sub
 
 sub paint()
@@ -192,71 +229,103 @@ sub paint()
         Nav_Put(m.float, "float", "height", 1024.0)
         if m.top.blur then Nav_Put(m.float, "float", "blendColor", "0x1F1F27E0") else Nav_Put(m.float, "float", "blendColor", "0x141418FF")
     end if
+    Nav_Put(m.scrim, "scrim", "visible", expanded)
     Nav_Put(m.panel, "panel", "visible", expanded and not modern)
+    Nav_Put(m.line, "line", "visible", m.hasLine and not modern)
+    if expanded then Nav_Put(m.line, "line", "width", 244.0) else Nav_Put(m.line, "line", "width", 44.0)
     for i = 0 to m.nodes.Count() - 1
         n = m.nodes[i]
         d = m.defs[i]
         k = "n" + i.ToStr()
-        if modern then Nav_Put(n.group, k, "translation", [44.0, d.my + 0.0]) else Nav_Put(n.group, k, "translation", [24.0, d.y + 0.0])
-        isActive = d.id = m.top.active
-        isFocused = expanded and i = m.index
+        if modern then Nav_Put(n.group, k, "translation", [44.0, d.my + 0.0]) else Nav_Put(n.group, k, "translation", [20.0, d.y + 0.0])
+        ' As on Android TV, the profile shows only while the menu is open.
+        Nav_Put(n.group, k, "visible", expanded or d.id <> "profile")
         Nav_Put(n.label, k + "l", "visible", expanded)
-        Nav_Put(n.pill, k + "p", "visible", isFocused or (isActive and d.id <> "profile"))
-        if isFocused
-            Nav_Put(n.pill, k + "p", "blendColor", "0xFFFFFFFF")
-            Nav_Put(n.pill, k + "p", "width", 380.0)
-            Nav_Put(n.label, k + "l", "color", "0x0C0C0FFF")
-            if d.id <> "profile" then Nav_Put(n.icon, k + "i", "blendColor", "0x0C0C0FFF")
+        if modern
+            Nav_Put(n.pill, k + "p", "uri", "pkg:/images/pill.9.png")
+            Nav_Put(n.icon, k + "i", "translation", Nav_IconAt(d, 18.0, 8.0))
+            Nav_Put(n.label, k + "l", "translation", [104.0, 0.0])
+            Nav_Put(n.label, k + "l", "height", 76.0)
         else
-            Nav_Put(n.pill, k + "p", "blendColor", "0x2A2A33FF")
-            Nav_Put(n.pill, k + "p", "width", 76.0)
-            Nav_Put(n.label, k + "l", "color", "0xD8D8E0FF")
-            if d.id <> "profile"
-                if isActive then Nav_Put(n.icon, k + "i", "blendColor", "0xFFFFFFFF") else Nav_Put(n.icon, k + "i", "blendColor", "0x8E8E9CFF")
-            end if
+            Nav_Put(n.pill, k + "p", "uri", "pkg:/images/pill84.9.png")
+            Nav_Put(n.icon, k + "i", "translation", Nav_IconAt(d, 22.0, 12.0))
+            if d.id = "profile" then Nav_Put(n.label, k + "l", "translation", [114.0, 0.0]) else Nav_Put(n.label, k + "l", "translation", [102.0, 0.0])
+            Nav_Put(n.label, k + "l", "height", 84.0)
         end if
         if d.id = "profile"
+            at = Nav_IconAt(d, 22.0, 12.0)
+            if modern then at = Nav_IconAt(d, 18.0, 8.0)
+            Nav_Put(n.mask, k + "m", "translation", at)
+            Nav_Put(n.initial, k + "t", "translation", at)
             name = m.top.profileName
             Nav_Put(n.label, k + "l", "text", name)
             if name <> "" then Nav_Put(n.initial, k + "t", "text", UCase(Left(name, 1)))
-            color = m.top.profileColor
-            if color <> "" then Nav_Put(n.icon, k + "i", "blendColor", "0x" + color + "FF")
             avatar = Mask_Circle(m.top.profileAvatar, 120)
             if m.avatar.uri <> avatar then m.avatar.uri = avatar
             ready = avatar <> "" and m.avatar.loadStatus = "ready"
             Nav_Put(m.avatar, "avatar", "visible", ready)
             Nav_Put(n.initial, k + "t", "visible", not ready)
         end if
+        Nav_PaintRow(i, expanded)
     end for
 end sub
 
+function Nav_IconAt(d as object, iconY as float, faceY as float) as object
+    if d.id = "profile"
+        if m.top.modern then return [8.0, faceY]
+        return [34.0, faceY]
+    end if
+    if m.top.modern then return [18.0, iconY]
+    return [22.0, iconY]
+end function
+
+' Android TV's colors: a grey pill marks the focus, the accent marks the page
+' you are on (its icon while the menu is closed).
+sub Nav_PaintRow(i as integer, expanded as boolean)
+    n = m.nodes[i]
+    d = m.defs[i]
+    k = "n" + i.ToStr()
+    accent = m.top.accent
+    isActive = d.id = m.top.active
+    isFocused = expanded and i = m.index
+    filled = expanded and isActive and not isFocused and d.id <> "profile"
+    Nav_Put(n.pill, k + "p", "visible", isFocused or filled)
+    if m.top.modern
+        Nav_Put(n.pill, k + "p", "width", 380.0)
+        Nav_Put(n.pill, k + "p", "height", 76.0)
+        Nav_Put(n.pill, k + "p", "translation", [0.0, 0.0])
+    else if isFocused
+        Nav_Put(n.pill, k + "p", "width", 300.0)
+        Nav_Put(n.pill, k + "p", "height", 92.0)
+        Nav_Put(n.pill, k + "p", "translation", [-8.0, -4.0])
+    else
+        Nav_Put(n.pill, k + "p", "width", 284.0)
+        Nav_Put(n.pill, k + "p", "height", 84.0)
+        Nav_Put(n.pill, k + "p", "translation", [0.0, 0.0])
+    end if
+    ink = "0xB3B3B3FF"
+    if isFocused
+        ink = "0xFFFFFFFF"
+        Nav_Put(n.pill, k + "p", "blendColor", "0x303030FF")
+    else if filled
+        ink = Ui_Ink(accent)
+        Nav_Put(n.pill, k + "p", "blendColor", accent)
+    end if
+    Nav_Put(n.label, k + "l", "color", ink)
+    if d.id = "profile"
+        color = m.top.profileColor
+        if color <> "" then Nav_Put(n.icon, k + "i", "blendColor", "0x" + color + "FF")
+        return
+    end if
+    if not expanded
+        if isActive then ink = accent else ink = "0x808080FF"
+    end if
+    Nav_Put(n.icon, k + "i", "blendColor", ink)
+end sub
+
 sub Nav_Move(previous as integer)
-    for each i in [previous, m.index]
-        n = m.nodes[i]
-        d = m.defs[i]
-        k = "n" + i.ToStr()
-        isActive = d.id = m.top.active
-        isFocused = i = m.index
-        Nav_Put(n.pill, k + "p", "visible", isFocused or (isActive and d.id <> "profile"))
-        if isFocused
-            Nav_Put(n.pill, k + "p", "blendColor", "0xFFFFFFFF")
-            Nav_Put(n.pill, k + "p", "width", 380.0)
-            Nav_Put(n.label, k + "l", "color", "0x0C0C0FFF")
-            if d.id <> "profile" then Nav_Put(n.icon, k + "i", "blendColor", "0x0C0C0FFF")
-        else
-            Nav_Put(n.pill, k + "p", "blendColor", "0x2A2A33FF")
-            Nav_Put(n.pill, k + "p", "width", 76.0)
-            Nav_Put(n.label, k + "l", "color", "0xD8D8E0FF")
-            if d.id = "profile"
-                color = m.top.profileColor
-                if color <> "" then Nav_Put(n.icon, k + "i", "blendColor", "0x" + color + "FF")
-            else if isActive
-                Nav_Put(n.icon, k + "i", "blendColor", "0xFFFFFFFF")
-            else
-                Nav_Put(n.icon, k + "i", "blendColor", "0x8E8E9CFF")
-            end if
-        end if
-    end for
+    Nav_PaintRow(previous, true)
+    Nav_PaintRow(m.index, true)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

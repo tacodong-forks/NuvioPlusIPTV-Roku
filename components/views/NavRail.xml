@@ -5,7 +5,7 @@
         <field id="profileName" type="string" onChange="paint" />
         <field id="profileColor" type="string" onChange="paint" />
         <field id="profileAvatar" type="string" onChange="paint" />
-        <field id="accent" type="string" value="0x7C4DFFFF" onChange="paint" />
+        <field id="accent" type="string" value="0xF5F5F5FF" onChange="paint" />
         <field id="chosen" type="string" alwaysNotify="true" />
         <field id="leave" type="boolean" alwaysNotify="true" />
         <field id="discover" type="boolean" value="false" onChange="onDiscover" />
@@ -20,9 +20,11 @@
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NavRail.brs" />
     <children>
-        <Poster id="panel" visible="false" width="700" height="1080" uri="pkg:/images/rail_bg.png" loadDisplayMode="scaleToFill" />
+        <Rectangle id="scrim" visible="false" width="1920" height="1080" color="0x00000099" />
+        <Rectangle id="panel" visible="false" width="344" height="1080" color="0x0D0D0DFF" />
         <Poster id="float" visible="false" translation="[20,28]" width="470" height="1024" uri="pkg:/images/panel.9.png" />
         <Group id="pill" visible="false" translation="[40,40]">
             <Poster id="pillBg" height="64" uri="pkg:/images/pill.9.png" />
@@ -30,6 +32,9 @@
             <Label id="pillText" translation="[62,0]" height="64" vertAlign="center" font="font:SmallBoldSystemFont" color="0xF2F2F7FF" />
         </Group>
         <Timer id="pillTimer" duration="3" repeat="false" />
-        <Group id="entries" />
+        <Group id="entries">
+            <Rectangle id="line" visible="false" width="44" height="2" color="0xFFFFFF24" />
+            <Group id="rows" />
+        </Group>
     </children>
 </component>

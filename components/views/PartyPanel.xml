@@ -2,7 +2,7 @@
 <component name="PartyPanel" extends="Group">
     <interface>
         <field id="state" type="assocarray" onChange="render" />
-        <field id="accent" type="string" value="0x7C4DFFFF" />
+        <field id="accent" type="string" value="0xF5F5F5FF" />
         <field id="event" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />

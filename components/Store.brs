@@ -83,6 +83,7 @@ end sub
 
 function St_Colors() as object
     return [
+        { name: L("Blanco"), hex: "F5F5F5" }
         { name: L("Morado"), hex: "7C5CFF" }
         { name: L("Azul"), hex: "3D8BFF" }
         { name: L("Turquesa"), hex: "19C3B1" }
@@ -368,7 +369,7 @@ function St_Prefs() as object
         end if
         St_Set(migrated, true)
     end if
-    if not IsStr(p.accent) then p.accent = "7C5CFF"
+    if not IsStr(p.accent) then p.accent = "F5F5F5"
     p.rowSize = ToInt(p.rowSize, 40)
     if p.rowSize < 10 then p.rowSize = 40
     if not IsBool(p.continueWatching) then p.continueWatching = true
@@ -1036,7 +1037,7 @@ function St_PlayerDefaults() as object
         forcedSubs: false
         openSubs: true
         pauseOverlay: true
-        autoNext: true
+        autoNext: false
         clock: true
         clock24: false
         fullDate: true
@@ -1098,7 +1099,7 @@ function St_PlayerDefaults() as object
         nextMin: 2
         preloadNext: false
         bingeFallback: true
-        stillWatching: true
+        stillWatching: false
         stillCount: 3
         postPlay: true
         postPct: 96

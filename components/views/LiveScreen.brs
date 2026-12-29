@@ -41,7 +41,7 @@ sub init()
     m.topTitle.text = L("TV en vivo")
     m.liveText.text = L("EN VIVO")
     m.previewHint.text = L("La vista previa empieza al quedarte en un canal.")
-    m.accent = "0x7C4DFFFF"
+    m.accent = "0xF5F5F5FF"
     if m.global.hasField("accent") then m.accent = m.global.accent
     m.win = 7200
     Live_ClearAll()
@@ -224,8 +224,8 @@ end sub
 
 function Live_Name(c as object) as string
     if c = invalid then return ""
-    if m.names.DoesExist(c.k) then return Str_Of(m.names[c.k])
-    return Str_Of(c.n)
+    if m.names.DoesExist(c.k) then return Str_Shown(Str_Of(m.names[c.k]))
+    return Str_Shown(Str_Of(c.n))
 end function
 
 function Live_Number(vp as integer) as string
@@ -867,7 +867,7 @@ end sub
 
 sub Live_RenderTop()
     gl = ""
-    if m.groups.Count() > m.groupIdx then gl = Str_Of(m.groups[m.groupIdx].label)
+    if m.groups.Count() > m.groupIdx then gl = Str_Shown(Str_Of(m.groups[m.groupIdx].label))
     tw = m.topTitle.boundingRect().width
     if tw < 40 then tw = 210
     m.topGroup.translation = [112 + tw + 18, 26]
@@ -933,7 +933,7 @@ sub Live_RenderInfo()
     if fi >= 0 then cell = cells[fi]
     name = Live_Name(c)
     head = Live_Number(m.sel) + "   " + name
-    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Of(c.g)
+    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Shown(Str_Of(c.g))
     info = Catch_Unpack(Str_Of(c.cu), Str_Of(c.u))
     if info <> invalid then head = head + "  ·  " + L("Repetición: {n} d").Replace("{n}", info.days.ToStr())
     m.chLine.width = 0

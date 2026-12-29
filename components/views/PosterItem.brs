@@ -177,7 +177,7 @@ sub onContent()
     if progress > 0.01
         m.track.visible = true
         m.bar.visible = true
-        accent = "0x7C4DFFFF"
+        accent = "0xF5F5F5FF"
         if m.global.hasField("accent") then accent = m.global.accent
         m.bar.color = accent
         if progress > 1 then progress = 1

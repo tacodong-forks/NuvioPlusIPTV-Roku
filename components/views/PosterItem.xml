@@ -30,7 +30,7 @@
             <Label id="cardSub" font="font:SmallestSystemFont" color="0xFFFFFFB8" />
         </Group>
         <Rectangle id="track" visible="false" translation="[12,282]" width="176" height="6" color="0x0000004D" />
-        <Rectangle id="bar" visible="false" translation="[12,282]" width="0" height="6" color="0x7C4DFFFF" />
+        <Rectangle id="bar" visible="false" translation="[12,282]" width="0" height="6" color="0xF5F5F5FF" />
         <Group id="watched" visible="false">
             <Poster id="watchedDot" width="34" height="34" uri="pkg:/images/c/d34.png" />
             <Poster id="watchedIcon" translation="[5,5]" width="24" height="24" uri="pkg:/images/s/ic_check_s_24.png" blendColor="0x0D0D0DFF" />

@@ -897,6 +897,25 @@ function Flag_Langs() as object
     }
 end function
 
+' The Roku's font has no Vietnamese letters: the closest one it does have, or "".
+function Str_Vietnamese(cp as integer) as string
+    if cp >= 7840 and cp <= 7929 then return Mid("AaAaÂâÂâÂâÂâÂâĂăĂăĂăĂăĂăEeEeEeÊêÊêÊêÊêÊêIiIiOoOoÔôÔôÔôÔôÔôÓóÒòOoÕõOoUuUuÚúÙùUuŨũUuYyYyYyYy", cp - 7839, 1)
+    if cp = 416 then return "O"
+    if cp = 417 then return "o"
+    if cp = 431 then return "U"
+    if cp = 432 then return "u"
+    return ""
+end function
+
+' Text without the emoji and signs that a Roku shows as empty boxes, unless that
+' would leave nothing.
+function Str_Shown(text as string) as string
+    if Str_Plain(text) then return text
+    out = Str_Glyphs(text).Trim()
+    if out = "" then return text
+    return out
+end function
+
 function Str_IsForeign(cp as integer) as boolean
     if cp < 1424 then return false
     if cp >= 7680 and cp <= 8191 then return false
@@ -963,7 +982,11 @@ function Str_Glyphs(text as string) as string
             end if
         else
             if flag <> "" then flag = ""
-            if (cp >= 8192 and not keep.DoesExist(cp.ToStr())) or Str_IsForeign(cp)
+            simple = Str_Vietnamese(cp)
+            if simple <> ""
+                dirty = true
+                out = out + simple
+            else if (cp >= 8192 and not keep.DoesExist(cp.ToStr())) or Str_IsForeign(cp)
                 dirty = true
             else
                 out = out + Chr(cp)
