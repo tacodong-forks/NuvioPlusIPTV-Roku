@@ -1,302 +1,571 @@
 sub init()
-    m.title = m.top.findNode("title")
-    m.note = m.top.findNode("note")
-    m.days = m.top.findNode("days")
+    m.toolbar = m.top.findNode("toolbar")
+    m.dates = m.top.findNode("dates")
     m.rows = m.top.findNode("rows")
-    m.status = m.top.findNode("status")
-    m.title.font.size = 38
-    m.note.font.size = 26
-    m.status.font.size = 30
-    m.title.text = L("Deportes")
-    m.zone = "list"
-    m.sel = 0
-    m.first = 0
-    m.nRows = 7
-    m.events = []
-    m.found = {}
-    m.selId = ""
+    m.preview = m.top.findNode("preview")
+    m.hero = m.top.findNode("hero")
+    m.mode = ""
+    m.zone = "bar"
+    m.barAt = 0
+    m.sportFirst = 0
+    m.rowAt = 0
+    m.rowFirst = 0
+    m.shelves = []
     m.top.observeField("focusedChild", "Sports_Paint")
 end sub
 
-function Sports_Label(parent as object, x as integer, y as integer, w as integer, h as integer, size as integer, bold as boolean) as object
-    lb = parent.createChild("Label")
-    if bold then lb.font = "font:MediumBoldSystemFont" else lb.font = "font:MediumSystemFont"
-    lb.font.size = size
-    lb.translation = [x, y]
-    lb.width = w
-    lb.height = h
-    lb.vertAlign = "center"
-    lb.maxLines = 1
-    return lb
-end function
-
-function Sports_Logo(parent as object, y as integer) as object
-    p = parent.createChild("Poster")
-    p.translation = [300, y]
-    p.width = 40
-    p.height = 40
-    p.loadWidth = 80
-    p.loadHeight = 80
-    p.loadDisplayMode = "scaleToFit"
-    return p
-end function
-
 sub Sports_Build()
-    m.slots = []
-    for i = 0 to m.nRows - 1
-        g = m.rows.createChild("Group")
-        g.translation = [0, i * 122]
-        bg = g.createChild("Poster")
-        bg.uri = "pkg:/images/card.9.png"
-        bg.width = 1660
-        bg.height = 112
-        s = { g: g, bg: bg }
-        s.league = Sports_Label(g, 28, 14, 250, 40, 27, true)
-        s.time = Sports_Label(g, 28, 56, 262, 40, 25, false)
-        s.star = g.createChild("Poster")
-        s.star.uri = "pkg:/images/ic_star.png"
-        s.star.blendColor = "0xFFC94DFF"
-        s.star.translation = [226, 20]
-        s.star.width = 28
-        s.star.height = 28
-        s.logo1 = Sports_Logo(g, 12)
-        s.logo2 = Sports_Logo(g, 60)
-        s.name1 = Sports_Label(g, 356, 10, 560, 44, 30, true)
-        s.name2 = Sports_Label(g, 356, 58, 560, 44, 30, true)
-        s.score1 = Sports_Label(g, 930, 10, 130, 44, 32, true)
-        s.score2 = Sports_Label(g, 930, 58, 130, 44, 32, true)
-        s.score1.horizAlign = "right"
-        s.score2.horizAlign = "right"
-        s.chan = Sports_Label(g, 1110, 14, 520, 40, 27, true)
-        s.more = Sports_Label(g, 1110, 56, 520, 40, 25, false)
-        m.slots.Push(s)
-    end for
-    m.dayNodes = []
+    m.fixed = [Mui_Button(m.toolbar, "pkg:/images/ic_star.png", L("Mis deportes"), 66), Mui_Button(m.toolbar, "pkg:/images/ic_calendar.png", L("Todos los eventos"), 66)]
+    m.sportButtons = []
     for i = 0 to 5
-        g = m.days.createChild("Group")
-        g.translation = [i * 210, 0]
-        bg = g.createChild("Poster")
-        bg.uri = "pkg:/images/pill.9.png"
-        bg.width = 198
-        bg.height = 56
-        lb = Sports_Label(g, 0, 0, 198, 56, 26, true)
-        lb.horizAlign = "center"
-        m.dayNodes.Push({ bg: bg, lb: lb })
+        m.sportButtons.Push(Mui_Button(m.toolbar, "pkg:/images/ic_sports.png", "", 66))
     end for
+    m.utils = [Mui_Button(m.toolbar, "pkg:/images/ic_unwatched.png", L("Ocultar marcadores"), 66), Mui_Button(m.toolbar, "pkg:/images/ic_add.png", L("Seguir"), 66), Mui_Button(m.toolbar, "pkg:/images/ic_tools.png", L("Ajustes de deportes"), 66)]
+    m.clock = Sa_Label(m.toolbar, 1590, 0, 142, 66, 28, true, "right")
+    m.notice = Sa_Label(m.toolbar, 1090, 67, 642, 32, 20, false, "right")
+    m.notice.color = Mui_Color("dim")
+    m.dateNodes = []
+    for i = 0 to 5
+        p = Sa_Chip(m.dates, 174, 60, 23)
+        p.g.translation = [i * 188, 0]
+        m.dateNodes.Push(p)
+    end for
+    m.pool = []
+    for j = 0 to 2
+        g = m.rows.createChild("Group")
+        shelf = { g: g, title: Sa_Label(g, 0, 0, 1050, 48, 35, true), cards: [] }
+        for i = 0 to 4
+            c = Sports_Card(g)
+            c.g.translation = [i * 329, 52]
+            shelf.cards.Push(c)
+        end for
+        m.pool.Push(shelf)
+    end for
+    m.status = Sa_Label(m.rows, 0, 50, 1100, 90, 27, false, "center")
+    m.status.wrap = true
+    m.sideScore = Sports_Band(m.preview, 499, 157, 86, false)
+    m.sideTitle = Sa_Label(m.preview, 0, 173, 499, 66, 29, true, "center")
+    m.sideTitle.wrap = true
+    m.sideHint = Sa_Label(m.preview, 10, 246, 479, 84, 23, false, "center")
+    m.sideHint.wrap = true
+    m.spotlight = Sports_Band(m.hero, 1732, 242, 100, true)
+    m.followMore = Sa_Chip(m.rows, 302, 60, 26)
+    m.followMore.lb.text = L("Seguir más")
+    tick = m.top.findNode("clockTick")
+    tick.observeField("fire", "Sports_Tick")
+    m.top.observeField("visible", "Sports_Visible")
+    Sports_Visible()
 end sub
+
+sub Sports_Visible()
+    tick = m.top.findNode("clockTick")
+    if m.top.visible
+        Sports_Tick()
+        tick.control = "start"
+    else
+        tick.control = "stop"
+    end if
+end sub
+
+sub Sports_Tick()
+    m.clock.text = Sa_Time(CreateObject("roDateTime").AsSeconds())
+end sub
+
+function Sports_Card(parent as object) as object
+    g = parent.createChild("Group")
+    art = Mui_Box(g, "pkg:/images/card.9.png")
+    Mui_SizeBox(art, 302, 166)
+    badge = Sa_Chip(art.g, 113, 29, 18)
+    badge.g.translation = [10, 10]
+    league = Sa_Label(art.g, 122, 10, 169, 29, 18, true, "right")
+    a = Sa_Crest(art.g, 34, 44, 96)
+    b = Sa_Crest(art.g, 172, 44, 96)
+    title = Sa_Label(g, 0, 176, 302, 33, 24, true, "center")
+    note = Sa_Label(g, 0, 211, 302, 29, 20, false, "center")
+    note.color = "0xB9B9B9FF"
+    body = Sa_Label(art.g, 16, 48, 270, 98, 25, true, "center")
+    body.wrap = true
+    return { g: g, art: art, badge: badge, league: league, a: a, b: b, title: title, note: note, body: body, id: "", rev: -1 }
+end function
+
+function Sports_Band(parent as object, w as integer, h as integer, crest as integer, hero as boolean) as object
+    plate = Mui_Box(parent, "pkg:/images/card.9.png")
+    Mui_SizeBox(plate, w, h)
+    Mui_PaintBox(plate, Mui_Color("card"), false)
+    g = plate.g
+    bw = w
+    if hero then bw = 590
+    a = Sa_Crest(g, 30, Int((h - crest) / 2), crest)
+    b = Sa_Crest(g, bw - 30 - crest, Int((h - crest) / 2), crest)
+    score = Sa_Label(g, crest + 32, Int(h / 2) - 34, bw - 2 * (crest + 32), 68, 46, true, "center")
+    state = Sa_Label(g, crest + 32, Int(h / 2) - 60, bw - 2 * (crest + 32), 29, 20, true, "center")
+    league = Sa_Label(g, crest + 32, Int(h / 2) + 31, bw - 2 * (crest + 32), 29, 19, true, "center")
+    name = Sa_Label(g, 606, 78, 1086, 55, 34, true)
+    hint = Sa_Label(g, 606, 136, 1086, 44, 24)
+    name.visible = hero
+    hint.visible = hero
+    return { a: a, b: b, score: score, state: state, league: league, name: name, hint: hint }
+end function
 
 sub onView()
     v = m.top.view
     if v = invalid then return
-    if m.slots = invalid then Sports_Build()
+    if m.pool = invalid then Sports_Build()
+    oldOffset = v.offset
+    if m.view <> invalid then oldOffset = m.view.offset
     m.view = v
-    m.events = v.events
-    m.found = v.found
-    m.sel = 0
-    for i = 0 to m.events.Count() - 1
-        if m.events[i].id = m.selId then m.sel = i
-    end for
+    m.rev = ToInt(m.rev, 0) + 1
+    if m.mode = ""
+        m.mode = "all"
+        if v.hasFollows then m.mode = "my"
+        if m.mode = "all" then m.barAt = 1
+    end if
+    if oldOffset <> v.offset or m.dateOffset = invalid then m.dateOffset = v.offset
+    if not v.hasFollows and m.mode = "my" and m.hadFollows
+        m.mode = "all"
+        m.barAt = 1
+    end if
+    m.hadFollows = v.hasFollows
+    if m.mode = "sport"
+        if Sports_SportAt(m.sport) < 0
+            m.mode = "all"
+            m.barAt = 1
+        else if m.zone <> "bar"
+            m.barAt = 2 + Sports_SportAt(m.sport)
+        end if
+    end if
+    Sports_Shelves(oldOffset = v.offset or m.mode = "my")
     Sports_Paint()
 end sub
 
-function Sports_Clock(t as integer) as string
-    d = CreateObject("roDateTime")
-    d.FromSeconds(t)
-    d.ToLocalTime()
-    return Fmt_Clock(d)
+function Sports_SportAt(id as string) as integer
+    for i = 0 to m.view.sports.Count() - 1
+        if m.view.sports[i].id = id then return i
+    end for
+    return -1
 end function
 
-function Sports_DayOf(t as integer) as string
-    d = CreateObject("roDateTime")
-    d.FromSeconds(t)
-    d.ToLocalTime()
-    parts = Fmt_Date(d.GetYear().ToStr() + "-" + d.GetMonth().ToStr() + "-" + d.GetDayOfMonth().ToStr()).Split(" ")
-    return parts[0] + " " + parts[1]
+sub Sports_Add(id as string, title as string, events as object, anchor = 0 as integer)
+    if events.Count() = 0 then return
+    m.shelves.Push({ id: id, title: title, events: events, at: anchor, first: 0, anchor: anchor })
+end sub
+
+sub Sports_Shelves(keep as boolean)
+    old = m.shelves
+    oldRow = m.rowAt
+    active = ""
+    if keep and oldRow < old.Count() then active = old[oldRow].events[old[oldRow].at].id
+    m.shelves = []
+    now = CreateObject("roDateTime").AsSeconds()
+    if m.mode = "my"
+        groups = Sl_Sections(m.view.mine, "", now)
+        today = groups[0]
+        soon = []
+        for each ev in groups[1]
+            if ev.a < m.view.dayEnd then today.Push(ev) else soon.Push(ev)
+        end for
+        Sports_Add("today", L("En vivo y hoy"), today)
+        Sports_Add("soon", L("Próximos eventos"), soon)
+        for each t in m.view.follow.teams
+            list = Sl_Followed(m.view.mine, t.lg, t.id)
+            Sports_Add("team:" + Sf_TeamKey(t.lg, t.id), t.name, list, Sl_Anchor(list))
+        end for
+        for each lg in m.view.followedLeagues
+            list = Sl_Followed(m.view.mine, lg.id)
+            Sports_Add("league:" + lg.id, lg.name, list, Sl_Anchor(list))
+        end for
+        ' Following a name can yield completed events without a team or league row.
+        if m.view.follow.names.Count() > 0 then Sports_Add("past", L("Finalizados"), groups[2])
+    else
+        sport = ""
+        if m.mode = "sport" then sport = m.sport
+        groups = Sl_Sections(m.view.events, sport, now)
+        Sports_Add("live", L("Partidos en vivo"), groups[0])
+        Sports_Add("pre", L("Próximos eventos"), groups[1])
+        Sports_Add("post", L("Finalizados"), groups[2])
+    end if
+    m.rowAt = 0
+    m.rowFirst = 0
+    if not keep then return
+    m.rowAt = Sl_Index(oldRow, m.shelves.Count() + Sports_HasFollowRow())
+    found = -1
+    preferred = -1
+    for i = 0 to m.shelves.Count() - 1
+        current = m.shelves[i]
+        for each prior in old
+            if current.id = prior.id
+                current.first = prior.first
+                prev = prior.events[prior.at].id
+                for k = 0 to current.events.Count() - 1
+                    if current.events[k].id = prev then current.at = k
+                end for
+                exit for
+            end if
+        end for
+        if active <> ""
+            for k = 0 to current.events.Count() - 1
+                if current.events[k].id = active
+                    if found < 0 then found = i
+                    if old[oldRow].id = current.id then preferred = i
+                    if found = i or preferred = i then current.at = k
+                    exit for
+                end if
+            end for
+        end if
+    end for
+    if oldRow = old.Count() and m.mode = "my" and m.zone = "rows"
+        m.rowAt = m.shelves.Count()
+    else if preferred >= 0
+        m.rowAt = preferred
+    else if found >= 0
+        m.rowAt = found
+    end if
+end sub
+
+function Sports_HasFollowRow() as integer
+    if m.mode = "my" then return 1
+    return 0
 end function
 
-' The game chosen in the list, "" while on the days.
-function Sports_At() as string
-    if m.zone = "days" or m.events.Count() = 0 then return ""
-    return m.events[m.sel].id
+function Sports_At() as dynamic
+    if m.rowAt >= m.shelves.Count() then return invalid
+    r = m.shelves[m.rowAt]
+    return r.events[r.at]
 end function
+
+sub Sports_ButtonText(b as object, text as string)
+    if b.label.text = text then return
+    b.label.text = text
+    b.tw = Int(b.label.boundingRect().width)
+    if b.tw < 10 then b.tw = Len(text) * 13
+    if b.tw > 310 then b.tw = 310
+    b.label.width = b.tw
+end sub
+
+sub Sports_PaintBar(focused as boolean)
+    total = m.view.sports.Count()
+    m.barAt = Sl_Index(m.barAt, total + 5)
+    x = 0
+    for i = 0 to 1
+        b = m.fixed[i]
+        b.g.translation = [x, 0]
+        selected = (i = 0 and m.mode = "my") or (i = 1 and m.mode = "all")
+        x = x + Mui_PaintButton(b, selected, focused and m.barAt = i) + 14
+    end for
+    right = 1570
+    for i = 2 to 0 step -1
+        b = m.utils[i]
+        if i = 0
+            text = L("Ocultar marcadores")
+            icon = "pkg:/images/ic_unwatched.png"
+            if m.view.hide
+                text = L("Mostrar marcadores")
+                icon = "pkg:/images/ic_watched.png"
+            end if
+            Sports_ButtonText(b, text)
+            b.icon.uri = icon
+        end if
+        right = right - Mui_PaintButton(b, false, focused and m.barAt = total + 2 + i)
+        b.g.translation = [right, 0]
+        right = right - 15
+    end for
+    sportAt = m.barAt - 2
+    if not focused or sportAt < 0 or sportAt >= total
+        sportAt = Sports_SportAt(m.sport)
+        if sportAt < 0 then sportAt = m.sportFirst
+    end if
+    ' Reserve room for a named button plus four discs; narrow locales can fit six.
+    m.sportFirst = Sl_First(m.sportFirst, sportAt, total, 5)
+    count = 0
+    for i = 0 to m.sportButtons.Count() - 1
+        b = m.sportButtons[i]
+        b.g.visible = false
+        at = m.sportFirst + i
+        if at < total and count = i
+            item = m.view.sports[at]
+            Sports_ButtonText(b, item.label)
+            b.icon.uri = item.icon
+            w = Mui_PaintButton(b, m.mode = "sport" and m.sport = item.id, focused and at + 2 = m.barAt)
+            if x + w <= right
+                b.g.translation = [x, 0]
+                b.g.visible = true
+                count = count + 1
+                x = x + w + 14
+            end if
+        end if
+    end for
+end sub
 
 sub Sports_Paint()
     if m.view = invalid then return
-    focused = m.top.hasFocus()
-    onDays = m.zone = "days" or m.events.Count() = 0
-    for i = 0 to m.dayNodes.Count() - 1
-        n = m.dayNodes[i]
-        d = m.view.days[i]
-        n.lb.text = d.label
-        on = d.offset = m.view.offset
-        if on and focused and onDays
-            n.bg.blendColor = "0xFFFFFFFF"
-            n.lb.color = "0x0C0C0FFF"
-        else if on
-            n.bg.blendColor = "0x34343FFF"
-            n.lb.color = "0xFFFFFFFF"
-        else
-            n.bg.blendColor = "0x17171DFF"
-            n.lb.color = "0xA9A9B8FF"
+    focus = m.top.hasFocus()
+    my = m.mode = "my"
+    Sports_PaintBar(focus and m.zone = "bar")
+    m.notice.text = m.view.note
+    m.dates.visible = not my
+    m.preview.visible = not my
+    m.rows.translation = [148, 226]
+    if my then m.rows.translation = [148, 417]
+    for i = 0 to 5
+        p = m.dateNodes[i]
+        day = m.view.days[i]
+        p.lb.text = day.label
+        fill = Mui_Color("card")
+        p.lb.color = Mui_Color("white")
+        if day.offset = m.view.offset
+            fill = Mui_Color("accent")
+            p.lb.color = Ui_Ink(fill)
+        end if
+        Mui_PaintBox(p, fill, focus and m.zone = "dates" and day.offset = m.dateOffset)
+    end for
+    count = m.shelves.Count()
+    visibleRows = 2
+    if not my then visibleRows = 3
+    m.rowFirst = Sl_First(m.rowFirst, m.rowAt, count + Sports_HasFollowRow(), visibleRows)
+    window = 3
+    if my then window = 5
+    for i = 0 to m.pool.Count() - 1
+        slot = m.pool[i]
+        r = m.rowFirst + i
+        slot.g.visible = r < count and i < visibleRows
+        if slot.g.visible
+            shelf = m.shelves[r]
+            slot.g.translation = [0, i * 276]
+            slot.title.text = shelf.title
+            shelf.first = Sl_First(shelf.first, shelf.at, shelf.events.Count(), window)
+            for j = 0 to slot.cards.Count() - 1
+                c = slot.cards[j]
+                k = shelf.first + j
+                c.g.visible = j < window and k < shelf.events.Count()
+                if c.g.visible
+                    ev = shelf.events[k]
+                    if c.id <> ev.id or c.rev <> m.rev then Sports_PaintCard(c, ev)
+                    Mui_PaintBox(c.art, Mui_Color("card"), focus and m.zone = "rows" and m.rowAt = r and shelf.at = k)
+                end if
+            end for
         end if
     end for
-    m.note.text = m.view.note
+    m.followMore.g.visible = my and count >= m.rowFirst and count < m.rowFirst + visibleRows
+    m.followMore.g.translation = [0, (count - m.rowFirst) * 276 + 50]
+    Mui_PaintBox(m.followMore, Mui_Color("raised"), focus and m.zone = "rows" and m.rowAt = count)
+    m.status.visible = count = 0
+    m.status.translation = [0, 118]
     m.status.text = m.view.message
-    if m.sel > m.events.Count() - 1 then m.sel = m.events.Count() - 1
-    if m.sel < 0 then m.sel = 0
-    if m.sel < m.first then m.first = m.sel
-    if m.sel > m.first + m.nRows - 1 then m.first = m.sel - m.nRows + 1
-    if m.first > 0 and m.first + m.nRows > m.events.Count() then m.first = m.events.Count() - m.nRows
-    if m.first < 0 then m.first = 0
-    for i = 0 to m.nRows - 1
-        s = m.slots[i]
-        at = m.first + i
-        s.g.visible = at < m.events.Count()
-        if s.g.visible then Sports_Row(s, m.events[at], focused and not onDays and at = m.sel)
-    end for
+    if my and not m.view.hasFollows then m.status.text = L("Sigue equipos y ligas para crear Mis deportes")
+    Sports_PaintPreview()
 end sub
 
-sub Sports_Row(s as object, ev as object, on as boolean)
-    main = "0xFFFFFFFF"
-    soft = "0xA9A9B8FF"
-    s.bg.blendColor = "0x17171DFF"
-    if on
-        main = "0x0C0C0FFF"
-        soft = "0x4A4A55FF"
-        s.bg.blendColor = "0xFFFFFFFF"
-    end if
-    s.league.text = ev.short
-    s.league.color = main
-    s.star.visible = Bool_Of(ev.mine, false)
-    s.time.color = soft
-    if ev.state = "live"
-        s.time.text = L("EN VIVO")
-        if ev.status <> "" and not m.view.hide then s.time.text = ev.status
-        s.time.color = "0xE53935FF"
-    else if ev.state = "pre"
-        s.time.text = Sports_Clock(ev.a)
-        if Bool_Of(ev.later, false) then s.time.text = Sports_DayOf(ev.a) + "  ·  " + s.time.text
-    else
-        s.time.text = ev.status
-        if s.time.text = "" or (m.view.hide and ev.state = "post") then s.time.text = L("Final")
-    end if
-    two = ev.away <> invalid and ev.home <> invalid
-    s.logo1.visible = two
-    s.logo2.visible = two
-    s.score1.text = ""
-    s.score2.text = ""
-    x = 300
-    if two
-        x = 356
-        a = ev.away
-        b = ev.home
-        if Sp_HomeFirst(ev.sport)
-            a = ev.home
-            b = ev.away
-        end if
-        s.logo1.uri = Sports_Small(a.logo, on)
-        s.logo2.uri = Sports_Small(b.logo, on)
-        s.name1.text = a.name
-        s.name2.text = b.name
-        s.name1.color = main
-        s.name2.color = main
-        if not m.view.hide
-            s.score1.text = a.score
-            s.score2.text = b.score
-            if ev.state = "post" and (a.win or b.win)
-                if not a.win then s.name1.color = soft
-                if not b.win then s.name2.color = soft
-            end if
-        end if
-        s.score1.color = s.name1.color
-        s.score2.color = s.name2.color
-    else
-        s.name1.text = ev.title
-        s.name2.text = ev.note
-        s.name1.color = main
-        s.name2.color = soft
-    end if
-    s.name1.translation = [x, 10]
-    s.name2.translation = [x, 58]
-    list = m.found[ev.id]
-    s.chan.color = main
-    s.more.color = soft
-    s.chan.text = ""
-    s.more.text = ""
-    if list <> invalid and list.Count() > 0
-        s.chan.text = Str_Shown(list[0].n)
-        if list.Count() > 1 then s.more.text = L("y {n} más").Replace("{n}", (list.Count() - 1).ToStr())
-    else if ev.tv.Count() > 0
-        s.chan.text = ev.tv[0]
-        s.chan.color = soft
-        if ev.state <> "post" and m.view.matched and not Bool_Of(ev.later, false) then s.more.text = L("No está en tus canales")
-    end if
-end sub
-
-' ESPN can send a small copy of a logo, which saves memory. The big American
-' leagues also have logos drawn for dark backgrounds.
-function Sports_Small(uri as string, light as boolean) as string
-    at = Instr(1, uri, "a.espncdn.com/i/")
-    if at = 0 then return uri
-    if not light and Sp_Rx("/teamlogos/(nfl|nba|wnba|mlb|nhl|ncaa)/500/").IsMatch(uri) then uri = uri.Replace("/500/", "/500-dark/")
-    return "https://a.espncdn.com/combiner/i?img=/i/" + Mid(uri, at + 16) + "&w=80&h=80"
+function Sports_TitleOf(ev as object) as string
+    if ev.away = invalid or ev.home = invalid then return ev.title
+    if Sp_HomeFirst(ev.sport) then return ev.home.name + " " + L("vs") + " " + ev.away.name
+    return L("{visitante} en {local}").Replace("{visitante}", ev.away.name).Replace("{local}", ev.home.name)
 end function
 
+function Sports_StatusOf(ev as object, detailed as boolean) as string
+    if ev.state = "live"
+        if detailed and not m.view.hide and ev.status <> "" then return ev.status
+        return L("EN VIVO")
+    end if
+    if ev.state = "pre" then return Sa_Time(ev.a)
+    if ev.state = "post"
+        if not m.view.hide and ev.away <> invalid and ev.home <> invalid and ev.away.score <> "" and ev.home.score <> ""
+            if Sp_HomeFirst(ev.sport) then return ev.home.score + " - " + ev.away.score
+            return ev.away.score + " - " + ev.home.score
+        end if
+        if not detailed then return Sa_Time(ev.a)
+        return L("Final")
+    end if
+    return ev.status
+end function
+
+function Sports_ChannelHint(ev as object, broadcast as boolean) as string
+    hits = m.view.found[ev.id]
+    if hits <> invalid and hits.Count() > 0
+        s = Str_Shown(hits[0].n)
+        if hits.Count() > 1 then s = s + "  +" + (hits.Count() - 1).ToStr()
+        return s
+    end if
+    if broadcast and ev.tv.Count() > 0 then return ev.tv[0]
+    return ""
+end function
+
+sub Sports_PaintCard(c as object, ev as object)
+    c.id = ev.id
+    c.rev = m.rev
+    c.title.text = Sports_TitleOf(ev)
+    c.league.text = ev.short
+    c.badge.lb.text = Sports_StatusOf(ev, false)
+    fill = Mui_Color("sheer")
+    if ev.state = "live" then fill = Mui_Color("liveBg")
+    Mui_PaintBox(c.badge, fill, false)
+    a = ev.away
+    b = ev.home
+    if Sp_HomeFirst(ev.sport)
+        a = ev.home
+        b = ev.away
+    end if
+    Sa_PaintCrest(c.a, a)
+    Sa_PaintCrest(c.b, b)
+    c.body.visible = a = invalid and b = invalid
+    if c.body.visible then c.body.text = ev.title
+    hint = Sports_ChannelHint(ev, false)
+    if ev.a < m.view.dayStart or ev.a >= m.view.dayEnd
+        d = CreateObject("roDateTime")
+        d.FromSeconds(ev.a)
+        d.ToLocalTime()
+        dateText = d.AsDateString("short-date")
+        if hint <> "" then hint = dateText + "  ·  " + hint else hint = dateText
+    end if
+    c.note.text = hint
+end sub
+
+sub Sports_PaintPreview()
+    ev = Sports_At()
+    if ev = invalid and m.shelves.Count() > 0 then ev = m.shelves[0].events[m.shelves[0].at]
+    id = ""
+    if ev <> invalid then id = ev.id
+    m.hero.visible = m.mode = "my" and ev <> invalid
+    m.sideScore.score.getParent().visible = ev <> invalid
+    if m.previewRev = m.rev and m.previewId = id and m.previewMode = m.mode then return
+    m.previewMode = m.mode
+    m.previewRev = m.rev
+    m.previewId = id
+    if ev = invalid
+        m.sideTitle.text = ""
+        m.sideHint.text = ""
+        return
+    end if
+    a = ev.away
+    b = ev.home
+    if Sp_HomeFirst(ev.sport)
+        a = ev.home
+        b = ev.away
+    end if
+    score = L("vs")
+    if ev.state = "pre"
+        score = Sa_Time(ev.a)
+    else if not m.view.hide and a <> invalid and b <> invalid and a.score <> "" and b.score <> ""
+        score = a.score + " - " + b.score
+    end if
+    if m.mode = "my" then band = m.spotlight else band = m.sideScore
+    Sa_PaintCrest(band.a, a)
+    Sa_PaintCrest(band.b, b)
+    band.score.text = score
+    band.state.text = Sports_StatusOf(ev, true)
+    if ev.state = "pre" then band.state.text = ""
+    if ev.state = "post" then band.state.text = L("Final")
+    band.league.text = ev.short
+    band.name.text = Sports_TitleOf(ev)
+    band.hint.text = Sports_ChannelHint(ev, true)
+    m.sideTitle.text = band.name.text
+    m.sideHint.text = band.hint.text
+end sub
+
 function onKeyEvent(key as string, press as boolean) as boolean
-    m.global.setField("uiAct", "SportsScreen.onKeyEvent")
     if not press or m.view = invalid then return false
     if m.global.hasField("activity") then m.global.activity = true
     if key = "options"
-        m.top.event = { action: "options", id: Sports_At() }
+        id = ""
+        ev = Sports_At()
+        if m.zone = "rows" and ev <> invalid then id = ev.id
+        m.top.event = { action: "options", id: id }
         return true
-    end if
-    if key = "back"
-        m.top.event = { action: "nav" }
-        return true
-    end if
-    if m.zone = "days" or m.events.Count() = 0
-        if key = "left" or key = "right" or key = "rewind" or key = "fastforward"
-            by = 1
-            if key = "left" then by = -1
-            if key = "rewind" then by = -7
-            if key = "fastforward" then by = 7
-            offset = m.view.offset + by
-            if key = "rewind" and offset < m.view.from then offset = m.view.from
-            if offset > m.view.upto then offset = m.view.upto
-            if offset < m.view.from
-                m.top.event = { action: "nav" }
-            else if offset <> m.view.offset
-                m.selId = ""
-                m.top.event = { action: "day", offset: offset }
+    else if key = "back"
+        if m.mode = "my" and m.zone = "rows" and m.rowAt < m.shelves.Count()
+            s = m.shelves[m.rowAt]
+            if s.at < s.anchor
+                s.at = s.anchor
+                Sports_Paint()
+                return true
             end if
-        else if key = "down" and m.events.Count() > 0
-            m.zone = "list"
-            Sports_Paint()
-        else if key = "OK"
-            m.top.event = { action: "refresh" }
         end if
-        return key <> "up"
-    end if
-    if key = "left"
         m.top.event = { action: "nav" }
-    else if key = "up" and m.sel = 0
-        m.zone = "days"
-        Sports_Paint()
-    else if key = "up" or key = "down" or key = "rewind" or key = "fastforward"
-        by = 1
-        if key = "up" then by = -1
-        if key = "rewind" then by = -m.nRows
-        if key = "fastforward" then by = m.nRows
-        m.sel = m.sel + by
-        if m.sel > m.events.Count() - 1 then m.sel = m.events.Count() - 1
-        if m.sel < 0 then m.sel = 0
-        m.selId = m.events[m.sel].id
-        Sports_Paint()
-    else if (key = "OK" or key = "play") and m.events.Count() > 0
-        m.selId = m.events[m.sel].id
-        m.top.event = { action: "game", id: m.selId }
-    else
-        return false
+        return true
     end if
+    if key = "replay" and m.mode <> "my"
+        m.zone = "dates"
+    else if m.zone = "bar"
+        Sports_BarKey(key)
+    else if m.zone = "dates"
+        Sports_DateKey(key)
+    else
+        Sports_RowKey(key)
+    end if
+    Sports_Paint()
     return true
 end function
+
+sub Sports_BarKey(key as string)
+    total = m.view.sports.Count()
+    if key = "left"
+        if m.barAt = 0 then m.top.event = { action: "nav" } else m.barAt = m.barAt - 1
+    else if key = "right"
+        m.barAt = Sl_Index(m.barAt + 1, total + 5)
+    else if key = "down"
+        if m.mode <> "my"
+            m.zone = "dates"
+        else
+            m.zone = "rows"
+        end if
+    else if key = "OK"
+        if m.barAt >= total + 2
+            actions = ["hide", "follow", "options"]
+            m.top.event = { action: actions[m.barAt - total - 2] }
+            return
+        end if
+        if m.barAt = 0
+            m.mode = "my"
+        else if m.barAt = 1
+            m.mode = "all"
+        else
+            m.mode = "sport"
+            m.sport = m.view.sports[m.barAt - 2].id
+        end if
+        m.rev = m.rev + 1
+        Sports_Shelves(false)
+    end if
+end sub
+
+sub Sports_DateKey(key as string)
+    if key = "up"
+        m.zone = "bar"
+    else if key = "down" and m.shelves.Count() > 0
+        m.zone = "rows"
+    else if key = "left" or key = "right" or key = "rewind" or key = "fastforward"
+        by = 1
+        if key = "left" then by = -1
+        if key = "rewind" then by = -6
+        if key = "fastforward" then by = 6
+        target = m.dateOffset + by
+        if target < m.view.from then target = m.view.from
+        if target > m.view.upto then target = m.view.upto
+        m.dateOffset = target
+        if target < m.view.days[0].offset or target > m.view.days[5].offset then m.top.event = { action: "dates", offset: target }
+    else if key = "OK"
+        if m.dateOffset <> m.view.offset
+            m.top.event = { action: "day", offset: m.dateOffset }
+        else if m.shelves.Count() > 0
+            m.zone = "rows"
+        else
+            m.top.event = { action: "refresh" }
+        end if
+    end if
+end sub
+
+sub Sports_RowKey(key as string)
+    count = m.shelves.Count()
+    if key = "up"
+        if m.rowAt > 0 then m.rowAt = m.rowAt - 1 else m.zone = "bar"
+    else if key = "down"
+        m.rowAt = Sl_Index(m.rowAt + 1, count + Sports_HasFollowRow())
+    else if m.rowAt < count
+        s = m.shelves[m.rowAt]
+        if key = "left" then s.at = Sl_Index(s.at - 1, s.events.Count())
+        if key = "right" then s.at = Sl_Index(s.at + 1, s.events.Count())
+        if key = "rewind" then s.at = Sl_Index(s.at - 5, s.events.Count())
+        if key = "fastforward" then s.at = Sl_Index(s.at + 5, s.events.Count())
+        if key = "OK" or key = "play" then m.top.event = { action: "game", id: s.events[s.at].id }
+    else if key = "OK" and m.mode = "my"
+        m.top.event = { action: "follow" }
+    end if
+end sub

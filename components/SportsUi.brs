@@ -103,13 +103,16 @@ sub onSportsTimer()
     if m.page = "sports" and not m.player.visible and m.gamePage = invalid then Sports_Load(false)
 end sub
 
-sub Sports_View()
+sub Sports_View(dateFocus = 999 as integer)
     d = m.sportsData
     saved = Iptv_Store("Sports")
     now = CreateObject("roDateTime").AsSeconds()
     days = []
-    if m.sportsDay < m.sportsFirst then m.sportsFirst = m.sportsDay
-    if m.sportsDay > m.sportsFirst + 5 then m.sportsFirst = m.sportsDay - 5
+    if dateFocus = 999 then dateFocus = m.sportsDay
+    if dateFocus < m.sportsFirst then m.sportsFirst = dateFocus
+    if dateFocus > m.sportsFirst + 5 then m.sportsFirst = dateFocus - 5
+    if m.sportsFirst < -7 then m.sportsFirst = -7
+    if m.sportsFirst > 55 then m.sportsFirst = 55
     for i = m.sportsFirst to m.sportsFirst + 5
         at = Sp_DayStart(i, now) + 43200
         text = Catch_Time("Y-m-d", at, invalid)
@@ -132,7 +135,32 @@ sub Sports_View()
             if d.found.DoesExist(ev.id) then events.Push(ev)
         end for
     end if
-    events = Sf_View(events)
+    follow = Sf_Get()
+    scheduled = Sf_View(events)
+    today = Sp_DayStart(0, now)
+    if d.day = today and d.loaded then m.sportsToday = { pid: d.pid, events: d.events, day: today }
+    mine = []
+    if m.sportsToday <> invalid and m.sportsToday.pid = d.pid and m.sportsToday.day = today
+        for each game in m.sportsToday.events
+            if Bool_Of(game.mine, false) then mine.Push(game)
+        end for
+    end if
+    for each game in Sf_State().soon
+        if game.a >= Sp_DayStart(1, now) and Bool_Of(game.mine, false) then mine.Push(game)
+    end for
+    followedLeagues = []
+    for each id in follow.leagues
+        lg = Sp_League(id)
+        if lg <> invalid then followedLeagues.Push({ id: id, name: lg.name })
+    end for
+    if follow.only
+        picks = []
+        for each game in events
+            if Bool_Of(game.mine, false) then picks.Push(game)
+        end for
+        events = picks
+    end if
+    sports = Sports_BarSports(saved, follow)
     message = ""
     if Sp_Picked(saved).Count() = 0
         message = L("Presiona * para elegir tus ligas.")
@@ -143,10 +171,10 @@ sub Sports_View()
     else if d.events.Count() = 0
         if d.failed > 0 then message = L("No se pudieron cargar los resultados. Presiona OK para reintentar.") else message = L("No hay partidos este día en tus ligas.")
     end if
-    message = Sf_Message(message, events)
+    message = Sf_Message(message, scheduled)
     note = L("* Ligas y opciones")
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
-    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched }
+    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, followedLeagues: followedLeagues, mine: mine, sports: sports, dayStart: today, dayEnd: Sp_DayStart(1, now) }
     Sports_GameView()
 end sub
 
@@ -159,15 +187,23 @@ sub onSportsEvent()
     else if ev.action = "day"
         m.sportsDay = ev.offset
         Sports_Load(false, true)
+    else if ev.action = "dates"
+        Sports_View(ev.offset)
+    else if ev.action = "hide"
+        saved = Iptv_Store("Sports")
+        saved.hide = not Bool_Of(saved.hide, false)
+        Iptv_SaveStore("Sports", saved)
+        Sports_View()
+    else if ev.action = "follow"
+        Sf_OpenPage()
     else if ev.action = "refresh"
         Sports_Load(true)
     else if ev.action = "options"
         Sports_OptionsSheet(Str_Of(ev.id))
     else if ev.action = "game"
         if Sf_GoTo(ev.id) then return
-        for each game in m.sportsData.events
-            if game.id = ev.id then Sports_OpenGame(game)
-        end for
+        game = Sf_Game(ev.id)
+        if game <> invalid then Sports_OpenGame(game)
     end if
 end sub
 
@@ -203,6 +239,20 @@ function Sports_SportName(sport as string) as string
     names = { AMERICAN_FOOTBALL: L("Fútbol americano"), BASKETBALL: L("Básquetbol"), HOCKEY: "Hockey", BASEBALL: L("Béisbol"), FOOTBALL: L("Fútbol"), RUGBY: "Rugby", FIGHTING: L("Peleas"), RACING: L("Carreras"), WRESTLING: L("Lucha libre"), GOLF: "Golf", TENNIS: L("Tenis"), CRICKET: "Cricket", AUSSIE_RULES: L("Fútbol australiano"), VOLLEYBALL: L("Vóleibol"), LACROSSE: "Lacrosse" }
     if names.DoesExist(sport) then return names[sport]
     return L("Otros")
+end function
+
+function Sports_BarSports(saved as object, follow as object) as object
+    out = []
+    leagues = Sf_With(Sp_Picked(saved), follow, invalid, 0)
+    seen = {}
+    for each id in leagues
+        lg = Sp_League(id)
+        if lg <> invalid and not seen.DoesExist(lg.sport)
+            seen[lg.sport] = true
+            out.Push({ id: lg.sport, label: Sports_SportName(lg.sport), icon: "pkg:/images/ic_sports.png" })
+        end if
+    end for
+    return out
 end function
 
 sub Sports_SportsSheet(focus as integer)
