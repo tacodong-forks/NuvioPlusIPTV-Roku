@@ -10,7 +10,7 @@ sub init()
     m.closeLabel.text = L("Cerrar")
     m.reloadPill = m.top.findNode("reloadPill")
     m.reloadLabel = m.top.findNode("reloadLabel")
-    m.topAt = 1
+    m.topAt = 0
     m.busy = false
     m.empty.text = L("No hay fuentes de este complemento.")
     m.repeatTimer = m.top.createChild("Timer")

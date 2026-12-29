@@ -1312,6 +1312,7 @@ sub showPlayer(index as integer)
         videoId: Str_Of(m.ctx.videoId)
         uiLang: Lang_UiCode()
         subDelayMs: St_SubDelay(Str_Of(m.ctx.videoId))
+        trackMemo: St_TrackMemo(Str_Of(m.ctx.metaId))
         pauseOverlay: Bool_Of(St_Pref("pauseOverlay"), true)
         clock: Bool_Of(St_Pref("clock"), true)
         resumeAt: ToInt(m.ctx.startAt, 0)
@@ -1700,6 +1701,8 @@ sub Player_Event()
         vid = Str_Of(ev.videoId)
         if vid = "" and m.ctx <> invalid then vid = Str_Of(m.ctx.videoId)
         St_SaveSubDelay(vid, ToInt(ev.delayMs, 0))
+    else if kind = "trackPick"
+        St_SaveTrackMemo(Str_Of(m.ctx.metaId), Str_Of(ev.what), ev.memo)
     else if kind = "subStyle"
         allowed = { subSize: true, subColor: true, subBg: true, subBold: true, subEdge: true, subOffset: true }
         prefKey = Str_Of(ev.key)

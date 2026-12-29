@@ -33,6 +33,20 @@ sub Main()
     c = Tracks_AudioCard({ Language: "eng", Name: "Surround 5.1", Format: "eac3" }, 1)
     ok = Check("audio name", c.title, "Surround 5.1") and ok
     ok = Check("audio format", Yes(Instr(1, c.meta, "Dolby Digital Plus") > 0), "yes") and ok
+    ok = Check("Roku made name", Tracks_Name("#uniq:English [Dolby 5.1](2)"), "English [Dolby 5.1]") and ok
+    ok = Check("Roku made empty name", Tracks_AudioCard({ Language: "ita", Name: "#uniq:(1)", Format: "eac3" }, 1).title, Lang_Name("ita")) and ok
+    own = { sourceType: "internal", langKey: "en", release: "English [SDH]", provider: "x", url: "f1" }
+    own2 = { sourceType: "internal", langKey: "en", release: "Other", provider: "x", url: "f2" }
+    web = { sourceType: "addon", langKey: "en", release: "", provider: "Web", id: "7", url: "w1" }
+    ok = Check("remembered file track", Tracks_FindSub([own2, web, own], Tracks_SubMemo(own)).url, "f1") and ok
+    ok = Check("another file, same language", Tracks_FindSub([web, own2], Tracks_SubMemo(own)).url, "f2") and ok
+    ok = Check("no file track: the add-on's", Tracks_FindSub([web], Tracks_SubMemo(own)).url, "w1") and ok
+    ok = Check("remembered add-on", Tracks_FindSub([own, web], Tracks_SubMemo(web)).url, "w1") and ok
+    ok = Check("another episode's add-on", Yes(Tracks_FindSub([own], Tracks_SubMemo(web)) = invalid), "yes") and ok
+    ita = { Language: "ita", Name: "#uniq:(1)" }
+    eng = { Language: "eng", Name: "Commentary" }
+    ok = Check("remembered audio", Tracks_FindAudio([eng, ita], Tracks_AudioMemo(ita)).Language, "ita") and ok
+    ok = Check("audio not there", Yes(Tracks_FindAudio([eng], Tracks_AudioMemo(ita)) = invalid), "yes") and ok
     if ok then print "ALL PASSED"
 end sub
 

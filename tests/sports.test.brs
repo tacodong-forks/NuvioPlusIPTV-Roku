@@ -57,6 +57,7 @@ sub Main()
     ok = Check("Vietnamese", Str_Glyphs("Người Vợ Cuối Cùng · Lấy cảm hứng, Ử Ỹ đ"), "Nguòi Vo Cuôi Cùng · Lây cam húng, U Y đ") and ok
     ok = Check("emoji", Str_Shown("📺 News"), "News") and ok
     ok = Check("a long channel number", Str_Any(ParseJson("{""id"":15473350}").id), "15473350") and ok
+    ok = Check("raised letters", Str_Glyphs("4K ᵂᵉᵇ⁻ᵈˡ · HDR¹⁰"), "4K Web-dl · HDR10") and ok
     ok = Check("small capitals", Str_Glyphs("DD+ 5.1 | ᴇɴ/ᴊᴀ ꜱᴜʙ"), "DD+ 5.1 | EN/JA SUB") and ok
     ok = Check("a heading", Sp_Banner("##### UK ESPN+ PPV #####"), true) and ok
     ok = Check("not a heading", Sp_Banner("US: FOX 2 - Detroit (HD)"), false) and ok

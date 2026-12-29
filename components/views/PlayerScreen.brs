@@ -29,6 +29,7 @@ sub init()
     m.pauseDesc = m.top.findNode("pauseDesc")
     m.pauseHint = m.top.findNode("pauseHint")
     m.controls = m.top.findNode("controls")
+    m.controls.observeField("visible", "onControlsShown")
     m.clock = m.top.findNode("clock")
     m.ends = m.top.findNode("ends")
     m.logo = m.top.findNode("logo")
@@ -486,6 +487,11 @@ sub showControls(zone as string)
     Ex_OnControls(true)
 end sub
 
+' The Roku draws the file's own subtitles where the bar is and can't move them.
+sub onControlsShown()
+    if m.video <> invalid and m.video.hasField("suppressCaptions") then m.video.suppressCaptions = m.controls.visible
+end sub
+
 sub hideControls()
     m.controls.visible = false
     Ex_OnControls(false)
@@ -516,6 +522,16 @@ sub applyAudioPreference()
     tracks = m.video.availableAudioTracks
     if type(tracks) <> "roArray" or tracks.Count() = 0 then return
     m.audioApplied = true
+    memo = Memo_Of("audio")
+    if memo <> invalid
+        kept = Tracks_FindAudio(tracks, memo)
+        if kept <> invalid
+            if Audio_Playable(kept)
+                Audio_Pick(kept)
+                return
+            end if
+        end if
+    end if
     original = Str_Of(info.originalLang)
     for each code in [Str_Of(info.audioLang), Str_Of(info.audioLang2)]
         wanted = Lang_Resolve(code, original)
@@ -855,7 +871,7 @@ end function
 sub Subs_Again()
     if not m.top.active or Bool_Of(m.userSubChosen, false) or Str_Of(m.pinnedSubUrl) <> "" then return
     lang = Subs_AudioLang()
-    if lang = "" or lang = Str_Of(m.subsHeard) then return
+    if lang = "" or (lang = Str_Of(m.subsHeard) and m.subsApplied) then return
     m.subsHeard = lang
     m.subsApplied = false
     applySubtitlePreference()
@@ -890,6 +906,27 @@ sub applySubtitlePreference_Run()
             end if
         end for
     end if
+    memo = Memo_Of("sub")
+    if memo <> invalid
+        if memo.kind = "off"
+            m.userSubChosen = true
+            if currentActiveSubUrl() <> "" or m.video.globalCaptionMode <> "Off" then Ex_SubSelect("")
+            return
+        end if
+        kept = Tracks_FindSub(items, memo)
+        inFile = false
+        if kept <> invalid then inFile = Str_Of(kept.sourceType) = "internal"
+        if memo.kind = "file" and not inFile and m.video.state <> "playing"
+            ' The file's own subtitles are only known once it opens.
+            m.subsApplied = false
+            return
+        end if
+        if kept <> invalid
+            m.userSubChosen = true
+            if kept.url <> currentActiveSubUrl() then selectSubtitle(kept.url)
+            return
+        end if
+    end if
     pick = Tracks_PickSub(items, info, Subs_AudioLang())
     if pick.act = "wait"
         m.subsApplied = false
@@ -902,6 +939,28 @@ sub applySubtitlePreference_Run()
     else if pick.item.url <> currentActiveSubUrl()
         selectSubtitle(pick.item.url)
     end if
+end sub
+
+' What was picked by hand before for this show or movie: "sub" or "audio".
+function Memo_Of(what as string) as dynamic
+    info = m.top.info
+    if type(info) <> "roAssociativeArray" then return invalid
+    if type(info.trackMemo) <> "roAssociativeArray" then return invalid
+    if type(info.trackMemo[what]) <> "roAssociativeArray" then return invalid
+    return info.trackMemo[what]
+end function
+
+sub Memo_KeepSub(url as string)
+    if url = ""
+        m.top.event = { type: "trackPick", what: "sub", memo: { kind: "off" } }
+        return
+    end if
+    for each t in Player_CollectSubs(m.video.availableSubtitleTracks, m.top.extraSubs, m.top.info, url)
+        if t.url = url
+            m.top.event = { type: "trackPick", what: "sub", memo: Tracks_SubMemo(t) }
+            return
+        end if
+    end for
 end sub
 
 sub onPauseTimer()
@@ -1224,6 +1283,7 @@ sub onRails()
         Ex_SetSubStyleProp(ev.key, ev.value)
     else if ev.type = "off"
         m.userSubChosen = true
+        Memo_KeepSub("")
         Ex_SubSelect("")
     else if ev.type = "track" and m.railsKind = "audio"
         pickAudio(Str_Of(ev.value))
@@ -1233,6 +1293,7 @@ sub onRails()
         value = Str_Of(ev.value)
         if Left(value, 7) = "reload:"
             url = Mid(value, 8)
+            Memo_KeepSub(url)
             if Ex_UseCustom(url)
                 Ex_SubSelect(url)
             else
@@ -1240,6 +1301,7 @@ sub onRails()
                 m.top.event = { type: "subsReload", url: url, position: Int(settledPosition()) }
             end if
         else
+            Memo_KeepSub(Mid(value, 7))
             Ex_SubSelect(Mid(value, 7))
         end if
     end if
@@ -1323,6 +1385,9 @@ sub pickAudio(value as string)
         m.audioFixes = 0
         m.audioApplied = true
         m.video.audioTrack = value
+        for each t in m.video.availableAudioTracks
+            if Str_Of(t.Track) = value then m.top.event = { type: "trackPick", what: "audio", memo: Tracks_AudioMemo(t) }
+        end for
     end if
 end sub
 
