@@ -18,6 +18,7 @@ sub showPage(name as string)
     Cal_ShowPage(name = "calendar")
     m.vodPage.visible = name = "vod"
     if name <> "vod" then BrowseVod_Stop()
+    if name <> "search" then m.searchEditing = false
     NuTube_ShowPage(name = "nutube")
     m.hero.visible = false
     if name <> "folder" and Bool_Of(m.libraryGrid, false)
@@ -44,8 +45,7 @@ sub showPage(name as string)
     else if name = "vod"
         BrowseVod_Enter()
     else if name = "search"
-        m.searchFocus = "keyboard"
-        Recent_Refresh()
+        BrowseSearch_Enter()
     else if name = "discover"
         m.discFocus = "bar"
         Disc_Show()
@@ -80,17 +80,7 @@ sub focusPage()
     else if m.page = "discover"
         Disc_Focus()
     else if m.page = "search"
-        if m.searchFocus = "results" and searchHasResults()
-            m.searchRows.setFocus(true)
-        else if m.searchFocus = "recent" and m.recent.visible
-            m.recent.setFocus(true)
-        else if m.searchFocus = "button" and m.discoverButton.visible
-            m.discoverButton.setFocus(true)
-            Disc_ButtonPaint(true)
-        else
-            m.searchFocus = "keyboard"
-            m.keyboard.setFocus(true)
-        end if
+        BrowseSearch_Focus()
     else if m.page = "live" and m.livePage <> invalid
         m.livePage.setFocus(true)
     else if m.page = "sports" and m.sportsPage <> invalid
@@ -521,83 +511,13 @@ function searchHasResults() as boolean
     return root <> invalid and root.getChildCount() > 0
 end function
 
-function searchKey(key as string) as boolean
-    inResults = m.searchRows.isInFocusChain()
-    if m.searchFocus = "button" and m.discoverButton.hasFocus()
-        if key = "up" or key = "back"
-            Search_ToKeyboard()
-            return true
-        end if
-        if key = "OK"
-            Disc_ButtonPaint(false)
-            m.area = "page"
-            showPage("discover")
-            return true
-        end if
-        if key = "right"
-            Search_ToRight()
-            return true
-        end if
-        if key = "left"
-            Disc_ButtonPaint(false)
-            focusNav()
-            return true
-        end if
-        return true
-    end if
-    if key = "back"
-        focusNav()
-        return true
-    end if
-    if inResults
-        if key = "left"
-            Search_ToKeyboard()
-            return true
-        end if
-        return false
-    end if
-    if key = "right"
-        Search_ToRight()
-        return true
-    end if
-    if key = "down" and m.discoverButton.visible and m.keyboard.isInFocusChain()
-        m.searchFocus = "button"
-        m.discoverButton.setFocus(true)
-        Disc_ButtonPaint(true)
-        return true
-    end if
-    if key = "left"
-        focusNav()
-        return true
-    end if
-    return false
-end function
-
-sub Search_ToKeyboard()
-    Disc_ButtonPaint(false)
-    m.searchFocus = "keyboard"
-    m.keyboard.setFocus(true)
-end sub
-
-sub Search_ToRight()
-    if searchHasResults() and m.searchRows.visible
-        Disc_ButtonPaint(false)
-        m.searchFocus = "results"
-        m.searchRows.setFocus(true)
-        if Str_Of(m.lastQuery) <> "" then St_AddSearch(m.lastQuery)
-    else if m.recent.visible
-        Disc_ButtonPaint(false)
-        m.searchFocus = "recent"
-        m.recent.setFocus(true)
-    end if
-end sub
-
 sub onSearchText()
     m.lastAct = "onSearchText"
     Ambient_Poke()
     m.searchText.text = m.keyboard.text
     m.searchTimer.control = "stop"
-    if m.keyboard.text.Trim() = ""
+    BrowseSearch_Paint()
+    if Len(m.keyboard.text.Trim()) < 2
         if m.searchTask <> invalid
             m.searchTask.unobserveField("row")
             m.searchTask.unobserveField("done")
@@ -609,7 +529,7 @@ sub onSearchText()
         m.searchRows.content = CreateObject("roSGNode", "ContentNode")
         m.searchRows.visible = false
         Recent_Refresh()
-        Search_Idle()
+        BrowseSearch_Idle()
         return
     end if
     m.recent.visible = false
@@ -624,11 +544,11 @@ end sub
 
 sub runSearch(query as string)
     text = query.Trim()
-    if text = "" then return
+    if Len(text) < 2 then return
     m.lastQuery = text
     m.searchText.text = text
     if m.keyboard.isInFocusChain() then m.searchFocus = "keyboard"
-    if m.manifests.Count() = 0 and m.livePage = invalid
+    if m.manifests.Count() = 0 and m.livePage = invalid and not m.nav.vod
         m.searchStatus.text = L("Primero agrega addons.")
         m.searchStatus.visible = true
         return

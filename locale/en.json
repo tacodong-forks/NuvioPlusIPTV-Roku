@@ -1650,5 +1650,10 @@
  "Borrar b\u00fasqueda": "Clear search",
  "P\u00e1gina anterior": "Previous page",
  "P\u00e1gina siguiente": "Next page",
- "Buscar bajo demanda": "Search On Demand"
+ "Buscar bajo demanda": "Search On Demand",
+ "Empieza a buscar": "Start searching",
+ "Descubrir est\u00e1 desactivado": "Discover is disabled",
+ "Escribe al menos 2 caracteres": "Enter at least 2 characters",
+ "Buscar pel\u00edculas y series": "Search movies & series",
+ "Buscar canales, programas y contenido bajo demanda": "Search channels, shows & On Demand"
 }

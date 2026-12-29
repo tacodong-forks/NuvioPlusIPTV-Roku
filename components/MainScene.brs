@@ -66,8 +66,7 @@ sub init()
     m.cardTask = invalid
     m.cardItem = invalid
     m.searchTimer = m.top.findNode("searchTimer")
-    m.top.findNode("searchHeading").font.size = 56
-    L_Texts(["searchHeading", "searchHint", "searchStatus", "libraryEmpty", "loadingHint"])
+    L_Texts(["searchHint", "searchStatus", "libraryEmpty", "loadingHint"])
 
     m.stack = []
     m.manifests = []
@@ -175,6 +174,7 @@ sub init()
     m.top.findNode("keyboardHolder").appendChild(m.keyboard)
     m.keyboard.observeField("text", "onSearchText")
     Disc_Setup()
+    BrowseSearch_Init()
     m.searchTimer.observeField("fire", "onSearchTimer")
     m.heroTimer.observeField("fire", "onHeroTimer")
 
@@ -1586,7 +1586,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.page = "library" and BrowseLib_Key(key) then return true
     if m.page = "vod" and BrowseVod_Key(key) then return true
     if m.page = "search" then return searchKey(key)
-    if m.page = "discover" then return Disc_Key(key)
+    if m.page = "discover" then return BrowseDiscover_Key(key)
     if m.page = "folder" and key = "back"
         m.area = "page"
         showPage("home")

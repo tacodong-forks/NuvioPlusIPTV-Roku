@@ -17,6 +17,7 @@
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/Pages.brs" />
+    <script type="text/brightscript" uri="pkg:/components/BrowseSearch.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseVod.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseVodPages.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseLibrary.brs" />
@@ -123,48 +124,65 @@
             </Group>
         </Group>
         <Group id="searchPage" visible="false">
-            <Label id="searchHeading" translation="[160,48]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" text="Buscar" />
-            <Label id="searchText" visible="false" />
-            <Group id="keyboardHolder" translation="[140,140]" />
-            <Group id="discoverButton" translation="[156,884]">
-                <Poster id="discoverButtonBg" width="552" height="72" uri="pkg:/images/pill.9.png" blendColor="0x1C1C22FF" />
-                <Poster id="discoverButtonIcon" translation="[28,18]" width="36" height="36" uri="pkg:/images/s/ic_discover_36.png" />
-                <Label id="discoverButtonText" translation="[84,0]" width="440" height="72" vertAlign="center" font="font:SmallBoldSystemFont" color="0xF2F2F7FF" />
+            <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
+            <Group translation="[148,40]">
+                <Group id="discoverButton">
+                    <Poster id="browseSearchDiscoverRing" translation="[-4,-4]" width="80" height="80" uri="pkg:/images/pill60.9.png" visible="false" />
+                    <Poster id="discoverButtonBg" width="72" height="72" uri="pkg:/images/pill60.9.png" blendColor="0x242424FF" />
+                    <Poster id="discoverButtonIcon" translation="[18,18]" width="36" height="36" uri="pkg:/images/s/ic_discover_36.png" />
+                    <Label id="discoverButtonText" visible="false" font="font:SmallBoldSystemFont" />
+                </Group>
+                <Group id="browseSearchField">
+                    <Poster id="browseSearchFieldRing" translation="[-4,-4]" height="80" uri="pkg:/images/card.9.png" visible="false" />
+                    <Poster id="browseSearchFieldFill" height="72" uri="pkg:/images/card.9.png" blendColor="0x242424FF" />
+                    <Poster translation="[20,20]" width="32" height="32" uri="pkg:/images/ic_search.png" />
+                    <Label id="browseSearchFieldText" translation="[62,0]" height="72" vertAlign="center" font="font:SmallBoldSystemFont" />
+                </Group>
+                <Group id="browseSearchClear" translation="[1660,0]" visible="false">
+                    <Poster id="browseSearchClearRing" translation="[-4,-4]" width="80" height="80" uri="pkg:/images/pill60.9.png" visible="false" />
+                    <Poster width="72" height="72" uri="pkg:/images/pill60.9.png" blendColor="0x242424FF" />
+                    <Poster translation="[23,23]" width="26" height="26" uri="pkg:/images/s/ic_close_26.png" />
+                </Group>
             </Group>
-            <Label id="searchHint" translation="[160,972]" width="580" wrap="true" font="font:SmallestSystemFont" color="0x8E8E9CFF" text="También puedes escribir desde tu celular, en la página de configuración." />
-            <RecentSearches id="recentSearches" translation="[840,90]" visible="false" />
-            <Label id="searchStatus" translation="[800,420]" width="1000" horizAlign="center" wrap="true" font="font:MediumSystemFont" color="0x9A9AAAFF" text="Escribe para buscar películas y series en tus addons." />
+            <Label id="searchText" visible="false" />
+            <RecentSearches id="recentSearches" translation="[200,152]" visible="false" />
+            <Label id="searchStatus" translation="[200,340]" width="1628" height="210" horizAlign="center" wrap="true" font="font:MediumSystemFont" color="0xB0B0B0FF" text="Escribe para buscar películas y series en tus addons." />
             <RowList
                 id="searchRows"
-                translation="[792,80]"
+                translation="[148,144]"
                 itemComponentName="PosterItem"
                 numRows="2"
-                itemSize="[1100,440]"
+                itemSize="[1732,440]"
                 itemSpacing="[0,10]"
-                rowItemSize="[[220,330]]"
+                rowItemSize="[[252,378]]"
                 rowItemSpacing="[[24,0]]"
                 showRowLabel="[true]"
                 rowLabelOffset="[[8,18]]"
                 focusXOffset="[8]"
                 rowLabelColor="0xF2F2F7FF"
-                rowFocusAnimationStyle="fixedFocus"
-                vertFocusAnimationStyle="fixedFocus"
-                drawFocusFeedback="false"
-                focusBitmapBlendColor="0xFFFFFFFF" />
+                rowFocusAnimationStyle="floatingFocus"
+                vertFocusAnimationStyle="floatingFocus"
+                drawFocusFeedback="false" />
+            <Group id="browseSearchKeyboardLayer" visible="false">
+                <Rectangle width="1920" height="1080" color="0x000000CC" />
+                <Group id="keyboardHolder" translation="[148,146]" />
+                <Label id="searchHint" translation="[950,170]" width="890" wrap="true" font="font:SmallSystemFont" color="0xB0B0B0FF" text="También puedes escribir desde tu celular, en la página de configuración." />
+            </Group>
         </Group>
         <Group id="discoverPage" visible="false">
-            <Label id="discoverHeading" translation="[160,70]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-            <DiscoverBar id="discoverBar" translation="[160,170]" />
-            <Label id="discoverStatus" translation="[160,520]" width="1600" horizAlign="center" wrap="true" font="font:MediumSystemFont" color="0x9A9AAAFF" />
+            <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
+            <Label id="discoverHeading" translation="[148,36]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+            <DiscoverBar id="discoverBar" translation="[148,128]" />
+            <Label id="discoverStatus" translation="[148,406]" width="1732" horizAlign="center" wrap="true" font="font:MediumSystemFont" color="0x9A9AAAFF" />
             <RowList
                 id="discoverRows"
-                translation="[152,290]"
+                translation="[148,244]"
                 itemComponentName="PosterItem"
                 numRows="2"
-                itemSize="[1760,340]"
+                itemSize="[1732,340]"
                 itemSpacing="[0,20]"
                 rowItemSize="[[200,300]]"
-                rowItemSpacing="[[26,0]]"
+                rowItemSpacing="[[20,0]]"
                 showRowLabel="[false]"
                 focusXOffset="[8]"
                 rowFocusAnimationStyle="floatingFocus"
