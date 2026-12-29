@@ -12,5 +12,5 @@ sub Main()
     end for
     if Det_ActionOrder(invalid).Count() <> 0 then stop
     if Det_First(0, 2) <> 0 or Det_First(1, 2) <> 0 or Det_First(2, 2) <> 1 or Det_First(43, 2) <> 42 then stop
-    print "Detail layout: passed"
+    print "ALL PASSED"
 end sub

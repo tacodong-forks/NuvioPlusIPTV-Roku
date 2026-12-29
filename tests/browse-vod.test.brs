@@ -10,5 +10,5 @@ sub Main()
     if last.offset <> 9996 or last.page <> 358 or last.more then stop
     middle = BrowseVod_Window(57, 10000)
     if middle.offset <> 56 or not middle.more or not middle.prev then stop
-    print "Browse VOD paging: 5 checks passed"
+    print "ALL PASSED"
 end sub

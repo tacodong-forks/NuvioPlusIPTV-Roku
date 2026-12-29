@@ -23,7 +23,7 @@ sub Main()
     ok = Sl_Expect("clip tray", Sl_IsReplay("videos"), true) and ok
     ok = Sl_Expect("fix stays in Channels", Sl_IsReplay("fix"), false) and ok
     if not ok then stop
-    print "Sports layout tests passed (19 assertions)"
+    print "ALL PASSED"
 end sub
 
 function Sl_Expect(name as string, actual as dynamic, expected as dynamic) as boolean

@@ -13,5 +13,5 @@ sub Main()
     if hits[0].section <> "live" or hits[0].group <> "guide" or hits[0].row <> "line" then stop
     if Set_Find(list, "   ").Count() <> 0 then stop
     if Set_Find(list, "missing word").Count() <> 0 then stop
-    print "Settings search: passed"
+    print "ALL PASSED"
 end sub

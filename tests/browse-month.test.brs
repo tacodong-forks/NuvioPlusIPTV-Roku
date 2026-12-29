@@ -10,5 +10,5 @@ sub Main()
     bounds = BrowseMonth_Bounds(feb + 2, [{ day: Cal_DayNum(2024, 6, 28) }])
     if bounds.first <> Cal_DayNum(2024, 1, 1) or bounds.last <> Cal_DayNum(2024, 6, 1) then stop
     if BrowseMonth_Bounds(feb, []).last <> Cal_DayNum(2024, 3, 1) then stop
-    print "Browse month: 5 checks passed"
+    print "ALL PASSED"
 end sub
