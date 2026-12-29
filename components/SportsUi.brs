@@ -78,12 +78,24 @@ sub onSportsResult(event as object)
             m.sportsTimer.duration = soon
             m.sportsTimer.control = "start"
         end if
+    else if r.kind = "waiting"
+        ' Looked at again when the channels arrive (Sports_ChannelsIn).
+        d.waiting = Live_Lists().Count() > 0
+        d.matched = not d.waiting
     else
+        d.waiting = false
         d.found = r.found
         d.matched = true
         d.matchAt = CreateObject("roDateTime").AsSeconds()
     end if
     Sports_View()
+end sub
+
+' The channels are in: look for the games again if it was too early before.
+sub Sports_ChannelsIn()
+    if m.sportsPage = invalid or not Bool_Of(m.sportsData.waiting, false) then return
+    m.sportsData.waiting = false
+    if m.page = "sports" then Sports_Load(false)
 end sub
 
 sub onSportsTimer()

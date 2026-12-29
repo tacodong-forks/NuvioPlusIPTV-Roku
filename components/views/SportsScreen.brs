@@ -224,7 +224,7 @@ sub Sports_Row(s as object, ev as object, on as boolean)
     s.chan.text = ""
     s.more.text = ""
     if list <> invalid and list.Count() > 0
-        s.chan.text = list[0].n
+        s.chan.text = Str_Shown(list[0].n)
         if list.Count() > 1 then s.more.text = L("y {n} más").Replace("{n}", (list.Count() - 1).ToStr())
     else if ev.tv.Count() > 0
         s.chan.text = ev.tv[0]

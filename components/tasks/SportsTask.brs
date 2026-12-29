@@ -68,9 +68,15 @@ sub execute()
     m.top.result = { kind: "scores", day: p.day, events: events, failed: failed }
     if not Bool_Of(p.match, false) or events.Count() = 0 then return
     clock.Mark()
+    rows = Source_SportsRows()
+    if rows = ""
+        ' The channels are still loading: nothing to look through yet.
+        m.top.result = { kind: "waiting", day: p.day }
+        return
+    end if
     prefs = Iptv_Prefs()
     lang = LCase(Left(Str_Of(CreateObject("roDeviceInfo").GetCurrentLocale()), 2))
-    q = { events: events, rows: Source_SportsRows(), guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: now, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang }
+    q = { events: events, rows: rows, guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: now, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang }
     found = Sfix_Apply(Sp_MatchAll(q), q, Iptv_Store("SportsFix"))
     Dbg_Log("sports channels " + found.Count().ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms" + Dbg_Mem())
     m.top.result = { kind: "channels", day: p.day, found: found }

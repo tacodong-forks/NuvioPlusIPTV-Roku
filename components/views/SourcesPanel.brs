@@ -63,7 +63,7 @@ end function
 
 function accent() as string
     if m.global.hasField("accent") and Str_Of(m.global.accent) <> "" then return m.global.accent
-    return "0x7C4DFFFF"
+    return "0xF5F5F5FF"
 end function
 
 sub onData()

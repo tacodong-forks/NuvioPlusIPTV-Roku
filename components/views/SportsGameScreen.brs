@@ -462,8 +462,8 @@ sub Game_Buttons(on as boolean)
         b.g.visible = first + i < list.Count()
         if b.g.visible
             item = list[first + i]
-            b.label.text = item.label
-            b.note.text = item.note
+            b.label.text = Str_Shown(Str_Of(item.label))
+            b.note.text = Str_Shown(Str_Of(item.note))
             ' A name alone may take two lines: many start with the same words.
             alone = item.note = ""
             b.label.wrap = alone

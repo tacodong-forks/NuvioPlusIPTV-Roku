@@ -58,6 +58,7 @@ sub onLiveEvent()
         end if
     else if action = "channels"
         Live_HomeRefresh()
+        if Bool_Of(ev.loaded, false) then Sports_ChannelsIn()
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.loaded, false) then Progress_Soon()
     else if action = "epg"

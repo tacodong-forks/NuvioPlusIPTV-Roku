@@ -116,9 +116,9 @@
             </Group>
         </Group>
         <Group id="searchPage" visible="false">
-            <Label id="searchHeading" translation="[160,70]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" text="Buscar" />
+            <Label id="searchHeading" translation="[160,48]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" text="Buscar" />
             <Label id="searchText" visible="false" />
-            <Group id="keyboardHolder" translation="[140,170]" />
+            <Group id="keyboardHolder" translation="[140,140]" />
             <Group id="discoverButton" translation="[156,884]">
                 <Poster id="discoverButtonBg" width="552" height="72" uri="pkg:/images/pill.9.png" blendColor="0x1C1C22FF" />
                 <Poster id="discoverButtonIcon" translation="[28,18]" width="36" height="36" uri="pkg:/images/s/ic_discover_36.png" />

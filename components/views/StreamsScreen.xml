@@ -7,7 +7,7 @@
         <field id="note" type="string" onChange="updateStatus" />
         <field id="resume" type="string" />
         <field id="fromStart" type="boolean" onChange="buildChips" />
-        <field id="accent" type="string" value="0x7C4DFFFF" onChange="paintChips" />
+        <field id="accent" type="string" value="0xF5F5F5FF" onChange="paintChips" />
         <field id="event" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />

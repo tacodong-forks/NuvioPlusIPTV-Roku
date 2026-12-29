@@ -220,7 +220,7 @@ sub Groups_Render()
         else
             grp = m.groups[i]
             node.g.visible = true
-            node.lb.text = grp.label
+            node.lb.text = Str_Shown(Str_Of(grp.label))
             node.cnt.text = ToInt(grp.count, 0).ToStr()
             icon = ""
             if grp.id = "search"

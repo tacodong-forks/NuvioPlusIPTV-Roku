@@ -4,7 +4,7 @@
         <field id="data" type="assocarray" onChange="render" />
         <field id="buttons" type="array" onChange="buildButtons" />
         <field id="status" type="string" onChange="onStatus" />
-        <field id="accent" type="string" value="0x7C4DFFFF" />
+        <field id="accent" type="string" value="0xF5F5F5FF" />
         <field id="focusIndex" type="integer" alwaysNotify="true" onChange="onFocusIndex" />
         <field id="selected" type="string" alwaysNotify="true" />
         <field id="back" type="boolean" alwaysNotify="true" />

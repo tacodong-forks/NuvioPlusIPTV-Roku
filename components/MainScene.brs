@@ -97,7 +97,7 @@ sub init()
     m.searchFocus = "keyboard"
     m.searchRoot = CreateObject("roSGNode", "ContentNode")
 
-    m.global.addFields({ accent: "0x7C4DFFFF", clock24: false })
+    m.global.addFields({ accent: "0xF5F5F5FF", clock24: false })
     m.global.addField("focusCard", "node", true)
     m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0, storeIndexReady: false, passStar: false })
     m.global.addField("storeFiles", "assocarray", false)
@@ -1564,11 +1564,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if overlayOpen() then return false
     if m.area = "nav"
-        if key = "back" and m.page <> "home"
-            m.area = "page"
-            showPage("home")
-            return true
-        end if
         if key = "options"
             openSettings()
             return true
@@ -1586,11 +1581,22 @@ function onKeyEvent(key as string, press as boolean) as boolean
         showPage("home")
         return true
     end if
+    if key = "back" and m.page = "home" and Home_RowStart() then return true
     if key = "left" or key = "back"
         focusNav()
         return true
     end if
     return false
+end function
+
+' Back goes to the first card of the row, then to the menu.
+function Home_RowStart() as boolean
+    if not m.homeRows.isInFocusChain() then return false
+    at = m.homeRows.rowItemFocused
+    if type(at) <> "roArray" or at.Count() < 2 or at[1] < 1 then return false
+    hideExpanded()
+    m.homeRows.jumpToRowItem = [at[0], 0]
+    return true
 end function
 
 function activeRows() as dynamic

@@ -6,7 +6,7 @@
         <field id="sources" type="array" />
         <field id="sourceCards" type="array" />
         <field id="sourceIndex" type="integer" />
-        <field id="accent" type="string" value="0x7C4DFFFF" />
+        <field id="accent" type="string" value="0xF5F5F5FF" />
         <field id="active" type="boolean" onChange="onActive" />
         <field id="event" type="assocarray" alwaysNotify="true" />
         <field id="partyEnabled" type="boolean" value="false" />
@@ -84,14 +84,14 @@
             <Label id="meta" translation="[120,836]" width="1400" font="font:SmallSystemFont" color="0xC4C4CEFF" />
             <Group id="playBadges" />
             <Rectangle id="track" translation="[120,890]" width="1680" height="6" color="0xFFFFFF44" />
-            <Rectangle id="fill" translation="[120,890]" width="0" height="6" color="0x7C4DFFFF" />
+            <Rectangle id="fill" translation="[120,890]" width="0" height="6" color="0xF5F5F5FF" />
             <Poster id="knob" translation="[110,883]" width="20" height="20" uri="pkg:/images/c/d20.png" visible="false" />
             <Label id="time" translation="[1300,916]" width="500" horizAlign="right" font="font:SmallSystemFont" color="0xFFFFFFFF" />
             <Group id="buttons" translation="[120,920]" />
             <Label id="hint" translation="[120,1010]" width="900" font="font:SmallestSystemFont" color="0xC4C4CEFF" />
         </Group>
         <Group id="parentalBox" visible="false" translation="[120,110]">
-            <Rectangle id="parentalBar" width="4" height="10" color="0x7C4DFFFF" />
+            <Rectangle id="parentalBar" width="4" height="10" color="0xF5F5F5FF" />
             <Group id="parentalRows" translation="[20,0]" />
         </Group>
         <Group id="skipBtn" visible="false">
@@ -150,7 +150,7 @@
             <Poster id="subSyncBg" width="1520" height="224" uri="pkg:/images/card.9.png" blendColor="0x121216ED" />
             <Poster id="subSyncRing" width="1520" height="224" uri="pkg:/images/iring.9.png" blendColor="0x2E2E36FF" />
             <Label id="subSyncTitle" translation="[40,22]" width="720" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
-            <Label id="subSyncValue" translation="[760,22]" width="720" horizAlign="right" font="font:MediumBoldSystemFont" color="0x7C4DFFFF" />
+            <Label id="subSyncValue" translation="[760,22]" width="720" horizAlign="right" font="font:MediumBoldSystemFont" color="0xF5F5F5FF" />
             <Label id="subSyncNote" translation="[40,68]" width="1440" font="font:SmallestSystemFont" color="0xB8B8C4FF" />
             <Group id="subSyncBtns" translation="[40,122]" />
         </Group>

@@ -68,7 +68,7 @@ sub init()
 
     m.hideTimer = createTimer(5.0)
     m.hideTimer.observeField("fire", "onHideTimer")
-    m.pauseTimer = createTimer(15.0)
+    m.pauseTimer = createTimer(5.0)
     m.pauseTimer.observeField("fire", "onPauseTimer")
     m.seekTimer = createTimer(0.7)
     m.seekTimer.observeField("fire", "applySeek")
@@ -1560,13 +1560,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "OK" or key = "play"
             togglePlay()
             hideControls()
-        else if key = "back"
-            m.top.event = { type: "close" }
         else
+            ' Back too: it closes this screen, not the movie.
             showControls("buttons")
+            restartPauseTimer()
         end if
         return true
     end if
+    if m.video.state = "paused" then restartPauseTimer()
     if key = "options" then return false
     if key = "play"
         togglePlay()

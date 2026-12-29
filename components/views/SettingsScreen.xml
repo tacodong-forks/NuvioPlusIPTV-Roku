@@ -2,7 +2,7 @@
 <component name="SettingsScreen" extends="Group">
     <interface>
         <field id="model" type="assocarray" onChange="onModel" />
-        <field id="accent" type="string" value="0x7C4DFFFF" onChange="paint" />
+        <field id="accent" type="string" value="0xF5F5F5FF" onChange="paint" />
         <field id="event" type="assocarray" alwaysNotify="true" />
         <field id="back" type="boolean" alwaysNotify="true" />
         <field id="leave" type="boolean" alwaysNotify="true" />

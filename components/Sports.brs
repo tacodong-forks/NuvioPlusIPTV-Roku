@@ -283,7 +283,17 @@ function Sp_OtherGame(t as object, text as string) as boolean
     if t.a.Count() = 0 or t.b.Count() = 0 then return false
     if Sp_Any(text, t.a) or Sp_Any(text, t.aw) or Sp_Any(text, t.b) or Sp_Any(text, t.bw) then return false
     if (Len(t.x) >= 2 and Sp_Has(text, t.x)) or (Len(t.y) >= 2 and Sp_Has(text, t.y)) then return false
+    return Sp_Matchup(text)
+end function
+
+' "Bills at Raiders", "Juventus vs. Lazio".
+function Sp_Matchup(text as string) as boolean
     return Sp_Rx("\s(?:at|vs|v|versus)\s").IsMatch(text)
+end function
+
+' A heading in the channel list ("##### USA SPORTS #####"), not a channel.
+function Sp_Banner(name as string) as boolean
+    return Sp_Rx("([#=*~_|\-])\1{2,}").IsMatch(name)
 end function
 
 function Sp_NotLive(text as string) as boolean

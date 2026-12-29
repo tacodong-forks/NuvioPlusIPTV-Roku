@@ -136,7 +136,7 @@ sub Overlay_Render()
     if m.ovTop > n - m.ovN then m.ovTop = n - m.ovN
     if m.ovTop < 0 then m.ovTop = 0
     gl = ""
-    if m.groups.Count() > m.groupIdx then gl = Str_Of(m.groups[m.groupIdx].label)
+    if m.groups.Count() > m.groupIdx then gl = Str_Shown(Str_Of(m.groups[m.groupIdx].label))
     m.ovGroup.text = gl
     now = Live_Now()
     for r = 0 to m.ovN - 1
@@ -159,7 +159,7 @@ sub Overlay_Render()
                 if span < 1 then span = 1
                 node.fill.width = Int(430 * (now - pr.a) / span)
             else
-                node.prog.text = Str_Of(c.g)
+                node.prog.text = Str_Shown(Str_Of(c.g))
                 node.track.visible = false
                 node.fill.visible = false
             end if
@@ -425,7 +425,7 @@ sub Watch_Paint()
     else if nx <> invalid
         m.barNext.text = L("A continuación") + ":  " + Str_Of(nx.t) + "  ·  " + Live_Clock(nx.a)
     else
-        m.barNext.text = Str_Of(c.g)
+        m.barNext.text = Str_Shown(Str_Of(c.g))
     end if
     m.barClock.text = Fmt_Clock(Live_LocalNow())
 end sub
