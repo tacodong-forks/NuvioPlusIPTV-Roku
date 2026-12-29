@@ -315,6 +315,7 @@ sub Groups_Render()
             node.ring.blendColor = m.accent
             node.lb.color = "0xFFFFFFFF"
             node.cnt.color = Mui_Color("dim")
+            if focused then node.cnt.color = "0xD1D1D1FF"
             node.icon.blendColor = "0xFFFFFFFF"
             if icon = "pkg:/images/ic_star.png" then node.icon.blendColor = Mui_Color("star")
             if focused
