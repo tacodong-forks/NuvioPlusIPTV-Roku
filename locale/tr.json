@@ -1715,5 +1715,21 @@
  "Respaldos": "Yedekler",
 "Idiomas": "Diller",
 "Retraso": "Gecikme",
-"No se encontraron subt\u00edtulos": "Altyaz\u0131 bulunamad\u0131"
+"No se encontraron subt\u00edtulos": "Altyaz\u0131 bulunamad\u0131",
+"Canales de ligas": "Lig kanallar\u0131",
+"Tablas": "Puan durumlar\u0131",
+"Tabla de {g}": "{g} puan durumu",
+"Ligas": "Ligler",
+"Todas las ligas": "T\u00fcm ligler",
+"En {n}": "{n} kanal\u0131nda",
+"En {n} de tus canales": "Kanallar\u0131ndan {n} tanesinde",
+"+{n} m\u00e1s": "+{n} daha",
+"OK: informaci\u00f3n  \u00b7  Mant\u00e9n OK: ver": "OK: bilgi  \u00b7  OK bas\u0131l\u0131 tut: izle",
+"OK: ver en pantalla completa  \u00b7  *: otras copias": "OK: tam ekran  \u00b7  *: di\u011fer kopyalar",
+"Ahora: {t}": "\u015eimdi: {t}",
+"Despu\u00e9s: {t}": "Sonra: {t}",
+"No est\u00e1 en tus listas": "Listelerinde yok",
+"Todav\u00eda no hay tabla de {l}.": "{l} i\u00e7in hen\u00fcz puan durumu yok.",
+"tus ligas": "liglerin",
+"Recargar": "Yenile"
 }

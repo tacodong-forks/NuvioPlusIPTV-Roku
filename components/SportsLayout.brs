@@ -61,3 +61,10 @@ function Sl_IsReplay(id as string) as boolean
     prefix = Left(id, 2)
     return prefix = "r:" or prefix = "v:" or id = "videos"
 end function
+
+' "Wed": the first letters of the day's name.
+function Sl_Weekday(n as integer) as string
+    names = [L("domingo"), L("lunes"), L("martes"), L("miércoles"), L("jueves"), L("viernes"), L("sábado")]
+    s = Left(names[n], 3)
+    return UCase(Left(s, 1)) + Mid(s, 2)
+end function

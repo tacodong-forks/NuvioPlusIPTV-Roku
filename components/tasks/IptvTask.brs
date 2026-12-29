@@ -49,7 +49,7 @@ sub execute()
             if App_Lite() then Iptv_EpgDrop()
             m.top.result = { mode: "epg", ok: true, count: 0, none: true }
         else
-            res = Iptv_Epg(force or Bool_Of(p.forceEpg, false), epgs, wanted, ReadAsciiFile("cachefs:/iptv_rows_" + Iptv_Pid() + ".txt"))
+            res = Iptv_Epg(force or Bool_Of(p.forceEpg, false), epgs, wanted, Iptv_RowsText())
             res.mode = "epg"
             m.top.result = res
             Lp_Add("programs", ToInt(res.count, 0))

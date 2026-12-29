@@ -251,10 +251,14 @@ sub Source_Finish(pack as object, errors as object)
     file = Source_SportsFile(Iptv_Pid())
     if list = invalid or list.Count() = 0
         DeleteFile(file)
+        Iptv_KeepRows("_s", "")
+        m.srcOwn = 0
         return
     end if
     own = Iptv_Pack({ ok: true, errors: [], channels: Iptv_Merge(list) })
     WriteAsciiFile(file, own.rows)
+    Iptv_KeepRows("_s", own.rows)
+    m.srcOwn = own.count
     pack.wanted.Append(own.wanted)
     pack.past.Append(own.past)
     Dbg_Log("iptv sports only " + own.count.ToStr() + Dbg_Mem())
@@ -262,8 +266,8 @@ end sub
 
 ' Every channel Sports can use, as saved rows.
 function Source_SportsRows() as string
-    rows = ReadAsciiFile("cachefs:/iptv_rows_" + Iptv_Pid() + ".txt")
-    own = ReadAsciiFile(Source_SportsFile(Iptv_Pid()))
+    rows = Iptv_RowsText()
+    own = Iptv_RowsText("_s")
     if own = "" then return rows
     if rows = "" then return own
     return rows + Chr(10) + own

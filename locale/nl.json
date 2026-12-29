@@ -1715,5 +1715,21 @@
  "Respaldos": "Alternatieven",
 "Idiomas": "Talen",
 "Retraso": "Vertraging",
-"No se encontraron subt\u00edtulos": "Geen ondertitels gevonden"
+"No se encontraron subt\u00edtulos": "Geen ondertitels gevonden",
+"Canales de ligas": "Competitiezenders",
+"Tablas": "Standen",
+"Tabla de {g}": "Stand {g}",
+"Ligas": "Competities",
+"Todas las ligas": "Alle competities",
+"En {n}": "Op {n}",
+"En {n} de tus canales": "Op {n} van je zenders",
+"+{n} m\u00e1s": "+{n} meer",
+"OK: informaci\u00f3n  \u00b7  Mant\u00e9n OK: ver": "OK: info  \u00b7  OK ingedrukt houden: kijken",
+"OK: ver en pantalla completa  \u00b7  *: otras copias": "OK: volledig scherm  \u00b7  *: andere kopie\u00ebn",
+"Ahora: {t}": "Nu: {t}",
+"Despu\u00e9s: {t}": "Straks: {t}",
+"No est\u00e1 en tus listas": "Niet in je afspeellijsten",
+"Todav\u00eda no hay tabla de {l}.": "Nog geen stand voor {l}.",
+"tus ligas": "je competities",
+"Recargar": "Herladen"
 }

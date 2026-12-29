@@ -1715,5 +1715,21 @@
  "Respaldos": "Rezerve",
 "Idiomas": "Limbi",
 "Retraso": "\u00cent\u00e2rziere",
-"No se encontraron subt\u00edtulos": "Nu s-au g\u0103sit subtitr\u0103ri"
+"No se encontraron subt\u00edtulos": "Nu s-au g\u0103sit subtitr\u0103ri",
+"Canales de ligas": "Canale ale ligilor",
+"Tablas": "Clasamente",
+"Tabla de {g}": "Clasament {g}",
+"Ligas": "Ligi",
+"Todas las ligas": "Toate ligile",
+"En {n}": "Pe {n}",
+"En {n} de tus canales": "Pe {n} dintre canalele tale",
+"+{n} m\u00e1s": "\u00eenc\u0103 {n}",
+"OK: informaci\u00f3n  \u00b7  Mant\u00e9n OK: ver": "OK: informa\u021bii  \u00b7  \u021aine ap\u0103sat OK: vizioneaz\u0103",
+"OK: ver en pantalla completa  \u00b7  *: otras copias": "OK: ecran complet  \u00b7  *: alte copii",
+"Ahora: {t}": "Acum: {t}",
+"Despu\u00e9s: {t}": "Apoi: {t}",
+"No est\u00e1 en tus listas": "Nu este \u00een listele tale",
+"Todav\u00eda no hay tabla de {l}.": "\u00cenc\u0103 nu exist\u0103 clasament pentru {l}.",
+"tus ligas": "ligile tale",
+"Recargar": "Re\u00eencarc\u0103"
 }

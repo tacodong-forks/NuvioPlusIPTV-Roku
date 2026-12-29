@@ -45,20 +45,52 @@ function Sp_Pattern(jobs as object) as string
     return parts.Join("|")
 end function
 
-' The start times worth reading, as a pattern: every listing that begins on
-' another day is skipped at its first digits.
+' Which games a word could be about, so a name is only compared with those: comparing
+' every channel with every game took half a minute.
+function Sp_WordIndex(jobs as object, both as boolean) as object
+    index = {}
+    for i = 0 to jobs.Count() - 1
+        t = jobs[i].t
+        lists = [t.a, t.fa, t.words, [t.x]]
+        if both then lists.Append([t.b, t.fb, [t.y]])
+        for each list in lists
+            for each term in list
+                first = term.Trim().Split(" ")[0]
+                if first <> ""
+                    if index[first] = invalid then index[first] = {}
+                    index[first][i.ToStr()] = true
+                end if
+            end for
+        end for
+    end for
+    return index
+end function
+
+function Sp_Candidates(index as object, jobs as object, text as string) as object
+    seen = {}
+    out = []
+    for each w in text.Split(" ")
+        if w <> "" and index.DoesExist(w)
+            for each i in index[w]
+                if not seen.DoesExist(i)
+                    seen[i] = true
+                    out.Push(jobs[i.ToInt()])
+                end if
+            end for
+        end if
+    end for
+    return out
+end function
+
+' The start times worth reading, as a pattern: only the hours around a game.
 function Sp_TimePattern(jobs as object, shift as integer) as string
-    lo = jobs[0].ev.a
-    hi = lo
+    blocks = {}
     for each job in jobs
-        if job.ev.a < lo then lo = job.ev.a
-        if job.ev.a > hi then hi = job.ev.a
+        for n = Int((job.ev.a - 6000 - shift) / 10000) to Int((job.ev.a + 3600 - shift) / 10000)
+            blocks[n.ToStr()] = true
+        end for
     end for
-    parts = []
-    for n = Int((lo - 6000 - shift) / 100000) to Int((hi + 3600 - shift) / 100000)
-        parts.Push(n.ToStr())
-    end for
-    return "(?:" + parts.Join("|") + ")\d{5}"
+    return "(?:" + blocks.Keys().Join("|") + ")\d{4}"
 end function
 
 ' Names written with accents, which a guide may write either way.
@@ -86,10 +118,34 @@ end sub
 
 ' p: { events, rows, guideDir, shift, now, hidden, hiddenGroups, locks, names, region, language }
 ' Returns { event id: [{ k, n, score, a, b, t, cu, u, e }] }
+' The games a show in the guide could be, with how sure that is.
+function Sp_ShowJobs(jobs as object, index as object, hit as object, shift as integer) as object
+    out = []
+    a = hit[2].ToInt() + shift
+    b = hit[3].ToInt() + shift
+    if b - a >= 21600 then return out
+    f = hit[4].Split(Chr(9))
+    nt = Sp_Norm(f[0])
+    if Sp_NotLive(nt) or Sp_Has(nt, "disc golf") then return out
+    nd = " "
+    if f.Count() > 1 then nd = Sp_Norm(f[1])
+    for each job in Sp_Candidates(index, jobs, nt + nd)
+        ev = job.ev
+        if a >= ev.a - 6000 and a <= ev.a + 3600 and b >= ev.a + 900
+            score = Sp_Score(job.t, nt, nd)
+            if score > 0 and (a < ev.a - 4800 or a > ev.a + 1500) then score = score - 10
+            if score > 0 then out.Push({ job: job, g: { score: score, a: a, b: b, t: f[0] } })
+        end if
+    end for
+    return out
+end function
+
 function Sp_MatchAll(p as object) as object
     out = {}
     jobs = []
     nets = {}
+    clock = CreateObject("roTimespan")
+    m.spTimes = []
     for each ev in p.events
         if ev.state <> "off" and ev.b >= p.now - 21600 and ev.a <= p.now + 201600
             job = { ev: ev, t: Sp_Terms(ev), found: {}, nets: [], accents: Sp_Accents(ev), guide: {} }
@@ -106,46 +162,34 @@ function Sp_MatchAll(p as object) as object
     end for
     if jobs.Count() = 0 or p.rows = "" then return out
     pattern = Sp_Pattern(jobs)
+    either = Sp_WordIndex(jobs, true)
+    away = Sp_WordIndex(jobs, false)
 
     ' 1. Shows in the guide that name a team or the event.
     if pattern <> ""
         rx = CreateObject("roRegex", "^([^\t\n]+)\t(" + Sp_TimePattern(jobs, p.shift) + ")\t(\d+)\t([^\n]*?(?:" + pattern + ")[^\n]*)$", "im")
         shard = 0
+        shows1 = {}
+        shows1.SetModeCaseSensitive()
         for each file in ListDir(p.guideDir)
             shard = shard + 1
             text = ""
             if (Left(file, 1) = "s" or (Left(file, 1) = "p" and Bool_Of(p.past, false))) and Right(file, 4) = ".tsv" then text = ReadAsciiFile(p.guideDir + file)
             if text <> ""
                 for each hit in rx.MatchAll(text)
-                    a = hit[2].ToInt() + p.shift
-                    b = hit[3].ToInt() + p.shift
-                    nt = invalid
-                    for each job in jobs
-                        ev = job.ev
-                        if a >= ev.a - 6000 and a <= ev.a + 3600 and b >= ev.a + 900 and b - a < 21600
-                            if nt = invalid
-                                f = hit[4].Split(Chr(9))
-                                desc = ""
-                                if f.Count() > 1 then desc = f[1]
-                                nt = Sp_Norm(f[0])
-                                nd = Sp_Norm(desc)
-                                bad = Sp_NotLive(nt) or Sp_Has(nt, "disc golf")
-                            end if
-                            if not bad
-                                score = Sp_Score(job.t, nt, nd)
-                                if score > 0 and (a < ev.a - 4800 or a > ev.a + 1500) then score = score - 10
-                                if score > 0
-                                    old = job.guide[hit[1]]
-                                    if old = invalid or old.score < score then job.guide[hit[1]] = { score: score, a: a, b: b, t: f[0] }
-                                end if
-                            end if
-                        end if
+                    ' The same show is often on many channels: it's looked at once.
+                    same = hit[2] + hit[3] + hit[4]
+                    if shows1[same] = invalid then shows1[same] = Sp_ShowJobs(jobs, either, hit, p.shift)
+                    for each one in shows1[same]
+                        old = one.job.guide[hit[1]]
+                        if old = invalid or old.score < one.g.score then one.job.guide[hit[1]] = one.g
                     end for
                 end for
             end if
             Task_Yield(shard, 8)
         end for
     end if
+    m.spTimes.Push(clock.TotalMilliseconds())
     guideIds = {}
     for each job in jobs
         for each id in job.guide
@@ -157,11 +201,22 @@ function Sp_MatchAll(p as object) as object
     ' 2. Channels: those ids, channels named after a game, and the networks.
     named = invalid
     abbrs = []
+    letters = {}
     for each job in jobs
-        if Len(job.t.x) >= 2 and Len(job.t.y) >= 2 then abbrs.Push("\b" + job.t.x + "\b.{1,6}\b" + job.t.y + "\b|\b" + job.t.y + "\b.{1,6}\b" + job.t.x + "\b")
+        if Len(job.t.x) >= 2 and Len(job.t.y) >= 2
+            for each pair in [[job.t.x, job.t.y], [job.t.y, job.t.x]]
+                first = Left(pair[0], 1)
+                if letters[first] = invalid then letters[first] = []
+                letters[first].Push(Mid(pair[0], 2) + "\b.{1,6}\b" + pair[1] + "\b")
+            end for
+        end if
+    end for
+    for each first in letters
+        abbrs.Push(first + "(?:" + letters[first].Join("|") + ")")
     end for
     if pattern <> "" and abbrs.Count() > 0 then pattern = pattern + "|"
-    named = CreateObject("roRegex", pattern + abbrs.Join("|"), "i")
+    if abbrs.Count() > 0 then pattern = pattern + "\b(?:" + abbrs.Join("|") + ")"
+    named = CreateObject("roRegex", pattern, "i")
     netWords = {}
     for each key in nets
         net = nets[key]
@@ -205,7 +260,7 @@ function Sp_MatchAll(p as object) as object
                     end for
                 end if
                 if byName and not Sp_NotLive(nn)
-                    for each job in jobs
+                    for each job in Sp_Candidates(away, jobs, nn)
                         if (job.ev.state <> "post" or job.ev.a > p.now - 18000) and Sp_InName(job.t, nn)
                             Sp_Put(job, c.k, 95, invalid)
                             used = true
@@ -226,6 +281,7 @@ function Sp_MatchAll(p as object) as object
         end if
     end for
 
+    m.spTimes.Push(clock.TotalMilliseconds())
     ' 3. What those networks show 20 minutes into the game.
     byShard = {}
     for each key in nets
@@ -251,6 +307,7 @@ function Sp_MatchAll(p as object) as object
             end for
         end if
     end for
+    m.spTimes.Push(clock.TotalMilliseconds())
     for each job in jobs
         lg = Sp_League(job.ev.lg)
         if Str_Of(lg.kind) <> "EVENT" and job.ev.a > p.now - 18000
@@ -295,7 +352,11 @@ function Sp_MatchAll(p as object) as object
             end if
             band = 1
             if hit.score >= 80 then band = 3 else if hit.score >= 55 then band = 2
-            item.sort = (9 - band).ToStr() + (5 - Sp_Rank(c.n, c.g, p.region, p.language)).ToStr() + Right("00" + (200 - hit.score).ToStr(), 3) + (9 - Sp_Quality(c.n)).ToStr() + c.n
+            if c.rank = invalid
+                c.rank = (5 - Sp_Rank(c.n, c.g, p.region, p.language)).ToStr()
+                c.quality = (9 - Sp_Quality(c.n)).ToStr()
+            end if
+            item.sort = (9 - band).ToStr() + c.rank + Right("00" + (200 - hit.score).ToStr(), 3) + c.quality + c.n
             list.Push(item)
         end for
         if list.Count() > 0

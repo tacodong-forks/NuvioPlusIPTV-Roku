@@ -1715,5 +1715,21 @@
  "Respaldos": "Z\u00e1lo\u017en\u00ed",
 "Idiomas": "Jazyky",
 "Retraso": "Zpo\u017ed\u011bn\u00ed",
-"No se encontraron subt\u00edtulos": "Nebyly nalezeny \u017e\u00e1dn\u00e9 titulky"
+"No se encontraron subt\u00edtulos": "Nebyly nalezeny \u017e\u00e1dn\u00e9 titulky",
+"Canales de ligas": "Ligov\u00e9 kan\u00e1ly",
+"Tablas": "Tabulky",
+"Tabla de {g}": "Tabulka {g}",
+"Ligas": "Ligy",
+"Todas las ligas": "V\u0161echny ligy",
+"En {n}": "Na {n}",
+"En {n} de tus canales": "Na {n} va\u0161ich kan\u00e1lech",
+"+{n} m\u00e1s": "+{n} dal\u0161\u00edch",
+"OK: informaci\u00f3n  \u00b7  Mant\u00e9n OK: ver": "OK: informace  \u00b7  Podr\u017eet OK: sledovat",
+"OK: ver en pantalla completa  \u00b7  *: otras copias": "OK: cel\u00e1 obrazovka  \u00b7  *: dal\u0161\u00ed kopie",
+"Ahora: {t}": "Nyn\u00ed: {t}",
+"Despu\u00e9s: {t}": "Pot\u00e9: {t}",
+"No est\u00e1 en tus listas": "Nen\u00ed ve va\u0161ich playlistech",
+"Todav\u00eda no hay tabla de {l}.": "Pro {l} zat\u00edm nen\u00ed tabulka.",
+"tus ligas": "va\u0161e ligy",
+"Recargar": "Na\u010d\u00edst znovu"
 }

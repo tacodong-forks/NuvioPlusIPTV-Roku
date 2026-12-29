@@ -37,12 +37,16 @@ sub Sports_Load(fresh as boolean, wait = false as boolean)
     day = Sp_DayStart(m.sportsDay, now)
     d = m.sportsData
     pid = Iptv_Pid()
-    if fresh or d.day <> day or d.pid <> pid then m.sportsData = { events: [], found: {}, day: day, pid: pid, failed: 0, loaded: false, matched: false, matchAt: 0 }
+    if fresh or d.day <> day or d.pid <> pid
+        Sports_StopSearch()
+        m.sportsData = { events: [], found: {}, day: day, pid: pid, failed: 0, loaded: false, matched: false, matchAt: 0 }
+    end if
     d = m.sportsData
     m.sportsTimer.control = "stop"
     if m.sportsTask <> invalid
         m.sportsTask.unobserveField("result")
         m.sportsTask.control = "STOP"
+        m.sportsTask = invalid
     end if
     leagues = Sp_Picked(Iptv_Store("Sports"))
     Sports_View()
@@ -54,15 +58,30 @@ sub Sports_Load(fresh as boolean, wait = false as boolean)
         return
     end if
     m.sportsTask = CreateObject("roSGNode", "SportsTask")
-    m.sportsTask.params = { leagues: leagues, day: day, match: now - d.matchAt > 600, follow: Sf_Param(), soon: Sf_State().soon }
+    m.sportsTask.params = { leagues: leagues, day: day, match: m.sportsSearch = invalid and now - d.matchAt > 600, follow: Sf_Param(), soon: Sf_State().soon }
     m.sportsTask.observeField("result", "onSportsResult")
     m.sportsTask.control = "RUN"
+end sub
+
+' The search through the channels goes on while the scores are loaded again.
+sub Sports_StopSearch()
+    if m.sportsSearch = invalid then return
+    m.sportsSearch.unobserveField("result")
+    m.sportsSearch.control = "STOP"
+    m.sportsSearch = invalid
 end sub
 
 sub onSportsResult(event as object)
     m.lastAct = "onSportsResult"
     r = event.getData()
     d = m.sportsData
+    from = event.getRoSGNode()
+    if r <> invalid and r.kind = "scores" and Bool_Of(from.params.match, false) and r.events.Count() > 0
+        m.sportsSearch = from
+        m.sportsTask = invalid
+    else if m.sportsSearch <> invalid and m.sportsSearch.isSameNode(from)
+        m.sportsSearch = invalid
+    end if
     if r = invalid or r.day <> d.day then return
     if r.kind = "scores"
         ' Keep the last scores if the feed can't be reached.
@@ -87,12 +106,15 @@ sub onSportsResult(event as object)
         d.found = r.found
         d.matched = true
         d.matchAt = CreateObject("roDateTime").AsSeconds()
+        ' The guide wasn't in yet: search again soon, now with its programs.
+        if not Bool_Of(r.guide, true) then d.matchAt = d.matchAt - 570
     end if
     Sports_View()
 end sub
 
 ' The channels are in: look for the games again if it was too early before.
 sub Sports_ChannelsIn()
+    if m.sportsPage <> invalid and Bool_Of(Sports_More().asked, false) then Sports_AskNetworks(true)
     if m.sportsPage = invalid or not Bool_Of(m.sportsData.waiting, false) then return
     m.sportsData.waiting = false
     if m.page = "sports" then Sports_Load(false)
@@ -124,7 +146,11 @@ sub Sports_View()
             text = L("Mañana")
         else
             parts = Fmt_Date(text).Split(" ")
-            text = parts[0] + " " + parts[1]
+            dt = CreateObject("roDateTime")
+            dt.FromSeconds(at)
+            dt.ToLocalTime()
+            text = Sl_Weekday(dt.GetDayOfWeek()) + " " + parts[0]
+            if ToInt(parts[0], 0) = 0 then text = Sl_Weekday(dt.GetDayOfWeek()) + " " + parts[1]
         end if
         days.Push({ offset: i, label: text })
     end for
@@ -147,6 +173,9 @@ sub Sports_View()
     end if
     for each game in Sf_State().soon
         if game.a >= tomorrow and Bool_Of(game.mine, false) then mine.Push(game)
+    end for
+    for each game in Sf_State().past
+        if game.a < today and Bool_Of(game.mine, false) then mine.Push(game)
     end for
     followedLeagues = []
     for each id in follow.leagues
@@ -172,9 +201,9 @@ sub Sports_View()
         if d.failed > 0 then message = L("No se pudieron cargar los resultados. Presiona OK para reintentar.") else message = L("No hay partidos este día en tus ligas.")
     end if
     message = Sf_Message(message, events)
-    note = L("* Ligas y opciones")
+    note = ""
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
-    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, followedLeagues: followedLeagues, mine: mine, sports: sports, dayStart: today, dayEnd: tomorrow }
+    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, followedLeagues: followedLeagues, mine: mine, sports: sports, leagues: Sports_LeagueList(saved, follow), dayStart: today, dayEnd: tomorrow }
     Sports_GameView()
 end sub
 
@@ -202,11 +231,174 @@ sub onSportsEvent()
         Sports_Load(true)
     else if ev.action = "options"
         Sports_OptionsSheet(Str_Of(ev.id))
+    else if ev.action = "leagues"
+        Sports_SportsSheet(0)
+    else if ev.action = "table"
+        Sports_AskTable(Str_Of(ev.id))
+    else if ev.action = "team"
+        Sports_TeamSheet(ev)
+    else if ev.action = "networks"
+        Sports_AskNetworks()
+    else if ev.action = "network"
+        Sports_PlayNetwork(ev.at, "")
+    else if ev.action = "copies"
+        Sports_NetworkSheet(ev.at)
+    else if ev.action = "watch"
+        Sports_Watch(ev.id)
     else if ev.action = "game"
         if Sf_GoTo(ev.id) then return
         game = Sf_Game(ev.id)
         if game <> invalid then Sports_OpenGame(game)
     end if
+end sub
+
+function Sports_LeagueList(saved as object, follow as object) as object
+    out = []
+    for each id in Sf_With(Sp_Picked(saved), follow, invalid, 0)
+        lg = Sp_League(id)
+        if lg <> invalid then out.Push({ id: id, name: lg.name, short: lg.short, sport: lg.sport, table: Stb_Url(id) <> "" })
+    end for
+    return out
+end function
+
+' ---- tables and networks ----
+
+function Sports_More() as object
+    if m.sportsMore = invalid then m.sportsMore = { tables: {}, at: {}, wait: [], task: invalid, nets: invalid, netTask: invalid, netAt: 0, pid: "" }
+    if m.sportsMore.pid <> Iptv_Pid()
+        m.sportsMore.pid = Iptv_Pid()
+        m.sportsMore.nets = invalid
+        m.sportsMore.netAt = 0
+    end if
+    return m.sportsMore
+end function
+
+' A league's table, kept for ten minutes. One at a time.
+sub Sports_AskTable(id as string)
+    s = Sports_More()
+    now = CreateObject("roDateTime").AsSeconds()
+    if s.tables[id] <> invalid and now - ToInt(s.at[id], 0) < 600
+        m.sportsPage.tables = s.tables
+        return
+    end if
+    if s.task <> invalid
+        s.wait = [id]
+        return
+    end if
+    s.task = CreateObject("roSGNode", "SportsTask")
+    s.task.observeField("result", "onSportsTable")
+    s.task.params = { kind: "table", id: id }
+    s.task.control = "RUN"
+end sub
+
+sub onSportsTable(event as object)
+    m.lastAct = "onSportsTable"
+    s = Sports_More()
+    if s.task = invalid or not s.task.isSameNode(event.getRoSGNode()) then return
+    s.task = invalid
+    r = event.getData()
+    if r <> invalid and r.table <> invalid
+        now = CreateObject("roDateTime").AsSeconds()
+        ' Not reached: keep an older one, and try again in a minute.
+        if not r.table.failed or s.tables[r.table.id] = invalid then s.tables[r.table.id] = r.table
+        s.at[r.table.id] = now
+        if r.table.failed then s.at[r.table.id] = now - 540
+        m.sportsPage.tables = s.tables
+    end if
+    if s.wait.Count() > 0
+        id = s.wait.Pop()
+        s.wait = []
+        Sports_AskTable(id)
+    end if
+end sub
+
+sub Sports_AskNetworks(fresh = false as boolean)
+    s = Sports_More()
+    s.asked = true
+    now = CreateObject("roDateTime").AsSeconds()
+    list = []
+    if s.nets <> invalid then list = s.nets
+    m.sportsPage.nets = { nets: list }
+    if s.netTask <> invalid or (not fresh and s.nets <> invalid and now - s.netAt < 120) then return
+    s.netAt = now
+    s.netTask = CreateObject("roSGNode", "SportsTask")
+    s.netTask.observeField("result", "onSportsNetworks")
+    s.netTask.params = { kind: "networks" }
+    s.netTask.control = "RUN"
+end sub
+
+sub onSportsNetworks(event as object)
+    m.lastAct = "onSportsNetworks"
+    s = Sports_More()
+    if s.netTask = invalid or not s.netTask.isSameNode(event.getRoSGNode()) then return
+    s.netTask = invalid
+    r = event.getData()
+    if r = invalid or r.nets = invalid then return
+    if not r.ready
+        ' The channels are still loading.
+        s.netAt = 0
+        m.sportsPage.nets = { nets: [] }
+        return
+    end if
+    s.nets = r.nets
+    m.sportsPage.nets = { nets: s.nets }
+end sub
+
+sub Sports_PlayNetwork(at as integer, key as string)
+    s = Sports_More()
+    if s.nets = invalid or at >= s.nets.Count() then return
+    net = s.nets[at]
+    if net.lead = invalid
+        Toast_Show(L("No está en tus listas"))
+        return
+    end if
+    c = net.lead
+    backups = []
+    for each one in net.list
+        if key <> "" and one.k = key then c = one
+        if backups.Count() < 5 then backups.Push({ key: one.k, row: Source_Row(one) })
+    end for
+    m.sportsBack = true
+    m.area = "page"
+    showPage("live")
+    m.livePage.command = { action: "play", key: c.k, row: Source_Row(c), backups: backups }
+end sub
+
+sub Sports_NetworkSheet(at as integer)
+    s = Sports_More()
+    if s.nets = invalid or at >= s.nets.Count() then return
+    net = s.nets[at]
+    if net.lead = invalid
+        Toast_Show(L("No está en tus listas"))
+        return
+    end if
+    items = [{ id: "c:" + net.lead.k, label: Str_Shown(net.lead.n), checked: true }]
+    for each c in net.list
+        items.Push({ id: "c:" + c.k, label: Str_Shown(c.n), checked: false })
+    end for
+    if net.picked then items.Push({ id: "auto", label: L("Automático") })
+    items.Push({ id: "close", label: L("Cerrar") })
+    Sheet_Open({ title: net.name, items: items }, "sportsNet", { at: at, id: net.id })
+end sub
+
+' Hold OK: straight to the best channel, or the game if there's none.
+sub Sports_Watch(id as string)
+    game = Sf_Game(id)
+    if game = invalid then return
+    list = m.sportsData.found[id]
+    if game.state = "post" or list = invalid or list.Count() = 0
+        if not Sf_GoTo(id) then Sports_OpenGame(game)
+        return
+    end if
+    m.game = game
+    Sports_Sheet("sportsGame", "c:0", { game: game, list: list })
+end sub
+
+sub Sports_TeamSheet(ev as object)
+    on = Sf_Keys(Sf_Get()).DoesExist(Sf_TeamKey(ev.lg, ev.id))
+    text = L("Seguir a {n}")
+    if on then text = L("Dejar de seguir a {n}")
+    Sheet_Open({ title: ev.name, items: [{ id: "follow", label: text.Replace("{n}", ev.name) }, { id: "close", label: L("Cerrar") }] }, "sportsTeam", ev)
 end sub
 
 function Sports_Title(game as object) as string
@@ -316,6 +508,28 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
             focusCurrent()
             Catch_Start({ cu: c.cu, url: c.u, id: c.e, key: c.k, name: c.n, logo: "", shift: ToInt(Iptv_Prefs().epgShift, 0) * 60 }, Sports_Show(data.game, c))
             return true
+        end if
+    else if handler = "sportsNet"
+        if Left(choice, 2) = "c:"
+            picks = Iptv_Store("SportsNets")
+            picks[data.id] = Mid(choice, 3)
+            Iptv_SaveStore("SportsNets", picks)
+            Sports_PlayNetwork(data.at, Mid(choice, 3))
+            Sports_AskNetworks(true)
+            return true
+        else if choice = "auto"
+            picks = Iptv_Store("SportsNets")
+            picks.Delete(data.id)
+            Iptv_SaveStore("SportsNets", picks)
+            Sports_AskNetworks(true)
+        end if
+    else if handler = "sportsTeam"
+        if choice = "follow"
+            f = Sf_Get()
+            room = Sf_ToggleTeam(f, { lg: data.lg, id: data.id, name: data.name, abbr: data.abbr, color: "", logo: data.logo })
+            Sf_Told(f, room, Sf_Keys(f).DoesExist(Sf_TeamKey(data.lg, data.id)), data.name)
+            Sf_Changed()
+            Sports_Load(false)
         end if
     else if handler = "sportsOpts"
         if choice = "leagues"

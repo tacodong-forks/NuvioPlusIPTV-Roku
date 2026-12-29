@@ -78,8 +78,8 @@ function Mui_Button(parent as object, icon as string, text as string, h = 62 as 
 end function
 
 ' Returns the width it takes.
-function Mui_PaintButton(b as object, selected as boolean, focused as boolean) as integer
-    open = selected or focused
+function Mui_PaintButton(b as object, selected as boolean, focused as boolean, named = false as boolean) as integer
+    open = selected or focused or named
     w = b.h
     x = Int((b.h - b.s) / 2)
     if open

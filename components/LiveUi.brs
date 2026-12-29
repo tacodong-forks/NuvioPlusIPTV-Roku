@@ -835,11 +835,11 @@ function Live_HomeRowOf(title as string, list as object) as object
     row.addFields({ shape: "landscape", key: "live" })
     for each c in list
         it = row.createChild("ContentNode")
-        name = Str_Of(c.n)
+        name = Str_Shown(Str_Of(c.n))
         it.title = name
         it.HDPosterUrl = Str_Of(c.l)
         line = L("TV en vivo")
-        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Of(c.g)
+        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Shown(Str_Of(c.g))
         desc = ""
         if Str_Of(c.now) <> ""
             desc = L("Ahora") + ": " + Str_Of(c.now)

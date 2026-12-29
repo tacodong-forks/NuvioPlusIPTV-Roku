@@ -6,6 +6,13 @@ end sub
 ' if asked, the channels for each game.
 sub execute()
     p = m.top.params
+    if Str_Of(p.kind) = "table"
+        Sports_ReadTable(p)
+        return
+    else if Str_Of(p.kind) = "networks"
+        Sports_ReadNetworks()
+        return
+    end if
     clock = CreateObject("roTimespan")
     now = CreateObject("roDateTime").AsSeconds()
     events = []
@@ -78,6 +85,35 @@ sub execute()
     lang = LCase(Left(Str_Of(CreateObject("roDeviceInfo").GetCurrentLocale()), 2))
     q = { events: events, rows: rows, guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: now, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang }
     found = Sfix_Apply(Sp_MatchAll(q), q, Iptv_Store("SportsFix"))
-    Dbg_Log("sports channels " + found.Count().ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms" + Dbg_Mem())
-    m.top.result = { kind: "channels", day: p.day, found: found }
+    Dbg_Log("sports channels " + found.Count().ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms " + FormatJson(m.spTimes) + Dbg_Mem())
+    m.top.result = { kind: "channels", day: p.day, found: found, guide: ListDir(q.guideDir).Count() > 0 }
+end sub
+
+sub Sports_ReadTable(p as object)
+    clock = CreateObject("roTimespan")
+    table = invalid
+    failed = false
+    try
+        url = Stb_Url(p.id)
+        if url <> ""
+            root = Http_FetchJson(url, 15000)
+            if type(root) = "roAssociativeArray" then table = Stb_Parse(p.id, root) else failed = true
+        end if
+    catch e
+        Dbg_Log("sports table failed " + p.id + " " + Str_Of(e.message))
+    end try
+    if table = invalid then table = { id: p.id, heads: [], groups: [] }
+    table.failed = failed
+    Dbg_Log("sports table " + p.id + " groups=" + table.groups.Count().ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms")
+    m.top.result = { kind: "table", table: table }
+end sub
+
+sub Sports_ReadNetworks()
+    clock = CreateObject("roTimespan")
+    lang = LCase(Left(Str_Of(CreateObject("roDeviceInfo").GetCurrentLocale()), 2))
+    rows = Source_SportsRows()
+    nets = Snet_Find({ rows: rows, hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names"), region: Sp_Region(), language: lang, picks: Iptv_Store("SportsNets") })
+    Snet_Guide(nets, ToInt(Iptv_Prefs().epgShift, 0) * 60, CreateObject("roDateTime").AsSeconds())
+    Dbg_Log("sports networks " + clock.TotalMilliseconds().ToStr() + "ms")
+    m.top.result = { kind: "networks", nets: nets, ready: rows <> "" }
 end sub

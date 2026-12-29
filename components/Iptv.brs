@@ -274,6 +274,29 @@ function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
     return count
 end function
 
+' The channel list as text, for Sports, search and the guide. The Roku may delete the
+' saved copy at any time, so while the app runs there's one in its temporary folder.
+' kind is "" for the list, "_s" for the Sports only channels.
+function Iptv_RowsText(kind = "" as string) as string
+    name = "iptv_rows_" + Iptv_Pid() + kind + ".txt"
+    text = ReadAsciiFile("tmp:/" + name)
+    if text = "" then text = ReadAsciiFile("cachefs:/" + name)
+    return text
+end function
+
+sub Iptv_KeepRows(kind as string, text as string)
+    name = "iptv_rows_" + Iptv_Pid() + kind + ".txt"
+    if text = "" or not Iptv_EpgInRam()
+        DeleteFile("tmp:/" + name)
+        return
+    end if
+    ' Only the profile in use has a copy.
+    for each f in CreateObject("roFileSystem").GetDirectoryListing("tmp:/")
+        if Left(f, 10) = "iptv_rows_" and Left(f, 10 + Len(Iptv_Pid())) <> "iptv_rows_" + Iptv_Pid() then DeleteFile("tmp:/" + f)
+    end for
+    WriteAsciiFile("tmp:/" + name, text)
+end sub
+
 function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     if App_Lite() then Iptv_DropLeftovers()
     if type(lists) <> "roArray" then lists = Iptv_Lists()
@@ -290,7 +313,13 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
             if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 3 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
                 pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
-                if pack.count = 0 or pack.rows <> ""
+                own = ""
+                if ToInt(j.own, 0) > 0 then own = Iptv_RowsText("_s")
+                ' The Sports only channels are gone from the saved files: load again.
+                if (pack.count = 0 or pack.rows <> "") and (ToInt(j.own, 0) = 0 or own <> "")
+                    Iptv_KeepRows("", pack.rows)
+                    Iptv_KeepRows("_s", own)
+                    own = ""
                     if not vodOk then Iptv_VodAgain(lists)
                     if type(j.listEpg) = "roAssociativeArray" then WriteAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json", FormatJson(j.listEpg))
                     wanted = {}
@@ -377,12 +406,13 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     WriteAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json", FormatJson(listEpg))
     DeleteFile(cache)
     WriteAsciiFile(base + ".txt", pack.rows)
+    Iptv_KeepRows("", pack.rows)
     WriteAsciiFile(base + "_k.txt", pack.keys)
     WriteAsciiFile(base + "_g.txt", pack.groups)
     ' Kept to show, but tried again at the next start if a playlist failed.
     savedAt = CreateObject("roDateTime").AsSeconds()
     if errors.Count() > 0 then savedAt = 0
-    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()

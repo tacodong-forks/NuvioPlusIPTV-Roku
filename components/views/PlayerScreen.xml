@@ -4,7 +4,7 @@
         <field id="video" type="node" />
         <field id="info" type="assocarray" onChange="onInfo" />
         <field id="sources" type="array" />
-        <field id="sourceCards" type="array" />
+        <field id="sourceCards" type="array" alwaysNotify="true" onChange="onSourceCards" />
         <field id="sourceIndex" type="integer" />
         <field id="accent" type="string" value="0xF5F5F5FF" />
         <field id="active" type="boolean" onChange="onActive" />

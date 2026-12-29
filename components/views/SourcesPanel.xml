@@ -14,6 +14,10 @@
         <Group translation="[880,0]">
             <Poster width="1080" height="1080" uri="pkg:/images/card.9.png" blendColor="0x0D0D0DF7" />
             <Label id="heading" translation="[48,52]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+            <Group translation="[588,48]">
+                <Poster id="reloadPill" width="232" height="64" uri="pkg:/images/pill.9.png" />
+                <Label id="reloadLabel" width="232" height="64" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" />
+            </Group>
             <Group id="closeBtn" translation="[832,48]">
                 <Poster id="closePill" width="160" height="64" uri="pkg:/images/pill.9.png" />
                 <Label id="closeLabel" width="160" height="64" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" />

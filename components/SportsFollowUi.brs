@@ -3,7 +3,7 @@
 
 function Sf_State() as object
     pid = Iptv_Pid()
-    if m.sf = invalid or m.sf.pid <> pid then m.sf = { pid: pid, soon: [], at: 0, task: invalid, shown: {}, last: {}, pollAt: 0, poll: invalid, ticks: 0 }
+    if m.sf = invalid or m.sf.pid <> pid then m.sf = { pid: pid, soon: [], past: [], at: 0, task: invalid, shown: {}, last: {}, pollAt: 0, poll: invalid, ticks: 0 }
     return m.sf
 end function
 
@@ -23,6 +23,7 @@ sub Sf_LoadSoon()
     now = CreateObject("roDateTime").AsSeconds()
     if Sf_Empty(f)
         s.soon = []
+        s.past = []
         return
     end if
     if s.task <> invalid or now - s.at < 1800 then return
@@ -46,6 +47,7 @@ sub onFollowSoon(event as object)
         return
     end if
     s.soon = r.events
+    if type(r.past) = "roArray" then s.past = r.past
     now = CreateObject("roDateTime").AsSeconds()
     day = Sp_DayStart(m.sportsDay, now)
     asked = Sf_With(Sp_Picked(Iptv_Store("Sports")), Sf_Get(), invalid, day)
@@ -115,10 +117,13 @@ function Sf_GoTo(id as string) as boolean
     for each ev in m.sportsData.events
         if ev.id = id then return false
     end for
-    for each ev in Sf_State().soon
+    known = []
+    known.Append(Sf_State().soon)
+    known.Append(Sf_State().past)
+    for each ev in known
         if ev.id = id
-            for i = 1 to 60
-                if ev.a < Sp_DayStart(i + 1, now)
+            for i = -7 to 60
+                if ev.a >= Sp_DayStart(i, now) and ev.a < Sp_DayStart(i + 1, now)
                     m.sportsDay = i
                     m.sportsDateFocus = i
                     m.sportsFirst = i - 2
@@ -136,7 +141,10 @@ function Sf_Game(id as string) as dynamic
     for each ev in m.sportsData.events
         if ev.id = id then return ev
     end for
-    for each ev in Sf_State().soon
+    known = []
+    known.Append(Sf_State().soon)
+    known.Append(Sf_State().past)
+    for each ev in known
         if ev.id = id then return ev
     end for
     return invalid

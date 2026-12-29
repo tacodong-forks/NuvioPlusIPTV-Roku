@@ -1333,6 +1333,10 @@ end sub
 sub onSrcPanel()
     m.global.setField("uiAct", "PlayerScreen.onSrcPanel")
     r = m.srcPanel.result
+    if type(r) = "roAssociativeArray" and r.action = "reload"
+        m.top.event = { type: "reloadSources" }
+        return
+    end if
     m.srcPanel.visible = false
     m.srcPanel.setFocus(false)
     m.top.setFocus(true)
@@ -1343,6 +1347,17 @@ sub onSrcPanel()
     showControls("buttons")
 end sub
 
+sub onSourceCards()
+    if m.srcPanel = invalid or not m.srcPanel.visible then return
+    m.srcPanel.data = Src_Data(true)
+end sub
+
+function Src_Data(keep as boolean) as object
+    info = Str_Of(m.top.info.title)
+    if m.meta.text <> "" then info = m.meta.text
+    return { streams: m.top.sourceCards, current: m.top.sourceIndex, info: info, showLogo: Ex_Info("addonLogo", true), top: Ex_Info("badgeTop", false), keep: keep }
+end function
+
 sub openSources()
     cards = m.top.sourceCards
     if type(cards) = "roArray" and cards.Count() > 0
@@ -1350,10 +1365,8 @@ sub openSources()
             m.srcPanel = m.top.createChild("SourcesPanel")
             m.srcPanel.observeField("result", "onSrcPanel")
         end if
-        info = Str_Of(m.top.info.title)
-        if m.meta.text <> "" then info = m.meta.text
         m.controls.visible = false
-        m.srcPanel.data = { streams: cards, current: m.top.sourceIndex, info: info, showLogo: Ex_Info("addonLogo", true), top: Ex_Info("badgeTop", false) }
+        m.srcPanel.data = Src_Data(false)
         m.srcPanel.visible = true
         m.srcPanel.setFocus(true)
         return

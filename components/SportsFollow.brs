@@ -371,3 +371,58 @@ function Sf_ParsePeople(root as object) as object
     end for
     return out
 end function
+
+' Combines what's followed here with the saved copy: added there is added here, and
+' removed there since last time is removed here. Nothing is written to the saved copy.
+function Sf_Merge(here as object, there as object, last as dynamic) as object
+    out = {}
+    for each k in here
+        out[k] = here[k]
+    end for
+    had = {}
+    if type(last) = "roArray"
+        for each key in last
+            had[key] = true
+        end for
+    end if
+    now = Sf_Keys(there)
+    mine = Sf_Keys(here)
+    teams = []
+    for each t in here.teams
+        key = Sf_TeamKey(t.lg, t.id)
+        if now.DoesExist(key) or not had.DoesExist(key) then teams.Push(t)
+    end for
+    for each t in there.teams
+        key = Sf_TeamKey(t.lg, t.id)
+        if Sp_League(t.lg) <> invalid and not mine.DoesExist(key) and not had.DoesExist(key) and not Sf_Full(teams)
+            teams.Push(t)
+            mine[key] = true
+        end if
+    end for
+    leagues = []
+    for each id in here.leagues
+        if now.DoesExist("l:" + id) or not had.DoesExist("l:" + id) then leagues.Push(id)
+    end for
+    for each id in there.leagues
+        if Sp_League(id) <> invalid and not mine.DoesExist("l:" + id) and not had.DoesExist("l:" + id) and not Sf_Full(leagues)
+            leagues.Push(id)
+            mine["l:" + id] = true
+        end if
+    end for
+    names = []
+    for each n in here.names
+        key = Sf_NameKey(n)
+        if now.DoesExist(key) or not had.DoesExist(key) then names.Push(n)
+    end for
+    for each n in there.names
+        key = Sf_NameKey(n)
+        if not mine.DoesExist(key) and not had.DoesExist(key) and not Sf_Full(names)
+            names.Push(n)
+            mine[key] = true
+        end if
+    end for
+    out.teams = teams
+    out.leagues = leagues
+    out.names = names
+    return out
+end function

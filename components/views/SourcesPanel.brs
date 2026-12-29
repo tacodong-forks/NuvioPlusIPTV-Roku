@@ -8,6 +8,10 @@ sub init()
     m.empty = m.top.findNode("empty")
     m.heading.text = L("Fuentes")
     m.closeLabel.text = L("Cerrar")
+    m.reloadPill = m.top.findNode("reloadPill")
+    m.reloadLabel = m.top.findNode("reloadLabel")
+    m.topAt = 1
+    m.busy = false
     m.empty.text = L("No hay fuentes de este complemento.")
     m.repeatTimer = m.top.createChild("Timer")
     m.repeatTimer.observeField("fire", "onRepeat")
@@ -30,6 +34,15 @@ sub onData()
     m.global.setField("uiAct", "SourcesPanel.onData")
     d = m.top.data
     if type(d) <> "roAssociativeArray" then return
+    m.busy = false
+    keep = Bool_Of(d.keep, false) and m.chips.Count() > 0
+    zone = m.zone
+    chip = ""
+    was = ""
+    if keep
+        chip = m.chips[m.chipIndex].id
+        if m.index < m.filtered.Count() then was = FormatJson(m.streams[m.filtered[m.index]].desc) + Str_Of(m.streams[m.filtered[m.index]].name)
+    end if
     m.streams = []
     if type(d.streams) = "roArray" then m.streams = d.streams
     m.current = ToInt(d.current, -1)
@@ -49,12 +62,22 @@ sub onData()
     end for
     Chips_Build()
     m.chipIndex = 0
+    for i = 0 to m.chips.Count() - 1
+        if chip <> "" and m.chips[i].id = chip then m.chipIndex = i
+    end for
     Apply_Filter()
     m.zone = "list"
+    if keep and zone <> "list" then m.zone = zone
     m.index = 0
     for i = 0 to m.filtered.Count() - 1
         if m.filtered[i] = m.current then m.index = i
     end for
+    if was <> ""
+        for i = 0 to m.filtered.Count() - 1
+            s = m.streams[m.filtered[i]]
+            if FormatJson(s.desc) + Str_Of(s.name) = was then m.index = i
+        end for
+    end if
     List_Show()
     paint()
 end sub
@@ -151,13 +174,18 @@ sub paint()
         if c.x + c.w > 940 then shift = c.x + c.w - 940
         m.chipsGroup.translation = [-shift, 0]
     end if
-    if m.zone = "close"
-        m.closePill.blendColor = "0xFFFFFFFF"
-        m.closeLabel.color = "0x0C0C0FFF"
-    else
-        m.closePill.blendColor = "0xFFFFFF22"
-        m.closeLabel.color = "0xFFFFFFFF"
-    end if
+    m.reloadLabel.text = L("Recargar")
+    if m.busy then m.reloadLabel.text = L("Cargando...")
+    pills = [[m.reloadPill, m.reloadLabel], [m.closePill, m.closeLabel]]
+    for i = 0 to 1
+        on = m.zone = "close" and m.topAt = i
+        pills[i][0].blendColor = "0xFFFFFF22"
+        pills[i][1].color = "0xFFFFFFFF"
+        if on
+            pills[i][0].blendColor = "0xFFFFFFFF"
+            pills[i][1].color = "0x0C0C0FFF"
+        end if
+    end for
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -172,8 +200,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.zone = "close"
         if key = "down"
             m.zone = "chips"
-        else if key = "OK"
+        else if key = "left"
+            m.topAt = 0
+        else if key = "right"
+            m.topAt = 1
+        else if key = "OK" and m.topAt = 1
             m.top.result = { action: "close" }
+        else if key = "OK" and not m.busy
+            m.busy = true
+            m.top.result = { action: "reload" }
         end if
     else if key = "left"
         Filter_Step(-1)

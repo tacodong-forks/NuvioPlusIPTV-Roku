@@ -728,6 +728,34 @@ function episodeTitle(v as object) as string
     return name
 end function
 
+sub Streams_Ask(ids as object)
+    m.streamTask = CreateObject("roSGNode", "StreamTask")
+    m.streamTask.manifests = m.manifests
+    m.streamTask.kind = m.ctx.kind
+    m.streamTask.videoIds = ids
+    m.streamTask.title = Str_Of(m.ctx.title)
+    m.streamTask.observeField("batch", "onStreamBatch")
+    m.streamTask.observeField("streams", "onStreamsLoaded")
+    m.streamTask.control = "RUN"
+end sub
+
+' Asks the add-ons again while something plays. The list changes when all have
+' answered, and stays as it is if none finds anything.
+sub Streams_Reload()
+    ids = m.ctx.videoIds
+    if type(ids) <> "roArray" or ids.Count() = 0 then ids = [m.ctx.videoId]
+    if Str_Of(ids[0]) = "" or Bool_Of(m.ctx.cloud, false)
+        m.player.sourceCards = sourceCards()
+        return
+    end if
+    if m.streamTask <> invalid then return
+    m.ctx.oldPool = m.ctx.streams
+    m.ctx.reused = m.ctx.playingStream
+    m.ctx.pool = []
+    m.ctx.loading = true
+    Streams_Ask(ids)
+end sub
+
 sub fetchStreams()
     ids = m.ctx.videoIds
     if type(ids) <> "roArray" or ids.Count() = 0 then ids = [m.ctx.videoId]
@@ -756,14 +784,7 @@ sub fetchStreams()
         m.ctx.preDone = pre.task.streams <> invalid
     else
         m.ctx.preDone = false
-        m.streamTask = CreateObject("roSGNode", "StreamTask")
-        m.streamTask.manifests = m.manifests
-        m.streamTask.kind = m.ctx.kind
-        m.streamTask.videoIds = ids
-        m.streamTask.title = Str_Of(m.ctx.title)
-        m.streamTask.observeField("batch", "onStreamBatch")
-        m.streamTask.observeField("streams", "onStreamsLoaded")
-        m.streamTask.control = "RUN"
+        Streams_Ask(ids)
     end if
     m.subtitleTask = CreateObject("roSGNode", "SubtitleTask")
     m.subtitleTask.manifests = m.manifests
@@ -910,9 +931,8 @@ sub syncStreams()
     end if
     if m.player.visible
         m.player.sources = sourceLabels()
-    m.player.sourceCards = sourceCards()
-        m.player.sourceCards = sourceCards()
         m.player.sourceIndex = ToInt(m.ctx.sourceIndex, 0)
+        m.player.sourceCards = sourceCards()
     end if
     if m.streamsOpen
         m.streamsScreen.streams = m.ctx.streams
@@ -953,6 +973,8 @@ sub Streams_Done(task as object)
     m.ctx.skipped = task.skipped
     final = task.streams
     if final = invalid then final = []
+    if final.Count() = 0 and type(m.ctx.oldPool) = "roArray" then final = m.ctx.oldPool
+    m.ctx.oldPool = invalid
     m.ctx.pool = final
     syncStreams()
     Subs_FromPool()
@@ -1609,6 +1631,8 @@ sub Player_Event()
         Party_Menu()
     else if kind = "switch"
         Switch_Attempt(ToInt(ev.position, 0))
+    else if kind = "reloadSources"
+        Streams_Reload()
     else if kind = "source"
         saveProgress()
         playStream(ToInt(ev.index, 0), ToInt(ev.position, 0))
