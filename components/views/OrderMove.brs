@@ -42,7 +42,7 @@ function Order_Channels(label as string, list as object) as object
     if not Order_HasRuns(m.chanOrder, label) then return list
     out = []
     for each k in Order_Apply(Order_Keys(list), m.chanOrder[label])
-        out.Push(m.keyIndex[k])
+        out.Push(Key_At(k))
     end for
     return out
 end function
@@ -96,7 +96,7 @@ sub Order_SortFavs()
     known = []
     gone = []
     for each k in m.favOrder
-        if m.keyIndex.DoesExist(k) then known.Push({ k: k, i: m.keyIndex[k] }) else gone.Push(k)
+        if Key_Has(k) then known.Push({ k: k, i: Key_At(k) }) else gone.Push(k)
     end for
     known.SortBy("i")
     out = []
@@ -118,7 +118,7 @@ sub Order_Refresh(c as dynamic)
     Live_ApplyGroup(false)
     if c = invalid then return
     for i = 0 to m.view.Count() - 1
-        if m.view[i] = m.keyIndex[c.k] then m.sel = i
+        if m.view[i] = Key_At(c.k) then m.sel = i
     end for
     Live_ClampTop()
     Live_AskGuide()

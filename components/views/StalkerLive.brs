@@ -128,8 +128,8 @@ sub Stalker_Missing(params as dynamic)
     fresh = []
     for each e in params.keys
         k = params.keys[e]
-        if Instr(1, k, ":") > 0 and m.keyIndex.DoesExist(k)
-            u = Stalker_Of(Live_Rec(m.keyIndex[k]))
+        if Instr(1, k, ":") > 0 and Key_Has(k)
+            u = Stalker_Of(Live_Rec(Key_At(k)))
             if u <> "" and Stalker_Until(m.guide[e]) < now + 7200 and now - ToInt(m.stalkerAsked[e], 0) > 600 then fresh.Push({ e: e, u: u })
         end if
     end for

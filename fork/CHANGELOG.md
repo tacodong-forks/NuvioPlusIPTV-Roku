@@ -6,6 +6,7 @@ Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 Not released yet.
 
+- Fixed: with a very large playlist (about 16,000 channels), the screen froze and the Roku closed the app. Channels now appear without a freeze.
 - Based on Nuvio TV for Roku 0.2.2, IPTV edition.
 - Own name, icon and splash screen.
 - Looks for new versions in this repository.

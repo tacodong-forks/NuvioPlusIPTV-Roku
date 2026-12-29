@@ -46,8 +46,8 @@ sub Live_BuildGroups()
     end for
     total = m.all.Count() - Source_ExtraCount()
     for each k in m.hidden
-        if m.keyIndex <> invalid and m.keyIndex.DoesExist(k)
-            g = m.allGroups[m.keyIndex[k]]
+        if Key_Has(k)
+            g = m.allGroups[Key_At(k)]
             if g = invalid then g = ""
             if g = "" or not m.hiddenGroups.DoesExist(g) then total = total - 1
             if g <> "" and counts.DoesExist(g) then counts[g] = counts[g] - 1
@@ -63,11 +63,11 @@ sub Live_BuildGroups()
     end for
     favCount = 0
     for each k in m.favOrder
-        if m.keyIndex <> invalid and m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then favCount = favCount + 1
+        if Key_Has(k) and not m.hidden.DoesExist(k) then favCount = favCount + 1
     end for
     recentCount = 0
     for each k in Live_Recent()
-        if m.keyIndex <> invalid and m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then recentCount = recentCount + 1
+        if Key_Has(k) and not m.hidden.DoesExist(k) then recentCount = recentCount + 1
     end for
     m.groups = [{ id: "fav", label: L("Favoritos"), count: favCount }, { id: "recent", label: L("Vistos recientemente"), count: recentCount }, { id: "all", label: L("Todos"), count: total }]
     m.groups.Unshift(LiveSearch_Group())
@@ -119,11 +119,11 @@ sub Live_ApplyGroup(resetSel as boolean)
     m.groupLabel = grp.label
     if grp.id = "fav"
         for each k in m.favOrder
-            if m.keyIndex <> invalid and m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then m.view.Push(m.keyIndex[k])
+            if Key_Has(k) and not m.hidden.DoesExist(k) then m.view.Push(Key_At(k))
         end for
     else if grp.id = "recent"
         for each k in Live_Recent()
-            if m.keyIndex <> invalid and m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then m.view.Push(m.keyIndex[k])
+            if Key_Has(k) and not m.hidden.DoesExist(k) then m.view.Push(Key_At(k))
         end for
     else
         hasHidden = m.hidden.Count() > 0

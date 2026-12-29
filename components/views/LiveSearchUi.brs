@@ -207,7 +207,7 @@ end function
 
 sub LiveSearch_Row(slot as object, c as object, on as boolean, now as integer)
     logo = Str_Of(c.l)
-    if logo = "" and m.keyIndex.DoesExist(c.k) then logo = Str_Of(Live_Rec(m.keyIndex[c.k]).l)
+    if logo = "" and Key_Has(c.k) then logo = Str_Of(Live_Rec(Key_At(c.k)).l)
     slot.logo.uri = logo
     slot.short.text = ""
     if logo = "" then slot.short.text = LiveSearch_Initials(c.n)
@@ -302,12 +302,12 @@ sub LiveSearch_Find(key as string, at as integer)
     end if
     LiveSearch_Close(true)
     if m.mode = "watch" then Watch_Leave()
-    if not m.keyIndex.DoesExist(key) then return
-    vp = LiveSearch_Pos(m.keyIndex[key])
+    if not Key_Has(key) then return
+    vp = LiveSearch_Pos(Key_At(key))
     if vp < 0
         m.groupIdx = Groups_Find("all")
         Live_ApplyGroup(false)
-        vp = LiveSearch_Pos(m.keyIndex[key])
+        vp = LiveSearch_Pos(Key_At(key))
     end if
     if vp < 0 then return
     m.zone = "grid"
