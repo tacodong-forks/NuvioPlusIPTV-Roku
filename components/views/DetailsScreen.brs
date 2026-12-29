@@ -132,9 +132,9 @@ sub Det_HeroLayout()
     if m.description = invalid then return
     m.title.translation = [160, 442]
     m.title.width = 1039
-    m.ratingsRow.translation = [160, 788]
-    m.description.setFields({ translation: [160, 842], width: 1039, height: 116, maxLines: 3 })
-    m.metaRow.translation = [160, 971]
+    m.ratingsRow.translation = [160, 802]
+    m.description.setFields({ translation: [160, 832], width: 1039, height: 116, maxLines: 3 })
+    m.metaRow.translation = [160, 985]
     m.fadeLeft.width = 1498
     m.fadeBottom.translation = [0, 410]
     m.fadeBottom.height = 670

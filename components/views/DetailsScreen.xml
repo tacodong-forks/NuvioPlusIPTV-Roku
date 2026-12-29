@@ -24,7 +24,7 @@
         <Video id="trailerVideo" width="1920" height="1080" enableUI="false" focusable="false" visible="false" />
         <Group id="page">
             <Hero id="hero" fullscreen="true" />
-            <Label id="crewLabel" translation="[148,746]" width="1039" font="font:SmallSystemFont" color="0xB3B3B3FF" />
+            <Label id="crewLabel" translation="[148,738]" width="1039" font="font:SmallSystemFont" color="0xB3B3B3FF" />
             <Group translation="[148,626]" clippingRect="[-4,-6,1736,108]">
                 <Group id="buttonRow" />
             </Group>
