@@ -64,7 +64,6 @@ Not released yet.
 - **Catch-up carries on** into the next program.
 - **Stalker portals** as a playlist type, with their guide and catch-up. Portal movies and series aren't included.
 - **More for your playlists**: backup servers for Xtream accounts, channel names, order and logos from an M3U link, playlists that only Sports uses, and TV channels from your addons.
-- **Follow teams, leagues and names**: their games come first in Sports, even from leagues you haven't picked. Start reminders and score alerts are off until you turn them on.
 - **Fix channel**: choose the right channel for a game when the app picked the wrong one.
 - **More in Sports**: ESPN's game videos, replays from catch-up, boxing, wrestling, international cricket and minor league baseball, and an optional check of whether channels work.
 - **Calendar**: upcoming episodes and movies from your library and the shows you watch.
