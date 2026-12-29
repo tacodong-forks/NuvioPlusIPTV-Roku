@@ -77,7 +77,7 @@ sub onLiveEvent()
         go = Str_Of(ev.go)
         if go = "" or not Live_Sheet("liveOpts", go, ev) then Live_OptionsSheet(ev)
     else if action = "backups"
-        Sheet_Open({ title: L("Alternativas"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", {})
+        Sheet_Open({ title: L("Respaldos"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", {})
     else if action = "tools"
         Sheet_Open({ title: L("Herramientas"), subtitle: L("TV en vivo"), items: [{ id: "search", label: L("Buscar canales y programas") }, { id: "settings", label: L("Ajustes de TV en vivo") }, { id: "refresh", label: L("Actualizar canales y guía") }] }, "liveTools", {})
     else if action = "remind"
@@ -625,7 +625,7 @@ function Live_Row(row as string) as boolean
         if name = "size"
             Iptv_SetPref(name, Live_Cycle(["compact", "normal", "large"], pr.size))
         else if name = "barSecs"
-            Iptv_SetPref(name, Live_Cycle([3, 6, 10, 15], ToInt(pr.barSecs, 5)))
+            Iptv_SetPref(name, Live_Cycle([3, 5, 8, 10, 15, 30], ToInt(pr.barSecs, 5)))
         else if name = "listHours"
             Iptv_SetPref(name, Live_Cycle([6, 12, 24, 48], ToInt(pr.listHours, 12)))
         else if name = "epgHours"
@@ -644,7 +644,12 @@ function Live_Row(row as string) as boolean
         return true
     end if
     if row = "liveUnhide"
-        if m.livePage <> invalid then m.livePage.command = { action: "unhideAll" } else Iptv_SaveStore("Hidden", {})
+        if m.livePage <> invalid
+            m.livePage.command = { action: "unhideAll" }
+        else
+            Iptv_SaveStore("Hidden", {})
+            Iptv_SaveStore("HiddenGroups", {})
+        end if
         Toast_Show(L("Se muestran otra vez todos los canales y grupos."))
         refreshSettings()
         return true

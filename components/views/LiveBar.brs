@@ -160,7 +160,7 @@ function Bar_List() as object
     c = Watch_BarChan()
     list = [{ id: "guide", icon: "ic_calendar", label: L("Guía") }, { id: "channels", icon: "ic_live", label: L("Canales") }]
     if c = invalid then return list
-    if Live_Alts(c).Count() > 1 then list.Push({ id: "backups", icon: "ic_sources", label: L("Alternativas") })
+    if Live_Alts(c).Count() > 1 then list.Push({ id: "backups", icon: "ic_sources", label: L("Respaldos") })
     if m.favs.DoesExist(c.k) then list.Push({ id: "fav", icon: "ic_star", label: L("Quitar de favoritos") }) else list.Push({ id: "fav", icon: "star_empty", label: L("Agregar a favoritos") })
     tracks = m.video.availableAudioTracks
     if type(tracks) = "roArray" and tracks.Count() > 0 then list.Push({ id: "audio", icon: "ic_audio", label: L("Audio") })
