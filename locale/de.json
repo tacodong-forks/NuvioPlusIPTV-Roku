@@ -1645,5 +1645,10 @@
  "Mes": "Monat",
  "Agenda": "Terminliste",
  "No hay estrenos este d\u00eda": "Keine Premieren an diesem Tag",
- "Pr\u00f3ximo: {date}": "N\u00e4chster Termin: {date}"
+ "Pr\u00f3ximo: {date}": "N\u00e4chster Termin: {date}",
+ "Bajo demanda": "Auf Abruf",
+ "Borrar b\u00fasqueda": "Suche l\u00f6schen",
+ "P\u00e1gina anterior": "Vorherige Seite",
+ "P\u00e1gina siguiente": "N\u00e4chste Seite",
+ "Buscar bajo demanda": "Abrufinhalte suchen"
 }

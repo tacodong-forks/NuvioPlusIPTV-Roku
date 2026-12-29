@@ -32,7 +32,8 @@ sub Nav_Build()
     family = items.Count()
     if m.top.live then items.Push({ id: "live", label: L("TV en vivo"), icon: "pkg:/images/ic_live.png" })
     if m.top.sports then items.Push({ id: "sports", label: L("Deportes"), icon: "pkg:/images/ic_sports.png" })
-    line = m.top.live or m.top.sports
+    if m.top.vod then items.Push({ id: "vod", label: L("Bajo demanda"), icon: "pkg:/images/ic_play.png" })
+    line = m.top.live or m.top.sports or m.top.vod
     if m.top.nutube then items.Push({ id: "nutube", label: "NuTube", icon: "pkg:/images/ic_nutube.png" })
     items.Push({ id: "settings", label: L("Ajustes"), icon: "pkg:/images/ic_settings.png" })
     ' Android TV's rows: the first at 258, 92 apart, a line above Live TV, and

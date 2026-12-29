@@ -1645,5 +1645,10 @@
  "Mes": "Ay",
  "Agenda": "Ajanda",
  "No hay estrenos este d\u00eda": "Bu g\u00fcn yay\u0131n yok",
- "Pr\u00f3ximo: {date}": "Sonraki: {date}"
+ "Pr\u00f3ximo: {date}": "Sonraki: {date}",
+ "Bajo demanda": "\u0130ste\u011fe ba\u011fl\u0131",
+ "Borrar b\u00fasqueda": "Aramay\u0131 temizle",
+ "P\u00e1gina anterior": "\u00d6nceki sayfa",
+ "P\u00e1gina siguiente": "Sonraki sayfa",
+ "Buscar bajo demanda": "\u0130ste\u011fe ba\u011fl\u0131 i\u00e7erikte ara"
 }

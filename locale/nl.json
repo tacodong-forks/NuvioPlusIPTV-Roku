@@ -1645,5 +1645,10 @@
  "Mes": "Maand",
  "Agenda": "Agenda",
  "No hay estrenos este d\u00eda": "Geen uitzendingen op deze dag",
- "Pr\u00f3ximo: {date}": "Volgende: {date}"
+ "Pr\u00f3ximo: {date}": "Volgende: {date}",
+ "Bajo demanda": "Op aanvraag",
+ "Borrar b\u00fasqueda": "Zoekopdracht wissen",
+ "P\u00e1gina anterior": "Vorige pagina",
+ "P\u00e1gina siguiente": "Volgende pagina",
+ "Buscar bajo demanda": "Zoeken in aanbod op aanvraag"
 }

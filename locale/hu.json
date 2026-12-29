@@ -1645,5 +1645,10 @@
  "Mes": "H\u00f3nap",
  "Agenda": "Napirend",
  "No hay estrenos este d\u00eda": "Ezen a napon nincs premier",
- "Pr\u00f3ximo: {date}": "K\u00f6vetkez\u0151: {date}"
+ "Pr\u00f3ximo: {date}": "K\u00f6vetkez\u0151: {date}",
+ "Bajo demanda": "Ig\u00e9ny szerint",
+ "Borrar b\u00fasqueda": "Keres\u00e9s t\u00f6rl\u00e9se",
+ "P\u00e1gina anterior": "El\u0151z\u0151 oldal",
+ "P\u00e1gina siguiente": "K\u00f6vetkez\u0151 oldal",
+ "Buscar bajo demanda": "Keres\u00e9s az ig\u00e9ny szerinti tartalmakban"
 }

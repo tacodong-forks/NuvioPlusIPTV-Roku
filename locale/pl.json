@@ -1645,5 +1645,10 @@
  "Mes": "Miesi\u0105c",
  "Agenda": "Plan",
  "No hay estrenos este d\u00eda": "Brak premier tego dnia",
- "Pr\u00f3ximo: {date}": "Nast\u0119pna emisja: {date}"
+ "Pr\u00f3ximo: {date}": "Nast\u0119pna emisja: {date}",
+ "Bajo demanda": "Na \u017c\u0105danie",
+ "Borrar b\u00fasqueda": "Wyczy\u015b\u0107 wyszukiwanie",
+ "P\u00e1gina anterior": "Poprzednia strona",
+ "P\u00e1gina siguiente": "Nast\u0119pna strona",
+ "Buscar bajo demanda": "Szukaj w materia\u0142ach na \u017c\u0105danie"
 }

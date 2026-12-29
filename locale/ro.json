@@ -1645,5 +1645,10 @@
  "Mes": "Lun\u0103",
  "Agenda": "Agend\u0103",
  "No hay estrenos este d\u00eda": "Nicio premier\u0103 \u00een aceast\u0103 zi",
- "Pr\u00f3ximo: {date}": "Urm\u0103toarea difuzare: {date}"
+ "Pr\u00f3ximo: {date}": "Urm\u0103toarea difuzare: {date}",
+ "Bajo demanda": "La cerere",
+ "Borrar b\u00fasqueda": "\u0218terge c\u0103utarea",
+ "P\u00e1gina anterior": "Pagina anterioar\u0103",
+ "P\u00e1gina siguiente": "Pagina urm\u0103toare",
+ "Buscar bajo demanda": "Caut\u0103 con\u021binut la cerere"
 }

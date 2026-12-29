@@ -1645,5 +1645,10 @@
  "Mes": "Mois",
  "Agenda": "Agenda",
  "No hay estrenos este d\u00eda": "Aucune diffusion ce jour",
- "Pr\u00f3ximo: {date}": "Prochaine diffusion : {date}"
+ "Pr\u00f3ximo: {date}": "Prochaine diffusion : {date}",
+ "Bajo demanda": "\u00c0 la demande",
+ "Borrar b\u00fasqueda": "Effacer la recherche",
+ "P\u00e1gina anterior": "Page pr\u00e9c\u00e9dente",
+ "P\u00e1gina siguiente": "Page suivante",
+ "Buscar bajo demanda": "Rechercher les contenus \u00e0 la demande"
 }

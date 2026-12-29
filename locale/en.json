@@ -1645,5 +1645,10 @@
  "Mes": "Month",
  "Agenda": "Agenda",
  "No hay estrenos este d\u00eda": "Nothing airing on this day",
- "Pr\u00f3ximo: {date}": "Next: {date}"
+ "Pr\u00f3ximo: {date}": "Next: {date}",
+ "Bajo demanda": "On Demand",
+ "Borrar b\u00fasqueda": "Clear search",
+ "P\u00e1gina anterior": "Previous page",
+ "P\u00e1gina siguiente": "Next page",
+ "Buscar bajo demanda": "Search On Demand"
 }

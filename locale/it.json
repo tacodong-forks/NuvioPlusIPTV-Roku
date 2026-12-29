@@ -1645,5 +1645,10 @@
  "Mes": "Mese",
  "Agenda": "Agenda",
  "No hay estrenos este d\u00eda": "Nessuna uscita in questo giorno",
- "Pr\u00f3ximo: {date}": "Prossimo: {date}"
+ "Pr\u00f3ximo: {date}": "Prossimo: {date}",
+ "Bajo demanda": "On demand",
+ "Borrar b\u00fasqueda": "Cancella ricerca",
+ "P\u00e1gina anterior": "Pagina precedente",
+ "P\u00e1gina siguiente": "Pagina successiva",
+ "Buscar bajo demanda": "Cerca contenuti on demand"
 }

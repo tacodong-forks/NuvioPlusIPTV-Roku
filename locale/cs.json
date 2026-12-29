@@ -1645,5 +1645,10 @@
  "Mes": "M\u011bs\u00edc",
  "Agenda": "Program",
  "No hay estrenos este d\u00eda": "Tento den nejsou \u017e\u00e1dn\u00e9 premi\u00e9ry",
- "Pr\u00f3ximo: {date}": "P\u0159\u00ed\u0161t\u011b: {date}"
+ "Pr\u00f3ximo: {date}": "P\u0159\u00ed\u0161t\u011b: {date}",
+ "Bajo demanda": "Na vy\u017e\u00e1d\u00e1n\u00ed",
+ "Borrar b\u00fasqueda": "Vymazat hled\u00e1n\u00ed",
+ "P\u00e1gina anterior": "P\u0159edchoz\u00ed str\u00e1nka",
+ "P\u00e1gina siguiente": "Dal\u0161\u00ed str\u00e1nka",
+ "Buscar bajo demanda": "Hledat v obsahu na vy\u017e\u00e1d\u00e1n\u00ed"
 }

@@ -183,6 +183,7 @@ sub init()
     Live_Setup()
     Cal_Setup()
     BrowseLib_Init()
+    BrowseVod_Init()
     m.details.observeField("selected", "onDetailsSelected")
     m.details.observeField("back", "onDetailsBack")
     m.list.observeField("selected", "onListSelected")
@@ -443,6 +444,7 @@ sub Profile_Enter(pid as string)
     m.profiles.visible = false
     applyTheme()
     if changed
+        BrowseVod_Reset()
         m.needsReload = true
         m.stack.Clear()
         m.list.visible = false
@@ -508,6 +510,7 @@ end sub
 sub Home_TakeTask_Run(task as object)
     manifests = task.manifests
     catalogs = task.catalogs
+    BrowseVod_Update(catalogs)
     if manifests = invalid or manifests.Count() = 0
         if catalogs <> invalid then m.catalogs = catalogs
         return
@@ -1481,6 +1484,10 @@ sub onKeyboardButton()
     text = Kb_Text(dlg)
     dlg.close = true
     if choice <> 0 then return
+    if m.kbKind = "browseVodSearch"
+        BrowseVod_Search(text)
+        return
+    end if
     if text = "" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" and not Stalker_EmptyKeyboard(m.kbKind) then return
     handleKeyboard(m.kbKind, text, m.kbData)
 end sub
@@ -1577,6 +1584,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if m.page = "library" and BrowseLib_Key(key) then return true
+    if m.page = "vod" and BrowseVod_Key(key) then return true
     if m.page = "search" then return searchKey(key)
     if m.page = "discover" then return Disc_Key(key)
     if m.page = "folder" and key = "back"
@@ -1607,6 +1615,7 @@ function activeRows() as dynamic
     if m.page = "library" or m.page = "folder" then return m.libraryRows
     if m.page = "search" then return m.searchRows
     if m.page = "discover" then return m.discoverRows
+    if m.page = "vod" then return m.vodRows
     return invalid
 end function
 

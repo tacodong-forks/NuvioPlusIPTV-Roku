@@ -16,6 +16,8 @@ sub showPage(name as string)
     Live_ShowPage(name = "live")
     Sports_ShowPage(name = "sports")
     Cal_ShowPage(name = "calendar")
+    m.vodPage.visible = name = "vod"
+    if name <> "vod" then BrowseVod_Stop()
     NuTube_ShowPage(name = "nutube")
     m.hero.visible = false
     if name <> "folder" and Bool_Of(m.libraryGrid, false)
@@ -39,6 +41,8 @@ sub showPage(name as string)
         m.libraryEmpty.visible = false
         m.hero.visible = true
         showHeroFor(getRowItem(m.libraryRows, [0, 0]))
+    else if name = "vod"
+        BrowseVod_Enter()
     else if name = "search"
         m.searchFocus = "keyboard"
         Recent_Refresh()
@@ -91,6 +95,8 @@ sub focusPage()
         m.livePage.setFocus(true)
     else if m.page = "sports" and m.sportsPage <> invalid
         if not Sports_GameFocus() then m.sportsPage.setFocus(true)
+    else if m.page = "vod"
+        BrowseVod_Focus()
     else if m.page = "calendar"
         m.calPage.setFocus(true)
     else if m.page = "nutube"
