@@ -52,6 +52,19 @@ sub onReset()
     render()
 end sub
 
+' Opens at one section, for shortcuts from other pages.
+sub onSection()
+    for i = 0 to m.sectionList.Count() - 1
+        if m.sectionList[i].id = m.top.section
+            m.sectionIndex = i
+            m.rowIndex = 0
+            m.offset = 0
+            m.groupId = ""
+        end if
+    end for
+    render()
+end sub
+
 sub onModel()
     m.global.setField("uiAct", "SettingsScreen.onModel")
     model = m.top.model

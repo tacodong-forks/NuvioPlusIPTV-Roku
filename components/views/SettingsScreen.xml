@@ -7,6 +7,7 @@
         <field id="back" type="boolean" alwaysNotify="true" />
         <field id="leave" type="boolean" alwaysNotify="true" />
         <field id="reset" type="boolean" alwaysNotify="true" onChange="onReset" />
+        <field id="section" type="string" alwaysNotify="true" onChange="onSection" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
