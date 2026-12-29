@@ -443,12 +443,7 @@ sub Live_Unpack(r as dynamic)
     m.allGroups = Str_Of(r.groups).Split(Chr(10))
     if type(r.order) = "roArray" then m.gOrder = r.order
     if type(r.counts) = "roAssociativeArray" then m.gCounts = r.counts
-    keys = m.allKeys
-    ki = {}
-    for i = 0 to keys.Count() - 1
-        ki[keys[i]] = i
-    end for
-    m.keyIndex = ki
+    m.keyIndex = r.index
 end sub
 
 sub Live_ClearAll()
@@ -460,7 +455,7 @@ sub Live_ClearAll()
     m.gIndex = invalid
     m.recCache = {}
     m.recCount = 0
-    m.keyIndex = {}
+    m.keyIndex = []
 end sub
 
 function Live_Rec(i as dynamic) as dynamic
@@ -536,8 +531,8 @@ sub Live_AskGuide()
             end if
         end if
     end for
-    if m.mode = "watch" and m.playingKey <> "" and m.keyIndex <> invalid and m.keyIndex.DoesExist(m.playingKey)
-        e = Live_Eid(Live_Rec(m.keyIndex[m.playingKey]))
+    if m.mode = "watch" and m.playingKey <> "" and Key_Has(m.playingKey)
+        e = Live_Eid(Live_Rec(Key_At(m.playingKey)))
         if not m.guideAsked.DoesExist(e) and now - ToInt(m.guideMiss[e], 0) > 45
             m.guideAsked[e] = true
             ids.Push(e)
@@ -1058,20 +1053,9 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.attempt = 0
     m.retryTimer.control = "stop"
     m.tracksApplied = false
-    Live_StartUrl(Iptv_PlayUrlUi(Str_Of(alts[idx].u)), Live_Name(c))
+    Live_StartUrl(Form_First(c.k, Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
 end sub
-
-function Iptv_PlayUrlUi(url as string) as string
-    u = url.Trim()
-    if Left(u, 8) = "stalker:" then return u
-    low = LCase(u)
-    q = Instr(1, low, "?")
-    path = low
-    if q > 0 then path = Left(low, q - 1)
-    if Right(path, 3) = ".ts" then return Left(u, Len(path) - 3) + ".m3u8" + Mid(u, Len(path) + 1)
-    return u
-end function
 
 sub Live_StartUrl(url as string, title as string)
     Source_LiveCancel()
@@ -1082,7 +1066,9 @@ sub Live_StartUrl(url as string, title as string)
     content.title = title
     content.live = true
     low = LCase(url)
-    if Instr(1, low, ".mp4") > 0
+    if Form_IsRaw(low)
+        content.streamFormat = "ts"
+    else if Instr(1, low, ".mp4") > 0
         content.streamFormat = "mp4"
     else if Instr(1, low, ".mpd") > 0
         content.streamFormat = "dash"
@@ -1115,16 +1101,20 @@ sub Live_StopVideo()
 end sub
 
 function Live_PlayingChan() as dynamic
-    if m.playingKey = "" or m.keyIndex = invalid or not m.keyIndex.DoesExist(m.playingKey) then return invalid
-    return Live_Rec(m.keyIndex[m.playingKey])
+    if m.playingKey = "" or not Key_Has(m.playingKey) then return invalid
+    return Live_Rec(Key_At(m.playingKey))
 end function
 
 sub onVideoState()
     m.global.setField("uiAct", "LiveScreen.onVideoState")
     st = m.video.state
-    if st = "error" or (st = "finished" and m.playingKey <> "")
+    ' A Roku says "finished" after an error too: that one was handled already.
+    after = Bool_Of(m.hadError, false)
+    m.hadError = st = "error" or (after and st = "finished")
+    if st = "error" or (st = "finished" and m.playingKey <> "" and not after)
         Live_Trouble(st = "error")
     else if st = "playing"
+        if m.formRaw <> invalid then Form_Learn(m.playingKey, m.formRaw)
         m.video.visible = true
         m.buffering = 0
         Source_LiveOk()
@@ -1144,17 +1134,23 @@ sub Live_Trouble(isError as boolean)
     if idx >= alts.Count() then idx = 0
     m.attempt = ToInt(m.attempt, 0) + 1
     alt = Str_Of(alts[idx].u)
-    if isError and m.attempt = 1 and (alt <> Iptv_PlayUrlUi(alt) or Stalker_Again(alt))
-        Live_StartUrl(alt, Live_Name(c))
-        return
+    noDecoder = isError and Form_NoDecoder(m.video.errorStr)
+    if noDecoder and Bool_Of(m.formRaw, false) then Form_Learn(c.k, true)
+    if isError and m.attempt = 1 and not noDecoder
+        other = Form_Other(alt)
+        if other = "" and Stalker_Again(alt) then other = alt
+        if other <> ""
+            Live_StartUrl(other, Live_Name(c))
+            return
+        end if
     end if
     if Source_LiveNext(isError)
-        Live_StartUrl(Iptv_PlayUrlUi(alt), Live_Name(c))
+        Live_StartUrl(Form_First(c.k, alt), Live_Name(c))
         return
     end if
     now = Live_Now()
     if now - m.reconnectAt > 90 then m.reconnects = 0
-    if Bool_Of(m.prefs.reconnect, true) and m.reconnects < 2
+    if Bool_Of(m.prefs.reconnect, true) and m.reconnects < 2 and not noDecoder
         m.reconnects = m.reconnects + 1
         m.reconnectAt = now
         if m.mode = "watch"
@@ -1176,13 +1172,18 @@ sub Live_Trouble(isError as boolean)
     if m.mode = "watch" and Sprobe_Next() then return
     m.watchdog.control = "stop"
     if m.mode = "watch"
-        Watch_Error()
+        Watch_Error(Live_FailText(noDecoder))
     else
         m.previewHint.visible = true
-        m.previewHint.text = L("No se pudo reproducir este canal.")
+        m.previewHint.text = Live_FailText(noDecoder)
         m.video.visible = false
     end if
 end sub
+
+function Live_FailText(noDecoder as boolean) as string
+    if noDecoder then return L("Tu Roku no admite el formato de este canal.")
+    return L("No se pudo reproducir este canal.")
+end function
 
 sub onRetryTimer()
     m.global.setField("uiAct", "LiveScreen.onRetryTimer")
@@ -1269,8 +1270,8 @@ sub Live_PlayKey(key as string)
         return
     end if
     Source_AddExtra(key)
-    if m.keyIndex = invalid or not m.keyIndex.DoesExist(key) then return
-    idx = m.keyIndex[key]
+    if not Key_Has(key) then return
+    idx = Key_At(key)
     vp = -1
     for i = 0 to m.view.Count() - 1
         if m.view[i] = idx then vp = i
@@ -1412,17 +1413,17 @@ function Live_HomeData(arg = invalid as dynamic) as object
     if not m.loaded or m.keyIndex = invalid then return out
     now = Live_Now()
     for each k in Live_Recent()
-        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(m.keyIndex[k]), now))
+        if Key_Has(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     for each k in m.favOrder
-        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(m.keyIndex[k]), now))
+        if Key_Has(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     return out
 end function
 
 function Live_HomeItem(c as object, now as integer) as object
     pr = Live_At(c, now)
-    item = { k: c.k, n: Live_Name(c), l: Str_Of(c.l), g: Str_Of(c.g), now: "", d: "", pct: -1, left: "", next: "", num: m.keyIndex[c.k] + 1 }
+    item = { k: c.k, n: Live_Name(c), l: Str_Of(c.l), g: Str_Of(c.g), now: "", d: "", pct: -1, left: "", next: "", num: Key_At(c.k) + 1 }
     if pr <> invalid
         item.now = Str_Of(pr.t)
         item.d = Str_Of(pr.d)
