@@ -1438,6 +1438,8 @@ sub onCommand()
         m.remind = Iptv_ReminderMap()
         Live_Render()
         if m.mode = "watch" and m.bar.visible then Watch_ShowBar()
+    else if action = "alt"
+        Bar_Backup(ToInt(cmd.idx, 0))
     else if action = "stop"
         m.previewTimer.control = "stop"
         Watch_Leave()

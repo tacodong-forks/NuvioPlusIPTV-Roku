@@ -246,7 +246,7 @@ sub render()
         poolCount = m.visibleRows + 2
         if poolCount > m.items.Count() then poolCount = m.items.Count()
         for slotIdx = 0 to poolCount - 1
-            slot = Sheet_MakeRow(not m.cards, true)
+            slot = Sheet_MakeRow(not m.cards and not m.side, true)
             slot.g.translation = [0, slotIdx * m.step]
             m.nodes.Push(slot)
         end for
@@ -254,7 +254,7 @@ sub render()
         ry = 0
         for i = 0 to m.items.Count() - 1
             it = m.items[i]
-            slot = Sheet_MakeRow(not m.cards and i > 0, Sheet_Str(it.swatch) <> "" and not m.tv)
+            slot = Sheet_MakeRow(not m.cards and not m.side and i > 0, Sheet_Str(it.swatch) <> "" and not m.tv)
             slot.g.translation = [0, ry]
             Sheet_BindRow(slot, it)
             m.nodes.Push(slot)
@@ -338,8 +338,21 @@ sub Sheet_PaintSlot(n as object, active as boolean)
     else
         n.hl.visible = active
         if active then n.hl.blendColor = "0xFFFFFFFF"
+        if m.side
+            if n.edge = invalid
+                n.edge = n.g.createChild("Poster")
+                n.g.removeChild(n.edge)
+                n.g.insertChild(n.edge, 0)
+                n.edge.uri = "pkg:/images/row.9.png"
+                n.edge.translation = [n.hl.translation[0] - 4, n.hl.translation[1] - 4]
+                n.edge.width = n.hl.width + 8
+                n.edge.height = n.hl.height + 8
+            end if
+            n.edge.visible = active
+            n.hl.blendColor = "0x4F4F4FFF"
+        end if
     end if
-    if active
+    if active and not m.side
         if n.danger then n.label.color = "0xC2185BFF" else n.label.color = "0x0D0D0DFF"
         if n.badge <> invalid then n.badge.color = "0x383840FF"
         if n.icon <> invalid and n.icon.visible

@@ -1638,5 +1638,8 @@
  "OK reproduce el canal aqu\u00ed. Otra vez OK lo abre en pantalla completa.": "OK plays it here. OK again opens it full screen.",
  "OK reproduce el canal en la esquina. Otra vez OK lo abre en pantalla completa.": "OK plays the channel in the corner. OK again opens it full screen.",
  "Opciones": "Options",
- "Un borde en el canal que suena.": "An outline on the channel that is playing."
+ "Un borde en el canal que suena.": "An outline on the channel that is playing.",
+ "Alternativas": "Backups",
+ "Abajo: canales r\u00e1pidos": "Down for Quick Channels",
+ "Izquierda: grupos  \u00b7  *: opciones": "Left: groups  \u00b7  *: options"
 }

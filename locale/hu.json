@@ -1638,5 +1638,8 @@
  "OK reproduce el canal aqu\u00ed. Otra vez OK lo abre en pantalla completa.": "Az OK itt j\u00e1tssza le. M\u00e9g egy OK teljes k\u00e9perny\u0151n nyitja meg.",
  "OK reproduce el canal en la esquina. Otra vez OK lo abre en pantalla completa.": "Az OK a sarokban j\u00e1tssza le a csatorn\u00e1t. M\u00e9g egy OK teljes k\u00e9perny\u0151n nyitja meg.",
  "Opciones": "Be\u00e1ll\u00edt\u00e1sok",
- "Un borde en el canal que suena.": "Keret a lej\u00e1tszott csatorna k\u00f6r\u00fcl."
+ "Un borde en el canal que suena.": "Keret a lej\u00e1tszott csatorna k\u00f6r\u00fcl.",
+ "Alternativas": "Alternat\u00edv\u00e1k",
+ "Abajo: canales r\u00e1pidos": "Le: gyors csatorn\u00e1k",
+ "Izquierda: grupos  \u00b7  *: opciones": "Balra: csoportok  \u00b7  *: be\u00e1ll\u00edt\u00e1sok"
 }

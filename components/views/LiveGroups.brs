@@ -41,15 +41,16 @@ sub Groups_Place(kind as string)
     if m.gpKind = kind then return
     m.gpKind = kind
     over = kind = "watch"
-    for each id in ["gpShade", "gpBack", "gpTitle", "gpHint"]
+    for each id in ["gpBack", "gpTitle", "gpHint"]
         m.top.findNode(id).visible = over
     end for
-    at = [56, 148]
-    w = 660
-    h = 100
-    pitch = 108
-    m.gpN = 8
+    at = [45, 106]
+    w = 345
+    h = 66
+    pitch = 80
+    m.gpN = 11
     if kind = "guide"
+        m.gpN = 8
         at = [151, 420]
         w = 424
         h = 79
@@ -243,8 +244,12 @@ sub Groups_Open()
     m.gpSel = m.groupIdx
     m.previewTimer.control = "stop"
     if m.mode = "watch"
-        m.overlay.visible = false
+        ' The channels stay beside the groups.
         Groups_Place("watch")
+        m.overlay.visible = true
+        m.ovList.translation = [405, 0]
+        m.ovTimer.control = "stop"
+        Overlay_Render()
         m.top.event = { action: "panel", on: true }
     else
         Groups_Place(m.tab)
@@ -260,6 +265,7 @@ sub Groups_Close()
     m.zone = "grid"
     if m.mode = "watch"
         m.groupPanel.visible = false
+        m.ovList.translation = [0, 0]
         m.top.event = { action: "panel", on: false }
         Overlay_Show()
         return
@@ -279,7 +285,7 @@ sub Groups_Render()
     for r = m.gpN to m.gpNodes.Count() - 1
         m.gpNodes[r].g.visible = false
     end for
-    rest = "0x1A1A21E6"
+    rest = "0x161616FF"
     if m.gpKind = "guide" then rest = Mui_Color("sheer")
     if m.gpKind = "channels" then rest = Mui_Color("card")
     for r = 0 to m.gpN - 1

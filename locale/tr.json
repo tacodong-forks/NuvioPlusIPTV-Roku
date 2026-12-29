@@ -1638,5 +1638,8 @@
  "OK reproduce el canal aqu\u00ed. Otra vez OK lo abre en pantalla completa.": "OK burada oynat\u0131r. Tekrar OK tam ekran a\u00e7ar.",
  "OK reproduce el canal en la esquina. Otra vez OK lo abre en pantalla completa.": "OK kanal\u0131 k\u00f6\u015fede oynat\u0131r. Tekrar OK tam ekran a\u00e7ar.",
  "Opciones": "Se\u00e7enekler",
- "Un borde en el canal que suena.": "Oynat\u0131lan kanalda bir \u00e7er\u00e7eve."
+ "Un borde en el canal que suena.": "Oynat\u0131lan kanalda bir \u00e7er\u00e7eve.",
+ "Alternativas": "Yedekler",
+ "Abajo: canales r\u00e1pidos": "A\u015fa\u011f\u0131: h\u0131zl\u0131 kanallar",
+ "Izquierda: grupos  \u00b7  *: opciones": "Sol: gruplar  \u00b7  *: se\u00e7enekler"
 }

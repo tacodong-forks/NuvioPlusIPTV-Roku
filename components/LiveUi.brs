@@ -74,7 +74,10 @@ sub onLiveEvent()
         if Bool_Of(ev.leave, false) then m.sportsBack = false
         m.nav.visible = not (Bool_Of(m.liveWatchOn, false) or Bool_Of(m.livePanelOn, false))
     else if action = "options"
-        Live_OptionsSheet(ev)
+        go = Str_Of(ev.go)
+        if go = "" or not Live_Sheet("liveOpts", go, ev) then Live_OptionsSheet(ev)
+    else if action = "backups"
+        Sheet_Open({ title: L("Alternativas"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", {})
     else if action = "tools"
         Sheet_Open({ title: L("Herramientas"), subtitle: L("TV en vivo"), items: [{ id: "search", label: L("Buscar canales y programas") }, { id: "settings", label: L("Ajustes de TV en vivo") }, { id: "refresh", label: L("Actualizar canales y guía") }] }, "liveTools", {})
     else if action = "remind"
@@ -186,6 +189,11 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if Source_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
     if Stalker_Sheet(handler, choice, data) then return true
+    if handler = "liveAlt"
+        if choice <> "" then m.livePage.command = { action: "alt", idx: choice.ToInt() }
+        Live_FocusBack()
+        return true
+    end if
     if handler = "liveTools"
         Live_FocusBack()
         if choice = "settings"
