@@ -1221,6 +1221,10 @@ sub onTrackAuthEvent()
     m.lastAct = "onTrackAuthEvent"
     ev = m.trackAuth.event
     if ev = invalid then return
+    if NuTube_SignStop()
+        focusCurrent()
+        return
+    end if
     TrackAuth_Hide()
     m.loginTask = invalid
     cancelLogin()

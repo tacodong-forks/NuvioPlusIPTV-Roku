@@ -1,0 +1,430 @@
+' NuTube: the YouTube account of a profile. It signs in the way a TV does, with a
+' code entered on a phone. The sign-in stays in this Roku's settings space: it
+' isn't synced, saved in files or written to the log.
+
+function NuA_Key(pid as string) as string
+    return "nutubeAccount_" + pid
+end function
+
+function NuA_Get(pid as string) as dynamic
+    sec = CreateObject("roRegistrySection", "nuviotv")
+    if not sec.Exists(NuA_Key(pid)) then return invalid
+    acc = ParseJson(sec.Read(NuA_Key(pid)))
+    if type(acc) <> "roAssociativeArray" or Str_Of(acc.refresh) = "" then return invalid
+    return acc
+end function
+
+sub NuA_Save(pid as string, acc as dynamic)
+    sec = CreateObject("roRegistrySection", "nuviotv")
+    if acc = invalid then sec.Delete(NuA_Key(pid)) else sec.Write(NuA_Key(pid), FormatJson(acc))
+    sec.Flush()
+end sub
+
+' ---- The TV app's own id, read from YouTube's page for TVs ----
+
+function NuA_Script(page as string) as string
+    text = page.Replace("\/", "/")
+    a = Instr(1, text, "/s/_/kabuki/_/js/")
+    ' The page also has the address written in another way, which doesn't work.
+    while a > 0
+        b = Instr(a, text, "/m=base")
+        if b = 0 then return ""
+        found = Mid(text, a, b - a + 7)
+        if CreateObject("roRegex", "^[\w/.=,+%-]+$", "").IsMatch(found) then return found
+        a = Instr(a + 10, text, "/s/_/kabuki/_/js/")
+    end while
+    return ""
+end function
+
+function NuA_Ids(script as string) as dynamic
+    q = Chr(34)
+    rx = CreateObject("roRegex", "clientId:" + q + "([\w-]+\.apps\.googleusercontent\.com)" + q + ",\w+:" + q + "([\w-]+)" + q, "")
+    at = Instr(1, script, ".apps.googleusercontent.com")
+    ' Only the text around each address: the whole file is over a million letters.
+    while at > 0
+        a = at - 120
+        if a < 1 then a = 1
+        hit = rx.Match(Mid(script, a, 320))
+        if hit.Count() > 2 then return { id: hit[1], secret: hit[2] }
+        at = Instr(at + 27, script, ".apps.googleusercontent.com")
+    end while
+    return invalid
+end function
+
+' ---- Its pages. YouTube sends a TV "tiles" instead of the web page's lists. ----
+
+' The words under a tile, cut where YouTube puts its dots.
+function NuA_Words(info as object) as object
+    out = []
+    if type(info.lines) <> "roArray" then return out
+    for each line in info.lines
+        part = ""
+        items = Nu_At(line, "lineRenderer.items")
+        if type(items) = "roArray"
+            for each it in items
+                text = Nu_Text(Nu_At(it, "lineItemRenderer.text")).Trim()
+                if text = "•" or text = "·"
+                    if part <> "" then out.Push(part)
+                    part = ""
+                else if text <> ""
+                    if part <> "" then part = part + " "
+                    part = part + text
+                end if
+            end for
+        end if
+        if part <> "" then out.Push(part)
+    end for
+    return out
+end function
+
+' invalid for Shorts, menus and what hasn't started yet.
+function NuA_Tile(v as dynamic) as dynamic
+    info = Nu_At(v, "metadata.tileMetadataRenderer")
+    if not Nu_Obj(info) then return invalid
+    id = Str_Of(v.contentId)
+    title = Nu_Text(info.title)
+    if id = "" or title = "" then return invalid
+    head = Nu_At(v, "header.tileHeaderRenderer")
+    marks = Nu_At(head, "thumbnailOverlays")
+    style = ""
+    length = ""
+    for each s in Nu_All(marks, "thumbnailOverlayTimeStatusRenderer", [])
+        if style = "" and Nu_Obj(s)
+            style = Str_Of(s.style)
+            length = Nu_Text(s.text)
+        end if
+    end for
+    words = NuA_Words(info)
+    pic = Nu_Picture(Nu_At(head, "thumbnail.thumbnails"), 320)
+    kind = Str_Of(v.contentType)
+    if kind = "TILE_CONTENT_TYPE_VIDEO"
+        id = Str_Of(Nu_At(v, "onSelectCommand.watchEndpoint.videoId"))
+        if id = "" or Instr(1, style, "SHORTS") > 0 or Instr(1, style, "UPCOMING") > 0 then return invalid
+        it = Nu_Item("video", id, title)
+        if words.Count() > 0 then it.c = Left(words.Shift(), 120)
+        it.live = Instr(1, style, "LIVE") > 0
+        if not it.live and Nu_IsClock(length) then it.l = length
+        it.p = Nu_Thumb(id)
+        ' How much of it the account has watched, in percent.
+        seen = ToInt(Nu_Find(marks, "percentDurationWatched"), 0)
+        if seen > 0
+            it.at = seen
+            it.d = 100
+        end if
+    else if kind = "TILE_CONTENT_TYPE_PLAYLIST"
+        if Left(id, 2) = "VL" then id = Mid(id, 3)
+        it = Nu_Item("playlist", id, title)
+        it.l = Left(length, 32)
+        it.p = pic
+        ' Asked for with the account, because it may be private.
+        it.own = true
+    else if kind = "TILE_CONTENT_TYPE_CHANNEL" and Left(id, 2) = "UC"
+        it = Nu_Item("channel", id, title)
+        it.p = pic
+    else
+        return invalid
+    end if
+    it.n = Left(Nu_Join(words), 160)
+    return it
+end function
+
+function NuA_Tiles(node as dynamic, limit as integer) as object
+    out = []
+    seen = {}
+    for each v in Nu_All(node, "tileRenderer", [])
+        if out.Count() >= limit then exit for
+        it = NuA_Tile(v)
+        if it <> invalid
+            if not seen.DoesExist(it.kind + it.id)
+                seen[it.kind + it.id] = true
+                out.Push(it)
+            end if
+        end if
+    end for
+    return out
+end function
+
+' Titled rows, then everything else as one list: { shelves: [{ t, items }], items }.
+function NuA_Page(reply as dynamic, limit as integer) as object
+    out = { shelves: [], items: [] }
+    loose = []
+    shelves = Nu_All(reply, "shelfRenderer", [])
+    for each s in shelves
+        if Nu_Obj(s)
+            title = Nu_Text(Nu_At(s, "headerRenderer.shelfHeaderRenderer.avatarLockup.avatarLockupRenderer.title"))
+            if title = "" then title = Nu_Text(Nu_At(s, "headerRenderer.shelfHeaderRenderer.title"))
+            if title = ""
+                loose.Push(s.content)
+            else if out.shelves.Count() < 14
+                items = NuA_Tiles(s.content, 20)
+                if items.Count() > 0 then out.shelves.Push({ t: Left(title, 80), items: items })
+            end if
+        end if
+    end for
+    ' History and playlists come without shelves.
+    if shelves.Count() = 0 then loose = reply
+    out.items = NuA_Tiles(loose, limit)
+    return out
+end function
+
+' What asks for the page's next part. A single row's own "more" doesn't count.
+function NuA_Next(reply as dynamic) as string
+    best = { rank: 99, token: "" }
+    NuA_NextWalk(reply, best)
+    return best.token
+end function
+
+sub NuA_NextWalk(node as dynamic, best as object)
+    if type(node) = "roArray"
+        for each entry in node
+            NuA_NextWalk(entry, best)
+        end for
+        return
+    end if
+    if type(node) <> "roAssociativeArray" then return
+    names = ["sectionListRenderer", "sectionListContinuation", "gridRenderer", "gridContinuation", "playlistVideoListRenderer", "playlistVideoListContinuation"]
+    for i = 0 to 5
+        if i < best.rank and Nu_Obj(node[names[i]])
+            token = Str_Of(Nu_At(node[names[i]], "continuations.0.nextContinuationData.continuation"))
+            if token <> ""
+                best.rank = i
+                best.token = token
+            end if
+        end if
+    end for
+    for each k in node
+        v = node[k]
+        if type(v) = "roArray" or type(v) = "roAssociativeArray" then NuA_NextWalk(v, best)
+    end for
+end sub
+
+' The channels the account follows are the tabs down the side of YouTube's page.
+' Each address is the same, with the channel packed into its last part.
+function NuA_ChannelOf(side as object) as string
+    id = Str_Of(Nu_At(side, "endpoint.browseEndpoint.browseId"))
+    if Left(id, 2) = "UC" then return id
+    packed = Str_Of(Nu_At(side, "endpoint.browseEndpoint.params"))
+    if packed = "" then return ""
+    packed = packed.DecodeUriComponent().Replace("-", "+").Replace("_", "/")
+    while Len(packed) mod 4 <> 0
+        packed = packed + "="
+    end while
+    ba = CreateObject("roByteArray")
+    ba.FromBase64String(packed)
+    text = ""
+    for each b in ba
+        if b > 32 and b < 127 then text = text + Chr(b) else text = text + " "
+    end for
+    hit = CreateObject("roRegex", "UC[\w-]{22}", "").Match(text)
+    if hit.Count() = 0 then return ""
+    return hit[0]
+end function
+
+function NuA_Channels(reply as dynamic) as object
+    out = []
+    seen = {}
+    for each side in Nu_All(reply, "tabRenderer", [])
+        if Nu_Obj(side)
+            id = NuA_ChannelOf(side)
+            title = Nu_Text(side.title)
+            if id <> "" and title <> "" and not seen.DoesExist(id)
+                seen[id] = true
+                it = Nu_Item("channel", id, title)
+                it.p = Nu_Picture(Nu_At(side, "thumbnail.thumbnails"), 160)
+                out.Push(it)
+            end if
+        end if
+    end for
+    return out
+end function
+
+' The account's playlists, and whether each one has the video: [{ id, t, has }].
+function NuA_Lists(reply as dynamic) as object
+    out = []
+    for each v in Nu_All(reply, "playlistAddToOptionRenderer", [])
+        if Nu_Obj(v) and Str_Of(v.playlistId) <> "" then out.Push({ id: v.playlistId, t: Left(Nu_Text(v.title), 80), has: Str_Of(v.containsSelectedVideos) = "ALL" })
+    end for
+    return out
+end function
+
+function NuA_Name(reply as dynamic) as object
+    found = invalid
+    for each it in Nu_All(reply, "accountItem", [])
+        if Nu_Obj(it)
+            if found = invalid or it.isSelected = true then found = it
+        end if
+    end for
+    if found = invalid then return { name: "", pic: "" }
+    return { name: Left(Nu_Text(found.accountName), 60), pic: Nu_Picture(Nu_At(found, "accountPhoto.thumbnails"), 88) }
+end function
+
+' ---- Topic pages, for everyone ----
+
+function Nu_Topics() as object
+    return [
+        { id: "live", t: L("En vivo"), page: "UC4R8DWoMoI7CAwX8_LjQHig", params: "" },
+        { id: "music", t: L("Música"), page: "UC-9-kyTW8ZkZNDHQJ6FgpwQ", params: "" },
+        { id: "gaming", t: L("Videojuegos"), page: "UCOpNcN46UbXVtpKMrmU4Abg", params: "Egh0cmVuZGluZw==" },
+        { id: "news", t: L("Noticias"), page: "UCYfdidRxbB8Qhf0Nx7ioOYw", params: "" },
+        { id: "sports", t: L("Deportes"), page: "UCEgdi0XIXXZ-qJOFPf4JSKw", params: "" }
+    ]
+end function
+
+' A topic's titled rows. Those without videos are left out.
+function Nu_Shelves(reply as dynamic, limit as integer, most as integer) as object
+    out = []
+    list = Nu_All(reply, "richShelfRenderer", [])
+    if list.Count() = 0 then list = Nu_All(reply, "shelfRenderer", [])
+    for each s in list
+        if out.Count() >= limit then exit for
+        if Nu_Obj(s)
+            found = { items: [], more: "", seen: {}, limit: most }
+            if s.contents <> invalid then Nu_Walk(s.contents, found) else Nu_Walk(s.content, found)
+            items = []
+            for each it in found.items
+                if it.kind = "video" then items.Push(it)
+            end for
+            title = Nu_Text(s.title)
+            if title <> "" and items.Count() > 0 then out.Push({ t: Left(title, 80), items: items })
+        end if
+    end for
+    return out
+end function
+
+' ---- What goes with a video ----
+
+' "0:00 Intro" lines of a description: [{ at, t }]. YouTube wants three or more, from 0:00.
+function Nu_Chapters(text as string) as object
+    out = []
+    rx = CreateObject("roRegex", "^\W*((?:\d{1,2}:)?\d{1,2}:\d{2})\W+(.+)$", "")
+    for each line in text.Split(Chr(10))
+        hit = rx.Match(line.Trim())
+        if hit.Count() > 2
+            at = 0
+            for each n in hit[1].Split(":")
+                at = at * 60 + n.ToInt()
+            end for
+            if out.Count() = 0
+                if at = 0 then out.Push({ at: at, t: Left(hit[2].Trim(), 80) })
+            else if at > out.Peek().at and out.Count() < 100
+                out.Push({ at: at, t: Left(hit[2].Trim(), 80) })
+            end if
+        end if
+    end for
+    if out.Count() < 3 then return []
+    return out
+end function
+
+' Where a video's page says its comments are.
+function Nu_CommentsToken(reply as dynamic) as string
+    for each s in Nu_All(reply, "itemSectionRenderer", [])
+        if Nu_Obj(s) and Str_Of(s.sectionIdentifier) = "comment-item-section" then return Nu_Token(s)
+    end for
+    return ""
+end function
+
+function Nu_Comments(reply as dynamic) as string
+    out = []
+    for each c in Nu_All(Nu_At(reply, "frameworkUpdates"), "commentEntityPayload", [])
+        text = Str_Of(Nu_At(c, "properties.content.content"))
+        if text <> "" and out.Count() < 30
+            head = [Str_Of(Nu_At(c, "author.displayName")), Str_Of(Nu_At(c, "properties.publishedTime"))]
+            likes = Str_Of(Nu_At(c, "toolbar.likeCountNotliked")).Trim()
+            if likes <> "" and likes <> "0" then head.Push(L("{n} me gusta").Replace("{n}", likes))
+            out.Push(Nu_Join(head) + Chr(10) + Left(text, 900))
+        end if
+    end for
+    return out.Join(Chr(10) + Chr(10))
+end function
+
+' ---- YouTube's list of versions ----
+
+function Nu_Attr(line as string, name as string) as string
+    q = Chr(34)
+    hit = CreateObject("roRegex", "[:,]" + name + "=(" + q + "[^" + q + "]*" + q + "|[^,]*)", "").Match(line)
+    if hit.Count() < 2 then return ""
+    return hit[1].Replace(q, "").Trim()
+end function
+
+' How much a sound should be the one that plays: 0 is best. Dubbed videos have no
+' default and list the dubs first. YouTube marks the original in the track's id
+' ("en.4") and name; 2 describes the picture, 3 is a dub and 10 an automatic one.
+function Nu_SoundRank(line as string) as integer
+    kind = ""
+    parts = Nu_Attr(line, "YT-EXT-AUDIO-CONTENT-ID").Split(".")
+    if parts.Count() > 1 then kind = parts.Peek()
+    name = LCase(Nu_Attr(line, "NAME"))
+    if kind = "4" or Instr(1, name, "original") > 0 then return 0
+    if Nu_Attr(line, "DEFAULT") = "YES" then return 1
+    if kind = "2" or Instr(1, name, "descript") > 0 then return 5
+    if LCase(Left(Nu_Attr(line, "LANGUAGE"), 2)) <> "en" then return 4
+    if kind = "10" or Instr(1, name, "auto") > 0 then return 3
+    return 2
+end function
+
+' The number YouTube calls a version by: a wide 1920x960 film is still 1080p.
+function Nu_Height(line as string) as integer
+    size = Nu_Attr(line, "RESOLUTION").Split("x")
+    if size.Count() < 2 then return 0
+    w = size[0].ToInt()
+    h = size[1].ToInt()
+    if w < h then return w
+    wide = Int(w * 9 / 16 + 0.5)
+    if wide > h then return wide
+    return h
+end function
+
+' The list with only what's wanted: up to a height (0 is any), H.264 only or not,
+' and the video's own sound as the default. Subtitles go, because NuTube draws its own.
+function Nu_Versions(text as string, top as integer, light as boolean) as object
+    lines = text.Replace(Chr(13), "").Split(Chr(10))
+    best = {}
+    lowest = 0
+    fits = false
+    for each line in lines
+        if Left(line, 13) = "#EXT-X-MEDIA:" and Instr(1, line, "TYPE=AUDIO") > 0
+            group = Nu_Attr(line, "GROUP-ID")
+            rank = Nu_SoundRank(line)
+            if best[group] = invalid
+                best[group] = { rank: rank, line: line }
+            else if rank < best[group].rank
+                best[group] = { rank: rank, line: line }
+            end if
+        else if Left(line, 18) = "#EXT-X-STREAM-INF:"
+            h = Nu_Height(line)
+            if h > 0 and h <= top then fits = true
+            if h > 0 and (lowest = 0 or h < lowest) then lowest = h
+        end if
+    end for
+    ' Nothing that low: the lowest there is.
+    if top > 0 and not fits then top = lowest
+    q = Chr(34)
+    subs = CreateObject("roRegex", ",?SUBTITLES=" + q + "[^" + q + "]*" + q, "")
+    def = CreateObject("roRegex", ",?DEFAULT=(YES|NO)", "")
+    first = []
+    out = []
+    count = 0
+    skip = false
+    for each line in lines
+        if Left(line, 18) = "#EXT-X-STREAM-INF:"
+            h = Nu_Height(line)
+            skip = light and Instr(1, line, "avc1.") = 0
+            if top > 0 and h > top then skip = true
+            if not skip
+                count = count + 1
+                out.Push(subs.ReplaceAll(line, "").Replace("INF:,", "INF:"))
+            end if
+        else if Left(line, 1) <> "#" and line.Trim() <> ""
+            if not skip then out.Push(line)
+            skip = false
+        else if Left(line, 13) = "#EXT-X-MEDIA:" and Instr(1, line, "TYPE=AUDIO") > 0
+            mine = best[Nu_Attr(line, "GROUP-ID")].line = line
+            bare = def.ReplaceAll(line, "").Replace("MEDIA:,", "MEDIA:")
+            ' The first one in the list is the one a player falls back to.
+            if mine then first.Push(bare + ",DEFAULT=YES") else out.Push(bare + ",DEFAULT=NO")
+        else if Instr(1, line, "TYPE=SUBTITLES") = 0 and line.Trim() <> "" and Left(line, 7) <> "#EXTM3U"
+            out.Push(line)
+        end if
+    end for
+    return { text: "#EXTM3U" + Chr(10) + first.Join(Chr(10)) + Chr(10) + out.Join(Chr(10)) + Chr(10), count: count }
+end function

@@ -9,11 +9,12 @@
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
     <script type="text/brightscript" uri="pkg:/components/Store.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NuTubePlayer.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x000000FF" />
-        <Video id="video" width="1920" height="1080" enableUI="false" />
+        <Video id="video" width="1920" height="1080" enableUI="false" focusable="false" />
         <Group id="caption" visible="false">
             <Rectangle id="captionBg" color="0x000000B0" />
             <Label id="captionText" width="1500" wrap="true" maxLines="3" horizAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
@@ -43,6 +44,12 @@
                 focusXOffset="[8]"
                 rowFocusAnimationStyle="fixedFocus"
                 drawFocusFeedback="false" />
+        </Group>
+        <Group id="text" visible="false">
+            <Rectangle width="1920" height="1080" color="0x00000080" />
+            <Rectangle translation="[1080,0]" width="840" height="1080" color="0x141418FF" />
+            <Label id="textTitle" translation="[1130,60]" width="740" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+            <ScrollableText id="textBody" translation="[1130,140]" width="740" height="880" color="0xD4D4DCFF" font="font:SmallestSystemFont" />
         </Group>
         <Label id="message" translation="[260,470]" width="1400" horizAlign="center" wrap="true" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
         <Group id="skipped" visible="false" translation="[96,96]">
