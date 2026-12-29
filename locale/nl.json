@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Toegevoegd \u2193",
  "A\u00f1adidos \u2191": "Toegevoegd \u2191",
  "No visto": "Niet bekeken",
- "No hay elementos para mostrar": "Geen items om te tonen"
+ "No hay elementos para mostrar": "Geen items om te tonen",
+ "Mes": "Maand",
+ "Agenda": "Agenda",
+ "No hay estrenos este d\u00eda": "Geen uitzendingen op deze dag",
+ "Pr\u00f3ximo: {date}": "Volgende: {date}"
 }

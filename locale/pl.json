@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Dodane \u2193",
  "A\u00f1adidos \u2191": "Dodane \u2191",
  "No visto": "Nieobejrzane",
- "No hay elementos para mostrar": "Brak element\u00f3w do wy\u015bwietlenia"
+ "No hay elementos para mostrar": "Brak element\u00f3w do wy\u015bwietlenia",
+ "Mes": "Miesi\u0105c",
+ "Agenda": "Plan",
+ "No hay estrenos este d\u00eda": "Brak premier tego dnia",
+ "Pr\u00f3ximo: {date}": "Nast\u0119pna emisja: {date}"
 }

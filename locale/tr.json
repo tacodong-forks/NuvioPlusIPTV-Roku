@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Eklenme \u2193",
  "A\u00f1adidos \u2191": "Eklenme \u2191",
  "No visto": "\u0130zlenmedi",
- "No hay elementos para mostrar": "G\u00f6sterilecek \u00f6\u011fe yok"
+ "No hay elementos para mostrar": "G\u00f6sterilecek \u00f6\u011fe yok",
+ "Mes": "Ay",
+ "Agenda": "Ajanda",
+ "No hay estrenos este d\u00eda": "Bu g\u00fcn yay\u0131n yok",
+ "Pr\u00f3ximo: {date}": "Sonraki: {date}"
 }

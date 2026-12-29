@@ -10,11 +10,18 @@
     <script type="text/brightscript" uri="pkg:/components/Calendar.brs" />
     <script type="text/brightscript" uri="pkg:/components/Store.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/CalendarScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/BrowseMonth.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />
-        <Label id="title" translation="[152,40]" height="56" vertAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-        <Label id="note" translation="[900,40]" width="908" height="56" horizAlign="right" vertAlign="center" color="0x9A9AAAFF" font="font:MediumSystemFont" />
-        <Group id="rows" translation="[152,130]" />
-        <Label id="status" translation="[300,480]" width="1320" horizAlign="center" wrap="true" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+        <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
+        <Label id="title" translation="[148,36]" height="62" vertAlign="center" font="font:MediumBoldSystemFont" />
+        <Label id="note" translation="[820,36]" width="1060" height="62" horizAlign="right" vertAlign="center" color="0xB0B0B0FF" font="font:SmallSystemFont" />
+        <Group id="modeBar" translation="[148,112]" />
+        <Group id="monthChrome" translation="[148,188]" />
+        <Group id="days" translation="[148,314]" />
+        <Group id="panel" translation="[1427,188]" />
+        <Group id="rows" translation="[148,200]" />
     </children>
 </component>

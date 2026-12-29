@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Hozz\u00e1adva \u2193",
  "A\u00f1adidos \u2191": "Hozz\u00e1adva \u2191",
  "No visto": "Nem l\u00e1tott",
- "No hay elementos para mostrar": "Nincs megjelen\u00edthet\u0151 elem"
+ "No hay elementos para mostrar": "Nincs megjelen\u00edthet\u0151 elem",
+ "Mes": "H\u00f3nap",
+ "Agenda": "Napirend",
+ "No hay estrenos este d\u00eda": "Ezen a napon nincs premier",
+ "Pr\u00f3ximo: {date}": "K\u00f6vetkez\u0151: {date}"
 }

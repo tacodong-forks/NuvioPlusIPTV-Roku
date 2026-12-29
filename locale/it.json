@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Aggiunti \u2193",
  "A\u00f1adidos \u2191": "Aggiunti \u2191",
  "No visto": "Non visto",
- "No hay elementos para mostrar": "Nessun elemento da mostrare"
+ "No hay elementos para mostrar": "Nessun elemento da mostrare",
+ "Mes": "Mese",
+ "Agenda": "Agenda",
+ "No hay estrenos este d\u00eda": "Nessuna uscita in questo giorno",
+ "Pr\u00f3ximo: {date}": "Prossimo: {date}"
 }

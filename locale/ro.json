@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Ad\u0103ugate \u2193",
  "A\u00f1adidos \u2191": "Ad\u0103ugate \u2191",
  "No visto": "Nev\u0103zut",
- "No hay elementos para mostrar": "Niciun element de afi\u0219at"
+ "No hay elementos para mostrar": "Niciun element de afi\u0219at",
+ "Mes": "Lun\u0103",
+ "Agenda": "Agend\u0103",
+ "No hay estrenos este d\u00eda": "Nicio premier\u0103 \u00een aceast\u0103 zi",
+ "Pr\u00f3ximo: {date}": "Urm\u0103toarea difuzare: {date}"
 }

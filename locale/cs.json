@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "P\u0159id\u00e1no \u2193",
  "A\u00f1adidos \u2191": "P\u0159id\u00e1no \u2191",
  "No visto": "Nezhl\u00e9dnut\u00e9",
- "No hay elementos para mostrar": "\u017d\u00e1dn\u00e9 polo\u017eky k zobrazen\u00ed"
+ "No hay elementos para mostrar": "\u017d\u00e1dn\u00e9 polo\u017eky k zobrazen\u00ed",
+ "Mes": "M\u011bs\u00edc",
+ "Agenda": "Program",
+ "No hay estrenos este d\u00eda": "Tento den nejsou \u017e\u00e1dn\u00e9 premi\u00e9ry",
+ "Pr\u00f3ximo: {date}": "P\u0159\u00ed\u0161t\u011b: {date}"
 }

@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Added \u2193",
  "A\u00f1adidos \u2191": "Added \u2191",
  "No visto": "Unwatched",
- "No hay elementos para mostrar": "No items to display"
+ "No hay elementos para mostrar": "No items to display",
+ "Mes": "Month",
+ "Agenda": "Agenda",
+ "No hay estrenos este d\u00eda": "Nothing airing on this day",
+ "Pr\u00f3ximo: {date}": "Next: {date}"
 }

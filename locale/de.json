@@ -1641,5 +1641,9 @@
  "A\u00f1adidos \u2193": "Hinzugef\u00fcgt \u2193",
  "A\u00f1adidos \u2191": "Hinzugef\u00fcgt \u2191",
  "No visto": "Ungesehen",
- "No hay elementos para mostrar": "Keine Elemente zum Anzeigen"
+ "No hay elementos para mostrar": "Keine Elemente zum Anzeigen",
+ "Mes": "Monat",
+ "Agenda": "Terminliste",
+ "No hay estrenos este d\u00eda": "Keine Premieren an diesem Tag",
+ "Pr\u00f3ximo: {date}": "N\u00e4chster Termin: {date}"
 }
