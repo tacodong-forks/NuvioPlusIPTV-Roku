@@ -28,6 +28,12 @@ Not released yet.
   - The source list has cards with quality, format and size, a tab per add-on, and the source you're on marked while watching. **Reload** asks the add-ons again without leaving the video.
   - Audio and subtitles have their own menus. Subtitles are grouped by language, with the style settings beside them.
   - The app remembers the audio and subtitles you pick for a show, for its other episodes too.
+- **NuTube** is now the whole thing: sign in with your YouTube account by scanning a code, for your own home page, subscriptions, history and playlists. You can like videos, subscribe, and save to playlists. Without an account there are pages for Live, Music, Gaming, News and Sports.
+  - While watching, Up opens the options: subtitles, audio, quality, chapters, description, comments and more. Down shows related videos.
+  - Each profile has its own YouTube account, which stays on that Roku.
+- **Chinese text** shows in titles, descriptions, episodes, channels and NuTube. Not in Lite.
+- **Sync now** in Settings no longer covers the screen while it works.
+- **On Demand** is in the menu as soon as the app opens, so the menu no longer moves while channels load.
   - Fixed: an add-on's copy could be chosen instead of the subtitles you prefer, and some names showed as codes or empty boxes.
   - The file's own subtitles use a readable font and no longer sit on top of the player's buttons.
   - Continue Watching keeps your last source even when the Roku clears files to free up space.
