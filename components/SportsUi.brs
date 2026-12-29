@@ -268,6 +268,7 @@ function Sports_More() as object
     if m.sportsMore.pid <> Iptv_Pid()
         m.sportsMore.pid = Iptv_Pid()
         m.sportsMore.nets = invalid
+        m.sportsMore.netTask = invalid
         m.sportsMore.netAt = 0
     end if
     return m.sportsMore

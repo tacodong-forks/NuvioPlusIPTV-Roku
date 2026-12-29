@@ -40,6 +40,27 @@ sub Main()
     ok = Check("by name", First("fox.second"), "Morning & News") and ok
     ok = Check("the right country", First("uk| gold"), "British show") and ok
     ok = Check("picked by hand", First("none.at.all"), "Chosen show") and ok
+
+    ' Two channels picked by hand, one from the other: both get the programs asked for.
+    for each d in ["tmp:/gt/", "tmp:/gx1/", "tmp:/gx2/"]
+        Iptv_ClearDir(d)
+    end for
+    own = { "a.x": true, "b.x": true, "c.x": true }
+    m.epgPast = { "a.x": 3, "d.x": 3 }
+    st = { dir: "tmp:/gt/", spare: "tmp:/gx1/", spares: ["tmp:/gx1/", "tmp:/gx2/"], i: 1, id: "own", n: {}, links: {}, names: invalid, picks: {}, wanted: own }
+    WriteAsciiFile("tmp:/g3.xml", "<tv>" + Show("a.x", now - 600, "A") + Show("b.x", now - 600, "B") + Show("c.x", now - 600, "C") + Show("a.x", now - 40000, "A before") + "</tv>")
+    Iptv_EpgParse("tmp:/g3.xml", st, own, now - 10800, now + 86400)
+    st.links = { "a.x": [{ g: "b.x", i: 1, r: 9 }], "b.x": [{ g: "c.x", i: 1, r: 9 }] }
+    Iptv_EpgFill(st)
+    ok = Check("chained picks", First("a.x") + First("b.x") + First("c.x"), "BCC") and ok
+
+    ' Past programs come from a later guide too, and from one guide per channel.
+    st.i = 2
+    st.spare = "tmp:/gx2/"
+    st.wanted["d.x"] = true
+    WriteAsciiFile("tmp:/g4.xml", "<tv>" + Show("a.x", now - 50000, "A again") + Show("d.x", now - 40000, "D before") + "</tv>")
+    Iptv_EpgParse("tmp:/g4.xml", st, st.wanted, now - 10800, now + 86400)
+    ok = Check("past", Past("a.x") + "," + Past("d.x"), "A before,D before") and ok
     if ok then print "ALL PASSED"
 end sub
 
@@ -60,6 +81,15 @@ function First(eid as string) as string
         if f.Count() > 3 and f[0] = eid then return f[3]
     end for
     return "(none)"
+end function
+
+function Past(eid as string) as string
+    out = ""
+    for each line in ReadAsciiFile("tmp:/gt/p" + Iptv_Shard(eid).ToStr() + ".tsv").Split(Chr(10))
+        f = line.Split(Chr(9))
+        if f.Count() > 3 and f[0] = eid then out = out + f[3]
+    end for
+    return out
 end function
 
 function Check(name as string, got as string, want as string) as boolean

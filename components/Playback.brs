@@ -765,6 +765,8 @@ sub fetchStreams()
     m.ctx.subsExtra = ""
     m.ctx.subsBetter = false
     m.ctx.pool = []
+    ' From a Reload that hadn't finished: another episode's sources.
+    m.ctx.oldPool = invalid
     m.ctx.streams = []
     m.ctx.loading = true
     m.ctx.decided = false

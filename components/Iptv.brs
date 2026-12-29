@@ -857,12 +857,15 @@ function Iptv_EpgParse(file as string, st as object, wanted as object, fromT as 
     r.out = { dir: st.dir, bufs: {}, sizes: {} }
     r.spare = { dir: st.spare, bufs: {}, sizes: {} }
     past = m.epgPast
-    if type(past) <> "roAssociativeArray" or st.i > 1 then past = {}
+    if type(past) <> "roAssociativeArray" then past = {}
     r.past = past
     if App_Lite()
         r.pastRoom = 4000000
         r.pastDays = 2
     end if
+    ' One limit for all guides together. A channel's past programs come from one of them.
+    if st.pastBy = invalid then st.pastBy = {}
+    if st.pastRoom <> invalid then r.pastRoom = st.pastRoom
     offset = 0
     carry = ""
     chunk = 524288
@@ -1036,8 +1039,11 @@ sub Iptv_EpgProgram(block as string, e as integer, r as object, st as object, wa
         days = ToInt(r.past[ch], 1)
         if days > r.pastDays then days = r.pastDays
         if a <= r.nowT - days * 86400 then return
+        if st.pastBy[ch] = invalid then st.pastBy[ch] = st.i
+        if st.pastBy[ch] <> st.i then return
         entry = ch + Chr(9) + a.ToStr() + Chr(9) + b.ToStr() + Chr(9) + Iptv_Line(Iptv_Tag(Left(block, e - 1), "title")) + Chr(10)
         r.pastRoom = r.pastRoom - Len(entry)
+        st.pastRoom = r.pastRoom
         if r.pastRoom <= 0 then Dbg_Log("epg past programs full")
         Iptv_EpgPut(r.out, 128 + Iptv_Shard(ch), entry)
         return
@@ -1115,6 +1121,7 @@ end function
 ' hand first, then the same id, then the same name; the earlier guide on a tie.
 function Iptv_EpgFill(st as object) as integer
     jobs = {}
+    swaps = {}
     filled = 0
     for each eid in st.links
         best = invalid
@@ -1131,7 +1138,7 @@ function Iptv_EpgFill(st as object) as integer
             if jobs[path] = invalid then jobs[path] = {}
             if jobs[path][best.g] = invalid then jobs[path][best.g] = []
             jobs[path][best.g].Push(eid)
-            if own then Iptv_EpgCut(st.dir, eid)
+            if own then swaps[eid] = []
             filled = filled + 1
         end if
     end for
@@ -1145,7 +1152,7 @@ function Iptv_EpgFill(st as object) as integer
                 if eids <> invalid
                     rest = Mid(line, t) + Chr(10)
                     for each eid in eids
-                        Iptv_EpgPut(out, Iptv_Shard(eid), eid + rest)
+                        if swaps[eid] <> invalid then swaps[eid].Push(eid + rest) else Iptv_EpgPut(out, Iptv_Shard(eid), eid + rest)
                     end for
                 end if
             end if
@@ -1153,6 +1160,11 @@ function Iptv_EpgFill(st as object) as integer
     end for
     for each k in out.bufs
         Iptv_Flush(out.dir, k.ToInt(), out.bufs[k].Join(""))
+    end for
+    ' Last, because another channel may take its programs from one of these.
+    for each eid in swaps
+        Iptv_EpgCut(st.dir, eid)
+        Iptv_Flush(st.dir, Iptv_Shard(eid), swaps[eid].Join(""))
     end for
     return filled
 end function

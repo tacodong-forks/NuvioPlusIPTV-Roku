@@ -15,6 +15,9 @@ sub Main()
     ok = Check("url kept", Right(kept["v:tt14"].stream.url, 3), "a14") and ok
     ok = Check("delays", St_KeepText({ "tt1:1:1": { d: 500, t: 9 } }, 1200), "{" + chr(34) + "tt1:1:1" + chr(34) + ":{" + chr(34) + "d" + chr(34) + ":500," + chr(34) + "t" + chr(34) + ":9}}") and ok
     ok = Check("nothing", St_KeepText(invalid, 1200), "") and ok
+    big = { "big": { at: 9, stream: { url: String(5000, "b") } }, "small": { at: 1, stream: { url: "http://x/s" } } }
+    kept = ParseJson(St_KeepText(big, 4000))
+    ok = Check("one too large", kept.DoesExist("big").ToStr() + kept.DoesExist("small").ToStr(), "falsetrue") and ok
     if ok then print "ALL PASSED"
 end sub
 

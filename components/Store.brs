@@ -1294,9 +1294,11 @@ function St_KeepText(value as dynamic, max as integer) as string
     out = {}
     size = 2
     for each one in order
-        size = size + Len(FormatJson(one.e)) + Len(one.k) + 4
-        if size > max then exit for
-        out[one.k] = one.e
+        more = Len(FormatJson(one.e)) + Len(one.k) + 4
+        if size + more <= max
+            size = size + more
+            out[one.k] = one.e
+        end if
     end for
     return FormatJson(out)
 end function

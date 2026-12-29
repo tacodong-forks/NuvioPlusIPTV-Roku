@@ -168,8 +168,11 @@ sub SSync_Finish(r as object)
     end if
     if type(r.follows) = "roAssociativeArray"
         old = Sf_Get()
-        new0 = Sf_Merge(old, r.follows, St_Get("iptvFollowBase_" + who.pid, invalid))
-        St_Set("iptvFollowBase_" + who.pid, Sf_Keys(r.follows).Keys())
+        ' Per account: what another account doesn't follow was not removed here.
+        was = St_Get("iptvFollowBase_" + who.pid, invalid)
+        if type(was) <> "roAssociativeArray" or Str_Of(was.uid) <> Str_Of(who.uid) then was = { keys: invalid }
+        new0 = Sf_Merge(old, r.follows, was.keys)
+        St_Set("iptvFollowBase_" + who.pid, { uid: who.uid, keys: Sf_Keys(r.follows).Keys() })
         if FormatJson(new0) <> FormatJson(old)
             Sf_Save(new0)
             Sf_Changed()
