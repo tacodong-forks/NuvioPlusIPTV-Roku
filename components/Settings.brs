@@ -692,7 +692,10 @@ sub onSettingsEvent()
     else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone"
         openMenu("phone", {})
     else if row = "nuvioSync"
-        startNuvioSync()
+        ' Every profile is read, which can take a minute: not in front of the screen.
+        m.syncToast = true
+        Toast_Show(L("Sincronizando con Nuvio..."))
+        startQuietSync(true)
     else if row = "partyJoin"
         PartyJoin_Open()
     else if row = "diagnostics"

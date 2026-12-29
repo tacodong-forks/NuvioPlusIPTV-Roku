@@ -28,12 +28,23 @@ sub BrowseVod_Update(catalogs as dynamic)
         end if
     end for
     m.vodGroups = groups
-    m.nav.vod = groups.Count() > 0
+    ' Right after a start the groups aren't read yet. The menu keeps its item then,
+    ' so its rows don't move under the focus.
+    key = "vodSeen_" + Str_Of(St_ActiveProfile().id)
+    seen = St_Get(key, false) = true
+    has = groups.Count() > 0
+    if has or Bool_Of(m.vodBuilt, false)
+        if has <> seen then St_Set(key, has)
+        m.nav.vod = has
+    else
+        m.nav.vod = seen and m.nav.live
+    end if
     if m.page = "vod" then BrowseVod_Enter()
 end sub
 
 sub BrowseVod_Reset()
     m.vodRestored = false
+    m.vodBuilt = false
     m.nav.vod = false
     m.vodGroups = []
     m.vodKind = "movie"

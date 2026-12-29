@@ -52,6 +52,7 @@ sub onLiveEvent()
     else if action = "toast"
         Toast_Show(Str_Of(ev.text))
     else if action = "vod"
+        m.vodBuilt = true
         if m.page = "home" and not Bool_Of(m.detailsOpen, false) and not Bool_Of(m.settingsOpen, false) and not Bool_Of(m.liveWatchOn, false)
             loadHome()
         else
