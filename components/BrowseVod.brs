@@ -33,30 +33,31 @@ sub BrowseVod_Update(catalogs as dynamic)
 end sub
 
 sub BrowseVod_Menu()
-    ' Right after a start the groups aren't read yet. The menu keeps its item then,
-    ' so its rows don't move under the focus.
+    ' The groups can be missing for a while: right after a start, or when the Roku
+    ' emptied its storage. The menu keeps its item then, so its rows don't move
+    ' under the focus and the page, which reads them again, can be opened.
     key = "vodSeen_" + Str_Of(St_ActiveProfile().id)
     seen = St_Get(key, false) = true
     has = m.vodGroups <> invalid and m.vodGroups.Count() > 0
-    if has or Bool_Of(m.vodBuilt, false)
+    if has or Bool_Of(m.vodNone, false)
         if has <> seen then St_Set(key, has)
         m.nav.vod = has
+        m.vodNone = false
     else
         m.nav.vod = seen and m.nav.live
     end if
 end sub
 
-' The playlists were read to the end and On Demand is as it was. If it's empty, the
-' menu needn't wait for it any longer.
-sub BrowseVod_Same()
-    if Bool_Of(m.vodBuilt, false) then return
-    m.vodBuilt = true
-    if Bool_Of(m.homeLoaded, false) and not m.needsReload then BrowseVod_Menu()
+' The playlists were read to the end and have nothing On Demand.
+sub BrowseVod_None()
+    m.vodNone = true
+    m.vodGroups = []
+    BrowseVod_Menu()
 end sub
 
 sub BrowseVod_Reset()
     m.vodRestored = false
-    m.vodBuilt = false
+    m.vodNone = false
     m.nav.vod = false
     m.vodGroups = []
     m.vodKind = "movie"

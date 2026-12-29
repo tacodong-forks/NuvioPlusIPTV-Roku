@@ -274,6 +274,7 @@ function Vod_Finish() as boolean
             names.Push(g.kind + "|" + g.name)
         end if
     end for
+    m.vodFound = kept.Count()
     shape = names.Join(Chr(10))
     old = Vod_Info()
     oldShape = ""
