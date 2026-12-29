@@ -6,12 +6,15 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/RecentSearches.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <children>
         <Label id="heading" height="64" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
-        <Group id="clear" translation="[600,0]">
-            <Poster id="clearBg" width="300" height="64" uri="pkg:/images/pill.9.png" blendColor="0x1C1C22FF" />
-            <Label id="clearText" width="300" height="64" horizAlign="center" vertAlign="center" font="font:SmallSystemFont" color="0xD8D8E0FF" />
-        </Group>
+        <Group id="clear" translation="[1328,0]" />
         <Group id="list" translation="[0,96]" />
     </children>
 </component>

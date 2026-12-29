@@ -1,7 +1,14 @@
 sub init()
     m.heading = m.top.findNode("heading")
-    m.clearBg = m.top.findNode("clearBg")
-    m.clearText = m.top.findNode("clearText")
+    clear = m.top.findNode("clear")
+    m.clear = Mui_Box(clear, "pkg:/images/pill60.9.png")
+    Mui_SizeBox(m.clear, 300, 62)
+    m.clearText = clear.createChild("Label")
+    m.clearText.font = "font:SmallSystemFont"
+    m.clearText.width = 300
+    m.clearText.height = 62
+    m.clearText.horizAlign = "center"
+    m.clearText.vertAlign = "center"
     m.list = m.top.findNode("list")
     m.heading.font.size = 36
     m.clearText.font.size = 26
@@ -23,10 +30,8 @@ sub build()
     for each q in items
         g = m.list.createChild("Group")
         g.translation = [0, y]
-        bg = g.createChild("Poster")
-        bg.uri = "pkg:/images/pill.9.png"
-        bg.width = 812
-        bg.height = 72
+        frame = Mui_Box(g, "pkg:/images/card.9.png")
+        Mui_SizeBox(frame, 1536, 72)
         icon = g.createChild("Poster")
         icon.uri = "pkg:/images/s/ic_history_32.png"
         icon.width = 32
@@ -34,24 +39,22 @@ sub build()
         icon.translation = [24, 20]
         text = g.createChild("Label")
         text.translation = [76, 0]
-        text.width = 712
+        text.width = 1432
         text.height = 72
         text.vertAlign = "center"
         text.font = "font:SmallSystemFont"
         text.font.size = 28
         text.text = q
-        xbg = g.createChild("Poster")
-        xbg.uri = "pkg:/images/pill.9.png"
-        xbg.width = 72
-        xbg.height = 72
-        xbg.translation = [828, 0]
+        remove = Mui_Box(g, "pkg:/images/pill60.9.png")
+        remove.g.translation = [1556, 0]
+        Mui_SizeBox(remove, 72, 72)
         x = g.createChild("Poster")
         x.uri = "pkg:/images/s/ic_close_26.png"
-        x.width = 26
-        x.height = 26
-        x.translation = [851, 23]
-        m.rows.Push({ query: q, bg: bg, icon: icon, text: text, xbg: xbg, x: x })
-        y = y + 84
+        x.width = 36
+        x.height = 36
+        x.translation = [1574, 18]
+        m.rows.Push({ query: q, frame: frame, icon: icon, text: text, remove: remove, x: x })
+        y = y + 92
     end for
     if m.rowIndex >= m.rows.Count() then m.rowIndex = m.rows.Count() - 1
     if m.rows.Count() = 0 then m.rowIndex = -1
@@ -62,32 +65,22 @@ sub paint()
     m.global.setField("uiAct", "RecentSearches.paint")
     focused = m.top.isInFocusChain()
     on = focused and m.rowIndex = -1
-    if on
-        m.clearBg.blendColor = "0xFFFFFFFF"
-        m.clearText.color = "0x0C0C0FFF"
-    else
-        m.clearBg.blendColor = "0x1C1C22FF"
-        m.clearText.color = "0xD8D8E0FF"
-    end if
+    fill = Mui_Color("card")
+    if on then fill = Mui_Color("focus")
+    Mui_PaintBox(m.clear, fill, on)
     for i = 0 to m.rows.Count() - 1
         r = m.rows[i]
         rowOn = focused and i = m.rowIndex
-        if rowOn and m.col = 0
-            r.bg.blendColor = "0xFFFFFFFF"
-            r.text.color = "0x0C0C0FFF"
-            r.icon.blendColor = "0x0C0C0FFF"
-        else
-            r.bg.blendColor = "0x1C1C22FF"
-            r.text.color = "0xD8D8E0FF"
-            r.icon.blendColor = "0x8E8E9CFF"
-        end if
-        if rowOn and m.col = 1
-            r.xbg.blendColor = "0xFFFFFFFF"
-            r.x.blendColor = "0x0C0C0FFF"
-        else
-            r.xbg.blendColor = "0x1C1C22FF"
-            r.x.blendColor = "0x8E8E9CFF"
-        end if
+        mainOn = rowOn and m.col = 0
+        removeOn = rowOn and m.col = 1
+        fill = Mui_Color("card")
+        if mainOn then fill = Mui_Color("focus")
+        Mui_PaintBox(r.frame, fill, mainOn)
+        fill = Mui_Color("card")
+        if removeOn then fill = Mui_Color("focus")
+        Mui_PaintBox(r.remove, fill, removeOn)
+        r.icon.blendColor = "0xB0B0B0FF"
+        r.x.blendColor = "0xB0B0B0FF"
     end for
 end sub
 
@@ -96,6 +89,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if m.global.hasField("activity") then m.global.activity = true
     if key = "up"
+        if m.rowIndex < 0 then return false
         if m.rowIndex >= 0
             m.rowIndex = m.rowIndex - 1
             if m.rowIndex = -1 then m.col = 0
@@ -115,7 +109,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.col = 0
             paint()
         else
-            m.top.event = { type: "left" }
+            return false
         end if
         return true
     else if key = "OK"

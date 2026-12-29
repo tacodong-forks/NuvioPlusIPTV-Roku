@@ -15,25 +15,23 @@ sub build()
     for each c in chips
         g = m.list.createChild("Group")
         g.translation = [x, 0]
-        bg = g.createChild("Poster")
-        bg.uri = "pkg:/images/pill.9.png"
-        bg.width = 460
-        bg.height = 72
+        frame = Mui_Box(g, "pkg:/images/card.9.png")
+        Mui_SizeBox(frame, 564, 88)
         cap = g.createChild("Label")
-        cap.translation = [28, 0]
-        cap.height = 72
+        cap.translation = [28, 10]
+        cap.width = 470
+        cap.height = 30
         cap.vertAlign = "center"
         cap.font = "font:SmallSystemFont"
         cap.font.size = 24
         cap.text = c.label
-        capW = cap.boundingRect().width
         value = g.createChild("Label")
-        value.translation = [28 + capW + 14, 0]
-        value.width = 460 - (28 + capW + 14) - 64
-        value.height = 72
+        value.translation = [28, 41]
+        value.width = 470
+        value.height = 35
         value.vertAlign = "center"
         value.font = "font:SmallBoldSystemFont"
-        value.font.size = 26
+        value.font.size = 27
         value.text = c.value
         chev = g.createChild("Poster")
         chev.uri = "pkg:/images/s/chevron_36.png"
@@ -41,9 +39,9 @@ sub build()
         chev.height = 28
         chev.rotation = -1.5708
         chev.scaleRotateCenter = [14, 14]
-        chev.translation = [406, 22]
-        m.nodes.Push({ bg: bg, cap: cap, value: value, chev: chev })
-        x = x + 484
+        chev.translation = [508, 30]
+        m.nodes.Push({ frame: frame, cap: cap, value: value, chev: chev })
+        x = x + 584
     end for
     if m.index >= m.nodes.Count() then m.index = 0
     paint()
@@ -54,17 +52,13 @@ sub paint()
     focused = m.top.isInFocusChain()
     for i = 0 to m.nodes.Count() - 1
         n = m.nodes[i]
-        if focused and i = m.index
-            n.bg.blendColor = "0xFFFFFFFF"
-            n.cap.color = "0x3A3A44FF"
-            n.value.color = "0x0C0C0FFF"
-            n.chev.blendColor = "0x0C0C0FFF"
-        else
-            n.bg.blendColor = "0x1C1C22FF"
-            n.cap.color = "0x8E8E9CFF"
-            n.value.color = "0xF2F2F7FF"
-            n.chev.blendColor = "0x8E8E9CFF"
-        end if
+        on = focused and i = m.index
+        fill = Mui_Color("card")
+        if on then fill = Mui_Color("focus")
+        Mui_PaintBox(n.frame, fill, on)
+        n.cap.color = "0xB0B0B0FF"
+        n.value.color = "0xFFFFFFFF"
+        n.chev.blendColor = "0xB0B0B0FF"
     end for
 end sub
 
