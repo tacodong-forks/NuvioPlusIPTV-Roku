@@ -563,10 +563,13 @@ function Settings_Model() as object
     about.rows.Push(Set_Info("formats", L("Formatos compatibles"), formats + chr(10) + L("Según tu Roku y tu tele. La reproducción automática evita lo que no es compatible."), ""))
 
     conn = Conn_Sections(integ)
-    sections = [account, profilesSection, party, appearance, layout, content, integration, conn[0], conn[1]]
+    sections = [account, profilesSection, party, appearance, layout, content, playback]
+    appearance.divider = true
+    integration.divider = true
+    advanced.divider = true
     if Live_On() then sections.Push(Live_Sections())
     sections.Push(NuTube_Section())
-    sections.Append([fusion, playback, tracking, advanced, about])
+    sections.Append([integration, tracking, advanced, about, conn[0], conn[1], fusion])
     return { sections: sections }
 end function
 
