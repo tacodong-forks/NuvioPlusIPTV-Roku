@@ -948,6 +948,15 @@ function Str_HasForeign(text as string) as boolean
     return false
 end function
 
+' Small capitals, which some source lists use for languages, as plain letters.
+' The Roku font has none of them.
+function Str_SmallCap(cp as integer) as string
+    if cp < 592 or (cp > 687 and cp < 7424) or (cp > 7458 and cp <> 42800 and cp <> 42801) then return ""
+    caps = { "7424": "A", "665": "B", "7428": "C", "7429": "D", "7431": "E", "42800": "F", "610": "G", "668": "H", "618": "I", "7434": "J", "7435": "K", "671": "L", "7437": "M", "628": "N", "7439": "O", "7448": "P", "640": "R", "42801": "S", "7451": "T", "7452": "U", "7456": "V", "7457": "W", "655": "Y", "7458": "Z" }
+    if caps.DoesExist(cp.ToStr()) then return caps[cp.ToStr()]
+    return ""
+end function
+
 function Str_Glyphs(text as string) as string
     if Str_Plain(text) then return text
     keep = { "8211": true, "8212": true, "8216": true, "8217": true, "8220": true, "8221": true, "8226": true, "8230": true }
@@ -984,6 +993,7 @@ function Str_Glyphs(text as string) as string
         else
             if flag <> "" then flag = ""
             simple = Str_Vietnamese(cp)
+            if simple = "" then simple = Str_SmallCap(cp)
             if simple <> ""
                 dirty = true
                 out = out + simple

@@ -288,7 +288,10 @@ sub drawRow(r as object, index as integer, slot as integer, y as integer)
     if Bool_Of(r.disabled, false) then n.g.opacity = 0.4
     n.heading.text = Str_Of(r.label)
     n.title.setFields({ text: Str_Of(r.label), horizAlign: "left", translation: [36, 0], height: 124, vertAlign: "center", width: 678 })
-    n.desc.setFields({ text: Str_Of(r.desc), translation: [36, 60], width: 678, horizAlign: "left" })
+    ' Beside a switch or nothing there is room for longer lines.
+    w = 678
+    if n.track.visible or Str_Of(r.value) = "" then w = 930
+    n.desc.setFields({ text: Str_Of(r.desc), translation: [36, 58], width: w, horizAlign: "left" })
     if n.desc.visible then n.title.setFields({ translation: [36, 14], height: 44 })
     if n.logo.visible
         n.title.setFields({ translation: [0, 132], width: 1116, height: 42, horizAlign: "center" })

@@ -214,7 +214,7 @@ sub onExtra()
         y = y + 104
         if m.seasonPosterMode then y = y + 246
         m.layoutInfo.episodesY = y
-        clip = Det_Clip(244, y, 1636, 426)
+        clip = Det_Clip(148, y, 1732, 426)
         m.epGroup = clip.createChild("Group")
         buildEpisodes()
         y = y + 446
@@ -327,7 +327,7 @@ function Det_NewEpisode() as object
     body.setFields({ font: "font:SmallSystemFont", width: 576, wrap: true, maxLines: 3, color: "0xE0E0E0FF" })
     body.font.size = 30
     info = g.createChild("Label")
-    info.setFields({ font: "font:SmallSystemFont", translation: [32, 342], width: 576, height: 32, color: "0xD0D0D0FF" })
+    info.setFields({ font: "font:SmallSystemFont", translation: [32, 352], width: 576, height: 32, color: "0xD0D0D0FF" })
     info.font.size = 24
     return { g: g, pic: pic, ring: ring, track: track, bar: bar, checked: checked, title: title, body: body, info: info }
 end function
@@ -360,9 +360,9 @@ sub Det_PaintEpisodes()
                 n.info.text = Str_Of(e.meta)
                 if Str_Of(e.rating) <> "" then n.info.text = "IMDb " + e.rating + "  ·  " + n.info.text
                 h = Int(n.body.boundingRect().height)
-                if h > 108 then h = 108
-                n.body.translation = [32, 338 - h]
-                n.title.translation = [32, 280 - h]
+                if h > 130 then h = 130
+                n.body.translation = [32, 344 - h]
+                n.title.translation = [32, 288 - h]
             end if
         end for
     end if
