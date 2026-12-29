@@ -17,7 +17,8 @@ Not released yet.
   - The pause screen appears after 5 seconds, and Back closes it instead of the movie.
   - White is the usual accent color, and playing the next episode by itself and "Still watching?" are off until you turn them on.
   - Discover no longer covers the bottom row of the Search keyboard.
-- Emoji in channel and group names no longer show as empty boxes.
+- Emoji and Vietnamese letters no longer show as empty boxes.
+- Xtream channels with a number above 10 million play, and no longer get mixed up with each other. Favorites and other settings saved for those channels have to be set again.
 - Sports keeps looking when it opens before your channels have loaded, and no longer lists channels named after another game or headings in the channel list.
 - **Catch-up**, on channels whose provider keeps past programs (Xtream accounts and M3U playlists). These show "Catch-up" and the number of days in the guide.
   - Press `*` on a channel for **Watch from the beginning** and **Past programs**, sorted by day.
