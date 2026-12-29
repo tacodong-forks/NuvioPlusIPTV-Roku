@@ -35,18 +35,18 @@ function Mui_Box(parent as object, image as string) as object
     return { g: g, ring: ring, bg: bg }
 end function
 
-sub Mui_SizeBox(box as object, w as integer, h as integer)
-    box.ring.width = w + 8
-    box.ring.height = h + 8
-    box.bg.width = w
-    box.bg.height = h
+sub Mui_SizeBox(bx as object, w as integer, h as integer)
+    bx.ring.width = w + 8
+    bx.ring.height = h + 8
+    bx.bg.width = w
+    bx.bg.height = h
 end sub
 
 ' fill: a solid color, or the outline would show through.
-sub Mui_PaintBox(box as object, fill as string, focused as boolean)
-    box.bg.blendColor = fill
-    box.ring.visible = focused
-    if focused then box.ring.blendColor = Mui_Color("accent")
+sub Mui_PaintBox(bx as object, fill as string, focused as boolean)
+    bx.bg.blendColor = fill
+    bx.ring.visible = focused
+    if focused then bx.ring.blendColor = Mui_Color("accent")
 end sub
 
 ' A round top button: only its icon, and its name too while selected or focused.
