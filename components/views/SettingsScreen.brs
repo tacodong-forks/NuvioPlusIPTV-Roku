@@ -15,12 +15,13 @@ sub init()
     m.rowIndex = 0
     m.offset = 0
     m.navOffset = 0
+    m.groupId = ""
     m.zone = "nav"
     m.listHeight = 768
     m.navVisible = 7
     m.navNodes = []
     m.rowNodes = []
-    m.icons = { account: "set_account", profiles: "set_profiles", party: "set_party", appearance: "set_appearance", layout: "set_layout", content: "set_content", integration: "set_integration", debrid: "set_debrid", servers: "set_servers", live: "set_live", nutube: "ic_nutube", fusion: "set_fusion", playback: "set_playback", tracking: "set_tracking", advanced: "set_advanced", about: "set_about" }
+    m.icons = { account: "set_account", profiles: "set_profiles", party: "set_party", appearance: "set_appearance", layout: "set_layout", content: "set_content", integration: "set_integration", debrid: "set_debrid", servers: "set_servers", live: "set_live", nutube: "set_live", fusion: "set_fusion", playback: "set_playback", tracking: "set_tracking", advanced: "set_advanced", about: "set_about" }
     m.rowsTimer = m.top.createChild("Timer")
     m.rowsTimer.duration = 0.14
     m.rowsTimer.repeat = false
@@ -44,6 +45,7 @@ sub onReset()
     m.rowIndex = 0
     m.offset = 0
     m.navOffset = 0
+    m.groupId = ""
     m.zone = "nav"
     render()
 end sub
@@ -169,8 +171,11 @@ sub drawRows()
     list = sections()
     if list.Count() = 0 then return
     section = list[m.sectionIndex]
+    group = Set_CurrentGroup()
     m.sectionTitle.text = section.label
+    if group <> invalid then m.sectionTitle.text = group.label
     m.sectionSubtitle.text = Str_Of(section.subtitle)
+    if group <> invalid then m.sectionSubtitle.text = section.label
     rows = currentRows()
     if m.rowIndex >= rows.Count() then m.rowIndex = rows.Count() - 1
     if m.rowIndex >= 0 and not isFocusable(rows[m.rowIndex]) then m.rowIndex = nextFocusable(rows, m.rowIndex, 1)
@@ -320,9 +325,31 @@ sub paint()
     end for
 end sub
 
+function Set_CurrentGroup() as dynamic
+    list = sections()
+    if m.groupId = "" or m.sectionIndex >= list.Count() then return invalid
+    for each row in list[m.sectionIndex].rows
+        if row.id = m.groupId and row.kind = "group" then return row
+    end for
+    return invalid
+end function
+
+sub Set_CloseGroup()
+    id = m.groupId
+    m.groupId = ""
+    m.offset = 0
+    rows = currentRows()
+    for i = 0 to rows.Count() - 1
+        if rows[i].id = id then m.rowIndex = i
+    end for
+    renderRows()
+end sub
+
 function currentRows() as object
     list = sections()
     if list.Count() = 0 then return []
+    group = Set_CurrentGroup()
+    if group <> invalid then return group.rows
     rows = list[m.sectionIndex].rows
     if type(rows) <> "roArray" then return []
     return rows
@@ -345,7 +372,9 @@ function Settings_Key(key as string, press as boolean) as boolean
     if not press then return false
     list = sections()
     if key = "back"
-        if m.zone = "rows"
+        if m.groupId <> ""
+            Set_CloseGroup()
+        else if m.zone = "rows"
             m.zone = "nav"
             paint()
         else
@@ -392,12 +421,23 @@ function Settings_Key(key as string, press as boolean) as boolean
             renderRows()
         end if
     else if key = "left"
-        m.zone = "nav"
-        paint()
+        if m.groupId <> ""
+            Set_CloseGroup()
+        else
+            m.zone = "nav"
+            paint()
+        end if
     else if key = "OK"
         if m.rowIndex >= 0 and m.rowIndex < rows.Count()
             r = rows[m.rowIndex]
-            if Str_Of(r.kind) <> "info" then m.top.event = { section: list[m.sectionIndex].id, row: Str_Of(r.id) }
+            if r.kind = "group"
+                m.groupId = r.id
+                m.rowIndex = 0
+                m.offset = 0
+                renderRows()
+            else if isFocusable(r)
+                m.top.event = { section: list[m.sectionIndex].id, row: r.id }
+            end if
         end if
     end if
     return true

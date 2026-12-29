@@ -430,9 +430,14 @@ end sub
 
 function Live_Sections() as object
     sec = { id: "live", label: L("TV en vivo"), subtitle: L("Listas M3U y cuentas Xtream"), rows: [] }
-    sec.rows.Push(Set_Header(L("Listas")))
+    playlists = [Set_Header(L("Listas y guías"))]
+    guide = []
+    watching = []
+    home = []
+    parental = []
+    device = []
     lists = Live_Lists()
-    if lists.Count() = 0 then sec.rows.Push(Set_Info("liveNone", L("Todavía no hay listas."), L("Agrega una lista M3U o una cuenta Xtream para ver canales en vivo con su guía."), ""))
+    if lists.Count() = 0 then playlists.Push(Set_Info("liveNone", L("Todavía no hay listas."), L("Agrega una lista M3U o una cuenta Xtream para ver canales en vivo con su guía."), ""))
     for each lst in lists
         kind = "M3U"
         if Str_Of(lst.type) = "xtream" then kind = "Xtream"
@@ -448,15 +453,12 @@ function Live_Sections() as object
             desc = desc + chr(10) + L("Compartida con {p}").Replace("{p}", Iptv_ShareNames(lst))
         end if
         if Str_Of(lst.epg) <> "" then desc = desc + chr(10) + L("Guía: {u}").Replace("{u}", Str_Of(lst.epg))
-        sec.rows.Push(Set_Row("liveList:" + lst.id, Str_Of(lst.name), desc, status))
+        playlists.Push(Set_Row("liveList:" + lst.id, Str_Of(lst.name), desc, status))
     end for
-    sec.rows.Push(Set_Header(L("Agregar")))
-    sec.rows.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
-    sec.rows.Push(Set_Row("liveAdd:xtream", L("Cuenta Xtream"), L("Servidor, usuario y contraseña de tu proveedor. La guía se carga sola."), ""))
-    sec.rows.Push(Source_AddRow())
-    Stalker_AddRow(sec.rows)
-    SSync_Rows(sec.rows)
-    sec.rows.Push(Set_Header(L("Guía (EPG)")))
+    playlists.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
+    playlists.Push(Set_Row("liveAdd:xtream", L("Cuenta Xtream"), L("Servidor, usuario y contraseña de tu proveedor. La guía se carga sola."), ""))
+    playlists.Push(Source_AddRow())
+    Stalker_AddRow(playlists)
     if m.liveStats = invalid or m.liveStats.pid <> Iptv_Pid() then m.liveStats = { pid: Iptv_Pid(), epgs: ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json")), stat: ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json")) }
     epgs = m.liveStats.epgs
     if type(epgs) <> "roAssociativeArray" then epgs = {}
@@ -499,41 +501,46 @@ function Live_Sections() as object
                 lines.Push(line)
             end for
         end if
-        sec.rows.Push(Set_Row("liveEpg:" + lst.id, L("Guía de {n}").Replace("{n}", Str_Of(lst.name)), lines.Join(chr(10)), status))
+        playlists.Push(Set_Row("liveEpg:" + lst.id, L("Guía de {n}").Replace("{n}", Str_Of(lst.name)), lines.Join(chr(10)), status))
     end for
-    sec.rows.Push(Set_Row("liveRefresh", L("Actualizar canales y guía"), L("Vuelve a descargar las listas y la guía ahora."), ""))
+    playlists.Push(Set_Row("liveRefresh", L("Actualizar canales y guía"), L("Vuelve a descargar las listas y la guía ahora."), ""))
     pr = Iptv_Prefs()
-    sec.rows.Push(Set_Header(L("Cómo se ve la guía")))
-    sec.rows.Push(Set_Row("liveSet:size", L("Tamaño de la guía"), L("Compacta muestra más canales a la vez; Grande, letras más grandes."), Live_SizeName(Str_Of(pr.size))))
-    sec.rows.Push(Set_Toggle("liveSet:nums", L("Números de canal"), "", Bool_Of(pr.nums, true)))
-    sec.rows.Push(Set_Toggle("liveSet:logos", L("Logos de los canales"), "", Bool_Of(pr.logos, true)))
-    sec.rows.Push(Set_Toggle("liveSet:names", L("Nombres de los canales"), "", Bool_Of(pr.names, true)))
-    sec.rows.Push(Set_Toggle("liveSet:twoLine", L("Nombres en dos líneas"), L("Para nombres largos."), Bool_Of(pr.twoLine, false)))
-    sec.rows.Push(Set_Toggle("liveSet:times", L("Horario en cada programa"), "", Bool_Of(pr.times, true)))
-    sec.rows.Push(Set_Toggle("liveSet:nowLine", L("Línea de la hora actual"), "", Bool_Of(pr.nowLine, true)))
-    sec.rows.Push(Set_Toggle("liveSet:markPlaying", L("Marcar el canal que se está viendo"), L("Un borde rojo en el canal que suena."), Bool_Of(pr.markPlaying, true)))
-    sec.rows.Push(Set_Toggle("liveSet:tmdbArt", L("Imágenes de películas y series"), L("Si la guía no trae imagen, la busca en TMDB por el título del programa. Necesita tu clave de TMDB."), Bool_Of(pr.tmdbArt, true)))
-    sec.rows.Push(Set_Toggle("liveSet:preview", L("Vista previa"), L("Reproduce el canal en la esquina al quedarte en él."), Bool_Of(pr.preview, true)))
-    sec.rows.Push(Set_Header(L("Al abrir TV en vivo")))
-    sec.rows.Push(Set_Toggle("liveSet:lastGroup", L("Abrir en el último grupo"), "", Bool_Of(pr.lastGroup, true)))
-    sec.rows.Push(Set_Toggle("liveSet:startLast", L("Empezar en el último canal"), L("Abre directo en pantalla completa el último canal que viste."), Bool_Of(pr.startLast, false)))
-    sec.rows.Push(Set_Header(L("Reproducción")))
-    sec.rows.Push(Set_Toggle("liveSet:reconnect", L("Reconectar solo"), L("Si el canal se corta o se congela, vuelve a conectarse."), Bool_Of(pr.reconnect, true)))
-    sec.rows.Push(Set_Toggle("liveSet:backup", L("Cambiar a otra opción si falla"), L("Si el canal tiene varias opciones y una no funciona, pasa sola a la siguiente."), Bool_Of(pr.backup, true)))
-    sec.rows.Push(Set_Toggle("liveSet:rememberTracks", L("Recordar audio y subtítulos de cada canal"), "", Bool_Of(pr.rememberTracks, true)))
-    sec.rows.Push(Set_Toggle("liveSet:reverseZap", L("Invertir Arriba y Abajo"), L("Arriba baja de canal y Abajo sube."), Bool_Of(pr.reverseZap, false)))
-    sec.rows.Push(Set_Row("liveSet:barSecs", L("Tiempo de la barra del canal"), L("Cuánto se queda la información al cambiar de canal."), ToInt(pr.barSecs, 6).ToStr() + " s"))
-    sec.rows.Push(Set_Header(L("Actualización y hora")))
-    sec.rows.Push(Set_Row("liveSet:listHours", L("Actualizar las listas cada"), "", ToInt(pr.listHours, 12).ToStr() + " h"))
-    sec.rows.Push(Set_Row("liveSet:epgHours", L("Actualizar la guía cada"), "", ToInt(pr.epgHours, 6).ToStr() + " h"))
-    sec.rows.Push(Live_ModeRow())
-    sec.rows.Push(Set_Row("liveSet:epgShift", L("Ajustar la hora de la guía"), L("Si los programas salen adelantados o atrasados."), Live_ShiftName(ToInt(pr.epgShift, 0))))
-    sec.rows.Push(Set_Header(L("Canales")))
+    guide.Push(Set_Header(L("Diseño de la guía")))
+    guide.Push(Set_Row("liveSet:size", L("Tamaño de la guía"), L("Compacta muestra más canales a la vez; Grande, letras más grandes."), Live_SizeName(Str_Of(pr.size))))
+    guide.Push(Set_Toggle("liveSet:nums", L("Números de canal"), "", Bool_Of(pr.nums, true)))
+    guide.Push(Set_Toggle("liveSet:logos", L("Logos de los canales"), "", Bool_Of(pr.logos, true)))
+    guide.Push(Set_Toggle("liveSet:names", L("Nombres de los canales"), "", Bool_Of(pr.names, true)))
+    guide.Push(Set_Toggle("liveSet:twoLine", L("Nombres en dos líneas"), L("Para nombres largos."), Bool_Of(pr.twoLine, false)))
+    guide.Push(Set_Toggle("liveSet:times", L("Horario en cada programa"), "", Bool_Of(pr.times, true)))
+    guide.Push(Set_Toggle("liveSet:nowLine", L("Línea de la hora actual"), "", Bool_Of(pr.nowLine, true)))
+    guide.Push(Set_Toggle("liveSet:markPlaying", L("Marcar el canal que se está viendo"), L("Un borde rojo en el canal que suena."), Bool_Of(pr.markPlaying, true)))
+    guide.Push(Set_Toggle("liveSet:tmdbArt", L("Imágenes de películas y series"), L("Si la guía no trae imagen, la busca en TMDB por el título del programa. Necesita tu clave de TMDB."), Bool_Of(pr.tmdbArt, true)))
+    home.Push(Set_Header(L("Al abrir TV en vivo")))
+    home.Push(Set_Toggle("liveSet:lastGroup", L("Abrir en el último grupo"), "", Bool_Of(pr.lastGroup, true)))
+    home.Push(Set_Toggle("liveSet:startLast", L("Empezar en el último canal"), L("Abre directo en pantalla completa el último canal que viste."), Bool_Of(pr.startLast, false)))
+    home.Push(Set_Header(L("TV en vivo en Nuvio")))
+    home.Push(Set_Toggle("liveSet:preview", L("Vista previa"), L("Reproduce el canal en la esquina al quedarte en él."), Bool_Of(pr.preview, true)))
+    watching.Push(Set_Header(L("Al cambiar de canal")))
+    watching.Push(Set_Toggle("liveSet:reconnect", L("Reconectar solo"), L("Si el canal se corta o se congela, vuelve a conectarse."), Bool_Of(pr.reconnect, true)))
+    watching.Push(Set_Toggle("liveSet:backup", L("Cambiar a otra opción si falla"), L("Si el canal tiene varias opciones y una no funciona, pasa sola a la siguiente."), Bool_Of(pr.backup, true)))
+    watching.Push(Set_Toggle("liveSet:reverseZap", L("Invertir Arriba y Abajo"), L("Arriba baja de canal y Abajo sube."), Bool_Of(pr.reverseZap, false)))
+    watching.Push(Set_Row("liveSet:barSecs", L("Tiempo de la barra del canal"), L("Cuánto se queda la información al cambiar de canal."), ToInt(pr.barSecs, 6).ToStr() + " s"))
+    watching.Push(Set_Header(L("Imagen y sonido")))
+    watching.Push(Set_Toggle("liveSet:rememberTracks", L("Recordar audio y subtítulos de cada canal"), "", Bool_Of(pr.rememberTracks, true)))
+    guide.Push(Set_Header(L("Programación de la guía")))
+    guide.Push(Set_Row("liveSet:listHours", L("Actualizar las listas cada"), "", ToInt(pr.listHours, 12).ToStr() + " h"))
+    guide.Push(Set_Row("liveSet:epgHours", L("Actualizar la guía cada"), "", ToInt(pr.epgHours, 6).ToStr() + " h"))
+    device.Push(Live_ModeRow())
+    guide.Push(Set_Row("liveSet:epgShift", L("Ajustar la hora de la guía"), L("Si los programas salen adelantados o atrasados."), Live_ShiftName(ToInt(pr.epgShift, 0))))
+    playlists.Push(Set_Header(L("Canales")))
+    parental.Push(Set_Header(L("Control parental")))
     hid = Iptv_Store("Hidden").Count() + Iptv_Store("HiddenGroups").Count()
-    sec.rows.Push(Set_Row("liveUnhide", L("Canales y grupos ocultos"), L("Elige para volver a mostrarlos todos. Para ocultar, presiona * en un canal o en un grupo."), hid.ToStr()))
+    playlists.Push(Set_Row("liveUnhide", L("Canales y grupos ocultos"), L("Elige para volver a mostrarlos todos. Para ocultar, presiona * en un canal o en un grupo."), hid.ToStr()))
     pinState = L("Sin PIN")
     if Str_Of(pr.pin) <> "" then pinState = L("Activado")
-    sec.rows.Push(Set_Row("livePin", L("PIN"), L("Para bloquear grupos. En la lista de grupos, presiona * en un grupo y elige Bloquear con PIN."), pinState))
+    parental.Push(Set_Row("livePin", L("PIN"), L("Para bloquear grupos. En la lista de grupos, presiona * en un grupo y elige Bloquear con PIN."), pinState))
+    device.Insert(0, Set_Header(L("Configurar para este televisor")))
+    sec.rows = [Set_Group("playlists", L("Canales y listas"), playlists), Set_Group("guide", L("Guía de TV"), guide), Set_Group("watching", L("Viendo"), watching), Set_Group("homeMenu", L("Inicio y menú"), home), Set_Group("parental", L("Control parental"), parental), Set_Group("device", L("Internet y aplicación"), device)]
     return sec
 end function
 
