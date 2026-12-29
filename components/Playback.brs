@@ -2144,6 +2144,8 @@ sub closePlayer_Run(save as boolean)
         if m.detailsOpen then renderDetailButtons()
         if m.streamsOpen
             m.streamsScreen.fromStart = false
+            at = St_ResumeFor(m.ctx.videoId)
+            if at > 0 then m.streamsScreen.resume = Fmt_Time(at) else m.streamsScreen.resume = ""
             focusCurrent()
         else if m.stack.Count() > 0
             renderMenu(m.stack.Peek().focus)

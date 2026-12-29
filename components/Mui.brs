@@ -26,11 +26,14 @@ end function
 ' A rounded box with a 4 px outline around it for focus.
 function Mui_Box(parent as object, image as string) as object
     g = parent.createChild("Group")
+    ' At once: while posters load, these shapes would wait seconds for their turn.
     ring = g.createChild("Poster")
+    ring.loadSync = true
     ring.uri = image
     ring.translation = [-4, -4]
     ring.visible = false
     bg = g.createChild("Poster")
+    bg.loadSync = true
     bg.uri = image
     return { g: g, ring: ring, bg: bg }
 end function

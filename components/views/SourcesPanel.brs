@@ -90,6 +90,7 @@ sub Chips_Build()
         g = m.chipsGroup.createChild("Group")
         g.translation = [x, 0]
         pill = g.createChild("Poster")
+        pill.loadSync = true
         pill.uri = "pkg:/images/pill.9.png"
         pill.height = 58
         label = g.createChild("Label")

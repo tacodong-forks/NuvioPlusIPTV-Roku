@@ -115,6 +115,7 @@ function Sheet_MakeRow(withDivider as boolean, withSwatch as boolean) as object
         div.color = "0x2C2C30FF"
     end if
     hl = g.createChild("Poster")
+    hl.loadSync = true
     hl.uri = "pkg:/images/row.9.png"
     if m.cards
         hl.width = m.sheetW - m.pad * 2
@@ -343,6 +344,7 @@ sub Sheet_PaintSlot(n as object, active as boolean)
                 n.edge = n.g.createChild("Poster")
                 n.g.removeChild(n.edge)
                 n.g.insertChild(n.edge, 0)
+                n.edge.loadSync = true
                 n.edge.uri = "pkg:/images/row.9.png"
                 n.edge.translation = [n.hl.translation[0] - 4, n.hl.translation[1] - 4]
                 n.edge.width = n.hl.width + 8
