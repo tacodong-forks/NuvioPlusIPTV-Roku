@@ -21,13 +21,14 @@ sub Nav_Build()
     m.entries.removeChildrenIndex(m.entries.getChildCount(), 0)
     m.defs = [{ id: "profile", label: L("Perfil"), icon: "", y: 56, my: 52 }]
     items = [{ id: "home", label: L("Inicio"), icon: "pkg:/images/ic_home.png" }]
+    ' The order of our Android TV app, not upstream's (which has Live TV second).
+    if m.top.discover then items.Push({ id: "discover", label: L("Descubrir"), icon: "pkg:/images/ic_discover.png" })
+    items.Push({ id: "search", label: L("Buscar"), icon: "pkg:/images/ic_search.png" })
+    items.Push({ id: "library", label: L("Biblioteca"), icon: "pkg:/images/ic_library.png" })
+    if m.top.calendar then items.Push({ id: "calendar", label: L("Calendario"), icon: "pkg:/images/ic_calendar.png" })
     if m.top.live then items.Push({ id: "live", label: L("En vivo"), icon: "pkg:/images/ic_live.png" })
     if m.top.sports then items.Push({ id: "sports", label: L("Deportes"), icon: "pkg:/images/ic_sports.png" })
     if m.top.nutube then items.Push({ id: "nutube", label: "NuTube", icon: "pkg:/images/ic_nutube.png" })
-    items.Push({ id: "search", label: L("Buscar"), icon: "pkg:/images/ic_search.png" })
-    if m.top.discover then items.Push({ id: "discover", label: L("Descubrir"), icon: "pkg:/images/ic_discover.png" })
-    items.Push({ id: "library", label: L("Biblioteca"), icon: "pkg:/images/ic_library.png" })
-    if m.top.calendar then items.Push({ id: "calendar", label: L("Calendario"), icon: "pkg:/images/ic_calendar.png" })
     items.Push({ id: "settings", label: L("Ajustes"), icon: "pkg:/images/ic_settings.png" })
     ' Keep the last 76px pill 52px above the bottom, even with all entries on.
     y = 400

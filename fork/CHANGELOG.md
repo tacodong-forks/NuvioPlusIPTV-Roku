@@ -9,6 +9,7 @@ Not released yet.
 - Based on Nuvio TV for Roku 0.2.2, IPTV edition.
 - Own name, icon and splash screen.
 - Looks for new versions in this repository.
+- The side menu is in the same order as our Android TV app: Home, Discover, Search, Library, Calendar, Live TV, Sports, NuTube, Settings.
 - **Catch-up**, on channels whose provider keeps past programs (Xtream accounts and M3U playlists). These show "Catch-up" and the number of days in the guide.
   - Press `*` on a channel for **Watch from the beginning** and **Past programs**, sorted by day.
   - While watching, press Left to go back to an earlier program and OK to play it.
