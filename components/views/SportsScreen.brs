@@ -78,6 +78,16 @@ function Sports_Card(parent as object) as object
     badge = Sa_Chip(art.g, 113, 29, 18)
     badge.g.translation = [10, 10]
     league = Sa_Label(art.g, 122, 10, 169, 29, 18, true, "right")
+    paintA = art.g.createChild("Poster")
+    paintB = art.g.createChild("Poster")
+    for each tint in [paintA, paintB]
+        tint.uri = "pkg:/images/card.9.png"
+        tint.width = 141
+        tint.height = 120
+        tint.opacity = 0.44
+    end for
+    paintA.translation = [7, 40]
+    paintB.translation = [154, 40]
     a = Sa_Crest(art.g, 34, 44, 96)
     b = Sa_Crest(art.g, 172, 44, 96)
     title = Sa_Label(g, 0, 176, 302, 33, 24, true, "center")
@@ -85,7 +95,7 @@ function Sports_Card(parent as object) as object
     note.color = "0xB9B9B9FF"
     body = Sa_Label(art.g, 16, 48, 270, 98, 25, true, "center")
     body.wrap = true
-    return { g: g, art: art, badge: badge, league: league, a: a, b: b, title: title, note: note, body: body, id: "", rev: -1 }
+    return { g: g, art: art, badge: badge, league: league, a: a, b: b, paintA: paintA, paintB: paintB, title: title, note: note, body: body, id: "", rev: -1 }
 end function
 
 function Sports_Band(parent as object, w as integer, h as integer, crest as integer, hero as boolean) as object
@@ -121,6 +131,7 @@ sub onView()
         if m.mode = "all" then m.barAt = 1
     end if
     if oldOffset <> v.offset or m.dateOffset = invalid then m.dateOffset = v.offset
+    if m.dateOffset < v.days[0].offset or m.dateOffset > v.days[5].offset then m.dateOffset = v.days[0].offset
     if not v.hasFollows and m.mode = "my" and m.hadFollows
         m.mode = "all"
         m.barAt = 1
@@ -404,6 +415,8 @@ sub Sports_PaintCard(c as object, ev as object)
         a = ev.home
         b = ev.away
     end if
+    Sa_TeamTint(c.paintA, a)
+    Sa_TeamTint(c.paintB, b)
     Sa_PaintCrest(c.a, a)
     Sa_PaintCrest(c.b, b)
     c.body.visible = a = invalid and b = invalid
@@ -413,7 +426,8 @@ sub Sports_PaintCard(c as object, ev as object)
         d = CreateObject("roDateTime")
         d.FromSeconds(ev.a)
         d.ToLocalTime()
-        dateText = d.AsDateString("short-date")
+        parts = Fmt_Date(d.GetYear().ToStr() + "-" + d.GetMonth().ToStr() + "-" + d.GetDayOfMonth().ToStr()).Split(" ")
+        dateText = parts[0] + " " + parts[1]
         if hint <> "" then hint = dateText + "  ·  " + hint else hint = dateText
     end if
     c.note.text = hint
@@ -463,6 +477,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.view = invalid then return false
+    m.global.setField("uiAct", "SportsScreen.onKeyEvent")
     if m.global.hasField("activity") then m.global.activity = true
     if key = "options"
         id = ""

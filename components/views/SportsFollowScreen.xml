@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/SportsArt.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/SportsFollowScreen.brs" />
     <children>

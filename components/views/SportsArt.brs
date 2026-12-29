@@ -35,7 +35,7 @@ sub Sa_PaintCrest(c as object, team as dynamic)
     name = Str_Of(team.abbr)
     if name = "" then name = Left(Str_Of(team.name), 3)
     c.initials.text = UCase(name)
-    uri = Str_Of(team.logo)
+    uri = Sa_LogoUri(Str_Of(team.logo), c.logo.loadWidth)
     if c.logo.uri <> uri then c.logo.uri = uri
     c.logo.visible = uri <> ""
     ' Keep the fallback behind the texture, but not behind transparent loaded logos.
@@ -64,4 +64,20 @@ function Sa_Chip(parent as object, w as integer, h as integer, size as integer) 
     Mui_SizeBox(p, w, h)
     p.lb = Sa_Label(p.g, 4, 0, w - 8, h, size, true, "center")
     return p
+end function
+
+sub Sa_TeamTint(p as object, team as dynamic)
+    p.visible = false
+    if team = invalid then return
+    hex = Str_Of(team.color)
+    if Len(hex) <> 6 or not Sp_Rx("^[0-9a-fA-F]{6}$").IsMatch(hex) then return
+    p.blendColor = "0x" + hex + "FF"
+    p.visible = true
+end sub
+
+function Sa_LogoUri(uri as string, size as integer) as string
+    at = Instr(1, uri, "a.espncdn.com/i/")
+    if at = 0 then return uri
+    if Sp_Rx("/teamlogos/(nfl|nba|wnba|mlb|nhl|ncaa)/500/").IsMatch(uri) then uri = uri.Replace("/500/", "/500-dark/")
+    return "https://a.espncdn.com/combiner/i?img=/i/" + Mid(uri, at + 16) + "&w=" + size.ToStr() + "&h=" + size.ToStr()
 end function

@@ -120,6 +120,7 @@ function Sf_GoTo(id as string) as boolean
             for i = 1 to 60
                 if ev.a < Sp_DayStart(i + 1, now)
                     m.sportsDay = i
+                    m.sportsDateFocus = i
                     m.sportsFirst = i - 2
                     Sports_Load(false)
                     Sports_OpenGame(ev)
@@ -303,6 +304,7 @@ sub Sf_PageEnd()
     m.followDirty = false
     ' Load the list again, whenever it is shown.
     m.sportsData.day = 0
+    m.sportsToday = invalid
     Sf_Changed()
 end sub
 

@@ -103,12 +103,12 @@ sub onSportsTimer()
     if m.page = "sports" and not m.player.visible and m.gamePage = invalid then Sports_Load(false)
 end sub
 
-sub Sports_View(dateFocus = 999 as integer)
+sub Sports_View()
     d = m.sportsData
     saved = Iptv_Store("Sports")
     now = CreateObject("roDateTime").AsSeconds()
     days = []
-    if dateFocus = 999 then dateFocus = m.sportsDay
+    dateFocus = ToInt(m.sportsDateFocus, m.sportsDay)
     if dateFocus < m.sportsFirst then m.sportsFirst = dateFocus
     if dateFocus > m.sportsFirst + 5 then m.sportsFirst = dateFocus - 5
     if m.sportsFirst < -7 then m.sportsFirst = -7
@@ -136,17 +136,17 @@ sub Sports_View(dateFocus = 999 as integer)
         end for
     end if
     follow = Sf_Get()
-    scheduled = Sf_View(events)
     today = Sp_DayStart(0, now)
+    tomorrow = Sp_DayStart(1, now)
     if d.day = today and d.loaded then m.sportsToday = { pid: d.pid, events: d.events, day: today }
     mine = []
-    if m.sportsToday <> invalid and m.sportsToday.pid = d.pid and m.sportsToday.day = today
+    if not Sf_Empty(follow) and m.sportsToday <> invalid and m.sportsToday.pid = d.pid and m.sportsToday.day = today
         for each game in m.sportsToday.events
             if Bool_Of(game.mine, false) then mine.Push(game)
         end for
     end if
     for each game in Sf_State().soon
-        if game.a >= Sp_DayStart(1, now) and Bool_Of(game.mine, false) then mine.Push(game)
+        if game.a >= tomorrow and Bool_Of(game.mine, false) then mine.Push(game)
     end for
     followedLeagues = []
     for each id in follow.leagues
@@ -171,10 +171,10 @@ sub Sports_View(dateFocus = 999 as integer)
     else if d.events.Count() = 0
         if d.failed > 0 then message = L("No se pudieron cargar los resultados. Presiona OK para reintentar.") else message = L("No hay partidos este día en tus ligas.")
     end if
-    message = Sf_Message(message, scheduled)
+    message = Sf_Message(message, events)
     note = L("* Ligas y opciones")
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
-    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, followedLeagues: followedLeagues, mine: mine, sports: sports, dayStart: today, dayEnd: Sp_DayStart(1, now) }
+    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, followedLeagues: followedLeagues, mine: mine, sports: sports, dayStart: today, dayEnd: tomorrow }
     Sports_GameView()
 end sub
 
@@ -186,9 +186,11 @@ sub onSportsEvent()
         focusNav()
     else if ev.action = "day"
         m.sportsDay = ev.offset
+        m.sportsDateFocus = ev.offset
         Sports_Load(false, true)
     else if ev.action = "dates"
-        Sports_View(ev.offset)
+        m.sportsDateFocus = ev.offset
+        Sports_View()
     else if ev.action = "hide"
         saved = Iptv_Store("Sports")
         saved.hide = not Bool_Of(saved.hide, false)
