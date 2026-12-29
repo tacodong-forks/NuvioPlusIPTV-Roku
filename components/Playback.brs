@@ -728,6 +728,34 @@ function episodeTitle(v as object) as string
     return name
 end function
 
+sub Streams_Ask(ids as object)
+    m.streamTask = CreateObject("roSGNode", "StreamTask")
+    m.streamTask.manifests = m.manifests
+    m.streamTask.kind = m.ctx.kind
+    m.streamTask.videoIds = ids
+    m.streamTask.title = Str_Of(m.ctx.title)
+    m.streamTask.observeField("batch", "onStreamBatch")
+    m.streamTask.observeField("streams", "onStreamsLoaded")
+    m.streamTask.control = "RUN"
+end sub
+
+' Asks the add-ons again while something plays. The list changes when all have
+' answered, and stays as it is if none finds anything.
+sub Streams_Reload()
+    ids = m.ctx.videoIds
+    if type(ids) <> "roArray" or ids.Count() = 0 then ids = [m.ctx.videoId]
+    if Str_Of(ids[0]) = "" or Bool_Of(m.ctx.cloud, false)
+        m.player.sourceCards = sourceCards()
+        return
+    end if
+    if m.streamTask <> invalid then return
+    m.ctx.oldPool = m.ctx.streams
+    m.ctx.reused = m.ctx.playingStream
+    m.ctx.pool = []
+    m.ctx.loading = true
+    Streams_Ask(ids)
+end sub
+
 sub fetchStreams()
     ids = m.ctx.videoIds
     if type(ids) <> "roArray" or ids.Count() = 0 then ids = [m.ctx.videoId]
@@ -737,6 +765,8 @@ sub fetchStreams()
     m.ctx.subsExtra = ""
     m.ctx.subsBetter = false
     m.ctx.pool = []
+    ' From a Reload that hadn't finished: another episode's sources.
+    m.ctx.oldPool = invalid
     m.ctx.streams = []
     m.ctx.loading = true
     m.ctx.decided = false
@@ -756,14 +786,7 @@ sub fetchStreams()
         m.ctx.preDone = pre.task.streams <> invalid
     else
         m.ctx.preDone = false
-        m.streamTask = CreateObject("roSGNode", "StreamTask")
-        m.streamTask.manifests = m.manifests
-        m.streamTask.kind = m.ctx.kind
-        m.streamTask.videoIds = ids
-        m.streamTask.title = Str_Of(m.ctx.title)
-        m.streamTask.observeField("batch", "onStreamBatch")
-        m.streamTask.observeField("streams", "onStreamsLoaded")
-        m.streamTask.control = "RUN"
+        Streams_Ask(ids)
     end if
     m.subtitleTask = CreateObject("roSGNode", "SubtitleTask")
     m.subtitleTask.manifests = m.manifests
@@ -910,9 +933,8 @@ sub syncStreams()
     end if
     if m.player.visible
         m.player.sources = sourceLabels()
-    m.player.sourceCards = sourceCards()
-        m.player.sourceCards = sourceCards()
         m.player.sourceIndex = ToInt(m.ctx.sourceIndex, 0)
+        m.player.sourceCards = sourceCards()
     end if
     if m.streamsOpen
         m.streamsScreen.streams = m.ctx.streams
@@ -953,6 +975,8 @@ sub Streams_Done(task as object)
     m.ctx.skipped = task.skipped
     final = task.streams
     if final = invalid then final = []
+    if final.Count() = 0 and type(m.ctx.oldPool) = "roArray" then final = m.ctx.oldPool
+    m.ctx.oldPool = invalid
     m.ctx.pool = final
     syncStreams()
     Subs_FromPool()
@@ -1063,12 +1087,9 @@ function sourceCards() as object
     out = []
     if type(m.ctx.streams) <> "roArray" then return out
     for each item in m.ctx.streams
-        name = Str_OneLine(item.name)
-        desc = Str_OneLine(item.desc)
+        name = Str_Of(item.name)
         if name = "" then name = Str_Of(item.label)
-        badges = []
-        if type(item.badges) = "roArray" then badges = item.badges
-        out.Push({ addon: Str_Of(item.addon), name: Left(name, 90), desc: Left(desc, 140), badges: badges })
+        out.Push({ addon: Str_Of(item.addon), name: name, desc: Str_Of(item.desc), badges: item.badges, chips: item.chips, logo: Str_Of(item.logo) })
     end for
     return out
 end function
@@ -1288,11 +1309,12 @@ sub showPlayer(index as integer)
         audioLang2: Str_Of(St_Pref("audioLang2"))
         subLang: Str_Of(St_Pref("subLang"))
         subLang2: Str_Of(St_Pref("subLang2"))
-        forcedSubs: Bool_Of(St_Pref("forcedSubs"), false)
+        forcedSubs: Bool_Of(St_Pref("forcedSubs"), true)
         originalLang: Str_Of(m.ctx.originalLang)
         videoId: Str_Of(m.ctx.videoId)
         uiLang: Lang_UiCode()
         subDelayMs: St_SubDelay(Str_Of(m.ctx.videoId))
+        trackMemo: St_TrackMemo(Str_Of(m.ctx.metaId))
         pauseOverlay: Bool_Of(St_Pref("pauseOverlay"), true)
         clock: Bool_Of(St_Pref("clock"), true)
         resumeAt: ToInt(m.ctx.startAt, 0)
@@ -1308,6 +1330,8 @@ sub showPlayer(index as integer)
         stripSdh: Bool_Of(St_Pref("stripSdh"), false)
         onlyPreferred: Bool_Of(St_Pref("onlyPrefSubs"), false)
         customSubs: Bool_Of(St_Pref("customSubs"), true)
+        badgeTop: Str_Of(St_Pref("badgePlace")) = "top"
+        addonLogo: Bool_Of(St_Pref("addonLogo"), true)
         badges: Player_Badges()
         subStyle: { size: Str_Of(St_Pref("subSize")), color: Str_Of(St_Pref("subColor")), bg: Str_Of(St_Pref("subBg")), bold: Bool_Of(St_Pref("subBold"), false), edge: Str_Of(St_Pref("subEdge")), offset: ToInt(St_Pref("subOffset"), 0) }
     }
@@ -1610,6 +1634,8 @@ sub Player_Event()
         Party_Menu()
     else if kind = "switch"
         Switch_Attempt(ToInt(ev.position, 0))
+    else if kind = "reloadSources"
+        Streams_Reload()
     else if kind = "source"
         saveProgress()
         playStream(ToInt(ev.index, 0), ToInt(ev.position, 0))
@@ -1677,6 +1703,8 @@ sub Player_Event()
         vid = Str_Of(ev.videoId)
         if vid = "" and m.ctx <> invalid then vid = Str_Of(m.ctx.videoId)
         St_SaveSubDelay(vid, ToInt(ev.delayMs, 0))
+    else if kind = "trackPick"
+        St_SaveTrackMemo(Str_Of(m.ctx.metaId), Str_Of(ev.what), ev.memo)
     else if kind = "subStyle"
         allowed = { subSize: true, subColor: true, subBg: true, subBold: true, subEdge: true, subOffset: true }
         prefKey = Str_Of(ev.key)
@@ -2118,6 +2146,8 @@ sub closePlayer_Run(save as boolean)
         if m.detailsOpen then renderDetailButtons()
         if m.streamsOpen
             m.streamsScreen.fromStart = false
+            at = St_ResumeFor(m.ctx.videoId)
+            if at > 0 then m.streamsScreen.resume = Fmt_Time(at) else m.streamsScreen.resume = ""
             focusCurrent()
         else if m.stack.Count() > 0
             renderMenu(m.stack.Peek().focus)

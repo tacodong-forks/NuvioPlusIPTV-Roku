@@ -26,11 +26,14 @@ end function
 ' A rounded box with a 4 px outline around it for focus.
 function Mui_Box(parent as object, image as string) as object
     g = parent.createChild("Group")
+    ' At once: while posters load, these shapes would wait seconds for their turn.
     ring = g.createChild("Poster")
+    ring.loadSync = true
     ring.uri = image
     ring.translation = [-4, -4]
     ring.visible = false
     bg = g.createChild("Poster")
+    bg.loadSync = true
     bg.uri = image
     return { g: g, ring: ring, bg: bg }
 end function
@@ -78,8 +81,8 @@ function Mui_Button(parent as object, icon as string, text as string, h = 62 as 
 end function
 
 ' Returns the width it takes.
-function Mui_PaintButton(b as object, selected as boolean, focused as boolean) as integer
-    open = selected or focused
+function Mui_PaintButton(b as object, selected as boolean, focused as boolean, named = false as boolean) as integer
+    open = selected or focused or named
     w = b.h
     x = Int((b.h - b.s) / 2)
     if open

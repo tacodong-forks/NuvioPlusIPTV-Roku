@@ -21,6 +21,8 @@ function SSync_Once(p as object) as object
     base = p.base
     revision = "0"
     data = "{}"
+    guides = { list: [] }
+    follows = invalid
     list = { found: false, text: "[]" }
     if r.code = 200
         reply = SSync_ReadReply(r.body)
@@ -31,6 +33,10 @@ function SSync_Once(p as object) as object
         if not list.ok then return { ok: false, code: 200, why: "unreadable" }
         revision = reply.revision
         data = reply.data
+        guides = SSync_ReadGuides(data)
+        follows = SSync_ReadFollows(data, Str_Of(p.pid))
+        WriteAsciiFile("cachefs:/iptv_picks_" + Str_Of(p.pid) + ".json", FormatJson(guides.picks))
+        Dbg_Log("setup sync guides=" + guides.list.Count().ToStr() + " picked by hand=" + guides.picks.Count().ToStr())
     else if r.code <> 404
         return { ok: false, code: r.code, why: "http" }
     end if
@@ -46,7 +52,7 @@ function SSync_Once(p as object) as object
         if r.code = 409 then return { ok: false, code: 409, why: "again" }
         if r.code <> 200 then return { ok: false, code: r.code, why: "http" }
     end if
-    return { ok: true, code: 200, why: "", text: merged.text, base: base }
+    return { ok: true, code: 200, why: "", text: merged.text, base: base, guides: guides.list, follows: follows }
 end function
 
 ' One request, and once more with a fresh sign-in if it was refused.

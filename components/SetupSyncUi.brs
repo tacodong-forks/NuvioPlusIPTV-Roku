@@ -159,6 +159,26 @@ sub SSync_Finish(r as object)
         St_Set("iptvLists", merged.all)
         if m.livePage <> invalid then m.livePage.reload = true
     end if
+    if type(r.guides) = "roArray"
+        had = St_Get("iptvGuides_" + who.pid, [])
+        if FormatJson(had) <> FormatJson(r.guides)
+            St_Set("iptvGuides_" + who.pid, r.guides)
+            if m.livePage <> invalid then m.livePage.reload = true
+        end if
+    end if
+    if type(r.follows) = "roAssociativeArray"
+        old = Sf_Get()
+        ' Per account: what another account doesn't follow was not removed here.
+        was = St_Get("iptvFollowBase_" + who.pid, invalid)
+        if type(was) <> "roAssociativeArray" or Str_Of(was.uid) <> Str_Of(who.uid) then was = { keys: invalid }
+        new0 = Sf_Merge(old, r.follows, was.keys)
+        St_Set("iptvFollowBase_" + who.pid, { uid: who.uid, keys: Sf_Keys(r.follows).Keys() })
+        if FormatJson(new0) <> FormatJson(old)
+            Sf_Save(new0)
+            Sf_Changed()
+            if m.page = "sports" then Sports_Load(false)
+        end if
+    end if
     state.base = merged.base
     SSync_SaveState(who.uid, who.pid, state)
     if FormatJson(merged.gone) <> FormatJson(SSync_Gone(who.pid)) then St_Set("syncgone_" + who.pid, merged.gone)

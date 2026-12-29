@@ -1000,7 +1000,13 @@ sub Live_RenderInfo()
         m.infoTitle.text = name
         isLive = cell <> invalid and cell.a <= now and cell.b > now
         m.infoLine.text = ""
-        if type(Live_Progs(c)) = "roArray" then m.infoDesc.text = L("Sin información del programa.") else m.infoDesc.text = L("Este canal no tiene guía.")
+        if type(Live_Progs(c)) = "roArray"
+            m.infoDesc.text = L("Sin información del programa.")
+        else if m.epgLoading and not m.epgReady
+            m.infoDesc.text = L("Leyendo guía") + "..."
+        else
+            m.infoDesc.text = L("Este canal no tiene guía.")
+        end if
         m.infoTrack.visible = false
         m.infoBar.visible = false
     else

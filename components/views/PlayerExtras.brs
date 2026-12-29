@@ -387,6 +387,7 @@ end sub
 sub Ex_ShowPost(recs as object)
     Ex_SubSyncClose()
     Ex_SetSubPreview(false)
+    if Rails_Open() then Rails_Close(false)
     if m.panel <> invalid and m.panel.visible
         m.panel.visible = false
         m.panel.setFocus(false)
@@ -633,6 +634,7 @@ sub Ex_OnStill_Run()
     if not m.top.stillWatching then return
     Ex_SubSyncClose()
     Ex_SetSubPreview(false)
+    if Rails_Open() then Rails_Close(false)
     if m.panel <> invalid and m.panel.visible
         m.panel.visible = false
         m.panel.setFocus(false)
@@ -767,7 +769,7 @@ sub Ex_NativeCaptionStyle(style as object)
     if size = invalid then size = "Medium"
     color = colors[Str_Of(style.color)]
     if color = invalid then color = "White"
-    cs = { "Text/Size": size, "Text/Color": color, "Text/Font": "Default" }
+    cs = { "Text/Size": size, "Text/Color": color, "Text/Font": "Sans Serif Proportional" }
     if Str_Of(style.color) = "gray" then cs["Text/Opacity"] = "75%" else cs["Text/Opacity"] = "100%"
     if Str_Of(style.edge) = "none" then cs["Text/Effect"] = "None" else cs["Text/Effect"] = "Drop shadow (right)"
     bg = Str_Of(style.bg)
@@ -835,7 +837,7 @@ end function
 
 function Ex_DelayBadge() as string
     if Ex_SubActive() <> "" then return Ex_FormatDelay(ToInt(m.subDelayMs, 0), true)
-    if m.video <> invalid and m.video.globalCaptionMode = "On" then return L("Integrado")
+    if m.video <> invalid and m.video.globalCaptionMode = "On" then return "-"
     return ""
 end function
 

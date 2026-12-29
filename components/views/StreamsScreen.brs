@@ -4,13 +4,12 @@ sub init()
     m.title = m.top.findNode("title")
     m.code = m.top.findNode("code")
     m.epTitle = m.top.findNode("epTitle")
-    m.hint = m.top.findNode("hint")
     m.chipsGroup = m.top.findNode("chips")
     m.chipClip = m.top.findNode("chipClip")
-    m.chipClip.clippingRect = [0, -10, 1130, 80]
+    m.chipClip.clippingRect = [0, -10, 1056, 80]
     m.resumeRow = m.top.findNode("resumeRow")
     m.resumeDef = invalid
-    m.grid = m.top.findNode("grid")
+    m.list = m.top.findNode("list")
     m.status = m.top.findNode("status")
     m.footer = m.top.findNode("footer")
     m.title.font.size = 56
@@ -20,7 +19,9 @@ sub init()
     m.chips = []
     m.shown = []
     m.autoFocus = true
-    m.grid.observeField("itemSelected", "onSelect")
+    m.repeatTimer = m.top.createChild("Timer")
+    m.repeatTimer.observeField("fire", "onRepeat")
+    m.held = 0
     m.logo.observeField("loadStatus", "onLogo")
     m.top.observeField("focusedChild", "onFocusChange")
 end sub
@@ -33,7 +34,6 @@ sub onInfo()
     m.chipIndex = 1
     m.zone = "grid"
     m.autoFocus = true
-    m.grid.drawFocusFeedback = true
     m.bg.uri = Txt(info.background)
     m.logo.visible = false
     m.title.visible = true
@@ -41,9 +41,8 @@ sub onInfo()
     m.logo.uri = Txt(info.logo)
     m.code.text = Txt(info.code)
     m.epTitle.text = Txt(info.episodeTitle)
-    m.hint.text = L("Arriba para filtrar por addon.")
-    m.grid.content = CreateObject("roSGNode", "ContentNode")
     m.shown = []
+    m.list.visible = false
     buildChips()
     updateStatus()
 end sub
@@ -176,53 +175,38 @@ sub paintChips()
         idx = m.chipIndex
         if idx < 0 then idx = 0
         d = m.chips[idx]
-        if d.x + d.width > 1110 then shift = d.x + d.width - 1110
+        if d.x + d.width > 1050 then shift = d.x + d.width - 1050
     end if
     m.chipsGroup.translation = [-shift, 0]
+    m.list.active = active and m.zone = "grid"
 end sub
 
-sub buildGrid()
-    list = streamList()
+sub buildGrid(keep = true as boolean)
+    streams = streamList()
     info = m.top.info
-    place = "bottom"
+    atTop = false
     showLogo = true
     if info <> invalid
-        if Txt(info.place) = "top" then place = "top"
-        if info.showLogo <> invalid
-            if not info.showLogo then showLogo = false
-        end if
+        atTop = Txt(info.place) = "top"
+        if info.showLogo <> invalid then showLogo = info.showLogo
     end if
     previous = -1
-    current = m.grid.itemFocused
-    if current >= 0 and current < m.shown.Count() then previous = m.shown[current]
-    root = CreateObject("roSGNode", "ContentNode")
+    current = m.list.index
+    if keep and current >= 0 and current < m.shown.Count() then previous = m.shown[current]
     m.shown = []
-    for i = 0 to list.Count() - 1
-        s = list[i]
+    items = []
+    target = 0
+    for i = 0 to streams.Count() - 1
+        s = streams[i]
         if m.filter = "" or Txt(s.addon) = m.filter
-            node = root.createChild("ContentNode")
-            logo = ""
-            if showLogo then logo = Txt(s.logo)
-            chips = s.chips
-            if type(chips) <> "roArray" then chips = []
-            badges = s.badges
-            if type(badges) <> "roArray" then badges = []
-            node.addFields({ sname: Txt(s.name), sdesc: Txt(s.desc), saddon: Txt(s.addon), slogo: logo, chips: chips, badges: badges, place: place })
-            if node.sname = "" then node.sname = Txt(s.addon)
+            if i = previous then target = m.shown.Count()
             m.shown.Push(i)
+            items.Push(s)
         end if
     end for
-    m.grid.content = root
-    target = 0
-    for j = 0 to m.shown.Count() - 1
-        if m.shown[j] = previous then target = j
-    end for
-    if m.shown.Count() > 0 then m.grid.jumpToItem = target
-    if m.shown.Count() > 0 and m.autoFocus and m.top.isInFocusChain()
-        m.zone = "grid"
-        m.grid.drawFocusFeedback = true
-        m.grid.setFocus(true)
-    end if
+    m.list.config = { items: items, w: 1056, h: 868, index: target, showLogo: showLogo, top: atTop, current: -1, keep: keep }
+    m.list.visible = items.Count() > 0
+    if m.shown.Count() > 0 and m.autoFocus and m.top.isInFocusChain() then m.zone = "grid"
     updateStatus()
     paintChips()
 end sub
@@ -255,25 +239,47 @@ end sub
 
 sub onFocusChange()
     m.global.setField("uiAct", "StreamsScreen.onFocusChange")
-    if not m.top.hasFocus()
-        paintChips()
-        return
-    end if
-    if m.zone = "grid" and m.shown.Count() > 0
-        m.grid.drawFocusFeedback = true
-        m.grid.setFocus(true)
-    else if m.zone = "grid"
-        m.zone = "chips"
+    m.repeatTimer.control = "stop"
+    if m.top.hasFocus() and m.zone = "grid" and m.shown.Count() = 0 then m.zone = "chips"
+    paintChips()
+end sub
+
+' Left and Right change the add-on from anywhere in the list, as on Android TV.
+sub Filter_Step(d as integer)
+    n = m.chipIndex + d
+    if n < 0 or n >= m.chips.Count() then return
+    m.chipIndex = n
+    c = m.chips[n]
+    if c.id <> "refresh"
+        want = ""
+        if c.id = "addon" then want = c.value
+        if want <> m.filter
+            m.filter = want
+            buildGrid(false)
+        end if
     end if
     paintChips()
 end sub
 
-sub onSelect()
-    m.global.setField("uiAct", "StreamsScreen.onSelect")
-    if not m.grid.isInFocusChain() then return
-    m.zone = "grid"
-    index = m.grid.itemSelected
-    playIndex(index)
+sub Chip_ToFilter()
+    for i = 0 to m.chips.Count() - 1
+        c = m.chips[i]
+        if (c.id = "all" and m.filter = "") or (c.id = "addon" and c.value = m.filter) then m.chipIndex = i
+    end for
+end sub
+
+function List_Move(d as integer) as boolean
+    n = m.list.index + d
+    if n < 0 or n >= m.shown.Count() then return false
+    m.list.index = n
+    return true
+end function
+
+sub onRepeat()
+    if m.held = 0 or m.zone <> "grid" or not m.top.hasFocus() then return
+    if not List_Move(m.held) then return
+    m.repeatTimer.duration = 0.13
+    m.repeatTimer.control = "start"
 end sub
 
 sub playIndex(index as integer)
@@ -281,87 +287,69 @@ sub playIndex(index as integer)
     m.top.event = { type: "play", index: m.shown[index] }
 end sub
 
-sub activateChip()
-    if m.chipIndex < 0 or m.chipIndex >= m.chips.Count() then return
-    d = m.chips[m.chipIndex]
-    if d.id = "refresh"
-        m.top.event = { type: "refresh" }
-        return
-    end if
-    if d.id = "all"
-        m.filter = ""
-    else
-        m.filter = d.value
-    end if
-    buildGrid()
-    paintChips()
-end sub
-
-sub focusGrid()
-    m.zone = "grid"
-    m.grid.drawFocusFeedback = true
-    m.grid.setFocus(true)
-    paintChips()
-end sub
-
-sub focusChips(zone as string)
+sub focusZone(zone as string)
     m.zone = zone
-    m.autoFocus = false
-    m.grid.drawFocusFeedback = false
-    m.grid.setFocus(false)
-    m.top.setFocus(true)
+    if zone <> "grid" then m.autoFocus = false
     paintChips()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "StreamsScreen.onKeyEvent")
+    m.repeatTimer.control = "stop"
+    m.held = 0
     if not press then return false
     if key = "back"
         m.top.event = { type: "back" }
         return true
     end if
-    if m.zone = "grid" and m.shown.Count() = 0
-        m.zone = "chips"
-        m.autoFocus = false
-        m.top.setFocus(true)
-        paintChips()
-    end if
+    if m.zone = "grid" and m.shown.Count() = 0 then focusZone("chips")
     if m.zone = "grid"
-        if key = "up"
-            focusChips("chips")
-            return true
+        if key = "up" or key = "down"
+            d = 1
+            if key = "up" then d = -1
+            if List_Move(d)
+                m.held = d
+                m.repeatTimer.duration = 0.45
+                m.repeatTimer.control = "start"
+            else if d = -1
+                Chip_ToFilter()
+                focusZone("chips")
+            end if
+        else if key = "left" or key = "right"
+            Chip_ToFilter()
+            d = 1
+            if key = "left" then d = -1
+            if m.chipIndex + d >= 1 then Filter_Step(d)
+        else if key = "OK"
+            playIndex(m.list.index)
+        else
+            return false
         end if
-        if key = "OK"
-            playIndex(m.grid.itemFocused)
-            return true
-        end if
-        return key = "left" or key = "right" or key = "down"
+        return true
     end if
     m.autoFocus = false
     if m.zone = "resume"
         if key = "down"
-            m.zone = "chips"
-            paintChips()
+            focusZone("chips")
         else if key = "OK"
             m.top.event = { type: "toggleStart" }
         end if
         return true
     end if
     if key = "left"
-        if m.chipIndex > 0 then m.chipIndex = m.chipIndex - 1
-        paintChips()
+        Filter_Step(-1)
     else if key = "right"
-        if m.chipIndex < m.chips.Count() - 1 then m.chipIndex = m.chipIndex + 1
-        paintChips()
+        Filter_Step(1)
     else if key = "up"
-        if m.resumeDef <> invalid
-            m.zone = "resume"
-            paintChips()
-        end if
+        if m.resumeDef <> invalid then focusZone("resume")
     else if key = "down"
-        if m.shown.Count() > 0 then focusGrid()
+        if m.shown.Count() > 0 then focusZone("grid")
     else if key = "OK"
-        activateChip()
+        if m.chips[m.chipIndex].id = "refresh"
+            m.top.event = { type: "refresh" }
+        else if m.shown.Count() > 0
+            focusZone("grid")
+        end if
     end if
     return true
 end function

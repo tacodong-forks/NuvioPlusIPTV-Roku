@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="StreamList" extends="Group">
+    <interface>
+        <field id="config" type="assocarray" onChange="onConfig" />
+        <field id="index" type="integer" value="0" onChange="paint" />
+        <field id="active" type="boolean" value="false" onChange="paint" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/StreamSize.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/StreamList.brs" />
+</component>

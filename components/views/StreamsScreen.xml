@@ -5,7 +5,7 @@
         <field id="streams" type="array" onChange="onStreams" />
         <field id="loading" type="boolean" onChange="updateStatus" />
         <field id="note" type="string" onChange="updateStatus" />
-        <field id="resume" type="string" />
+        <field id="resume" type="string" onChange="buildChips" />
         <field id="fromStart" type="boolean" onChange="buildChips" />
         <field id="accent" type="string" value="0xF5F5F5FF" onChange="paintChips" />
         <field id="event" type="assocarray" alwaysNotify="true" />
@@ -19,17 +19,16 @@
         <Poster id="bg" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0.38" />
         <Poster width="1500" height="1080" uri="pkg:/images/grad_left.png" loadDisplayMode="scaleToFill" />
         <Rectangle width="1920" height="1080" color="0x0C0C0F80" />
-        <Poster id="logo" translation="[110,170]" width="520" height="170" loadDisplayMode="scaleToFit" />
-        <Label id="title" translation="[110,150]" width="540" height="190" wrap="true" maxLines="3" vertAlign="bottom" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-        <Label id="code" translation="[110,380]" width="540" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
-        <Label id="epTitle" translation="[110,430]" width="540" wrap="true" maxLines="2" font="font:MediumSystemFont" color="0xC9C9D4FF" />
-        <Label id="hint" translation="[110,950]" width="540" wrap="true" maxLines="3" font="font:SmallestSystemFont" color="0x8E8E9CFF" />
-        <Group id="resumeRow" translation="[700,52]" />
-        <Group id="chipClip" translation="[700,140]">
+        <Poster id="logo" translation="[96,340]" width="560" height="220" loadDisplayMode="scaleToFit" />
+        <Label id="title" translation="[96,340]" width="560" height="220" horizAlign="center" wrap="true" maxLines="3" vertAlign="bottom" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="code" translation="[96,588]" width="560" horizAlign="center" wrap="true" maxLines="2" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="epTitle" translation="[96,640]" width="560" horizAlign="center" wrap="true" maxLines="2" font="font:MediumSystemFont" color="0xC9C9D4FF" />
+        <Group id="resumeRow" translation="[768,40]" />
+        <Group id="chipClip" translation="[768,120]">
             <Group id="chips" />
         </Group>
-        <MarkupGrid id="grid" translation="[700,236]" itemComponentName="StreamCard" numColumns="1" numRows="3" itemSize="[1110,236]" itemSpacing="[0,22]" vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="true" drawFocusFeedbackOnTop="false" focusBitmapUri="pkg:/images/c/stream_focus.png" focusBitmapBlendColor="0xFFFFFF2E" />
-        <Label id="status" translation="[700,460]" width="1110" horizAlign="center" wrap="true" maxLines="4" font="font:MediumSystemFont" color="0x9A9AAAFF" />
-        <Label id="footer" translation="[110,1000]" width="540" font="font:SmallestSystemFont" color="0x8E8E9CFF" />
+        <StreamList id="list" translation="[768,212]" />
+        <Label id="status" translation="[768,460]" width="1056" horizAlign="center" wrap="true" maxLines="4" font="font:MediumSystemFont" color="0x9A9AAAFF" />
+        <Label id="footer" translation="[96,1000]" width="560" horizAlign="center" font="font:SmallestSystemFont" color="0x8E8E9CFF" />
     </children>
 </component>

@@ -257,6 +257,7 @@ function St_DeleteProfile(pid as string) as boolean
     St_Remove("library_" + pid)
     St_Remove("integ_" + pid)
     St_WriteFile("subdelay_" + pid, {})
+    St_WriteFile("tracks_" + pid, {})
     s = St_Settings()
     if s.active = pid
         s.active = profiles[0].id
@@ -1034,7 +1035,7 @@ function St_PlayerDefaults() as object
         audioLang2: "none"
         subLang: "system"
         subLang2: "off"
-        forcedSubs: false
+        forcedSubs: true
         openSubs: true
         pauseOverlay: true
         autoNext: false
@@ -1230,6 +1231,7 @@ function St_ReadFile(name as string) as dynamic
             end if
         end for
     end if
+    if found = invalid then found = St_KeptRead(name)
     if ver >= 0 then m.stCache[name] = { ver: ver, val: found }
     return found
 end function
@@ -1255,9 +1257,76 @@ sub St_WriteFileRun(name as string, value as dynamic)
             fs.Delete(path)
         end if
     end for
+    St_KeepWrite(name, value)
     if done then St_FileIndexSet(name, saved)
     St_Bump(name)
 end sub
+
+' The Roku deletes files on its own when it needs the room. These lists exist
+' nowhere else, so their newest entries also go to the registry, which it keeps
+' (32 KB for the whole app).
+function St_KeepMax(name as string) as integer
+    if Left(name, 6) = "links_" then return 4000
+    if Left(name, 7) = "tracks_" then return 2500
+    if Left(name, 9) = "subdelay_" then return 1200
+    return 0
+end function
+
+' The newest entries that fit in max characters, as JSON.
+function St_KeepText(value as dynamic, max as integer) as string
+    if type(value) <> "roAssociativeArray" then return ""
+    order = []
+    for each k in value
+        e = value[k]
+        if type(e) = "roAssociativeArray"
+            slim = {}
+            slim.Append(e)
+            if type(e.stream) = "roAssociativeArray"
+                slim.stream = { badges: [], chips: [] }
+                for each f in ["url", "headers", "name", "desc", "addon", "binge", "label", "debrid"]
+                    if e.stream[f] <> invalid then slim.stream[f] = e.stream[f]
+                end for
+            end if
+            order.Push({ k: k, e: slim, at: ToInt(e.at, ToInt(e.t, 0)) })
+        end if
+    end for
+    order.SortBy("at", "r")
+    out = {}
+    size = 2
+    for each one in order
+        more = Len(FormatJson(one.e)) + Len(one.k) + 4
+        if size + more <= max
+            size = size + more
+            out[one.k] = one.e
+        end if
+    end for
+    return FormatJson(out)
+end function
+
+sub St_KeepWrite(name as string, value as dynamic)
+    max = St_KeepMax(name)
+    if max = 0 then return
+    text = St_KeepText(value, max)
+    sec = St_Section()
+    if text = "" or text = "{}"
+        if sec.Exists("keep_" + name)
+            sec.Delete("keep_" + name)
+            sec.Flush()
+        end if
+        return
+    end if
+    ' Sign-in and settings share this space and come first.
+    if CreateObject("roRegistry").GetSpaceAvailable() < Len(text) + 6000 then return
+    sec.Write("keep_" + name, text)
+    sec.Flush()
+end sub
+
+function St_KeptRead(name as string) as dynamic
+    if St_KeepMax(name) = 0 then return invalid
+    sec = St_Section()
+    if not sec.Exists("keep_" + name) then return invalid
+    return ParseJson(sec.Read("keep_" + name))
+end function
 
 function St_SubDelayClamp(ms as integer) as integer
     if ms > 180000 then return 180000
@@ -1279,6 +1348,39 @@ function St_SubDelay(videoId as string) as integer
     if type(entry) = "roAssociativeArray" then return St_SubDelayClamp(ToInt(entry.d, 0))
     return 0
 end function
+
+' The audio and subtitle picked by hand for a show or movie, as on Android TV.
+function St_TrackMemo(metaId as string) as object
+    map = St_ReadFile("tracks_" + St_ActiveProfile().id)
+    if metaId = "" or type(map) <> "roAssociativeArray" then return {}
+    if type(map[metaId]) <> "roAssociativeArray" then return {}
+    return map[metaId]
+end function
+
+sub St_SaveTrackMemo(metaId as string, what as string, memo as dynamic)
+    if metaId = "" or what = "" or type(memo) <> "roAssociativeArray" then return
+    file = "tracks_" + St_ActiveProfile().id
+    map = St_ReadFile(file)
+    if type(map) <> "roAssociativeArray" then map = {}
+    entry = St_TrackMemo(metaId)
+    entry[what] = memo
+    entry.t = St_Now()
+    map[metaId] = entry
+    while map.Count() > 150
+        oldest = ""
+        oldestAt = 2147483647
+        for each k in map
+            at = ToInt(map[k].t, 0)
+            if at < oldestAt
+                oldestAt = at
+                oldest = k
+            end if
+        end for
+        if oldest = "" then exit while
+        map.Delete(oldest)
+    end while
+    St_WriteFile(file, map)
+end sub
 
 sub St_SaveSubDelay(videoId as string, ms as integer)
     vid = videoId.Trim()

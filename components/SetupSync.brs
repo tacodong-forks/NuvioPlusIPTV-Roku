@@ -228,6 +228,101 @@ function SSync_ReadPlaylists(data as string) as object
     return { ok: true, found: true, text: text }
 end function
 
+' The guides added in the saved setup and the ones picked by hand for a channel.
+' Only read, never written: { list: [{ id, url, shift }], picks: { channel: guide + Chr(1) + guide channel } }.
+function SSync_ReadGuides(data as string) as object
+    out = { list: [], picks: {} }
+    members = SSync_Members(data)
+    if members = invalid then return out
+    list = SSync_Entry(members, "epg_sources")
+    if type(list) = "roArray"
+        for each g in list
+            if type(g) = "roAssociativeArray" and Bool_Of(g.enabled, true) and LCase(Left(Str_Of(g.url).Trim(), 4)) = "http" and out.list.Count() < 8
+                out.list.Push({ id: Str_Of(g.id), url: Str_Of(g.url).Trim(), shift: ToInt(g.shiftMinutes, 0) })
+            end if
+        end for
+    end if
+    ids = {}
+    for each g in out.list
+        ids[g.id] = true
+    end for
+    picks = SSync_Entry(members, "epg_overrides")
+    if type(picks) = "roAssociativeArray"
+        for each k in picks
+            v = Str_Of(picks[k])
+            p = Instr(1, v, Chr(1))
+            parts = k.Split("|")
+            if p > 1 and Left(v, 2) <> "__" and parts.Count() >= 3
+                ' Any other guide is a playlist's own.
+                src = Left(v, p - 1)
+                if not ids.DoesExist(src) then src = "own"
+                out.picks[parts[0] + ":" + Mid(k, Len(parts[0]) + 1)] = src + Mid(v, p)
+            end if
+        end for
+    end if
+    return out
+end function
+
+' What this profile follows in Sports, as saved by the TV app. invalid if nothing is.
+function SSync_ReadFollows(data as string, pid as string) as dynamic
+    members = SSync_Members(data)
+    if members = invalid then return invalid
+    key = "sports_mine"
+    index = 1
+    if Left(pid, 1) = "n" then index = ToInt(Mid(pid, 2), 1)
+    if index > 1 then key = key + "_p" + index.ToStr()
+    v = SSync_Entry(members, key)
+    if type(v) <> "roAssociativeArray" then return invalid
+    out = { teams: [], leagues: [], names: [] }
+    if type(v.teams) = "roArray"
+        for each t in v.teams
+            if type(t) = "roAssociativeArray" and Str_Of(t.l) <> "" and Str_Any(t.id) <> ""
+                color = ""
+                n = Str_Any(t.c)
+                if n <> "" and t.c <> invalid then color = SSync_Hex(t.c)
+                out.teams.Push({ lg: Str_Of(t.l), id: Str_Any(t.id), name: Str_Of(t.n), abbr: Str_Of(t.a), color: color, logo: Str_Of(t.logo) })
+            end if
+        end for
+    end if
+    for each k in ["pins", "leagues"]
+        if type(v[k]) = "roArray"
+            for each id in v[k]
+                if Str_Of(id) <> "" then out.leagues.Push(Str_Of(id))
+            end for
+        end if
+    end for
+    if type(v.words) = "roArray"
+        for each w in v.words
+            if Str_Of(w) <> "" then out.names.Push({ n: Str_Of(w), lg: "", t: "" })
+        end for
+    end if
+    return out
+end function
+
+' An Android color number (0xAARRGGBB, may be negative) as RRGGBB.
+function SSync_Hex(c as dynamic) as string
+    left0 = 0# + c
+    if left0 < 0 then left0 = left0 + 4294967296#
+    out = ""
+    for i = 1 to 6
+        rest = Int(left0 / 16#)
+        digit = Int(left0 - 0# - rest * 16#)
+        out = Mid("0123456789abcdef", digit + 1, 1) + out
+        left0 = 0# + rest
+    end for
+    return out
+end function
+
+function SSync_Entry(members as object, key as string) as dynamic
+    e = SSync_Find(members, key)
+    if e = invalid then return invalid
+    j = ParseJson(e.v)
+    if type(j) <> "roAssociativeArray" then return invalid
+    v = j.v
+    if IsStr(v) then v = ParseJson(v)
+    return v
+end function
+
 ' The saved setup with another playlist list, or invalid.
 function SSync_WithPlaylists(data as string, text as string) as dynamic
     members = SSync_Members(data)

@@ -14,7 +14,7 @@ sub execute()
         else if p.kind = "people"
             out = Sf_People(p.text)
         else if p.kind = "soon"
-            out = { events: Sf_Soon(p.follow) }
+            out = Sf_Soon(p.follow)
         else if p.kind = "scores"
             out = { events: Sf_Scores(p.games) }
         end if
@@ -86,10 +86,20 @@ function Sf_Soon(f as object) as object
         end if
     end for
     out = []
+    past = []
     known = {}
+    whole = 0
     for each t in teams
-        root = Http_FetchJson(Sf_Base(t.lg) + "/teams/" + t.id, 15000)
-        if type(root) = "roAssociativeArray" then Sf_Put(out, known, Sf_ParseNext(t, root, now), invalid, f)
+        done = false
+        ' A whole season is big: not on small Rokus, nor for very many teams.
+        if not App_Lite() and not Perf_Light() and whole < 12
+            whole = whole + 1
+            done = Sf_Season(t, now, f, out, past, known)
+        end if
+        if not done
+            root = Http_FetchJson(Sf_Base(t.lg) + "/teams/" + t.id, 15000)
+            if type(root) = "roAssociativeArray" then Sf_Put(out, known, Sf_ParseNext(t, root, now), invalid, f)
+        end if
     end for
     for each lg in series
         if Left(lg, 7) = "racing/" or Left(lg, 4) = "mma/"
@@ -101,7 +111,55 @@ function Sf_Soon(f as object) as object
             end if
         end if
     end for
-    return out
+    return { events: out, past: past }
+end function
+
+' A team's last result and its next games, with the teams' colors.
+function Sf_Season(t as object, now as integer, f as object, out as object, past as object, known as object) as boolean
+    url = Sf_Base(t.lg) + "/teams/" + t.id + "/schedule"
+    roots = [Http_FetchJson(url, 15000)]
+    if Left(t.lg, 7) = "soccer/" then roots.Push(Http_FetchJson(url + "?fixture=true", 15000))
+    colors = {}
+    list = Sf_Teams(t.lg)
+    if type(list) = "roArray"
+        for each one in list
+            colors[one.id] = one.color
+        end for
+    end if
+    before = []
+    after = []
+    for each root in roots
+        if type(root) = "roAssociativeArray" and type(root.events) = "roArray"
+            for each raw in root.events
+                at = Sp_IsoTime(Str_Of(raw.date))
+                if at > now - 1814400 and at < now + 5184000
+                    ev = Sf_ParseNext(t, { team: { nextEvent: [raw] } }, now)
+                    if ev <> invalid and ev.state <> "off"
+                        for each side in [ev.away, ev.home]
+                            if side <> invalid and Str_Of(side.color) = "" then side.color = Str_Of(colors[Str_Of(side.id)])
+                        end for
+                        ev.sort = Right("0000000000" + ev.a.ToStr(), 10)
+                        if ev.state = "post" then before.Push(ev) else after.Push(ev)
+                    end if
+                end if
+            end for
+        end if
+    end for
+    before.SortBy("sort", "r")
+    after.SortBy("sort")
+    for i = 0 to 2
+        if i < before.Count() and not known.DoesExist(before[i].id)
+            Sf_Mark(before[i], invalid, f)
+            if before[i].mine
+                known[before[i].id] = true
+                past.Push(before[i])
+            end if
+        end if
+    end for
+    for i = 0 to 7
+        if i < after.Count() then Sf_Put(out, known, after[i], invalid, f)
+    end for
+    return after.Count() > 0
 end function
 
 sub Sf_Put(out as object, known as object, ev as dynamic, raw as dynamic, f as object)

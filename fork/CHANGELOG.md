@@ -24,6 +24,15 @@ Not released yet.
   - **Calendar** by month or as a list, a **Library** you can filter and sort, a wide search field in **Search**, and **On Demand** in the menu when your playlist has movies or series.
   - **Settings** in groups, with a search. **Title pages** with larger episode cards.
 - Starts much faster with a large playlist: channels and the guide saved from last time are used until it's time to refresh them (every 12 and 6 hours unless you change it). Before, everything was downloaded again at each start.
+- **Movies and shows: choosing a source, audio and subtitles** now works as on Android TV.
+  - The source list has cards with quality, format and size, a tab per add-on, and the source you're on marked while watching. **Reload** asks the add-ons again without leaving the video.
+  - Audio and subtitles have their own menus. Subtitles are grouped by language, with the style settings beside them.
+  - The app remembers the audio and subtitles you pick for a show, for its other episodes too.
+  - Fixed: an add-on's copy could be chosen instead of the subtitles you prefer, and some names showed as codes or empty boxes.
+  - The file's own subtitles use a readable font and no longer sit on top of the player's buttons.
+  - Continue Watching keeps your last source even when the Roku clears files to free up space.
+- **Guide**: programs are matched to channels by name when the provider's numbers don't match, as on Android TV, and a large guide loads in seconds instead of stopping partway.
+- **Sports** now looks and works much more like Android TV: cards in both teams' colors, a large card for the next or live game, league pages, tables, League Networks with what's on now, and a row for each team you follow with its last result. Hold OK on a game to watch it at once. Channels for each game show up in seconds, and follows come from your account with Setup Sync on.
 - On Demand loads its titles again if the Roku removed them to free up space.
 - The information line on Home and title pages no longer starts too far right when there's no IMDb rating.
 - Languages written in small capitals show up in source lists.
