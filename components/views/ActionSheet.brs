@@ -3,6 +3,7 @@ sub init()
     m.panel = m.top.findNode("panel")
     m.bg = m.top.findNode("bg")
     m.border = m.top.findNode("border")
+    m.sideBg = m.top.findNode("sideBg")
     m.title = m.top.findNode("title")
     m.subtitle = m.top.findNode("subtitle")
     m.clip = m.top.findNode("clip")
@@ -68,6 +69,7 @@ sub Sheet_BindRow(slot as object, it as object)
         slot.label.width = w
         slot.label.horizAlign = "left"
         slot.label.font.size = 34
+        if m.side then slot.label.font.size = 27
     end if
     slot.label.text = label
     if slot.badge <> invalid
@@ -163,6 +165,8 @@ sub render()
     if type(cfg.items) = "roArray" then m.items = cfg.items
     m.tv = Sheet_Str(cfg.style) = "tv"
     m.cards = Sheet_Str(cfg.style) = "cards" or m.tv
+    ' As on Android TV: menus of Live TV and Sports open at the right edge.
+    m.side = cfg.side = true and not m.cards
     m.leftAction = Sheet_Str(cfg.leftAction)
     if m.leftAction = "" then m.leftAction = "close"
     if m.scrim <> invalid
@@ -172,6 +176,7 @@ sub render()
     width = 820
     if m.tv then width = 1040
     if cfg.width <> invalid then width = cfg.width
+    if m.side then width = 595
     m.sheetW = width
     pad = 44
     rowH = 100
@@ -191,6 +196,12 @@ sub render()
         rowH = 84
         gap = 22
     end if
+    if m.side
+        pad = 40
+        rowH = 72
+    end if
+    m.title.font.size = 40
+    if m.side then m.title.font.size = 31
     m.pad = pad
     m.rowH = rowH
     m.gap = gap
@@ -235,7 +246,7 @@ sub render()
         poolCount = m.visibleRows + 2
         if poolCount > m.items.Count() then poolCount = m.items.Count()
         for slotIdx = 0 to poolCount - 1
-            slot = Sheet_MakeRow(not m.cards, true)
+            slot = Sheet_MakeRow(not m.cards and not m.side, true)
             slot.g.translation = [0, slotIdx * m.step]
             m.nodes.Push(slot)
         end for
@@ -243,7 +254,7 @@ sub render()
         ry = 0
         for i = 0 to m.items.Count() - 1
             it = m.items[i]
-            slot = Sheet_MakeRow(not m.cards and i > 0, Sheet_Str(it.swatch) <> "" and not m.tv)
+            slot = Sheet_MakeRow(not m.cards and not m.side and i > 0, Sheet_Str(it.swatch) <> "" and not m.tv)
             slot.g.translation = [0, ry]
             Sheet_BindRow(slot, it)
             m.nodes.Push(slot)
@@ -261,7 +272,15 @@ sub render()
         panelY = cfg.y
         if panelY < 20 then panelY = 20
     end if
-    m.panel.translation = [Int((1920 - width) / 2), panelY]
+    m.border.visible = not m.side
+    if m.side
+        m.bg.height = 1080
+        m.panel.translation = [1920 - width, 0]
+    else
+        m.panel.translation = [Int((1920 - width) / 2), panelY]
+    end if
+    m.bg.visible = not m.side
+    m.sideBg.visible = m.side
     m.index = 0
     if cfg.focus <> invalid and cfg.focus >= 0 and cfg.focus < m.items.Count() then m.index = cfg.focus
     m.first = 0
@@ -319,8 +338,21 @@ sub Sheet_PaintSlot(n as object, active as boolean)
     else
         n.hl.visible = active
         if active then n.hl.blendColor = "0xFFFFFFFF"
+        if m.side
+            if n.edge = invalid
+                n.edge = n.g.createChild("Poster")
+                n.g.removeChild(n.edge)
+                n.g.insertChild(n.edge, 0)
+                n.edge.uri = "pkg:/images/row.9.png"
+                n.edge.translation = [n.hl.translation[0] - 4, n.hl.translation[1] - 4]
+                n.edge.width = n.hl.width + 8
+                n.edge.height = n.hl.height + 8
+            end if
+            n.edge.visible = active
+            n.hl.blendColor = "0x4F4F4FFF"
+        end if
     end if
-    if active
+    if active and not m.side
         if n.danger then n.label.color = "0xC2185BFF" else n.label.color = "0x0D0D0DFF"
         if n.badge <> invalid then n.badge.color = "0x383840FF"
         if n.icon <> invalid and n.icon.visible

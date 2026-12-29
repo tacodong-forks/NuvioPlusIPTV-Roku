@@ -2,11 +2,8 @@ sub init()
     m.guideGroup = m.top.findNode("guide")
     m.video = m.top.findNode("video")
     m.watch = m.top.findNode("watch")
-    m.topTitle = m.top.findNode("topTitle")
-    m.topGroup = m.top.findNode("topGroup")
     m.topStatus = m.top.findNode("topStatus")
     m.clock = m.top.findNode("clock")
-    m.headPanel = m.top.findNode("headPanel")
     m.artBg = m.top.findNode("artBg")
     m.artImg = m.top.findNode("artImg")
     m.artImg.observeField("loadStatus", "onArtImg")
@@ -28,6 +25,9 @@ sub init()
     m.rows = m.top.findNode("rows")
     m.nowLine = m.top.findNode("nowLine")
     m.nowDot = m.top.findNode("nowDot")
+    m.nowText = m.top.findNode("nowText")
+    m.guideBody = m.top.findNode("guideBody")
+    m.gridBody = m.top.findNode("gridBody")
     m.status = m.top.findNode("status")
     m.previewTimer = m.top.findNode("previewTimer")
     m.previewTimer.observeField("fire", "onPreviewTimer")
@@ -37,13 +37,14 @@ sub init()
     m.watchdog.observeField("fire", "onWatchdog")
     m.retryTimer = m.top.findNode("retryTimer")
     m.retryTimer.observeField("fire", "onRetryTimer")
-    Iptv_FontSizes(m.top, { topTitle: 36, topGroup: 30, clock: 26, topStatus: 24, chLine: 25, liveText: 20, infoTitle: 50, infoLine: 25, infoDesc: 24, previewHint: 24, dayLabel: 26, status: 30, ovGroup: 32, ovHint: 22, gpTitle: 32, gpHint: 22 })
-    m.topTitle.text = L("TV en vivo")
+    Iptv_FontSizes(m.top, { clock: 21, topStatus: 20, chLine: 19, liveText: 16, infoTitle: 37, infoLine: 21, infoDesc: 20, previewHint: 20, dayLabel: 21, nowText: 20, status: 26, ovGroup: 32, ovHint: 22, gpTitle: 32, gpHint: 22 })
     m.liveText.text = L("EN VIVO")
-    m.previewHint.text = L("La vista previa empieza al quedarte en un canal.")
+    m.previewHint.text = L("OK reproduce el canal aquí. Otra vez OK lo abre en pantalla completa.")
     m.accent = "0xF5F5F5FF"
     if m.global.hasField("accent") then m.accent = m.global.accent
-    m.win = 7200
+    ' As on Android TV: 195 minutes across the page.
+    m.win = 11700
+    m.nowFill = Mui_Mix("0x0D0D0DFF", m.accent, 0.14)
     Live_ClearAll()
     m.view = []
     m.groups = []
@@ -68,12 +69,14 @@ sub init()
     m.art = {}
     m.artAsked = {}
     m.artWant = []
+    Tabs_Early()
     Live_PrefsLoad()
     Live_FavLoad()
     Live_Layout()
     Live_ResetWindow()
     Groups_Init()
     Watch_Init()
+    Tabs_Init()
     m.video.observeField("state", "onVideoState")
 end sub
 
@@ -95,31 +98,41 @@ sub Live_Layout()
     if m.layoutSig = sig then return
     m.layoutSig = sig
     m.spec = spec
-    xx = 16
+    nums = Bool_Of(m.prefs.nums, true)
+    names = Bool_Of(m.prefs.names, true)
+    ' The number goes under the name. It gets its own place beside a two-line name or none.
+    m.numUnder = nums and names and not Bool_Of(m.prefs.twoLine, false)
+    xx = 11
     m.colNum = -1
     m.colLogo = -1
     m.colName = -1
-    if Bool_Of(m.prefs.nums, true)
+    if nums and not m.numUnder
         m.colNum = xx
-        xx = xx + 64
+        xx = xx + 72
     end if
     if Bool_Of(m.prefs.logos, true)
         m.colLogo = xx
-        xx = xx + spec.logoW + 14
+        xx = xx + spec.logoW + 18
     end if
-    if Bool_Of(m.prefs.names, true)
+    m.cw = xx + 40
+    if names
         m.colName = xx
-        xx = xx + spec.nameW + 8
+        m.cw = 433
+        m.nameW = m.cw - xx - 66
     end if
-    m.cw = xx + 8
-    if m.cw < 110 then m.cw = 110
-    m.gx0 = 112 + m.cw + 10
-    m.gx1 = 1824
+    if m.numUnder then m.colNum = m.colName
+    if m.cw < 127 then m.cw = 127
+    m.gx0 = 148 + m.cw + 17
+    m.gx1 = 1880
     m.pps = (m.gx1 - m.gx0) / m.win
-    m.rowY0 = 492
+    m.rowY0 = 420
     m.rowStep = spec.step
     m.rowH = spec.h
-    m.nRows = Int((1064 - m.rowY0) / m.rowStep)
+    m.gridRows = Int((1080 - m.rowY0) / m.rowStep)
+    m.drawRows = m.gridRows
+    if m.rowY0 + m.gridRows * m.rowStep < 1070 then m.drawRows = m.drawRows + 1
+    m.nRows = m.gridRows
+    if m.tab = "channels" then m.nRows = 11
     m.dayLabel.width = m.cw
     Live_BuildRows()
     if m.timeLabels <> invalid
@@ -131,13 +144,10 @@ end sub
 
 sub Live_ApplyPreviewPref()
     on = Bool_Of(m.prefs.preview, true)
-    m.previewFrame.visible = on
-    m.previewHint.visible = on and m.playingKey = ""
-    w = 930
-    if not on then w = 1440
-    m.infoTitle.width = w
+    Live_PlacePreview()
+    w = 1046
+    if not on then w = 1557
     m.infoLine.width = w
-    m.infoTrack.width = w
     m.infoDesc.width = w
     m.infoW = w
     if m.mode = "guide"
@@ -647,29 +657,33 @@ sub Live_BuildRows()
     m.rowNodes = []
     nameLines = 1
     if Bool_Of(m.prefs.twoLine, false) then nameLines = 2
-    for r = 0 to m.nRows - 1
+    for r = 0 to m.drawRows - 1
         g = m.rows.createChild("Group")
-        g.translation = [112, m.rowY0 + r * m.rowStep]
+        g.translation = [148, m.rowY0 + r * m.rowStep]
         ring = g.createChild("Poster")
-        ring.uri = "pkg:/images/focus_ring.9.png"
-        ring.translation = [-5, -5]
-        ring.width = m.cw + 10
-        ring.height = m.rowH + 10
-        ring.blendColor = "0xE53935FF"
+        ring.uri = "pkg:/images/card.9.png"
+        ring.translation = [-3, -3]
+        ring.width = m.cw + 6
+        ring.height = m.rowH + 6
+        ring.blendColor = m.accent
         ring.visible = false
         bg = g.createChild("Poster")
         bg.uri = "pkg:/images/card.9.png"
         bg.width = m.cw
         bg.height = m.rowH
-        bg.blendColor = "0x16161BFF"
+        bg.blendColor = "0x0D0D0DFF"
         num = g.createChild("Label")
         num.translation = [m.colNum, 0]
-        num.width = 52
+        num.width = 58
         num.height = m.rowH
         num.vertAlign = "center"
-        num.horizAlign = "right"
-        Iptv_SetFont(num, spec.num, true)
-        num.color = "0x8E8E9CFF"
+        if m.numUnder
+            num.translation = [m.colNum, Int(m.rowH / 2) + 4]
+            num.width = 200
+            num.height = Int(m.rowH / 2) - 12
+        end if
+        Iptv_SetFont(num, spec.num, false)
+        num.color = "0x808080FF"
         num.visible = m.colNum >= 0
         logo = g.createChild("Poster")
         logo.translation = [m.colLogo, Int((m.rowH - spec.logoH) / 2)]
@@ -681,23 +695,38 @@ sub Live_BuildRows()
         logo.visible = m.colLogo >= 0
         name = g.createChild("Label")
         name.translation = [m.colName, 0]
-        name.width = spec.nameW
+        if m.colName >= 0 then name.width = m.nameW
         name.height = m.rowH
+        if m.numUnder
+            name.translation = [m.colName, 8]
+            name.height = Int(m.rowH / 2) - 4
+        end if
         name.vertAlign = "center"
         name.maxLines = nameLines
         name.wrap = nameLines > 1
         Iptv_SetFont(name, spec.name, false)
-        name.color = "0xE5E5EEFF"
+        name.color = "0xFFFFFFFF"
         name.visible = m.colName >= 0
         star = g.createChild("Poster")
-        star.translation = [m.cw - 26, 6]
-        star.width = 18
-        star.height = 18
+        star.translation = [m.cw - 34, Int(m.rowH / 2) - 11]
+        star.width = 22
+        star.height = 22
         star.uri = "pkg:/images/ic_star.png"
-        star.blendColor = "0xFFC94DFF"
+        star.blendColor = Mui_Color("star")
+        past = g.createChild("Poster")
+        past.translation = [m.cw - 62, Int(m.rowH / 2) - 11]
+        past.width = 22
+        past.height = 22
+        past.uri = "pkg:/images/ic_replay.png"
+        past.blendColor = Mui_Color("dim")
         cellsG = g.createChild("Group")
-        cellsG.translation = [m.gx0 - 112, 0]
-        m.rowNodes.Push({ g: g, ring: ring, bg: bg, logo: logo, num: num, name: name, star: star, cellsG: cellsG, cells: [] })
+        cellsG.translation = [m.gx0 - 148, 0]
+        focus = cellsG.createChild("Poster")
+        focus.uri = "pkg:/images/card.9.png"
+        focus.height = m.rowH + 8
+        focus.blendColor = m.accent
+        focus.visible = false
+        m.rowNodes.Push({ g: g, ring: ring, bg: bg, logo: logo, num: num, name: name, star: star, past: past, focus: focus, cellsG: cellsG, cells: [] })
     end for
 end sub
 
@@ -710,20 +739,20 @@ function Live_CellNode(row as object, idx as integer) as object
         bg.height = m.rowH
         title = g.createChild("Label")
         title.maxLines = 1
-        Iptv_SetFont(title, spec.title, true)
+        Iptv_SetFont(title, spec.title, false)
         tm = g.createChild("Label")
         tm.maxLines = 1
         Iptv_SetFont(tm, spec.time, false)
         if Bool_Of(m.prefs.times, true)
             gap = Int((m.rowH - spec.title - spec.time - 14) / 2)
             if gap < 2 then gap = 2
-            title.translation = [16, gap]
+            title.translation = [22, gap]
             title.height = spec.title + 8
             title.vertAlign = "center"
-            tm.translation = [16, gap + spec.title + 8]
+            tm.translation = [22, gap + spec.title + 8]
             tm.height = spec.time + 6
         else
-            title.translation = [16, 0]
+            title.translation = [22, 0]
             title.height = m.rowH
             title.vertAlign = "center"
             tm.visible = false
@@ -733,7 +762,12 @@ function Live_CellNode(row as object, idx as integer) as object
         bell.width = 20
         bell.height = 20
         bell.visible = false
-        row.cells.Push({ g: g, bg: bg, title: title, tm: tm, bell: bell, ty: title.translation[1], th: title.height })
+        prog = g.createChild("Rectangle")
+        prog.height = 4
+        prog.translation = [14, m.rowH - 7]
+        prog.color = m.accent
+        prog.visible = false
+        row.cells.Push({ g: g, bg: bg, prog: prog, title: title, tm: tm, bell: bell, ty: title.translation[1], th: title.height })
     end while
     return row.cells[idx]
 end function
@@ -763,11 +797,15 @@ function Live_DayWord(t as integer) as string
 end function
 
 sub Live_Render()
-    Live_RenderTop()
+    Top_Paint()
+    if m.tab = "channels"
+        Chans_Render()
+        return
+    end if
     Live_RenderTimes()
     now = Live_Now()
     showTimes = Bool_Of(m.prefs.times, true)
-    for r = 0 to m.nRows - 1
+    for r = 0 to m.drawRows - 1
         row = m.rowNodes[r]
         vp = m.top0 + r
         c = Live_Chan(vp)
@@ -780,13 +818,13 @@ sub Live_Render()
             row.num.text = Live_Number(vp)
             row.name.text = Live_Name(c)
             row.star.visible = m.favs.DoesExist(c.k)
+            row.past.visible = Str_Of(c.cu) <> "" and m.colName >= 0
+            row.focus.visible = false
             row.ring.visible = c.k = m.playingKey and Bool_Of(m.prefs.markPlaying, true)
             if focusedRow
-                row.bg.blendColor = "0x2C2C36FF"
-                row.name.color = "0xFFFFFFFF"
+                row.bg.blendColor = "0x242424FF"
             else
-                row.bg.blendColor = "0x16161BFF"
-                row.name.color = "0xD6D6E0FF"
+                row.bg.blendColor = "0x0D0D0DFF"
             end if
             cells = Live_Cells(c)
             fi = -1
@@ -799,7 +837,7 @@ sub Live_Render()
                 b = cell.b
                 if b > m.winStart + m.win then b = m.winStart + m.win
                 x = Int((a - m.winStart) * m.pps)
-                w = Int((b - m.winStart) * m.pps) - x - 6
+                w = Int((b - m.winStart) * m.pps) - x - 9
                 if w < 6 then w = 6
                 node.g.visible = true
                 node.g.translation = [x, 0]
@@ -807,40 +845,45 @@ sub Live_Render()
                 reminded = not cell.gap and m.remind.DoesExist(c.k + "|" + cell.a.ToStr())
                 node.bell.visible = reminded and w > 60
                 node.bell.translation = [w - 32, 10]
-                if reminded then node.title.width = w - 64 else node.title.width = w - 28
-                node.tm.width = w - 28
+                if reminded then node.title.width = w - 76 else node.title.width = w - 40
+                node.tm.width = w - 40
                 showText = w > 56
                 node.title.visible = showText
                 node.tm.visible = showText and showTimes and w > 120
                 if cell.gap
                     if type(Live_Progs(c)) = "roArray" then node.title.text = L("Sin información") else node.title.text = Live_Name(c)
                     node.tm.text = ""
-                    node.title.translation = [16, 0]
+                    node.title.translation = [22, 0]
                     node.title.height = m.rowH
                 else
-                    node.title.translation = [16, node.ty]
+                    node.title.translation = [22, node.ty]
                     node.title.height = node.th
                     node.title.text = Str_Of(cell.t)
                     node.tm.text = Live_Span(cell.a, cell.b)
                 end if
                 Marks_Cell(node, cell, w)
-                if i = fi
-                    node.bell.blendColor = "0x111114FF"
-                else
-                    node.bell.blendColor = "0xFFC94DFF"
+                node.bell.blendColor = Mui_Color("star")
+                onNow = not cell.gap and cell.a <= now and cell.b > now
+                node.title.color = "0xFFFFFFFF"
+                node.tm.color = Mui_Color("dim")
+                node.prog.visible = onNow and w > 40
+                if onNow
+                    done = Int((now - m.winStart) * m.pps) - x - 14
+                    if done > w - 28 then done = w - 28
+                    if done < 0 then done = 0
+                    node.prog.width = done
                 end if
                 if i = fi
-                    node.bg.blendColor = "0xF2F2F7FF"
-                    node.title.color = "0x111114FF"
-                    node.tm.color = "0x3A3A44FF"
-                else if not cell.gap and cell.a <= now and cell.b > now
-                    node.bg.blendColor = "0x24242DFF"
-                    node.title.color = "0xFFFFFFFF"
-                    node.tm.color = "0xA9A9B8FF"
+                    row.focus.visible = true
+                    row.focus.translation = [x - 4, -4]
+                    row.focus.width = w + 8
+                    node.bg.blendColor = Mui_Color("focus")
+                    node.tm.color = "0xD1D1D1FF"
+                else if onNow
+                    node.bg.blendColor = m.nowFill
                 else
-                    node.bg.blendColor = "0x18181EFF"
-                    node.title.color = "0xC9C9D6FF"
-                    node.tm.color = "0x80808EFF"
+                    node.bg.blendColor = Mui_Color("sheer")
+                    if cell.gap or cell.b <= now then node.title.color = Mui_Color("dim")
                 end if
             end for
             for i = cells.Count() to row.cells.Count() - 1
@@ -850,13 +893,14 @@ sub Live_Render()
     end for
     if Bool_Of(m.prefs.nowLine, true) and now >= m.winStart and now < m.winStart + m.win and m.view.Count() > 0
         shown = m.view.Count() - m.top0
-        if shown > m.nRows then shown = m.nRows
+        if shown > m.drawRows then shown = m.drawRows
         x = m.gx0 + Int((now - m.winStart) * m.pps) - 1
         m.nowLine.visible = true
-        m.nowLine.height = shown * m.rowStep + 8
-        m.nowLine.translation = [x, m.rowY0 - 12]
+        m.nowLine.height = shown * m.rowStep
+        m.nowLine.translation = [x, m.rowY0]
         m.nowDot.visible = true
-        m.nowDot.translation = [x - 5, m.rowY0 - 20]
+        m.nowText.text = Live_Clock(now)
+        m.nowDot.translation = [x - 40, 368]
     else
         m.nowLine.visible = false
         m.nowDot.visible = false
@@ -865,36 +909,26 @@ sub Live_Render()
     Live_RenderInfo()
 end sub
 
-sub Live_RenderTop()
-    gl = ""
-    if m.groups.Count() > m.groupIdx then gl = Str_Shown(Str_Of(m.groups[m.groupIdx].label))
-    tw = m.topTitle.boundingRect().width
-    if tw < 40 then tw = 210
-    m.topGroup.translation = [112 + tw + 18, 26]
-    if gl <> "" then m.topGroup.text = "·   " + gl else m.topGroup.text = ""
-end sub
-
 sub Live_RenderTimes()
     if m.timeLabels = invalid
         m.timeLabels = []
-        for k = 0 to 3
+        for k = 0 to Int(m.win / 1800)
             lb = m.times.createChild("Label")
-            lb.translation = [m.gx0 + Int(k * 1800 * m.pps) + 10, 440]
+            lb.translation = [m.gx0 + Int(k * 1800 * m.pps) - 31, 362]
             lb.height = 44
-            lb.width = 300
+            lb.width = 140
             lb.vertAlign = "center"
-            Iptv_SetFont(lb, 24, true)
-            lb.color = "0xA9A9B8FF"
-            tick = m.times.createChild("Rectangle")
-            tick.translation = [m.gx0 + Int(k * 1800 * m.pps), 448]
-            tick.width = 2
-            tick.height = 28
-            tick.color = "0x34343FFF"
+            Iptv_SetFont(lb, 21, false)
+            lb.color = Mui_Color("dim")
             m.timeLabels.Push(lb)
         end for
     end if
-    for k = 0 to 3
-        m.timeLabels[k].text = Live_Clock(m.winStart + k * 1800)
+    now = Live_Now()
+    for k = 0 to m.timeLabels.Count() - 1
+        t = m.winStart + k * 1800
+        m.timeLabels[k].text = Live_Clock(t)
+        ' The clock on the red line needs the room.
+        m.timeLabels[k].visible = Abs(t - now) * m.pps > 96
     end for
     m.dayLabel.text = Live_DayWord(m.winStart)
 end sub
@@ -932,17 +966,13 @@ sub Live_RenderInfo()
     fi = Live_FocusCell(cells)
     if fi >= 0 then cell = cells[fi]
     name = Live_Name(c)
-    head = Live_Number(m.sel) + "   " + name
+    head = name
+    if Bool_Of(m.prefs.nums, true) then head = Live_Number(m.sel) + "   " + name
     if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Shown(Str_Of(c.g))
     info = Catch_Unpack(Str_Of(c.cu), Str_Of(c.u))
     if info <> invalid then head = head + "  ·  " + L("Repetición: {n} d").Replace("{n}", info.days.ToStr())
-    m.chLine.width = 0
+    m.chLine.width = m.infoW
     m.chLine.text = head
-    cw = m.chLine.boundingRect().width
-    if cw > m.infoW - 140
-        cw = m.infoW - 140
-        m.chLine.width = cw
-    end if
     icon = ""
     if cell = invalid or cell.gap
         m.infoTitle.text = name
@@ -964,7 +994,7 @@ sub Live_RenderInfo()
         if isLive
             m.infoTrack.visible = true
             m.infoBar.visible = true
-            m.infoBar.width = Int(m.infoW * (now - cell.a) / (cell.b - cell.a))
+            m.infoBar.width = Int(425 * (now - cell.a) / (cell.b - cell.a))
         else
             m.infoTrack.visible = false
             m.infoBar.visible = false
@@ -996,9 +1026,15 @@ sub Live_RenderInfo()
     end if
     m.liveBadge.visible = isLive
     m.liveText.visible = isLive
-    m.liveBadge.translation = [348 + cw + 18, 116]
-    m.liveText.translation = [348 + cw + 18, 116]
-    Marks_Info(cell, isLive, 348 + cw + 18)
+    m.infoTitle.width = 0
+    tw = Int(m.infoTitle.boundingRect().width)
+    if tw > m.infoW - 240
+        tw = m.infoW - 240
+        m.infoTitle.width = tw
+    end if
+    m.liveBadge.translation = [323 + tw + 16, 164]
+    m.liveText.translation = [323 + tw + 16, 164]
+    Marks_Info(cell, isLive, 323 + tw + 16)
 end sub
 
 sub onClockTimer()
@@ -1017,20 +1053,28 @@ function Live_LocalNow() as object
     return d
 end function
 
+' As on Android TV, moving around doesn't change the channel. What was on last
+' starts again when the page opens.
 sub Live_SchedulePreview()
     Stalker_DaySoon()
     m.previewTimer.control = "stop"
-    if m.mode <> "guide" or m.zone <> "grid" or not Bool_Of(m.prefs.preview, true) then return
+    if m.mode <> "guide" or m.playingKey <> "" or not Bool_Of(m.prefs.preview, true) then return
     m.previewTimer.control = "start"
 end sub
 
 sub onPreviewTimer()
     m.global.setField("uiAct", "LiveScreen.onPreviewTimer")
-    if m.mode <> "guide" or m.zone <> "grid" or not m.top.active or not Bool_Of(m.prefs.preview, true) then return
-    c = Live_Chan(m.sel)
-    if c = invalid then return
-    if c.k = m.playingKey then return
-    Live_PlayChannel(c, true)
+    if m.mode <> "guide" or m.zone = "search" or not m.top.active or m.playingKey <> "" or not Bool_Of(m.prefs.preview, true) then return
+    for each k in Live_Recent()
+        if Key_Has(k) and not m.hidden.DoesExist(k)
+            c = Live_Rec(Key_At(k))
+            if c <> invalid and not (m.locks.DoesExist(Str_Of(c.g)) and not m.unlocked.DoesExist(Str_Of(c.g)))
+                Live_PlayChannel(c, true)
+                Live_Render()
+                return
+            end if
+        end if
+    end for
 end sub
 
 sub Live_PlayChannel(c as object, preview as boolean)
@@ -1097,7 +1141,7 @@ sub Live_StopVideo()
     Stalker_ClearCookie()
     m.watchdog.control = "stop"
     m.retryTimer.control = "stop"
-    m.previewHint.visible = Bool_Of(m.prefs.preview, true)
+    m.previewHint.visible = Bool_Of(m.prefs.preview, true) and m.tab = "guide"
 end sub
 
 function Live_PlayingChan() as dynamic
@@ -1394,6 +1438,8 @@ sub onCommand()
         m.remind = Iptv_ReminderMap()
         Live_Render()
         if m.mode = "watch" and m.bar.visible then Watch_ShowBar()
+    else if action = "alt"
+        Bar_Backup(ToInt(cmd.idx, 0))
     else if action = "stop"
         m.previewTimer.control = "stop"
         Watch_Leave()
@@ -1446,7 +1492,7 @@ end function
 
 function Live_Options() as object
     c = invalid
-    if m.mode = "watch" then c = Live_PlayingChan() else c = Live_Chan(m.sel)
+    if m.mode = "watch" or m.zone = "card" then c = Live_PlayingChan() else c = Live_Chan(m.sel)
     grp = ""
     if m.groups.Count() > m.groupIdx then grp = Str_Of(m.groups[m.groupIdx].label)
     if c = invalid then return { action: "options", key: "", name: "", fav: false, watch: false, group: grp }
@@ -1504,15 +1550,21 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.global.passStar = false
         return false
     end if
+    if m.zone = "top" then return Top_Key(key)
     if key = "options"
         if m.loaded then m.top.event = Live_Options()
         return true
     end if
+    if m.tab = "channels" then return Chans_Key(key)
     return Live_GridKey(key)
 end function
 
 function Live_GridKey(key as string) as boolean
     c = Live_Chan(m.sel)
+    if key = "up" and m.sel <= 0
+        Top_Enter()
+        return true
+    end if
     if c = invalid
         if key = "left"
             Groups_Open()
@@ -1581,6 +1633,9 @@ function Live_GridKey(key as string) as boolean
             Groups_Open()
         end if
         return true
+    else if (key = "OK" or key = "play") and m.tab = "channels"
+        if key = "OK" then Live_Tune(c) else Watch_Start()
+        return true
     else if key = "OK" or key = "play"
         now = Live_Now()
         if key = "OK" and fi >= 0 and not cells[fi].gap and cells[fi].a > now
@@ -1589,14 +1644,14 @@ function Live_GridKey(key as string) as boolean
             return true
         end if
         if key = "OK" and fi >= 0 and not cells[fi].gap and cells[fi].b <= now and Live_Replay(c, cells[fi]) then return true
-        Watch_Start()
+        if key = "OK" then Live_Tune(c) else Watch_Start()
         return true
     else if key = "back"
         if m.winStart > Live_Now() - (Live_Now() mod 1800)
             Live_ResetWindow()
             Live_Render()
         else
-            m.top.event = { action: "nav" }
+            Groups_Open()
         end if
         return true
     end if
@@ -1660,7 +1715,7 @@ sub onArt(event as object)
         end for
     end if
     if found
-        if m.mode = "guide" and m.loaded then Live_RenderInfo()
+        if m.mode = "guide" and m.loaded and m.tab = "guide" then Live_RenderInfo()
         m.top.event = { action: "channels" }
     end if
     Live_AskArt()

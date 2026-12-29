@@ -52,9 +52,9 @@ sub Marks_Cell(node as object, cell as object, w as integer)
         node.tags = Marks_Tags(node.g)
     end if
     y = node.title.translation[1]
-    room = Marks_Place(node.tags, live, isNew, 16, y + Int((node.title.height - 26) / 2))
+    room = Marks_Place(node.tags, live, isNew, 22, y + Int((node.title.height - 26) / 2))
     if room = 0 then return
-    node.title.translation = [16 + room, y]
+    node.title.translation = [22 + room, y]
     node.title.width = node.title.width - room
 end sub
 
@@ -68,8 +68,8 @@ sub Marks_Info(cell as dynamic, onNow as boolean, x as integer)
     end if
     if m.infoTags = invalid
         if not live and not isNew then return
-        m.infoTags = Marks_Tags(m.guideGroup)
+        m.infoTags = Marks_Tags(m.guideBody)
     end if
-    if onNow then x = x + 124
-    Marks_Place(m.infoTags, live, isNew, x, 119)
+    if onNow then x = x + 90
+    Marks_Place(m.infoTags, live, isNew, x, 165)
 end sub

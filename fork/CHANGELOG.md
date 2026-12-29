@@ -17,6 +17,14 @@ Not released yet.
   - The pause screen appears after 5 seconds, and Back closes it instead of the movie.
   - White is the usual accent color, and playing the next episode by itself and "Still watching?" are off until you turn them on.
   - Discover no longer covers the bottom row of the Search keyboard.
+- The main pages now follow our Android TV app's layout:
+  - **Live TV**: a top bar with Guide, Channels, Search and Tools, what's on beside a small player, groups in a column next to the guide, and a Channels page. OK plays a channel in the small player, and OK again opens it full screen.
+  - **Watching a channel**: OK opens a bar with buttons, Down shows the channels you watched last, and Left opens the channel list with details of what's on. Up is now the next channel in the list, as on Android TV. "Invert Up and Down" in Settings puts it back.
+  - **Sports**: My Sports, all events and each sport along the top, with cards in both teams' colors. A game opens in a panel at the right.
+  - **Calendar** by month or as a list, a **Library** you can filter and sort, a wide search field in **Search**, and **On Demand** in the menu when your playlist has movies or series.
+  - **Settings** in groups, with a search. **Title pages** with larger episode cards.
+- The information line on Home and title pages no longer starts too far right when there's no IMDb rating.
+- Languages written in small capitals show up in source lists.
 - Emoji and Vietnamese letters no longer show as empty boxes.
 - Xtream channels with a number above 10 million play, and no longer get mixed up with each other. Favorites and other settings saved for those channels have to be set again.
 - Sports keeps looking when it opens before your channels have loaded, and no longer lists channels named after another game or headings in the channel list.

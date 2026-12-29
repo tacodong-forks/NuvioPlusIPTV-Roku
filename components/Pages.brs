@@ -8,9 +8,17 @@ sub showPage(name as string)
     m.searchPage.visible = name = "search"
     m.discoverPage.visible = name = "discover"
     m.libraryPage.visible = name = "library" or name = "folder"
+    m.libHeader.visible = name = "library"
+    m.libPick.visible = false
+    if name <> "library" then m.libraryRows.translation = [152, 560]
+    if name <> "library" then m.libraryRows.itemSize = [1760, 380]
+    if name <> "library" then m.libraryRows.rowItemSpacing = [[26, 0]]
     Live_ShowPage(name = "live")
     Sports_ShowPage(name = "sports")
     Cal_ShowPage(name = "calendar")
+    m.vodPage.visible = name = "vod"
+    if name <> "vod" then BrowseVod_Stop()
+    if name <> "search" then m.searchEditing = false
     NuTube_ShowPage(name = "nutube")
     m.hero.visible = false
     if name <> "folder" and Bool_Of(m.libraryGrid, false)
@@ -34,9 +42,10 @@ sub showPage(name as string)
         m.libraryEmpty.visible = false
         m.hero.visible = true
         showHeroFor(getRowItem(m.libraryRows, [0, 0]))
+    else if name = "vod"
+        BrowseVod_Enter()
     else if name = "search"
-        m.searchFocus = "keyboard"
-        Recent_Refresh()
+        BrowseSearch_Enter()
     else if name = "discover"
         m.discFocus = "bar"
         Disc_Show()
@@ -71,26 +80,20 @@ sub focusPage()
     else if m.page = "discover"
         Disc_Focus()
     else if m.page = "search"
-        if m.searchFocus = "results" and searchHasResults()
-            m.searchRows.setFocus(true)
-        else if m.searchFocus = "recent" and m.recent.visible
-            m.recent.setFocus(true)
-        else if m.searchFocus = "button" and m.discoverButton.visible
-            m.discoverButton.setFocus(true)
-            Disc_ButtonPaint(true)
-        else
-            m.searchFocus = "keyboard"
-            m.keyboard.setFocus(true)
-        end if
+        BrowseSearch_Focus()
     else if m.page = "live" and m.livePage <> invalid
         m.livePage.setFocus(true)
     else if m.page = "sports" and m.sportsPage <> invalid
         if not Sports_GameFocus() then m.sportsPage.setFocus(true)
+    else if m.page = "vod"
+        BrowseVod_Focus()
     else if m.page = "calendar"
         m.calPage.setFocus(true)
     else if m.page = "nutube"
         NuTube_Focus()
-    else if m.page = "library" or m.page = "folder"
+    else if m.page = "library"
+        if Bool_Of(m.libWasGrid, false) and m.libraryRows.visible then m.libraryRows.setFocus(true) else m.libBar.setFocus(true)
+    else if m.page = "folder"
         if m.libraryRows.visible
             m.libraryRows.setFocus(true)
         else
@@ -503,187 +506,18 @@ sub Srv_LibraryTiles(root as object)
     end for
 end sub
 
-function Library_ByKind(items as object) as object
-    order = ["movie", "series"]
-    groups = {}
-    for each e in items
-        if type(e) = "roAssociativeArray"
-            k = LCase(Str_Of(e.kind))
-            if k = "" then k = "other"
-            if not groups.DoesExist(k)
-                groups[k] = []
-                known = false
-                for each o in order
-                    if o = k then known = true
-                end for
-                if not known then order.Push(k)
-            end if
-            groups[k].Push(e)
-        end if
-    end for
-    rows = []
-    for each k in order
-        if groups.DoesExist(k)
-            title = TypePlural(k)
-            if k = "other" then title = L("Otros")
-            rows.Push({ title: title, items: groups[k] })
-        end if
-    end for
-    return rows
-end function
-
-sub buildLibrary()
-    m.libraryGrid = false
-    Grid_Layout()
-    root = CreateObject("roSGNode", "ContentNode")
-    rows = invalid
-    source = Track_LibSource(St_Integrations())
-    if source <> ""
-        cache = St_ReadFile("tlib_" + St_ActiveProfile().id)
-        if type(cache) = "roAssociativeArray" and Str_Of(cache.source) = source and type(cache.rows) = "roArray" then rows = cache.rows
-    end if
-    if rows = invalid then rows = Library_ByKind(St_Library())
-    pattern = Poster_Pattern("library")
-    for each r in rows
-        if type(r) = "roAssociativeArray" and type(r.items) = "roArray" and r.items.Count() > 0
-            row = root.createChild("ContentNode")
-            row.title = Str_Of(r.title)
-            for each e in r.items
-                if type(e) = "roAssociativeArray"
-                    poster = Str_Of(e.poster)
-                    fallback = ""
-                    if pattern <> ""
-                        custom = Poster_Custom(pattern, Str_Of(e.id), "", Str_Of(e.kind))
-                        if custom <> ""
-                            fallback = poster
-                            poster = custom
-                        end if
-                    end if
-                    Content_Item(row, {
-                        fallback: fallback
-                        title: Str_Of(e.name)
-                        poster: poster
-                        description: ""
-                        kind: Str_Of(e.kind)
-                        metaId: Str_Of(e.id)
-                        videoId: ""
-                        background: ""
-                        metaLine: TypeLabel(Str_Of(e.kind))
-                        episodeLabel: ""
-                        progress: 0.0
-                    })
-                end if
-            end for
-        end if
-    end for
-    Srv_LibraryTiles(root)
-    Cloud_LibraryRow(root)
-    prev = m.libraryRows.rowItemFocused
-    m.libraryRows.content = root
-    applyRowSizes(m.libraryRows)
-    if root.getChildCount() > 0
-        col = 0
-        rowAt = 0
-        if type(prev) = "roArray" and prev.Count() > 1
-            rowAt = prev[0]
-            col = prev[1]
-        end if
-        if rowAt < 0 or rowAt >= root.getChildCount() then rowAt = 0
-        last = root.getChild(rowAt).getChildCount() - 1
-        if col > last then col = last
-        if col < 0 then col = 0
-        m.libraryRows.jumpToRowItem = [rowAt, col]
-    end if
-    hasItems = root.getChildCount() > 0
-    m.libraryRows.visible = hasItems
-    m.libraryEmpty.text = L("Tu biblioteca está vacía. Abre cualquier título y elige Mi lista para guardarlo aquí.")
-    m.libraryEmpty.visible = not hasItems
-    m.hero.visible = hasItems
-    if hasItems then showHeroFor(getRowItem(m.libraryRows, m.libraryRows.jumpToRowItem))
-end sub
-
 function searchHasResults() as boolean
     root = m.searchRows.content
     return root <> invalid and root.getChildCount() > 0
 end function
-
-function searchKey(key as string) as boolean
-    inResults = m.searchRows.isInFocusChain()
-    if m.searchFocus = "button" and m.discoverButton.hasFocus()
-        if key = "up" or key = "back"
-            Search_ToKeyboard()
-            return true
-        end if
-        if key = "OK"
-            Disc_ButtonPaint(false)
-            m.area = "page"
-            showPage("discover")
-            return true
-        end if
-        if key = "right"
-            Search_ToRight()
-            return true
-        end if
-        if key = "left"
-            Disc_ButtonPaint(false)
-            focusNav()
-            return true
-        end if
-        return true
-    end if
-    if key = "back"
-        focusNav()
-        return true
-    end if
-    if inResults
-        if key = "left"
-            Search_ToKeyboard()
-            return true
-        end if
-        return false
-    end if
-    if key = "right"
-        Search_ToRight()
-        return true
-    end if
-    if key = "down" and m.discoverButton.visible and m.keyboard.isInFocusChain()
-        m.searchFocus = "button"
-        m.discoverButton.setFocus(true)
-        Disc_ButtonPaint(true)
-        return true
-    end if
-    if key = "left"
-        focusNav()
-        return true
-    end if
-    return false
-end function
-
-sub Search_ToKeyboard()
-    Disc_ButtonPaint(false)
-    m.searchFocus = "keyboard"
-    m.keyboard.setFocus(true)
-end sub
-
-sub Search_ToRight()
-    if searchHasResults() and m.searchRows.visible
-        Disc_ButtonPaint(false)
-        m.searchFocus = "results"
-        m.searchRows.setFocus(true)
-        if Str_Of(m.lastQuery) <> "" then St_AddSearch(m.lastQuery)
-    else if m.recent.visible
-        Disc_ButtonPaint(false)
-        m.searchFocus = "recent"
-        m.recent.setFocus(true)
-    end if
-end sub
 
 sub onSearchText()
     m.lastAct = "onSearchText"
     Ambient_Poke()
     m.searchText.text = m.keyboard.text
     m.searchTimer.control = "stop"
-    if m.keyboard.text.Trim() = ""
+    BrowseSearch_Paint()
+    if Len(m.keyboard.text.Trim()) < 2
         if m.searchTask <> invalid
             m.searchTask.unobserveField("row")
             m.searchTask.unobserveField("done")
@@ -695,7 +529,7 @@ sub onSearchText()
         m.searchRows.content = CreateObject("roSGNode", "ContentNode")
         m.searchRows.visible = false
         Recent_Refresh()
-        Search_Idle()
+        BrowseSearch_Idle()
         return
     end if
     m.recent.visible = false
@@ -710,11 +544,11 @@ end sub
 
 sub runSearch(query as string)
     text = query.Trim()
-    if text = "" then return
+    if Len(text) < 2 then return
     m.lastQuery = text
     m.searchText.text = text
     if m.keyboard.isInFocusChain() then m.searchFocus = "keyboard"
-    if m.manifests.Count() = 0 and m.livePage = invalid
+    if m.manifests.Count() = 0 and m.livePage = invalid and not m.nav.vod
         m.searchStatus.text = L("Primero agrega addons.")
         m.searchStatus.visible = true
         return

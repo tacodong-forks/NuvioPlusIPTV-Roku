@@ -10,6 +10,7 @@
         <field id="leave" type="boolean" alwaysNotify="true" />
         <field id="discover" type="boolean" value="false" onChange="onDiscover" />
         <field id="live" type="boolean" value="false" onChange="onDiscover" />
+        <field id="vod" type="boolean" value="false" onChange="onDiscover" />
         <field id="sports" type="boolean" value="false" onChange="onDiscover" />
         <field id="calendar" type="boolean" value="false" onChange="onDiscover" />
         <field id="nutube" type="boolean" value="false" onChange="onDiscover" />

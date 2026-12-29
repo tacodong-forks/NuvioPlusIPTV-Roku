@@ -161,12 +161,12 @@ sub Order_Stop()
     m.orderTimer.control = "stop"
     m.orderHint.visible = false
     for each row in m.rowNodes
-        row.ring.blendColor = "0xE53935FF"
+        row.ring.blendColor = m.accent
     end for
 end sub
 
 sub Order_Paint()
-    if m.order = invalid or m.order.kind = "group" then return
+    if m.order = invalid or m.order.kind = "group" or m.tab = "channels" then return
     for r = 0 to m.nRows - 1
         row = m.rowNodes[r]
         here = m.top0 + r = m.sel
@@ -174,7 +174,7 @@ sub Order_Paint()
             row.ring.visible = true
             row.ring.blendColor = "0xFFC94DFF"
         else
-            row.ring.blendColor = "0xE53935FF"
+            row.ring.blendColor = m.accent
         end if
     end for
 end sub

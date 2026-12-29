@@ -2,92 +2,63 @@ sub Watch_Init()
     m.bgRect = m.top.findNode("bg")
     m.watchGrad = m.top.findNode("watchGrad")
     m.bar = m.top.findNode("bar")
-    m.barLogo = m.top.findNode("barLogo")
-    m.barChannel = m.top.findNode("barChannel")
-    m.barLive = m.top.findNode("barLive")
-    m.barLiveText = m.top.findNode("barLiveText")
-    m.barTech = m.top.findNode("barTech")
-    m.barTitle = m.top.findNode("barTitle")
-    m.barNext = m.top.findNode("barNext")
-    m.barStart = m.top.findNode("barStart")
-    m.barTrack = m.top.findNode("barTrack")
-    m.barFill = m.top.findNode("barFill")
-    m.barEnd = m.top.findNode("barEnd")
-    m.barClock = m.top.findNode("barClock")
     m.watchMsg = m.top.findNode("watchMsg")
     m.barTimer = m.top.findNode("barTimer")
     m.barTimer.observeField("fire", "onBarTimer")
     m.zapTimer = m.top.findNode("zapTimer")
     m.zapTimer.observeField("fire", "onZap")
-    m.barLiveText.text = L("EN VIVO")
     m.barTimer.duration = Watch_BarSecs()
+    Bar_Init()
     m.overlay = m.top.findNode("overlay")
+    m.ovList = m.top.findNode("ovList")
+    m.ovCount = m.top.findNode("ovCount")
     m.ovGroup = m.top.findNode("ovGroup")
     m.ovHint = m.top.findNode("ovHint")
     m.ovRows = m.top.findNode("ovRows")
     m.ovTimer = m.top.findNode("ovTimer")
     m.ovTimer.observeField("fire", "onOvTimer")
-    m.ovHint.text = L("OK: canal  ·  Izquierda: grupos  ·  Play/Pausa: opciones")
+    m.ovHint.text = L("Izquierda: grupos  ·  *: opciones")
     m.ovOpen = false
     m.ovSel = 0
     m.ovTop = 0
-    m.ovN = 8
+    m.ovN = 9
     m.ovNodes = []
     for r = 0 to m.ovN - 1
         g = m.ovRows.createChild("Group")
-        g.translation = [0, r * 108]
+        g.translation = [0, r * 98]
+        ring = g.createChild("Poster")
+        ring.uri = "pkg:/images/card.9.png"
+        ring.translation = [-4, -4]
+        ring.width = 518
+        ring.height = 98
+        ring.blendColor = m.accent
         bg = g.createChild("Poster")
         bg.uri = "pkg:/images/card.9.png"
-        bg.width = 660
-        bg.height = 100
-        ring = g.createChild("Poster")
-        ring.uri = "pkg:/images/focus_ring.9.png"
-        ring.translation = [-5, -5]
-        ring.width = 670
-        ring.height = 110
-        ring.blendColor = "0xE53935FF"
-        num = g.createChild("Label")
-        num.translation = [12, 0]
-        num.width = 56
-        num.height = 100
-        num.vertAlign = "center"
-        num.horizAlign = "right"
-        Iptv_SetFont(num, 24, true)
-        logo = g.createChild("Poster")
-        logo.translation = [84, 20]
-        logo.width = 108
-        logo.height = 60
-        logo.loadWidth = 216
-        logo.loadHeight = 120
-        logo.loadDisplayMode = "scaleToFit"
-        name = g.createChild("Label")
-        name.translation = [210, 10]
-        name.width = 430
-        name.height = 36
-        name.maxLines = 1
-        Iptv_SetFont(name, 25, true)
-        prog = g.createChild("Label")
-        prog.translation = [210, 46]
-        prog.width = 430
-        prog.height = 30
-        prog.maxLines = 1
-        Iptv_SetFont(prog, 22, false)
+        bg.width = 510
+        bg.height = 90
+        num = Bar_Label(g, 14, 25, 20, false, "dim")
+        num.width = 58
+        logo = Bar_Poster(g, "", 76, 18, 54, 54)
+        name = Bar_Label(g, 146, 6, 23, false, "text")
+        name.width = 350
+        prog = Bar_Label(g, 146, 38, 19, false, "dim")
+        prog.width = 350
         track = g.createChild("Rectangle")
-        track.translation = [210, 82]
-        track.width = 430
+        track.translation = [146, 78]
+        track.width = 350
         track.height = 4
-        track.color = "0x3A3A44FF"
+        track.color = Mui_Color("track")
         fill = g.createChild("Rectangle")
-        fill.translation = [210, 82]
+        fill.translation = [146, 78]
         fill.height = 4
-        fill.color = "0xFFFFFFFF"
+        fill.color = m.accent
         m.ovNodes.Push({ g: g, bg: bg, ring: ring, num: num, logo: logo, name: name, prog: prog, track: track, fill: fill })
     end for
 end sub
 
 function Watch_BarSecs() as integer
-    v = ToInt(m.prefs.barSecs, 6)
-    if v < 2 then v = 6
+    v = ToInt(m.prefs.barSecs, 5)
+    if v < 2 then v = 5
     return v
 end function
 
@@ -138,6 +109,7 @@ sub Overlay_Render()
     gl = ""
     if m.groups.Count() > m.groupIdx then gl = Str_Shown(Str_Of(m.groups[m.groupIdx].label))
     m.ovGroup.text = gl
+    m.ovCount.text = n.ToStr()
     now = Live_Now()
     for r = 0 to m.ovN - 1
         node = m.ovNodes[r]
@@ -157,30 +129,25 @@ sub Overlay_Render()
                 node.fill.visible = true
                 span = pr.b - pr.a
                 if span < 1 then span = 1
-                node.fill.width = Int(430 * (now - pr.a) / span)
+                node.fill.width = Int(350 * (now - pr.a) / span)
             else
                 node.prog.text = Str_Shown(Str_Of(c.g))
                 node.track.visible = false
                 node.fill.visible = false
             end if
-            node.ring.visible = c.k = m.playingKey
-            if vp = m.ovSel
-                node.bg.blendColor = "0xF2F2F7FF"
-                node.name.color = "0x111114FF"
-                node.prog.color = "0x3A3A44FF"
-                node.num.color = "0x3A3A44FF"
-                node.fill.color = "0x111114FF"
-                node.track.color = "0xC9C9D6FF"
+            here = vp = m.ovSel and m.zone <> "groups"
+            node.ring.visible = here
+            node.bg.visible = true
+            if here
+                node.bg.blendColor = Mui_Color("focus")
+            else if c.k = m.playingKey
+                node.bg.blendColor = Mui_Mix("0x0D0D0DFF", m.accent, 0.2)
             else
-                node.bg.blendColor = "0x1A1A21E6"
-                node.name.color = "0xFFFFFFFF"
-                node.prog.color = "0xA9A9B8FF"
-                node.num.color = "0x8E8E9CFF"
-                node.fill.color = "0xFFFFFFFF"
-                node.track.color = "0x3A3A44FF"
+                node.bg.visible = false
             end if
         end if
     end for
+    Overlay_Card()
 end sub
 
 function Overlay_Key(key as string) as boolean
@@ -232,6 +199,8 @@ sub Watch_Start()
     m.previewTimer.control = "stop"
     m.mode = "watch"
     m.guideGroup.visible = false
+    m.groupPanel.visible = false
+    m.caps.visible = false
     m.watch.visible = true
     m.watchMsg.text = ""
     Screen_Apply(m.video, Screen_Mode("live"), false)
@@ -259,9 +228,7 @@ sub Watch_Leave()
     m.barTimer.control = "stop"
     m.watch.visible = false
     m.guideGroup.visible = true
-    m.video.translation = [1302, 112]
-    m.video.width = 498
-    m.video.height = 280
+    Live_PlacePreview()
     if not Bool_Of(m.prefs.preview, true) then Live_StopVideo()
     if m.playingKey <> "" and Key_Has(m.playingKey)
         idx = Key_At(m.playingKey)
@@ -270,39 +237,12 @@ sub Watch_Leave()
         end for
     end if
     m.zone = "grid"
+    Tabs_Show()
     Live_ClampTop()
     Live_ResetWindow()
     Live_AskGuide()
     Live_Render()
     m.top.event = { action: "watch", on: false }
-end sub
-
-sub Watch_ShowBar()
-    m.watchGrad.visible = true
-    m.bar.visible = true
-    Watch_Paint()
-    m.barTimer.duration = Watch_BarSecs()
-    m.barTimer.control = "stop"
-    m.barTimer.control = "start"
-end sub
-
-sub Watch_HideBar()
-    m.watchGrad.visible = false
-    m.bar.visible = false
-    m.barTimer.control = "stop"
-    m.barAt = invalid
-end sub
-
-sub onBarTimer()
-    m.global.setField("uiAct", "LiveScreen.onBarTimer")
-    if m.watchMsg.text <> ""
-        if m.barAt <> invalid
-            m.barAt = invalid
-            Watch_Paint()
-        end if
-        return
-    end if
-    Watch_HideBar()
 end sub
 
 function Watch_BarChan() as dynamic
@@ -359,77 +299,6 @@ function Watch_Browse(forward as boolean) as boolean
     return true
 end function
 
-sub Watch_Paint()
-    if m.mode <> "watch" then return
-    c = Watch_BarChan()
-    if c = invalid then return
-    now = Live_Now()
-    m.barLogo.uri = Str_Of(c.l)
-    num = ""
-    if Key_Has(c.k) then num = (Key_At(c.k) + 1).ToStr()
-    line = num + "   " + Live_Name(c)
-    alts = Live_Alts(c)
-    if alts.Count() > 1
-        idx = 0
-        if c.k = m.playingKey then idx = ToInt(m.altIdx, 0)
-        line = line + "   ·   " + L("Opción {i} de {n}").Replace("{i}", (idx + 1).ToStr()).Replace("{n}", alts.Count().ToStr())
-    end if
-    m.barChannel.text = line
-    tech = []
-    if c.k = m.playingKey and m.video.state = "playing"
-        vf = Watch_Format(Str_Of(m.video.videoFormat))
-        af = Watch_Format(Str_Of(m.video.audioFormat))
-        if vf <> "" then tech.Push(vf)
-        if af <> "" then tech.Push(af)
-        subs = m.video.availableSubtitleTracks
-        if type(subs) = "roArray" and subs.Count() > 0 then tech.Push("CC")
-    end if
-    if m.favs.DoesExist(c.k) then tech.Push(L("Favorito"))
-    m.barTech.text = tech.Join("   ·   ")
-    browsing = false
-    pr = invalid
-    if m.barAt <> invalid
-        pr = Live_At(c, m.barAt)
-        browsing = pr <> invalid
-        if not browsing then m.barAt = invalid
-    end if
-    if pr = invalid then pr = Live_At(c, now)
-    if pr = invalid
-        m.barTitle.text = Live_Name(c)
-        m.barStart.text = ""
-        m.barEnd.text = ""
-        m.barTrack.visible = false
-        m.barFill.visible = false
-        nx = Live_After(c, now)
-    else
-        m.barTitle.text = Str_Of(pr.t)
-        m.barStart.text = Live_Clock(pr.a)
-        m.barEnd.text = Live_Clock(pr.b)
-        m.barTrack.visible = true
-        m.barFill.visible = true
-        span = pr.b - pr.a
-        if span < 1 then span = 1
-        if browsing
-            if pr.b <= now then m.barFill.width = 1350 else m.barFill.width = 0
-        else
-            m.barFill.width = Int(1350 * (now - pr.a) / span)
-        end if
-        nx = Live_After(c, pr.b)
-    end if
-    if browsing
-        info = Live_DayWord(pr.a) + "  ·  " + Live_Span(pr.a, pr.b)
-        if m.remind.DoesExist(c.k + "|" + pr.a.ToStr()) then info = info + "  ·  " + L("Con recordatorio")
-        desc = Str_Of(pr.d).Replace(Chr(10), " ").Trim()
-        if desc <> "" then info = info + "  ·  " + desc
-        m.barNext.text = info
-    else if nx <> invalid
-        m.barNext.text = L("A continuación") + ":  " + Str_Of(nx.t) + "  ·  " + Live_Clock(nx.a)
-    else
-        m.barNext.text = Str_Shown(Str_Of(c.g))
-    end if
-    m.barClock.text = Fmt_Clock(Live_LocalNow())
-end sub
-
 sub Watch_Error(text as string)
     m.watchMsg.text = text
     Watch_ShowBar()
@@ -448,10 +317,12 @@ end sub
 
 function Watch_Key(key as string) as boolean
     if m.ovOpen then return Overlay_Key(key)
+    if m.full and m.bar.visible then return Bar_Key(key)
     if key = "up" or key = "down"
         n = m.view.Count()
         if n = 0 then return true
-        goUp = key = "up"
+        ' As on Android TV, Up is the next channel in the list.
+        goUp = key = "down"
         if Bool_Of(m.prefs.reverseZap, false) then goUp = not goUp
         if goUp then m.sel = m.sel - 1 else m.sel = m.sel + 1
         if m.sel < 0 then m.sel = n - 1
@@ -464,12 +335,9 @@ function Watch_Key(key as string) as boolean
         m.zapTimer.control = "start"
         return true
     else if key = "OK"
-        if m.bar.visible and Watch_RemindKey() then return true
-        if m.bar.visible and Watch_ReplayKey() then return true
-        if m.bar.visible then Overlay_Show() else Watch_ShowBar()
+        Watch_OpenBar()
         return true
     else if key = "left" or key = "right"
-        if Watch_Browse(key = "right") then return true
         if key = "left" then Overlay_Show() else Watch_ShowBar()
         return true
     else if key = "rewind" or key = "fastforward"

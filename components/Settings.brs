@@ -14,6 +14,19 @@ function Set_Header(label as string) as object
     return { id: "", label: label, desc: "", value: "", kind: "header" }
 end function
 
+
+' Merge a legacy section into the enclosing card without dropping its controls.
+sub Set_AppendGroup(dest as object, label as string, rows as object)
+    dest.Push(Set_Header(label))
+    for each row in rows
+        if row.kind <> "header" then dest.Push(row)
+    end for
+end sub
+
+function Set_Group(id as string, label as string, rows as object) as object
+    return { id: id, label: label, kind: "group", rows: rows }
+end function
+
 function Set_LangName(code as string) as string
     if code = "system" then return L("Del sistema")
     if code = "original" then return "Original"
@@ -236,7 +249,8 @@ function Settings_Model() as object
     account.rows.Push(Set_Row("nuvioServer", L("Servidor de Nuvio"), L("Usa el servidor oficial. Desde el celular puedes cambiarlo por uno propio."), host))
     account.rows.Push(Set_Row("phone", L("Configurar desde el celular"), L("Abre esta dirección en un celular conectado al mismo wifi."), url))
 
-    profilesSection = { id: "profiles", label: L("Perfiles"), subtitle: L("Administrar perfiles de usuario"), rows: [] }
+    profilesSection = { id: "profiles", label: L("Perfiles y sincronización"), subtitle: L("Administrar perfiles de usuario"), rows: [] }
+    profilesSection.rows.Push(Set_Header(L("Administrar perfiles")))
     for each p in St_Profiles()
         value = ""
         if p.id = profile.id then value = L("En uso")
@@ -247,17 +261,17 @@ function Settings_Model() as object
     profilesSection.rows.Push(Set_Toggle("shared", L("Addons compartidos"), L("Todos los perfiles usan la misma lista de addons."), St_Settings().shared))
     profilesSection.rows.Push(Set_Toggle("rememberProfile", L("Recordar el último perfil"), L("Al abrir el canal entra directo al último perfil que usaste. Si el perfil tiene PIN, te lo pide."), Bool_Of(St_Settings().rememberProfile, false)))
 
-    party = { id: "party", label: "Watch Party", subtitle: L("Únete a tus amigos con un código de party"), rows: [] }
+    party = { id: "party", label: L("Watch Party"), subtitle: L("Únete a tus amigos con un código de party"), rows: [] }
     party.rows.Push(Set_Row("partyJoin", L("Unirse a una watch party"), L("Escribe el código de 6 caracteres que compartió tu amigo."), ""))
     party.rows.Push(Set_Info("partyHost", L("Ser anfitrión"), L("Para crear una sala, ábrela desde el reproductor con el botón de Watch Party."), ""))
     party.rows.Push(Set_Info("partyNote", L("Función experimental"), L("Las watch parties son experimentales y pueden no funcionar como se espera."), ""))
 
     appearance = { id: "appearance", label: L("Apariencia"), subtitle: L("Elige tu tema de color e idioma"), rows: [] }
-    appearance.rows.Push(Set_Row("accent", L("Color de acento"), L("Se usa en el foco, barras de progreso y botones. Elige uno o crea el tuyo."), St_ColorName(prefs.accent)))
+    appearance.rows.Push(Set_Row("accent", L("Tema de color"), L("Se usa en el foco, barras de progreso y botones. Elige uno o crea el tuyo."), St_ColorName(prefs.accent)))
     langs = Ui_LangNames()
     uiLang = Str_Of(St_Settings()["uiLang"])
     if not langs.DoesExist(uiLang) then uiLang = "auto"
-    appearance.rows.Push(Set_Row("uiLang", L("Idioma de la interfaz"), L("El idioma del canal. Automático usa el idioma de tu Roku."), langs[uiLang]))
+    appearance.rows.Push(Set_Row("uiLang", L("Idioma de la aplicación"), L("El idioma del canal. Automático usa el idioma de tu Roku."), langs[uiLang]))
 
     appearance.rows.Push(Set_Header(L("Modo ambiente")))
     ambientOn = Bool_Of(Set_Pref(prefs, defaults, "ambientOn"), false)
@@ -265,7 +279,7 @@ function Settings_Model() as object
     if ambientOn then appearance.rows.Push(Set_Row("ambientMinutes", L("Empezar después de"), L("El protector de pantalla de tu Roku puede aparecer antes si su tiempo es menor."), Set_Minutes(ToInt(Set_Pref(prefs, defaults, "ambientMinutes"), 5))))
 
     layout = { id: "layout", label: L("Diseño"), subtitle: L("Estructura de inicio y estilos de pósteres"), rows: [] }
-    layout.rows.Push(Set_Header(L("Inicio")))
+    layout.rows.Push(Set_Header(L("Diseño de inicio")))
     modes = { modern: L("Moderno"), classic: L("Clásico"), grid: L("Cuadrícula") }
     mode = Home_Mode()
     layout.rows.Push(Set_Row("homeLayout", L("Estilo del inicio"), L("Moderno deja la portada fija con una fila activa. Clásico recorre las filas hacia abajo. Cuadrícula muestra cada catálogo en varias filas con Ver todo al final."), modes[mode]))
@@ -284,9 +298,11 @@ function Settings_Model() as object
         end if
         if mode = "classic" then layout.rows.Push(Set_Toggle("classicGradient", L("Degradado del título enfocado"), L("Muestra el fondo del título enfocado del lado derecho del inicio Clásico."), Bool_Of(Set_Pref(prefs, defaults, "classicGradient"), false)))
     end if
+    layout.rows.Push(Set_Header(L("Contenido de inicio")))
     layout.rows.Push(Set_Toggle("posterLabels", L("Nombres debajo de los pósteres"), L("Muestra el título debajo de los pósteres en las filas, la cuadrícula y Ver todo."), Bool_Of(Set_Pref(prefs, defaults, "posterLabels"), false)))
     layout.rows.Push(Set_Toggle("hideUnreleased", L("Ocultar lo que no se ha estrenado"), L("Oculta películas y series que todavía no se estrenan."), Bool_Of(Set_Pref(prefs, defaults, "hideUnreleased"), false)))
     layout.rows.Push(Set_Toggle("homeRatings", L("Calificaciones generales"), L("Muestra la calificación de IMDb en la portada del inicio. Las de MDBList siguen su propio ajuste."), Bool_Of(Set_Pref(prefs, defaults, "homeRatings"), true)))
+    layout.rows.Push(Set_Header(L("Seguir viendo")))
     layout.rows.Push(Set_Toggle("cw", L("Seguir viendo"), L("Muestra la fila de lo que estás viendo."), prefs.continueWatching))
     style = L("Horizontal")
     if Set_Pref(prefs, defaults, "cwStyle") = "poster" then style = L("Póster")
@@ -305,12 +321,7 @@ function Settings_Model() as object
         layout.rows.Push(Set_Toggle("cwFurthest", L("Siguiente desde el episodio más avanzado"), L("El siguiente episodio se calcula desde el más avanzado que viste. Apágalo si estás volviendo a ver una serie, para usar el último que viste."), Bool_Of(Set_Pref(prefs, defaults, "cwFurthest"), true)))
         layout.rows.Push(Set_Toggle("cwUnaired", L("Mostrar próximos episodios sin estrenar"), L("Incluye en Seguir viendo los siguientes episodios antes de que se estrenen."), Bool_Of(Set_Pref(prefs, defaults, "cwUnaired"), true)))
     end if
-    discNames = { search: L("En Buscar"), sidebar: L("En la barra lateral"), off: L("Desactivado") }
-    discLoc = Str_Of(Set_Pref(prefs, defaults, "discoverLocation"))
-    if not discNames.DoesExist(discLoc) then discLoc = "search"
-    layout.rows.Push(Set_Row("discoverLocation", L("Ubicación de Descubrir"), L("Descubrir sirve para explorar los catálogos de tus addons por tipo y género."), discNames[discLoc]))
-    layout.rows.Push(Set_Row("rowSize", L("Títulos por fila"), L("Menos títulos hace que el inicio cargue más rápido."), prefs.rowSize.ToStr()))
-    layout.rows.Push(Set_Header(L("Barra lateral")))
+    layout.rows.Push(Set_Header(L("Barra lateral y navegación")))
     navModern = Bool_Of(Set_Pref(prefs, defaults, "navModern"), false)
     navCollapsed = Bool_Of(Set_Pref(prefs, defaults, "navCollapsed"), false)
     layout.rows.Push(Set_Toggle("navModern", L("Barra lateral moderna"), L("Una barra flotante que se abre al ir a la izquierda, con una pastilla arriba que dice dónde estás."), navModern))
@@ -320,6 +331,11 @@ function Settings_Model() as object
     else
         layout.rows.Push(Set_Toggle("navCollapsed", L("Contraer la barra lateral"), L("La barra se oculta y aparece al ir a la izquierda."), navCollapsed))
     end if
+    discNames = { search: L("En Buscar"), sidebar: L("En la barra lateral"), off: L("Desactivado") }
+    discLoc = Str_Of(Set_Pref(prefs, defaults, "discoverLocation"))
+    if not discNames.DoesExist(discLoc) then discLoc = "search"
+    layout.rows.Push(Set_Row("discoverLocation", L("Ubicación de Descubrir"), L("Descubrir sirve para explorar los catálogos de tus addons por tipo y género."), discNames[discLoc]))
+    layout.rows.Push(Set_Row("rowSize", L("Títulos por fila"), L("Menos títulos hace que el inicio cargue más rápido."), prefs.rowSize.ToStr()))
     layout.rows.Push(Set_Header(L("Póster enfocado")))
     layout.rows.Push(Set_Toggle("expandPoster", L("Expandir póster enfocado"), L("Después de unos segundos el póster se convierte en una vista horizontal."), Bool_Of(Set_Pref(prefs, defaults, "expandPoster"), true)))
     layout.rows.Push(Set_Row("expandDelay", L("Espera para expandir"), "", Set_Seconds(ToInt(Set_Pref(prefs, defaults, "expandDelay"), 3))))
@@ -331,6 +347,7 @@ function Settings_Model() as object
     poster = Str_Of(Set_Pref(prefs, defaults, "customPoster"))
     posterValue = L("Sin patrón")
     if poster <> "" then posterValue = L("Activo")
+    layout.rows.Push(Set_Header(L("Póster personalizado")))
     layout.rows.Push(Set_Row("customPoster", L("Póster personalizado"), L("Patrón de URL de un servicio de pósters, como RPDB. Mejor pégalo desde el celular."), posterValue))
 
 
@@ -487,13 +504,11 @@ function Settings_Model() as object
     sources.rows.Push(Set_Toggle("fusionBadges", L("Badges Fusion"), fusionDesc, Bool_Of(Set_Pref(prefs, defaults, "fusionBadges"), true)))
 
     trailers = layout
-    trailers.rows.Push(Set_Header(L("Ficha de películas")))
+    trailers.rows.Push(Set_Header(L("Página de detalles")))
     trailers.rows.Push(Set_Toggle("fullDate", L("Fecha de estreno completa"), L("En las películas, muestra la fecha de estreno completa en lugar de solo el año."), Bool_Of(Set_Pref(prefs, defaults, "fullDate"), true)))
-    trailers.rows.Push(Set_Header(L("Ficha de series")))
     trailers.rows.Push(Set_Toggle("seasonPosters", L("Pósteres de temporada"), L("Muestra las temporadas como pósteres en lugar de pestañas de texto cuando estén disponibles."), Bool_Of(Set_Pref(prefs, defaults, "seasonPosters"), false)))
     trailers.rows.Push(Set_Toggle("hideSpoilers", L("Ocultar spoilers"), L("En los episodios que no has visto, la imagen se ve borrosa y no se muestra la descripción."), Bool_Of(Set_Pref(prefs, defaults, "hideSpoilers"), false)))
     trailers.rows.Push(Set_Toggle("shuffleButton", L("Botón Aleatorio"), L("Aparece en la ficha de las series y reproduce un episodio al azar."), Bool_Of(Set_Pref(prefs, defaults, "shuffleButton"), true)))
-    trailers.rows.Push(Set_Header(L("Tráilers")))
     trailers.rows.Push(Set_Toggle("trailerButton", L("Botón de tráiler"), L("Aparece en la ficha cuando hay tráiler."), Bool_Of(Set_Pref(prefs, defaults, "trailerButton"), true)))
     trailers.rows.Push(Set_Toggle("trailerAutoplay", L("Reproducir tráiler en la ficha"), L("Empieza solo después de unos segundos en la ficha."), Bool_Of(Set_Pref(prefs, defaults, "trailerAutoplay"), false)))
     trailers.rows.Push(Set_Row("trailerDelay", L("Espera del tráiler"), "", Set_Seconds(ToInt(Set_Pref(prefs, defaults, "trailerDelay"), 7))))
@@ -539,7 +554,6 @@ function Settings_Model() as object
     advanced.rows.Push(Set_Row("perfMode", L("Modo de rendimiento"), L("Ligero descarga menos cosas a la vez y prepara menos pósters por adelantado, para Roku más lentos. No cambia la calidad de imagen ni de video. Automático lo activa solo si tu Roku se traba seguido."), perfValue))
     advanced.rows.Push(Set_Toggle("playerStats", L("Datos técnicos en el reproductor"), L("Muestra resolución, códec, audio y bitrate mientras ves algo."), Bool_Of(Set_Pref(prefs, defaults, "playerStats"), false)))
     advanced.rows.Push(Set_Row("clearHistory", L("Borrar historial de Seguir viendo"), L("Solo de este perfil."), ""))
-    advanced.rows.Push(Set_Row("phone", L("Configurar desde el celular"), "", url))
 
     about = { id: "about", label: L("Acerca de"), subtitle: L("Información de la app, actualizaciones y enlaces legales"), rows: [] }
     about.rows.Push({ id: "", kind: "logo", label: L("Versión ") + App_Version(), desc: L("Fork no oficial de Nuvio para Roku") })
@@ -563,10 +577,20 @@ function Settings_Model() as object
     about.rows.Push(Set_Info("formats", L("Formatos compatibles"), formats + chr(10) + L("Según tu Roku y tu tele. La reproducción automática evita lo que no es compatible."), ""))
 
     conn = Conn_Sections(integ)
-    sections = [account, profilesSection, party, appearance, layout, content, integration, conn[0], conn[1]]
-    if Live_On() then sections.Push(Live_Sections())
-    sections.Push(NuTube_Section())
-    sections.Append([fusion, playback, tracking, advanced, about])
+    Set_AppendGroup(layout.rows, L("Fuentes"), fusion.rows)
+    Set_AppendGroup(content.rows, conn[1].label, conn[1].rows)
+    Set_AppendGroup(integration.rows, conn[0].label, conn[0].rows)
+    if Live_On() then SSync_Rows(profilesSection.rows)
+    search = { id: "search", label: L("Buscar ajustes"), rows: [] }
+    sections = [search, account, profilesSection, party, appearance, layout, content, playback]
+    extras = { id: "live", label: L("TV en vivo y extras"), subtitle: L("Todas las funciones adicionales de Nuvio en un solo lugar"), rows: [] }
+    music = Set_Group("music", L("Música y NuTube"), NuTube_Section().rows)
+    extras.rows = [music]
+    if Live_On() then extras.rows = Live_Sections(music).rows
+    appearance.divider = true
+    extras.divider = true
+    advanced.divider = true
+    sections.Append([extras, integration, tracking, advanced, about])
     return { sections: sections }
 end function
 
@@ -639,6 +663,10 @@ sub onSettingsEvent()
         St_MarkDirty("catalogs")
         m.needsReload = true
         refreshSettings()
+        return
+    end if
+    if row = "sportsOptions"
+        Sports_OptionsSheet()
         return
     end if
     if Conn_Row(row) then return

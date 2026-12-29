@@ -589,3 +589,10 @@ function Sp_Sort(events as object, order as object) as object
     events.SortBy("sort")
     return events
 end function
+
+' The picture of a sport, as on Android TV. The cup stands for the others.
+function Sp_Icon(sport as string) as string
+    names = { FOOTBALL: "soccer", AMERICAN_FOOTBALL: "football", BASKETBALL: "basketball", HOCKEY: "hockey", BASEBALL: "baseball", RUGBY: "rugby", AUSSIE_RULES: "rugby", FIGHTING: "mma", WRESTLING: "mma", RACING: "motorsports", GOLF: "golf", TENNIS: "tennis", CRICKET: "cricket", VOLLEYBALL: "volleyball" }
+    if names.DoesExist(sport) then return "pkg:/images/sp_" + names[sport] + ".png"
+    return "pkg:/images/ic_sports.png"
+end function
