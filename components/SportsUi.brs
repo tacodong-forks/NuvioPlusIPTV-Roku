@@ -256,7 +256,7 @@ function Sports_BarSports(saved as object, follow as object) as object
         lg = Sp_League(id)
         if lg <> invalid and not seen.DoesExist(lg.sport)
             seen[lg.sport] = true
-            out.Push({ id: lg.sport, label: Sports_SportName(lg.sport), icon: "pkg:/images/ic_sports.png" })
+            out.Push({ id: lg.sport, label: Sports_SportName(lg.sport), icon: Sp_Icon(lg.sport) })
         end if
     end for
     return out

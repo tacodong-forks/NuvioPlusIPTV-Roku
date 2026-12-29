@@ -1,6 +1,10 @@
 ' Leagues on the left, the teams of the chosen one on the right. Only the rows
 ' and tiles on screen exist, so a league with hundreds of teams stays light.
 sub init()
+    m.sportOf = {}
+    for each lg in Sp_Data().leagues
+        m.sportOf[lg.id] = lg.sport
+    end for
     m.title = m.top.findNode("title")
     m.note = m.top.findNode("note")
     m.sideBox = m.top.findNode("side")
@@ -104,7 +108,9 @@ sub Follow_Paint()
             item = m.list[at]
             n.lb.text = item.label
             n.lb.color = Mui_Color("white")
-            n.icon.uri = "pkg:/images/ic_sports.png"
+            icon = "pkg:/images/ic_sports.png"
+            if m.sportOf.DoesExist(item.id) then icon = Sp_Icon(m.sportOf[item.id])
+            n.icon.uri = icon
             if item.id = "mine" then n.icon.uri = "pkg:/images/ic_star.png"
             if item.id = "people" then n.icon.uri = "pkg:/images/ic_search.png"
             fill = Mui_Color("sheer")

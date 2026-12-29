@@ -49,10 +49,12 @@ sub Game_Head()
     h = m.top.findNode("head")
     m.logoA = Sa_Crest(h, 44, 20, 113)
     m.logoB = Sa_Crest(h, 861, 20, 113)
-    m.nameA = Sa_Label(h, 169, 51, 205, 59, 27, true)
-    m.nameB = Sa_Label(h, 644, 51, 205, 59, 27, true, "right")
+    m.nameA = Sa_Label(h, 169, 26, 205, 80, 26, true)
+    m.nameB = Sa_Label(h, 644, 26, 205, 80, 26, true, "right")
     m.nameA.wrap = true
     m.nameB.wrap = true
+    m.nameA.maxLines = 2
+    m.nameB.maxLines = 2
     m.recA = Sa_Label(h, 169, 111, 205, 32, 21)
     m.recB = Sa_Label(h, 644, 111, 205, 32, 21, false, "right")
     m.recA.color = m.soft
@@ -61,8 +63,8 @@ sub Game_Head()
     m.score = Sa_Label(h, 320, 43, 378, 76, 58, true, "center")
     m.league = Sa_Label(h, 333, 124, 352, 35, 23, false, "center")
     m.league.color = m.soft
-    m.title = Sa_Label(h, 0, 193, 1018, 48, 36, true)
-    m.sub = Sa_Label(h, 0, 240, 1018, 35, 23)
+    m.title = Sa_Label(h, 0, 178, 1018, 42, 31, true)
+    m.sub = Sa_Label(h, 0, 218, 1018, 32, 22)
     m.sub.color = m.soft
 end sub
 

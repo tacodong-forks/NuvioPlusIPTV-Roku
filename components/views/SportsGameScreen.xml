@@ -19,10 +19,10 @@
     <children>
         <Rectangle width="1920" height="1080" color="0x0000008C" />
         <Group translation="[818,0]">
-            <Poster uri="pkg:/images/card.9.png" width="1102" height="1080" blendColor="0x242424FF" />
-            <Rectangle translation="[1060,0]" width="42" height="1080" color="0x242424FF" />
+            <Poster uri="pkg:/images/card.9.png" width="1102" height="1080" blendColor="0x141414FF" />
+            <Rectangle translation="[1060,0]" width="42" height="1080" color="0x141414FF" />
             <Group id="head" translation="[42,36]">
-                <Poster uri="pkg:/images/card.9.png" width="1018" height="184" blendColor="0x1A1A1AFF" />
+                <Poster uri="pkg:/images/card.9.png" width="1018" height="172" blendColor="0x242424FF" />
             </Group>
             <Group id="tabs" translation="[42,294]" />
             <Rectangle translation="[42,365]" width="1018" height="2" color="0x444444FF" />
