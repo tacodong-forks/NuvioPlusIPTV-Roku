@@ -23,7 +23,6 @@ sub Sports_OpenGame(game as object, focus = "" as string)
     m.gameStale = false
     m.gamePicked = focus
     m.sportsTimer.control = "stop"
-    m.sportsPage.visible = false
     Sports_GameView()
     Sports_GameLoad()
     if m.area = "page" and not overlayOpen() then focusPage()
@@ -200,7 +199,8 @@ sub Sports_GameView()
         end if
     end if
     v = { id: g.id, league: g.short, note: g.note, state: g.state, status: "", title: g.title, hidden: hide and (g.state = "live" or g.state = "post"), buttons: buttons, none: none, picked: m.gamePicked, message: "", retry: false, heads: [], sections: [] }
-    v.big = Live_ClockAt(g.a)
+    v.startTime = Live_ClockAt(g.a)
+    v.big = v.startTime
     v.small = Catch_DayName(Catch_DayKey(g.a))
     if g.state = "live"
         v.big = L("EN VIVO")
@@ -218,8 +218,8 @@ sub Sports_GameView()
             a = g.home
             b = g.away
         end if
-        v.a = { name: a.full, short: a.name, logo: a.logo, win: a.win, score: a.score, record: "", line: [] }
-        v.b = { name: b.full, short: b.name, logo: b.logo, win: b.win, score: b.score, record: "", line: [] }
+        v.a = { name: a.full, short: a.name, logo: a.logo, abbr: a.abbr, win: a.win, score: a.score, record: "", line: [] }
+        v.b = { name: b.full, short: b.name, logo: b.logo, abbr: b.abbr, win: b.win, score: b.score, record: "", line: [] }
         if v.a.name = "" then v.a.name = a.name
         if v.b.name = "" then v.b.name = b.name
         if d <> invalid
@@ -233,7 +233,14 @@ sub Sports_GameView()
     end if
     if d <> invalid
         v.heads = d.heads
-        v.sections = d.sections
+        v.sections.Append(d.sections)
+    end if
+    hasInfo = false
+    for each section in v.sections
+        if Str_Of(section.tab) = "info" then hasInfo = true
+    end for
+    if not hasInfo and g.tv.Count() > 0
+        v.sections.Push({ title: L("Información"), tab: "info", kind: "list", rows: [{ label: "TV", text: g.tv.Join(", "), extra: "" }] })
     end if
     if not m.gameLoaded and d = invalid
         v.message = L("Cargando...")

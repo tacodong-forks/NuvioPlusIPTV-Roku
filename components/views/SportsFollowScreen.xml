@@ -9,15 +9,21 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/SportsArt.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/SportsFollowScreen.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />
-        <Label id="title" translation="[152,40]" height="56" vertAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-        <Label id="note" translation="[900,40]" width="912" height="56" horizAlign="right" vertAlign="center" color="0x9A9AAAFF" font="font:MediumSystemFont" />
-        <Group id="side" translation="[152,124]" />
-        <Group id="grid" translation="[612,124]" />
-        <Label id="status" translation="[640,560]" width="1140" horizAlign="center" wrap="true" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+        <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
+        <Label id="title" translation="[148,40]" height="56" vertAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label id="note" translation="[900,45]" width="980" height="56" horizAlign="right" vertAlign="center" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+        <Group id="side" translation="[148,144]" />
+        <Group id="grid" translation="[565,144]" />
+        <Label id="status" translation="[565,1015]" width="1315" horizAlign="center" wrap="true" color="0x9A9AAAFF" font="font:MediumSystemFont" />
         <Timer id="wait" duration="0.4" repeat="false" />
     </children>
 </component>

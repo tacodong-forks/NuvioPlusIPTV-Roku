@@ -70,10 +70,11 @@ function Sg_Join(parts as object, glue as string) as string
     return out
 end function
 
-sub Sg_Push(out as object, title as string, kind as string, rows as object, heads = invalid as dynamic)
+sub Sg_Push(out as object, title as string, kind as string, rows as object, heads = invalid as dynamic, region = "" as string)
     if rows.Count() = 0 then return
     s = { title: title, kind: kind, rows: rows }
     if heads <> invalid then s.heads = heads
+    if region <> "" then s.tab = region
     out.sections.Push(s)
 end sub
 
@@ -653,7 +654,7 @@ sub Sg_Meetings(out as object, root as object, c as object)
         note = Sg_Text(series, ["summary"])
         if note <> "" then rows.Unshift({ label: "", text: note, extra: "" })
     end if
-    Sg_Push(out, L("Enfrentamientos"), "list", rows)
+    Sg_Push(out, L("Enfrentamientos"), "list", rows, invalid, "form")
 end sub
 
 sub Sg_Meeting(rows as object, day as string, home as object, away as object, c as object)
@@ -781,7 +782,7 @@ sub Sg_Info(out as object, root as object, game as object)
         end for
         rows.Push({ label: "TV", text: text, extra: "" })
     end if
-    Sg_Push(out, L("Información"), "list", rows)
+    Sg_Push(out, L("Información"), "list", rows, invalid, "info")
 end sub
 
 ' ---- events without two teams ----------------------------------------------
@@ -803,7 +804,7 @@ function Sg_Event(raw as object, game as object, hide as boolean) as object
         name = Sg_Text(Sg_Obj(c.venue), ["fullName"])
         if name <> "" and rows.Count() = 0 then rows.Push({ label: L("Lugar"), text: name, extra: "" })
     end for
-    Sg_Push(out, L("Información"), "list", rows)
+    Sg_Push(out, L("Información"), "list", rows, invalid, "info")
     return out
 end function
 

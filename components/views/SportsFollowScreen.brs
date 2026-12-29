@@ -9,15 +9,15 @@ sub init()
     m.wait = m.top.findNode("wait")
     m.title.font.size = 38
     m.note.font.size = 26
-    m.status.font.size = 30
+    m.status.font.size = 22
     m.title.text = L("Equipos, ligas y nombres que sigo")
     m.note.text = L("OK para seguir o dejar de seguir")
     m.zone = "side"
     m.row = 0
     m.rowFirst = 0
-    m.nRows = 12
-    m.cols = 3
-    m.lines = 6
+    m.nRows = 10
+    m.cols = 4
+    m.lines = 8
     m.sel = 0
     m.first = 0
     m.list = []
@@ -27,54 +27,38 @@ sub init()
     m.top.observeField("focusedChild", "Follow_Paint")
     m.rowNodes = []
     for i = 0 to m.nRows - 1
-        g = m.sideBox.createChild("Group")
-        g.translation = [0, i * 74]
-        bg = Follow_Box(g, 0, 0, 436, 66, "pkg:/images/card.9.png")
-        lb = Follow_Label(g, 24, 0, 392, 66, 26, true)
-        m.rowNodes.Push({ g: g, bg: bg, lb: lb })
+        row = Mui_Box(m.sideBox, "pkg:/images/card.9.png")
+        Mui_SizeBox(row, 378, 81)
+        row.g.translation = [0, i * 87]
+        row.lb = Sa_Label(row.g, 65, 0, 298, 81, 26, true)
+        row.icon = row.g.createChild("Poster")
+        row.icon.translation = [22, 26]
+        row.icon.width = 29
+        row.icon.height = 29
+        row.marker = row.g.createChild("Rectangle")
+        row.marker.translation = [0, 18]
+        row.marker.width = 6
+        row.marker.height = 45
+        m.rowNodes.Push(row)
     end for
     m.tiles = []
     for i = 0 to m.cols * m.lines - 1
-        g = m.grid.createChild("Group")
-        g.translation = [(i MOD m.cols) * 404, Int(i / m.cols) * 148]
-        t = { g: g, bg: Follow_Box(g, 0, 0, 392, 136, "pkg:/images/card.9.png") }
-        t.strip = g.createChild("Rectangle")
-        t.strip.translation = [0, 18]
-        t.strip.width = 10
-        t.strip.height = 100
-        t.logo = Follow_Box(g, 26, 28, 80, 80, "")
-        t.logo.loadWidth = 80
-        t.logo.loadHeight = 80
-        t.logo.loadDisplayMode = "scaleToFit"
-        t.name = Follow_Label(g, 122, 14, 214, 72, 25, true)
+        t = Mui_Box(m.grid, "pkg:/images/card.9.png")
+        Mui_SizeBox(t, 314, 96)
+        t.g.translation = [(i MOD m.cols) * 333, Int(i / m.cols) * 111]
+        t.logo = Sa_Crest(t.g, 16, 18, 60)
+        t.name = Sa_Label(t.g, 88, 6, 180, 58, 23, true)
         t.name.wrap = true
         t.name.maxLines = 2
-        t.sub = Follow_Label(g, 122, 88, 214, 34, 21, false)
-        t.check = Follow_Box(g, 342, 48, 40, 40, "pkg:/images/ic_check_s.png")
+        t.sub = Sa_Label(t.g, 88, 64, 180, 25, 18)
+        t.sub.color = "0xB9B9B9FF"
+        t.check = t.g.createChild("Poster")
+        t.check.translation = [272, 33]
+        t.check.width = 29
+        t.check.height = 29
         m.tiles.Push(t)
     end for
 end sub
-
-function Follow_Box(parent as object, x as integer, y as integer, w as integer, h as integer, uri as string) as object
-    p = parent.createChild("Poster")
-    p.translation = [x, y]
-    p.width = w
-    p.height = h
-    p.uri = uri
-    return p
-end function
-
-function Follow_Label(parent as object, x as integer, y as integer, w as integer, h as integer, size as integer, bold as boolean) as object
-    lb = parent.createChild("Label")
-    if bold then lb.font = "font:MediumBoldSystemFont" else lb.font = "font:MediumSystemFont"
-    lb.font.size = size
-    lb.translation = [x, y]
-    lb.width = w
-    lb.height = h
-    lb.vertAlign = "center"
-    lb.maxLines = 1
-    return lb
-end function
 
 sub onStart()
     m.list = m.top.side
@@ -117,18 +101,20 @@ sub Follow_Paint()
         at = m.rowFirst + i
         n.g.visible = at < m.list.Count()
         if n.g.visible
-            n.lb.text = m.list[at].label
-            n.bg.blendColor = "0x17171DFF"
-            n.lb.color = "0xC9C9D4FF"
-            if m.marks.DoesExist("l:" + m.list[at].id) then n.lb.color = "0xFFC94DFF"
-            if at = m.row
-                n.bg.blendColor = "0x34343FFF"
-                n.lb.color = "0xFFFFFFFF"
-                if focused and m.zone = "side"
-                    n.bg.blendColor = "0xFFFFFFFF"
-                    n.lb.color = "0x0C0C0FFF"
-                end if
-            end if
+            item = m.list[at]
+            n.lb.text = item.label
+            n.lb.color = Mui_Color("white")
+            n.icon.uri = "pkg:/images/ic_sports.png"
+            if item.id = "mine" then n.icon.uri = "pkg:/images/ic_star.png"
+            if item.id = "people" then n.icon.uri = "pkg:/images/ic_search.png"
+            fill = Mui_Color("sheer")
+            if at = m.row then fill = Mui_Color("raised")
+            if focused and at = m.row and m.zone = "side" then fill = Mui_Color("focus")
+            n.marker.visible = at = m.row
+            n.marker.color = Mui_Color("accent")
+            n.icon.blendColor = Mui_Color("white")
+            if m.marks.DoesExist("l:" + item.id) then n.icon.blendColor = Mui_Color("star")
+            Mui_PaintBox(n, fill, focused and at = m.row and m.zone = "side")
         end if
     end for
     if m.sel > m.items.Count() - 1 then m.sel = m.items.Count() - 1
@@ -147,39 +133,23 @@ sub Follow_Paint()
 end sub
 
 sub Follow_Tile(t as object, it as object, on as boolean)
-    main = "0xFFFFFFFF"
-    soft = "0xA9A9B8FF"
-    t.bg.blendColor = "0x17171DFF"
-    if on
-        main = "0x0C0C0FFF"
-        soft = "0x4A4A55FF"
-        t.bg.blendColor = "0xFFFFFFFF"
-    end if
-    t.strip.visible = Len(it.color) = 6
-    if t.strip.visible then t.strip.color = "0x" + it.color + "FF"
-    t.logo.visible = it.logo <> ""
-    x = 122
-    if it.logo = "" then x = 28
-    if it.logo <> "" then t.logo.uri = Follow_Logo(it.logo, on)
-    t.name.translation = [x, 14]
-    t.sub.translation = [x, 88]
-    t.name.width = 336 - x
-    t.sub.width = 336 - x
+    followed = m.marks.DoesExist(it.k)
+    fill = Mui_Color("card")
+    if followed then fill = Mui_Color("raised")
+    if on then fill = Mui_Color("focus")
+    Mui_PaintBox(t, fill, on)
+    Sa_PaintCrest(t.logo, it)
     t.name.text = it.name
     t.sub.text = it.sub
-    t.name.color = main
-    t.sub.color = soft
-    t.check.visible = m.marks.DoesExist(it.k)
-    t.check.blendColor = "0x2E9E5BFF"
+    t.check.uri = "pkg:/images/ic_add.png"
+    t.check.blendColor = "0xB9B9B9FF"
+    if followed
+        t.check.uri = "pkg:/images/ic_star.png"
+        t.check.blendColor = Mui_Color("star")
+    else if it.k = "ask"
+        t.check.uri = "pkg:/images/ic_search.png"
+    end if
 end sub
-
-' ESPN's small copies, and the ones for dark backgrounds when there is one.
-function Follow_Logo(uri as string, light as boolean) as string
-    at = Instr(1, uri, "a.espncdn.com/i/")
-    if at = 0 then return uri
-    if not light and Sp_Rx("/teamlogos/(nfl|nba|wnba|mlb|nhl|ncaa)/500/").IsMatch(uri) then uri = uri.Replace("/500/", "/500-dark/")
-    return "https://a.espncdn.com/combiner/i?img=/i/" + Mid(uri, at + 16) + "&w=80&h=80"
-end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "SportsFollowScreen.onKeyEvent")
