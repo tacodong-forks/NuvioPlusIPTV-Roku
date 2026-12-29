@@ -4,12 +4,14 @@ sub init()
     m.subtitleLabel = m.top.findNode("subtitle")
     m.poster = m.top.findNode("poster")
     m.backdrop = m.top.findNode("backdrop")
-    m.list = m.top.findNode("list")
+    m.list = Cjk_List(m.top.findNode("list"))
     m.divider = m.top.findNode("divider")
     m.detail = m.top.findNode("detail")
     m.details = []
-    m.list.font.size = 34
-    m.list.focusedFont.size = 34
+    if m.list.subtype() = "LabelList"
+        m.list.font.size = 34
+        m.list.focusedFont.size = 34
+    end if
     m.list.observeField("itemSelected", "onItemSelected")
     m.list.observeField("itemFocused", "onItemFocused")
     m.top.observeField("focusedChild", "onFocusChanged")
@@ -19,8 +21,8 @@ sub render()
     m.global.setField("uiAct", "ListScreen.render")
     cfg = m.top.config
     if cfg = invalid then return
-    m.titleLabel.text = textOf(cfg.title)
-    m.subtitleLabel.text = textOf(cfg.subtitle)
+    Cjk_Text(m.titleLabel, textOf(cfg.title))
+    Cjk_Text(m.subtitleLabel, textOf(cfg.subtitle))
     m.backdrop.uri = textOf(cfg.backdrop)
 
     posterUri = textOf(cfg.poster)
@@ -82,7 +84,7 @@ end sub
 sub showDetail(index as integer)
     text = ""
     if index >= 0 and index < m.details.Count() then text = textOf(m.details[index])
-    m.detail.text = text
+    Cjk_Text(m.detail, text)
     m.divider.visible = text <> ""
 end sub
 

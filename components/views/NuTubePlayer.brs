@@ -1,7 +1,7 @@
 ' NuTube's own player. It's apart from the app's so that nothing watched here
 ' can reach Continue Watching, Trakt, Simkl or MDBList.
 sub init()
-    for each id in ["video", "caption", "captionBg", "captionText", "bar", "name", "who", "track", "fill", "marks", "clock", "hint", "list", "listTitle", "listRows", "message", "skipped", "skippedBg", "skippedText", "watch", "hide", "jump", "unskip"]
+    for each id in ["video", "caption", "captionBg", "captionText", "bar", "name", "who", "track", "fill", "marks", "clock", "hint", "list", "listTitle", "listRows", "message", "skipped", "skippedBg", "skippedText", "watch", "hide", "jump", "unskip", "text", "textTitle", "textBody"]
         m[id] = m.top.findNode(id)
     end for
     m.name.font.size = 38
@@ -26,11 +26,13 @@ sub init()
     m.tasks = {}
     m.item = invalid
     m.queue = []
+    m.past = []
 end sub
 
 function NuP_Do(c as object) as dynamic
     if c.act = "play"
         m.queue = c.queue
+        m.past = []
         NuP_Start(c.item)
     else if c.act = "focus"
         NuP_Focus()
@@ -43,10 +45,33 @@ function NuP_Do(c as object) as dynamic
         m.video.content = invalid
     else if c.act = "sheet"
         m.caption.visible = false
+    else if c.act = "where"
+        if m.item <> invalid then return m.item.id
+    else if c.act = "retry"
+        NuP_Start(m.item)
     else if c.act = "restart"
         NuP_SeekTo(0)
     else if c.act = "light"
         NuP_Shorter()
+    else if c.act = "seek"
+        NuP_SeekTo(c.at)
+    else if c.act = "previous"
+        if m.past.Count() > 0
+            m.queue.Unshift(m.item)
+            NuP_Start(m.past.Pop())
+        end if
+    else if c.act = "audio"
+        m.video.audioTrack = c.id
+    else if c.act = "quality"
+        ' Opens the same video again, in its place.
+        at = -1
+        if m.moved and m.info <> invalid and not m.info.live then at = Int(m.place)
+        if m.info <> invalid and not m.list.visible then NuP_Start(m.item, at)
+    else if c.act = "about"
+        NuP_OpenText(L("Descripción"), m.info.about)
+    else if c.act = "comments"
+        NuP_OpenText(L("Comentarios"), L("Cargando..."))
+        NuP_Ask("comments", { kind: "comments", id: m.item.id })
     else if c.act = "captions"
         NuP_PickCaptions(c.index)
     else if c.act = "segments"
@@ -57,7 +82,7 @@ end function
 
 ' ---- Starting ----
 
-sub NuP_Start(item as object)
+sub NuP_Start(item as object, at = -1 as integer)
     NuP_Save()
     NuP_StopTasks()
     m.over = true
@@ -80,6 +105,7 @@ sub NuP_Start(item as object)
     m.related = invalid
     m.caption.visible = false
     m.list.visible = false
+    m.text.visible = false
     m.listRows.content = invalid
     m.skipped.visible = false
     m.marks.removeChildrenIndex(m.marks.getChildCount(), 0)
@@ -87,10 +113,11 @@ sub NuP_Start(item as object)
     m.clock.text = ""
     NuP_Message(L("Cargando..."))
     NuP_Names()
-    m.place = NuSt_ResumeAt(item.id)
+    m.place = at
+    if at < 0 then m.place = NuSt_ResumeAt(item.id)
     NuP_ShowBar(false)
     NuP_Focus()
-    NuP_Ask("play", { kind: "play", id: item.id, light: NuP_Light() })
+    NuP_Ask("play", { kind: "play", id: item.id, light: NuP_Light(), top: ToInt(NuSt_Prefs().quality, 0) })
 end sub
 
 ' The Roku can't show VP9, or only the H.264 versions worked before.
@@ -150,7 +177,7 @@ sub onTask(event as object)
         url = r.url
         if r.play <> invalid
             url = r.play
-            m.tried = true
+            m.tried = NuP_Light()
         end if
         NuP_Open(url, Int(m.place))
     else if r.kind = "h264"
@@ -162,6 +189,11 @@ sub onTask(event as object)
         m.pages = r.pages
         m.pageAt = -1
         if r.error <> "" then NuP_Note(L("No se pudieron cargar los subtítulos."))
+    else if r.kind = "comments"
+        text = r.error
+        if text = "" then text = Str_Of(r.text)
+        if text = "" then text = L("Este video no tiene comentarios.")
+        if m.text.visible then Cjk_Text(m.textBody, Str_Glyphs(text, true))
     else if r.kind = "related"
         m.related = r.items
         if m.list.visible then NuP_FillList(r.items)
@@ -197,12 +229,13 @@ sub NuP_Shorter()
     m.watch.control = "stop"
     m.jump.control = "stop"
     m.target = -1
-    NuP_Ask("play", { kind: "h264", url: m.info.url })
+    NuP_Ask("play", { kind: "h264", url: m.info.url, light: true, top: ToInt(NuSt_Prefs().quality, 0) })
     m.video.control = "stop"
 end sub
 
 sub NuP_Fail(reason as string)
     m.over = true
+    m.top.event = { action: "over" }
     m.caption.visible = false
     NuP_CloseList()
     m.watch.control = "stop"
@@ -307,6 +340,7 @@ end function
 
 sub NuP_Ended()
     m.over = true
+    m.top.event = { action: "over" }
     m.watch.control = "stop"
     m.caption.visible = false
     m.place = 0
@@ -371,7 +405,7 @@ sub NuP_PickCaptions(index as integer, keep = true as boolean)
 end sub
 
 sub NuP_Caption(at as dynamic)
-    if m.over or m.list.visible or not m.top.isInFocusChain()
+    if m.over or m.list.visible or m.text.visible or not m.top.isInFocusChain()
         m.caption.visible = false
         return
     end if
@@ -388,7 +422,7 @@ sub NuP_Caption(at as dynamic)
         return
     end if
     if m.captionText.text <> text or not m.caption.visible
-        m.captionText.text = text
+        Cjk_Text(m.captionText, text)
         h = m.captionText.boundingRect().height
         m.captionBg.width = 1540
         m.captionBg.height = h + 20
@@ -404,13 +438,13 @@ end sub
 ' ---- The bar ----
 
 sub NuP_Names()
-    m.name.text = Str_Glyphs(Str_Of(m.item.t))
+    Cjk_Text(m.name, Str_Glyphs(Str_Of(m.item.t), true))
     who = Str_Of(m.item.c)
     if m.item.live = true then who = Nu_Join([L("EN VIVO"), who])
-    m.who.text = Str_Glyphs(who)
-    text = L("▼ Relacionados")
-    if m.queue.Count() > 0 then text = L("▼ A continuación")
-    m.hint.text = L("* Opciones") + "     " + text
+    Cjk_Text(m.who, Str_Glyphs(who, true))
+    text = L("Abajo: relacionados")
+    if m.queue.Count() > 0 then text = L("Abajo: a continuación")
+    m.hint.text = L("Arriba: opciones") + "     " + text
 end sub
 
 sub NuP_ShowBar(hideSoon as boolean)
@@ -440,11 +474,11 @@ sub NuP_PaintBar(at as dynamic)
 end sub
 
 sub NuP_Message(text as string)
-    m.message.text = Str_Glyphs(text)
+    Cjk_Text(m.message, Str_Glyphs(text, true))
 end sub
 
 sub NuP_Note(text as string)
-    m.skippedText.text = Str_Glyphs(text)
+    Cjk_Text(m.skippedText, Str_Glyphs(text, true))
     m.skippedBg.width = m.skippedText.boundingRect().width + 64
     m.skipped.visible = true
     m.unskip.control = "stop"
@@ -539,6 +573,7 @@ sub onListSelected()
     if m.queue.Count() > 0
         NuP_Next(at[1])
     else if m.related <> invalid and at[1] < m.related.Count()
+        NuP_Remember()
         NuP_Start(m.related[at[1]])
     end if
 end sub
@@ -550,6 +585,7 @@ sub NuP_Next(index as integer)
         rest.Push(m.queue[i])
     end for
     m.queue = rest
+    NuP_Remember()
     NuP_Start(item)
 end sub
 
@@ -558,7 +594,29 @@ sub NuP_CloseList()
     NuP_Focus()
 end sub
 
+' For "Previous video".
+sub NuP_Remember()
+    m.past.Push(m.item)
+    if m.past.Count() > 20 then m.past.Shift()
+end sub
+
+' The description or the comments, down the right side while the video goes on.
+sub NuP_OpenText(title as string, body as string)
+    if m.info = invalid then return
+    if body = "" then body = L("Este video no tiene descripción.")
+    m.textTitle.text = title
+    Cjk_Text(m.textBody, Str_Glyphs(body, true))
+    m.text.visible = true
+    m.bar.visible = false
+    NuP_Focus()
+end sub
+
 sub NuP_Focus()
+    if m.text.visible
+        m.textBody.setFocus(true)
+        return
+    end if
+    m.textBody.setFocus(false)
     if m.list.visible and m.listRows.content <> invalid
         m.listRows.setFocus(true)
     else
@@ -572,6 +630,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "NuTubePlayer.onKeyEvent")
     if not press then return true
     if m.global.hasField("activity") then m.global.activity = true
+    if m.text.visible
+        if key = "back" or key = "left"
+            m.text.visible = false
+            NuP_StopTask("comments")
+            NuP_Focus()
+        end if
+        return true
+    end if
     if m.list.visible
         if (key = "back" or key = "up") and not (m.over and key = "back")
             if not m.over then NuP_CloseList()
@@ -603,16 +669,27 @@ function onKeyEvent(key as string, press as boolean) as boolean
         NuP_Move(60)
     else if key = "replay"
         NuP_Move(-10)
-    else if key = "up"
-        if m.info <> invalid and not m.over then NuP_ShowBar(true)
     else if key = "down"
         if m.info <> invalid then NuP_OpenList()
-    else if key = "options" and m.info <> invalid
+    else if (key = "up" or key = "options") and m.info <> invalid
+        ' Roku keeps * for its own menu while a video fills the screen.
         tracks = []
         for each t in m.info.captions
             tracks.Push({ lang: t.lang, name: t.name })
         end for
-        m.top.event = { action: "menu", item: m.item, tracks: tracks, track: m.track_, live: m.info.live, tried: m.tried }
+        sounds = []
+        if type(m.video.availableAudioTracks) = "roArray"
+            ' YouTube lists each sound once per quality.
+            seen = {}
+            for each a in m.video.availableAudioTracks
+                same = Str_Of(a.Name) + "|" + Str_Of(a.Language)
+                if not seen.DoesExist(same)
+                    seen[same] = true
+                    sounds.Push({ id: Str_Of(a.Track), name: Str_Of(a.Name), lang: Str_Of(a.Language) })
+                end if
+            end for
+        end if
+        m.top.event = { action: "menu", item: m.item, tracks: tracks, track: m.track_, live: m.info.live, tried: m.tried, sounds: sounds, sound: Str_Of(m.video.audioTrack), chapters: Nu_Chapters(m.info.about), at: Int(m.place), past: m.past.Count() > 0, over: m.over }
     end if
     return true
 end function

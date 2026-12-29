@@ -18,7 +18,7 @@ sub Cal_Row(s as object, e as object, on as boolean)
     Mui_PaintBox(s.frame, fill, on)
     pic = Img_Sized(e.poster, "w154")
     if s.pic.uri <> pic then s.pic.uri = pic
-    s.name.text = e.name
+    Cjk_Text(s.name, e.name)
     s.name.color = main
     s.what.color = soft
     s.time.color = main
@@ -26,18 +26,18 @@ sub Cal_Row(s as object, e as object, on as boolean)
     s.time.text = ""
     s.more.text = ""
     if e.kind = "movie"
-        s.what.text = L("Película")
+        Cjk_Text(s.what, L("Película"))
         tags = { t: L("En cines"), h: L("Para ver en casa"), b: L("En disco"), r: L("Estreno") }
         if tags.DoesExist(e.g) then s.more.text = tags[e.g]
         return
     end if
     code = L("T{s} E{e}").Replace("{s}", e.s.ToStr()).Replace("{e}", e.e.ToStr())
     if e.to > e.e
-        s.what.text = code + "-" + e.to.ToStr() + "  ·  " + L("{n} episodios").Replace("{n}", (e.to - e.e + 1).ToStr())
+        Cjk_Text(s.what, code + "-" + e.to.ToStr() + "  ·  " + L("{n} episodios").Replace("{n}", (e.to - e.e + 1).ToStr()))
     else if e.t <> ""
-        s.what.text = code + "  ·  " + e.t
+        Cjk_Text(s.what, code + "  ·  " + e.t)
     else
-        s.what.text = code
+        Cjk_Text(s.what, code)
     end if
     if e.at > 0
         dt = CreateObject("roDateTime")

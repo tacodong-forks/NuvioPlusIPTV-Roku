@@ -30,7 +30,7 @@ sub execute()
             if Str_HasForeign(it.title)
                 foreign.Push({ id: Str_Of(it.metaId), kind: Str_Of(it.kind), title: it.title, original: it.title, ref: it })
             else
-                it.title = Str_Glyphs(it.title)
+                it.title = Str_Glyphs(it.title, true)
             end if
             items.Push(it)
         end if

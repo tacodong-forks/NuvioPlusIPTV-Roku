@@ -16,7 +16,7 @@ Main test device: Roku Ultra. Cheaper Rokus should work too, so memory use is ch
 | 8 | **More playlist types:** Stalker portals, backup servers, lineups, Sports-only playlists, addon channels (built, needs a real Roku) | Fork | Yes |
 | 9 | **Sports extras:** following, alerts, Fix channel, videos and replays (built, needs a real Roku) | Fork | Yes |
 | 10 | **Calendar and original-language titles** (built, needs a real Roku) | Offer upstream | Yes |
-| 11 | **NuTube:** YouTube without signing in (built, off by default until playback is proven on a real Roku) | Fork | Yes, playback decides whether it stays |
+| 11 | **NuTube:** YouTube with your account's home page, subscriptions, history and playlists (built; signing in and account actions still need a try with a real account) | Fork | Yes |
 
 Not planned: multiview, recording, downloads and VPN. Voice search languages aren't possible: Roku doesn't let an app choose the voice language.
 
@@ -36,4 +36,6 @@ Not planned: multiview, recording, downloads and VPN. Voice search languages are
 
 **Playlist sync.** Sign-in has to work first, which needs the Nuvio server address and keys in `local.properties`. It also needs `LIVETV_SYNC_URL`; without it the settings are hidden. The rules follow the Smart TV fork's Setup Sync, in `components/SetupSync.brs`. Everything in the saved setup except the playlists is kept as the text that came in. Each profile sends only its own playlists, and one that is missing here is only removed from the account if someone removed it.
 
-**NuTube.** YouTube's VISIONOS client gives a ready HLS address with nothing to decode; the IOS client mostly doesn't. The open question is whether Roku's own player copes: the LG's own player froze on the same streams. The app on the `codex/youtube-test` branch (`tools/youtube-test`) tests exactly that.
+**NuTube.** Playback uses the ready-made HLS address of YouTube's VISIONOS client, and works on a Roku Ultra. Signing in uses YouTube's own TV sign-in with a code, and the app's id is read from YouTube's TV page each time, so nothing secret is in this repository. The account is kept per profile on the Roku and is never synced or logged. `components/NuTubeAccount.brs` reads the account's pages. Differences from Android TV: no downloads, because Roku apps can't keep video files, no playback speed, and the player's options open with Up, because Roku keeps `*` for itself during a full-screen video.
+
+**Chinese text.** Roku's own font has no Chinese. `fonts/cjk.ttf` (Noto Sans SC, made smaller with `tools/cjk-font.py`) has the common characters, and `Cjk_Text` uses it only for text that needs it. Lite leaves it out to save space.

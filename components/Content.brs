@@ -1,6 +1,6 @@
 function Content_Item(row as object, data as object) as object
     item = row.CreateChild("ContentNode")
-    item.title = Str_Glyphs(Str_Of(data.title))
+    item.title = Str_Glyphs(Str_Of(data.title), true)
     item.HDPosterUrl = Str_Of(data.poster)
     item.description = Str_Of(data.description)
     progress = 0.0
@@ -20,7 +20,7 @@ function Content_Item(row as object, data as object) as object
         idx: row.getChildCount() - 1
         badge: Str_Of(data.badge)
         kicker: Str_Of(data.kicker)
-        subtitle: Str_Glyphs(Str_Of(data.subtitle))
+        subtitle: Str_Glyphs(Str_Of(data.subtitle), true)
         watched: Content_Watched(data)
         portrait: Str_Of(data.portrait)
     })
@@ -312,12 +312,12 @@ function Catalog_ItemData(meta as object, fallbackKind as string, posterPattern 
     return {
         title: Str_Of(meta.name)
         poster: poster
-        description: Str_Glyphs(Str_OneLine(meta.description))
+        description: Str_Glyphs(Str_OneLine(meta.description), true)
         kind: kind
         metaId: meta.id
         videoId: ""
         background: background
-        metaLine: Str_Glyphs(parts.Join("  ·  "))
+        metaLine: Str_Glyphs(parts.Join("  ·  "), true)
         episodeLabel: ""
         progress: 0.0
         logo: Str_Of(meta.logo)

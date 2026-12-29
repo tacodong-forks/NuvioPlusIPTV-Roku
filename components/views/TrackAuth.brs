@@ -52,6 +52,11 @@ sub onInfo()
         m.logo.width = 166
         m.logo.height = 60
         m.instruction.text = L("Ve a plex.tv/link e ingresa este código:")
+    else if service = "youtube"
+        m.logo.uri = "pkg:/images/nutube_logo.png"
+        m.logo.width = 227
+        m.logo.height = 66
+        m.instruction.text = L("Escanea el código o abre la página de Google e ingresa este código:")
     else if service = "trakt"
         m.logo.uri = "pkg:/images/trakt_wordmark.png"
         m.logo.width = 162

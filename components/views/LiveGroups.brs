@@ -297,14 +297,15 @@ sub Groups_Render()
         else
             grp = m.groups[i]
             node.g.visible = true
-            node.lb.text = Str_Shown(Str_Of(grp.label))
+            groupLabel = Str_Shown(Str_Of(grp.label), true)
             node.cnt.text = ToInt(grp.count, 0).ToStr()
             icon = ""
             if grp.id = "search"
                 node.cnt.text = ""
-                if keep = 1 then node.lb.text = L("Buscar")
+                if keep = 1 then groupLabel = L("Buscar")
                 icon = "pkg:/images/ic_search.png"
             end if
+            Cjk_Text(node.lb, groupLabel)
             if grp.id = "fav" or Bool_Of(grp.star, false) then icon = "pkg:/images/ic_star.png"
             if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label) then icon = "pkg:/images/ic_lock.png"
             if grp.id = "recent" then icon = "pkg:/images/ic_replay.png"

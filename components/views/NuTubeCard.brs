@@ -27,11 +27,11 @@ sub onContent()
         m.name.horizAlign = "left"
     end if
     m.sub.horizAlign = m.name.horizAlign
-    m.name.text = Str_Glyphs(Str_Of(d.t))
+    Cjk_Text(m.name, Str_Glyphs(Str_Of(d.t), true))
     ' The channel's name can be long: views and age stay on the same line after it.
     about = Str_Of(d.c)
     if about <> "" and Str_Of(d.n) <> "" then about = about + "  ·  "
-    m.sub.text = Str_Glyphs(about + Str_Of(d.n))
+    Cjk_Text(m.sub, Str_Glyphs(about + Str_Of(d.n), true))
     text = Str_Of(d.l)
     color = "0x0C0C0FE0"
     if d.live = true

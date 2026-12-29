@@ -68,7 +68,7 @@ end function
 
 
 function Str_Lines(v as dynamic) as string
-    text = Str_Glyphs(Str_Of(v))
+    text = Str_Glyphs(Str_Of(v), true)
     if text = "" then return ""
     re = CreateObject("roRegex", "\r\n?", "")
     text = re.ReplaceAll(text, chr(10))

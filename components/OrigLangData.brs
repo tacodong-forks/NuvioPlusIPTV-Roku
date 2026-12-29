@@ -38,8 +38,9 @@ sub Ol_Apply(merged as object, d as object, media as string, tmdbId as string, k
     if originalTitle = "" then originalTitle = Str_Of(d.original_name)
     text = Ol_Text(langs, original, originalTitle, origins, producers, translations, locale)
     changed = false
+    chinese = Ol_IsChinese(LCase(original).Split("-")[0])
     if text.title <> "" and text.title <> Str_Of(merged.name)
-        if not Str_HasForeign(text.title)
+        if not Str_HasForeign(text.title, chinese)
             merged.name = text.title
             changed = true
         end if
@@ -58,13 +59,13 @@ sub Ol_Apply(merged as object, d as object, media as string, tmdbId as string, k
             end if
         end if
     end if
-    if text.overview <> "" and not Str_HasForeign(text.overview)
+    if text.overview <> "" and not Str_HasForeign(text.overview, chinese)
         merged.description = text.overview
         changed = true
     end if
     ' No season requests for text that can't be drawn.
     if media = "tv" and Ol_CanDraw(original)
-        if Ol_Episodes(merged, base, key, Ol_EpisodeLocale(langs, original, Str_Of(origins[0]), locale)) then changed = true
+        if Ol_Episodes(merged, base, key, Ol_EpisodeLocale(langs, original, Str_Of(origins[0]), locale), chinese) then changed = true
     end if
     ' No button for a title that looks the same either way.
     if not changed
@@ -73,7 +74,7 @@ sub Ol_Apply(merged as object, d as object, media as string, tmdbId as string, k
     end if
 end sub
 
-function Ol_Episodes(merged as object, base as string, key as string, lang as string) as boolean
+function Ol_Episodes(merged as object, base as string, key as string, lang as string, chinese as boolean) as boolean
     if lang = "" or type(merged.videos) <> "roArray" then return false
     seasons = {}
     urls = []
@@ -96,11 +97,11 @@ function Ol_Episodes(merged as object, base as string, key as string, lang as st
     for each v in merged.videos
         info = found[ToInt(v.season, -1).ToStr() + ":" + ToInt(v.episode, -1).ToStr()]
         if info <> invalid
-            if info.name <> "" and not Str_HasForeign(info.name)
+            if info.name <> "" and not Str_HasForeign(info.name, chinese)
                 v.name = info.name
                 changed = true
             end if
-            if info.overview <> "" and not Str_HasForeign(info.overview)
+            if info.overview <> "" and not Str_HasForeign(info.overview, chinese)
                 v.overview = info.overview
                 changed = true
             end if

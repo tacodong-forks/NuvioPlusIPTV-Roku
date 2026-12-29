@@ -52,12 +52,15 @@ sub onLiveEvent()
     else if action = "toast"
         Toast_Show(Str_Of(ev.text))
     else if action = "vod"
+        m.vodBuilt = true
         if m.page = "home" and not Bool_Of(m.detailsOpen, false) and not Bool_Of(m.settingsOpen, false) and not Bool_Of(m.liveWatchOn, false)
             loadHome()
         else
             m.needsReload = true
             if m.page = "vod" then BrowseVod_Request(0)
         end if
+    else if action = "vodSame"
+        BrowseVod_Same()
     else if action = "channels"
         Live_HomeRefresh()
         if Bool_Of(ev.loaded, false) then Sports_ChannelsIn()
@@ -835,11 +838,11 @@ function Live_HomeRowOf(title as string, list as object) as object
     row.addFields({ shape: "landscape", key: "live" })
     for each c in list
         it = row.createChild("ContentNode")
-        name = Str_Shown(Str_Of(c.n))
+        name = Str_Shown(Str_Of(c.n), true)
         it.title = name
         it.HDPosterUrl = Str_Of(c.l)
         line = L("TV en vivo")
-        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Shown(Str_Of(c.g))
+        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Shown(Str_Of(c.g), true)
         desc = ""
         if Str_Of(c.now) <> ""
             desc = L("Ahora") + ": " + Str_Of(c.now)

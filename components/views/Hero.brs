@@ -152,7 +152,7 @@ sub Hero_Ratings(list as dynamic)
             value = pair.createChild("Label")
             value.font = "font:SmallSystemFont"
             value.color = "0xC9C9D4FF"
-            value.text = textOf(r.value)
+            Cjk_Text(value, textOf(r.value))
         end for
         m.ratingsRow.visible = true
         m.ratingsRow.translation = [160, base.y]
@@ -172,7 +172,7 @@ sub render()
     m.global.setField("uiAct", "Hero.render")
     d = m.top.data
     if d = invalid then return
-    m.title.text = textOf(d.title)
+    Cjk_Text(m.title, textOf(d.title))
     m.logoRemote = Img_Sized(textOf(d.logo), "w500")
     logo = localOf(m.logoRemote)
     if d.logoPending = true then logo = ""
@@ -202,8 +202,8 @@ sub render()
         m.metaRow.removeChild(m.imdb)
     end if
     m.rating.text = rating
-    m.metaLine.text = textOf(d.metaLine)
-    m.description.text = textOf(d.description)
+    Cjk_Text(m.metaLine, textOf(d.metaLine))
+    Cjk_Text(m.description, textOf(d.description))
     m.bgRemote = Img_Sized(textOf(d.background), "w1280")
     bg = localOf(m.bgRemote)
     if bg = m.backdrop.uri then

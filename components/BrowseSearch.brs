@@ -37,10 +37,10 @@ sub BrowseSearch_Paint()
     else if m.manifests.Count() = 0 and m.nav.live
         hint = L("Buscar canales y programas")
     end if
-    m.searchFieldText.text = q
+    Cjk_Text(m.searchFieldText, q)
     m.searchFieldText.color = "0xFFFFFFFF"
     if q = ""
-        m.searchFieldText.text = hint
+        Cjk_Text(m.searchFieldText, hint)
         m.searchFieldText.color = "0xB0B0B0FF"
     end if
     start = 0

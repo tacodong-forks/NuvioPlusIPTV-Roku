@@ -643,6 +643,12 @@ end sub
 
 sub onSettingsBack()
     m.lastAct = "onSettingsBack"
+    if m.busy
+        ' A sync that is left goes on without the screen.
+        if m.accountTask <> invalid then m.quietSync = true
+        cancelBusy()
+        return
+    end if
     closeSettings()
 end sub
 
@@ -686,7 +692,10 @@ sub onSettingsEvent()
     else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone"
         openMenu("phone", {})
     else if row = "nuvioSync"
-        startNuvioSync()
+        ' Every profile is read, which can take a minute: not in front of the screen.
+        m.syncToast = true
+        Toast_Show(L("Sincronizando con Nuvio..."))
+        startQuietSync(true)
     else if row = "partyJoin"
         PartyJoin_Open()
     else if row = "diagnostics"
@@ -1194,13 +1203,19 @@ sub Sync_Handle(task as object)
     toast = Bool_Of(m.syncToast, false)
     m.syncToast = false
     if not Bool_Of(r.ok, false)
-        if not quiet or toast then showMessage(L("No se pudo sincronizar"), Str_Of(r.error))
+        ' In the background only a short note: something else may be open by now.
+        if not quiet
+            showMessage(L("No se pudo sincronizar"), Str_Of(r.error))
+        else if toast
+            Toast_Show(L("No se pudo sincronizar") + ". " + Str_Of(r.error))
+        end if
         return
     end if
     if toast then Toast_Show(L("Sincronizado con Nuvio"))
     m.needsReload = true
     m.metaCache = {}
     m.watchedCache = invalid
+    NuTube_ProfileCheck()
     applyTheme()
     refreshSettings()
     if m.profiles.visible
@@ -1221,6 +1236,10 @@ sub onTrackAuthEvent()
     m.lastAct = "onTrackAuthEvent"
     ev = m.trackAuth.event
     if ev = invalid then return
+    if NuTube_SignStop()
+        focusCurrent()
+        return
+    end if
     TrackAuth_Hide()
     m.loginTask = invalid
     cancelLogin()

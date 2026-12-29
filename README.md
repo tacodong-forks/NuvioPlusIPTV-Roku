@@ -16,6 +16,16 @@
 
 </div>
 
+> ### Nuvio+IPTV for Roku
+>
+> This fork is built on [Esmequiinn/NuvioTVSmart-Roku](https://github.com/Esmequiinn/NuvioTVSmart-Roku), and the rest of this page is that app's own.
+>
+> - **From NuvioTVSmart-Roku:** the Roku app itself. That includes the player, add-ons, accounts and sync, profiles, phone setup, Trakt and Simkl, media servers, and the first version of Live TV with its guide.
+> - **Ported from [Nuvio+IPTV for Android TV](https://github.com/homelessbrian/NuvioPlusIPTV):** the look and layout, including the side menu, Home, the Live TV guide and the player menus. Also Sports, NuTube, the calendar, On Demand, catch-up and Live TV search.
+> - **Added in this fork:** faster loading of large playlists and guides, playlist sync between our apps, and Chinese text.
+>
+> Fixes to the original app's own features are offered back to it as pull requests.
+
 This is an unofficial Roku channel based on [Nuvio](https://github.com/NuvioMedia). It is in **beta**: the current version is **0.2.2**. It lets you browse and play content from Stremio-style addons on any Roku TV or streaming stick.
 
 **Nuvio TV is on the [Roku Channel Store](https://channelstore.roku.com/details/ecc53316c7c9f9a329cd5c50a61d9e13:037650bde6a51ccb99e22852d4b0b62e/nuvio-tv).** You can also find it by searching "Nuvio TV" in the Streaming Store on your Roku.

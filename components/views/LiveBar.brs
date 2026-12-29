@@ -250,7 +250,7 @@ sub Watch_Paint()
     name = Live_Name(c)
     if Bool_Of(m.prefs.nums, true) and Key_Has(c.k) then name = (Key_At(c.k) + 1).ToStr() + "   " + name
     m.barName.width = 0
-    m.barName.text = name
+    Cjk_Text(m.barName, name)
     w = Int(m.barName.boundingRect().width)
     if w > 800 then w = 800
     m.barName.width = w
@@ -291,7 +291,7 @@ sub Watch_Paint()
     m.barTrack.visible = pr <> invalid
     m.barFill.visible = pr <> invalid
     if pr = invalid
-        if Str_Of(c.g) <> "" then line.Push(Str_Shown(Str_Of(c.g)))
+        if Str_Of(c.g) <> "" then line.Push(Str_Shown(Str_Of(c.g), true))
         line.Push(L("Este canal no tiene guía."))
         nx = Live_After(c, now)
     else
@@ -318,14 +318,15 @@ sub Watch_Paint()
         if art <> invalid and Str_Of(art.p) <> "" then icon = Str_Of(art.p)
     end if
     if icon <> "" and m.artBad.DoesExist(icon) then icon = ""
-    m.barLine.text = line.Join("  ·  ")
-    m.barDesc.text = desc
+    Cjk_Text(m.barLine, line.Join("  ·  "))
+    Cjk_Text(m.barDesc, desc)
     m.barDesc.width = 1588
-    m.barNext.text = ""
+    nextLine = ""
     if nx <> invalid and not browsing
-        m.barNext.text = L("A continuación") + ":  " + Live_Clock(nx.a) + "  " + Str_Of(nx.t)
+        nextLine = L("A continuación") + ":  " + Live_Clock(nx.a) + "  " + Str_Of(nx.t)
         m.barDesc.width = 1040
     end if
+    Cjk_Text(m.barNext, nextLine)
     m.barLogo.uri = Str_Of(c.l)
     m.barArt.uri = icon
     m.barArt.visible = icon <> ""
@@ -364,12 +365,13 @@ sub Quick_Paint()
         if q.g.visible
             c = Live_Rec(Key_At(keys[at]))
             q.logo.uri = Str_Of(c.l)
-            q.name.text = Live_Name(c)
+            Cjk_Text(q.name, Live_Name(c))
             pr = Live_At(c, now)
-            q.show.text = ""
-            if pr <> invalid then q.show.text = Str_Of(pr.t)
+            show = ""
+            if pr <> invalid then show = Str_Of(pr.t)
             playing = c.k = m.playingKey
-            if playing then q.show.text = L("Reproduciendo")
+            if playing then show = L("Reproduciendo")
+            Cjk_Text(q.show, show)
             focused = m.quickIdx = at + 1
             fill = Mui_Color("card")
             if playing then fill = Mui_Mix(fill, m.accent, 0.14)
@@ -472,7 +474,7 @@ sub Bar_Do(id as string)
         items = []
         alts = Live_Alts(c)
         for i = 0 to alts.Count() - 1
-            label = Str_Shown(Str_Of(alts[i].n))
+            label = Str_Shown(Str_Of(alts[i].n), true)
             if label = "" then label = L("Opción {i} de {n}").Replace("{i}", (i + 1).ToStr()).Replace("{n}", alts.Count().ToStr())
             items.Push({ id: i.ToStr(), label: label, checked: i = ToInt(m.altIdx, 0) })
         end for
@@ -560,10 +562,10 @@ sub Overlay_Card()
     k.fill.visible = has
     icon = ""
     if has
-        k.chan.text = UCase(Live_Name(c))
-        k.title.text = Str_Of(pr.t)
+        Cjk_Text(k.chan, UCase(Live_Name(c)))
+        Cjk_Text(k.title, Str_Of(pr.t))
         k.when.text = Live_Span(pr.a, pr.b)
-        k.desc.text = Str_Of(pr.d)
+        Cjk_Text(k.desc, Str_Of(pr.d))
         span = pr.b - pr.a
         if span < 1 then span = 1
         k.fill.width = Int(447 * (now - pr.a) / span)
@@ -571,10 +573,10 @@ sub Overlay_Card()
         art = Live_ArtFor(Str_Of(pr.t), Live_Name(c))
         if art <> invalid and Str_Of(art.p) <> "" then icon = Str_Of(art.p)
     else
-        k.chan.text = UCase(Str_Shown(Str_Of(c.g)))
-        k.title.text = Live_Name(c)
+        Cjk_Text(k.chan, UCase(Str_Shown(Str_Of(c.g), true)))
+        Cjk_Text(k.title, Live_Name(c))
         k.when.text = ""
-        k.desc.text = L("Este canal no tiene guía.")
+        Cjk_Text(k.desc, L("Este canal no tiene guía."))
     end if
     if icon <> "" and m.artBad.DoesExist(icon) then icon = ""
     k.logo.uri = Str_Of(c.l)
@@ -586,11 +588,12 @@ sub Overlay_Card()
     for i = 0 to 1
         nx = Live_After(c, at)
         k.next[i].t.text = ""
-        k.next[i].n.text = ""
+        nextName = ""
         if nx <> invalid
             k.next[i].t.text = Live_Clock(nx.a)
-            k.next[i].n.text = Str_Of(nx.t)
+            nextName = Str_Of(nx.t)
             at = nx.b
         end if
+        Cjk_Text(k.next[i].n, nextName)
     end for
 end sub

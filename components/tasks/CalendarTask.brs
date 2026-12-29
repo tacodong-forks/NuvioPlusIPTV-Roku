@@ -93,7 +93,7 @@ end sub
 
 sub Cal_Send(targets as object, saved as object, watched as object, now as integer, left as integer, failed = 0 as integer)
     entries = Cal_Entries(targets, saved.titles, saved.trakt, watched, now, m.limit)
-    m.top.result = { entries: Str_CleanDeep(entries), left: left, failed: failed, titles: targets.Count(), today: Cal_LocalDay(now) }
+    m.top.result = { entries: Str_CleanDeep(entries, true), left: left, failed: failed, titles: targets.Count(), today: Cal_LocalDay(now) }
 end sub
 
 ' invalid: no answer. A title that doesn't exist (404) counts as an answer.

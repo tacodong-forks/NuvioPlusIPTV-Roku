@@ -74,6 +74,7 @@
     <script type="text/brightscript" uri="pkg:/components/SportsProbeUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsClipsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />

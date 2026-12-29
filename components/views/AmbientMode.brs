@@ -95,9 +95,9 @@ sub nextSlide()
     m.art.uri = AmText(m.slide.background)
     m.logo.uri = AmText(m.slide.logo)
     m.logoReady = false
-    m.title.text = AmText(m.slide.title)
+    Cjk_Text(m.title, AmText(m.slide.title))
     m.title.visible = AmText(m.slide.logo) = ""
-    m.genres.text = AmText(m.slide.genres)
+    Cjk_Text(m.genres, AmText(m.slide.genres))
     Am_Wait(8.0, "loading")
     if m.art.loadStatus = "ready" then onArt()
 end sub

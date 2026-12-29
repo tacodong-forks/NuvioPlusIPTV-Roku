@@ -32,7 +32,7 @@ sub build()
         value.vertAlign = "center"
         value.font = "font:SmallBoldSystemFont"
         value.font.size = 27
-        value.text = c.value
+        Cjk_Text(value, c.value)
         chev = g.createChild("Poster")
         chev.uri = "pkg:/images/s/chevron_36.png"
         chev.width = 28

@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/NuTube.brs
+' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs
 sub Main()
     ok = true
     ' Search: videos, channels and playlists, each once and in order.
@@ -53,7 +53,7 @@ sub Main()
 
     q = Chr(34)
     master = ["#EXTM3U", "#EXT-X-MEDIA:URI=" + q + "a" + q + ",TYPE=AUDIO,GROUP-ID=" + q + "233" + q, "#EXT-X-MEDIA:URI=" + q + "s" + q + ",TYPE=SUBTITLES,GROUP-ID=" + q + "vtt" + q, "#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS=" + q + "avc1.64,mp4a" + q + ",SUBTITLES=" + q + "vtt" + q + ",AUDIO=" + q + "233" + q, "https://h/1", "#EXT-X-STREAM-INF:BANDWIDTH=2,CODECS=" + q + "vp09.00,mp4a" + q, "https://h/2"].Join(Chr(10))
-    made = Nu_H264(master)
+    made = Nu_Versions(master, 0, true)
     ok = Check("one H.264 version", made.count, 1) and ok
     ok = Check("the others are out", Instr(1, made.text, "https://h/2") = 0 and Instr(1, made.text, "SUBTITLES") = 0 and Instr(1, made.text, "https://h/1") > 0 and Instr(1, made.text, "AUDIO") > 0, true) and ok
 

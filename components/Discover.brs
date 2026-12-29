@@ -67,7 +67,7 @@ sub Disc_Show()
         m.discoverBar.chips = []
         m.discoverRows.content = invalid
         m.discoverRows.visible = false
-        m.discoverStatus.text = L("No hay catálogos cargados. Primero agrega un addon con catálogos.")
+        Cjk_Text(m.discoverStatus, L("No hay catálogos cargados. Primero agrega un addon con catálogos."))
         m.discoverStatus.visible = true
         return
     end if
@@ -115,12 +115,12 @@ sub Disc_Chips()
     cat = Disc_Catalog()
     if cat = invalid then return
     chips = [{ id: "type", label: L("Tipo"), value: TypePlural(m.disc.kind) }]
-    chips.Push({ id: "catalog", label: L("Catálogo"), value: Str_Glyphs(Str_Of(cat.name)) })
+    chips.Push({ id: "catalog", label: L("Catálogo"), value: Str_Glyphs(Str_Of(cat.name), true) })
     if type(cat.genres) = "roArray" and cat.genres.Count() > 0
         if Bool_Of(cat.needsExtra, false) and m.disc.genre = "" then m.disc.genre = cat.genres[0]
         g = m.disc.genre
         if g = "" then g = L("Predeterminado")
-        chips.Push({ id: "genre", label: Disc_FilterLabel(cat), value: Str_Glyphs(g) })
+        chips.Push({ id: "genre", label: Disc_FilterLabel(cat), value: Str_Glyphs(g, true) })
     end if
     m.discoverBar.chips = chips
 end sub
@@ -134,7 +134,7 @@ sub Disc_Load(reset as boolean)
         m.disc.more = true
         m.discoverRows.content = CreateObject("roSGNode", "ContentNode")
         m.discoverRows.visible = false
-        m.discoverStatus.text = L("Cargando...")
+        Cjk_Text(m.discoverStatus, L("Cargando..."))
         m.discoverStatus.visible = true
     end if
     if m.discTask <> invalid then m.discTask.unobserveField("result")
@@ -180,7 +180,7 @@ sub onDiscoverResult(event as object)
         m.discoverRows.visible = false
         title = L("No se encontró contenido")
         if Str_Of(r.error) <> "" and Str_Of(r.error) <> "ok" then title = title + chr(10) + Str_Of(r.error)
-        m.discoverStatus.text = title + chr(10) + L("Prueba con otro género o catálogo")
+        Cjk_Text(m.discoverStatus, title + chr(10) + L("Prueba con otro género o catálogo"))
         m.discoverStatus.visible = true
     end if
 end sub

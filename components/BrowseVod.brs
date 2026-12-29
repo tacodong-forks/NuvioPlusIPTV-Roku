@@ -1,7 +1,7 @@
 sub BrowseVod_Init()
     m.vodPage = m.top.findNode("browseVodPage")
     m.vodBar = m.top.findNode("browseVodBar")
-    m.vodCats = m.top.findNode("browseVodCategories")
+    m.vodCats = Cjk_List(m.top.findNode("browseVodCategories"))
     m.vodRows = m.top.findNode("browseVodRows")
     m.vodStatus = m.top.findNode("browseVodStatus")
     m.vodCaption = m.top.findNode("browseVodCaption")
@@ -28,12 +28,35 @@ sub BrowseVod_Update(catalogs as dynamic)
         end if
     end for
     m.vodGroups = groups
-    m.nav.vod = groups.Count() > 0
+    BrowseVod_Menu()
     if m.page = "vod" then BrowseVod_Enter()
+end sub
+
+sub BrowseVod_Menu()
+    ' Right after a start the groups aren't read yet. The menu keeps its item then,
+    ' so its rows don't move under the focus.
+    key = "vodSeen_" + Str_Of(St_ActiveProfile().id)
+    seen = St_Get(key, false) = true
+    has = m.vodGroups <> invalid and m.vodGroups.Count() > 0
+    if has or Bool_Of(m.vodBuilt, false)
+        if has <> seen then St_Set(key, has)
+        m.nav.vod = has
+    else
+        m.nav.vod = seen and m.nav.live
+    end if
+end sub
+
+' The playlists were read to the end and On Demand is as it was. If it's empty, the
+' menu needn't wait for it any longer.
+sub BrowseVod_Same()
+    if Bool_Of(m.vodBuilt, false) then return
+    m.vodBuilt = true
+    if Bool_Of(m.homeLoaded, false) and not m.needsReload then BrowseVod_Menu()
 end sub
 
 sub BrowseVod_Reset()
     m.vodRestored = false
+    m.vodBuilt = false
     m.nav.vod = false
     m.vodGroups = []
     m.vodKind = "movie"
@@ -92,14 +115,14 @@ sub BrowseVod_Request(offset as integer)
     m.vodRows.visible = false
     m.vodStatus.visible = true
     m.vodButtons.visible = false
-    m.vodCaption.text = m.vodQuery
+    Cjk_Text(m.vodCaption, m.vodQuery)
     if m.vodChoices.Count() = 0
         m.vodStatus.text = L("No hay elementos para mostrar")
         return
     end if
     group = m.vodChoices[m.vodGroupAt]
     m.vodGroupKey = group.key
-    if m.vodQuery = "" then m.vodCaption.text = BrowseVod_Name(group)
+    if m.vodQuery = "" then Cjk_Text(m.vodCaption, BrowseVod_Name(group))
     m.vodStatus.text = L("Cargando...")
     m.vodTask = CreateObject("roSGNode", "BrowseVodTask")
     m.vodTask.gid = ToInt(group.id, -1)

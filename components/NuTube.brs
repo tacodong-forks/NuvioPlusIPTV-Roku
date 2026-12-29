@@ -11,12 +11,17 @@ function Nu_Body(fields as string, client as string, visitor as string) as strin
     q = Chr(34)
     who = "'clientName':'WEB','clientVersion':'" + Nu_WebVersion() + "','hl':'" + Nu_Lang() + "','gl':'US'"
     if client = "player" then who = "'clientName':'VISIONOS','clientVersion':'1.02','deviceMake':'Apple','deviceModel':'RealityDevice17,1','osName':'visionOS','osVersion':'26.5.23O471','hl':'en','gl':'US'"
+    if client = "tv" then who = "'clientName':'TVHTML5','clientVersion':'" + Nu_TvVersion() + "','hl':'" + Nu_Lang() + "','gl':'US'"
     if visitor <> "" then who = who + ",'visitorData':'" + visitor + "'"
     return "{" + fields + ("," + "'context':{'client':{" + who + "}}}").Replace("'", q)
 end function
 
 function Nu_WebVersion() as string
     return "2.20261201.00.00"
+end function
+
+function Nu_TvVersion() as string
+    return "7.20261201.00.00"
 end function
 
 ' The app's language, so YouTube writes views and ages in it.
@@ -126,7 +131,12 @@ function Nu_FromVideo(v as object) as dynamic
     it.n = Nu_Join([Nu_Text(views), Nu_Text(v.publishedTimeText)])
     marks = FormatJson([v.badges, v.thumbnailOverlays])
     it.live = Instr(1, marks, "LIVE_NOW") > 0 or Instr(1, marks, Chr(34) + "LIVE" + Chr(34)) > 0
-    if not it.live then it.l = Nu_Text(v.lengthText)
+    if not it.live
+        it.l = Nu_Text(v.lengthText)
+        ' Some lists only have it on the picture.
+        if it.l = "" then it.l = Nu_Text(Nu_At(v, "thumbnailOverlays.0.thumbnailOverlayTimeStatusRenderer.text"))
+        if not Nu_IsClock(it.l) then it.l = ""
+    end if
     it.p = Nu_Thumb(id)
     return it
 end function
@@ -243,7 +253,7 @@ sub Nu_Walk(node as dynamic, out as object)
         v = node[k]
         if type(v) = "roArray" or type(v) = "roAssociativeArray"
             it = invalid
-            if k = "videoRenderer" or k = "compactVideoRenderer" or k = "playlistVideoRenderer"
+            if k = "videoRenderer" or k = "gridVideoRenderer" or k = "compactVideoRenderer" or k = "playlistVideoRenderer"
                 if out.items.Count() < out.limit then it = Nu_FromVideo(v)
             else if k = "lockupViewModel"
                 if out.items.Count() < out.limit then it = Nu_FromLockup(v)
@@ -313,7 +323,7 @@ end function
 ' What the player needs, or YouTube's reason when it can't play.
 ' bot: YouTube wants proof of a person, which a new visitor id may solve.
 function Nu_Playback(reply as dynamic) as object
-    out = { url: "", error: "", bot: false, title: "", channel: "", channelId: "", live: false, length: 0, captions: [] }
+    out = { url: "", error: "", bot: false, title: "", channel: "", channelId: "", live: false, length: 0, captions: [], about: "", sounds: 0 }
     if not Nu_Obj(reply) then return out
     url = Nu_At(reply, "streamingData.hlsManifestUrl")
     if not IsStr(url) or url = ""
@@ -331,7 +341,10 @@ function Nu_Playback(reply as dynamic) as object
         out.channelId = Str_Of(info.channelId)
         out.live = Bool_Of(info.isLive, false)
         out.length = Str_Of(info.lengthSeconds).ToInt()
+        out.about = Left(Str_Of(info.shortDescription), 5000)
     end if
+    sounds = Nu_At(reply, "captions.playerCaptionsTracklistRenderer.audioTracks")
+    if type(sounds) = "roArray" then out.sounds = sounds.Count()
     tracks = Nu_At(reply, "captions.playerCaptionsTracklistRenderer.captionTracks")
     if type(tracks) = "roArray"
         for each t in tracks
@@ -339,33 +352,6 @@ function Nu_Playback(reply as dynamic) as object
         end for
     end if
     return out
-end function
-
-' ---- Shorter lists of versions, for a second try ----
-
-' Keeps only the H.264 versions of a master playlist. Subtitles are dropped:
-' NuTube draws its own.
-function Nu_H264(text as string) as object
-    out = []
-    count = 0
-    skip = false
-    q = Chr(34)
-    subs = CreateObject("roRegex", "SUBTITLES=" + q + "[^" + q + "]*" + q + ",?", "")
-    for each line in text.Split(Chr(10))
-        if Left(line, 18) = "#EXT-X-STREAM-INF:"
-            skip = Instr(1, line, "avc1.") = 0
-            if not skip
-                count = count + 1
-                out.Push(subs.ReplaceAll(line, ""))
-            end if
-        else if Left(line, 1) <> "#" and line.Trim() <> ""
-            if not skip then out.Push(line)
-            skip = false
-        else if Instr(1, line, "TYPE=SUBTITLES") = 0 and line.Trim() <> ""
-            out.Push(line)
-        end if
-    end for
-    return { text: out.Join(Chr(10)) + Chr(10), count: count }
 end function
 
 ' ---- The newest videos of a followed channel ----

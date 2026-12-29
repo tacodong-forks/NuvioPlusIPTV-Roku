@@ -9,7 +9,11 @@ sub Main(args as dynamic)
         parsed = ParseJson(ReadAsciiFile("pkg:/locale/" + lang + ".json"))
         if type(parsed) = "roAssociativeArray" then table = parsed
     end if
-    screen.getGlobalNode().addFields({ uiLang: lang, i18n: table, liveLight: Lm_Start(args) })
+    ' Main is off the render thread; check the package before creating any views.
+    fs = CreateObject("roFileSystem")
+    hasCjk = false
+    if fs <> invalid then hasCjk = fs.Exists("pkg:/fonts/cjk.ttf")
+    screen.getGlobalNode().addFields({ uiLang: lang, i18n: table, liveLight: Lm_Start(args), hasCjk: hasCjk })
 
     sceneName = "MainScene"
     model = UCase(CreateObject("roDeviceInfo").GetModel())

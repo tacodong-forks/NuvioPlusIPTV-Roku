@@ -86,6 +86,6 @@ sub Names_Translate(items as object, net = true as boolean)
         Names_Save()
     end if
     for each it in items
-        it.title = Str_Glyphs(it.title)
+        it.title = Str_Glyphs(it.title, true)
     end for
 end sub

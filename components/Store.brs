@@ -234,6 +234,22 @@ function St_RenameProfile(pid as string, name as string) as boolean
     return true
 end function
 
+' The next profile in the same place must not get this one's YouTube account.
+sub St_ForgetNutube(pid as string)
+    sec = St_Section()
+    name = "nutubeAccount_" + pid
+    if sec.Exists(name)
+        acc = ParseJson(sec.Read(name))
+        if type(acc) = "roAssociativeArray" then sec.Write("nutubeOut_" + pid, Str_Of(acc.key))
+        sec.Delete(name)
+        sec.Flush()
+    end if
+    for each part in ["Prefs", "Searches", "Channels", "Blocked"]
+        St_Remove("nutube" + part + "_" + pid)
+    end for
+    St_WriteFile("nutubeHistory_" + pid, [])
+end sub
+
 function St_DeleteProfile(pid as string) as boolean
     profiles = St_Profiles()
     if profiles.Count() <= 1 then return false
@@ -258,6 +274,7 @@ function St_DeleteProfile(pid as string) as boolean
     St_Remove("integ_" + pid)
     St_WriteFile("subdelay_" + pid, {})
     St_WriteFile("tracks_" + pid, {})
+    St_ForgetNutube(pid)
     s = St_Settings()
     if s.active = pid
         s.active = profiles[0].id
