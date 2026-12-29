@@ -1053,20 +1053,9 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.attempt = 0
     m.retryTimer.control = "stop"
     m.tracksApplied = false
-    Live_StartUrl(Iptv_PlayUrlUi(Str_Of(alts[idx].u)), Live_Name(c))
+    Live_StartUrl(Form_First(c.k, Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
 end sub
-
-function Iptv_PlayUrlUi(url as string) as string
-    u = url.Trim()
-    if Left(u, 8) = "stalker:" then return u
-    low = LCase(u)
-    q = Instr(1, low, "?")
-    path = low
-    if q > 0 then path = Left(low, q - 1)
-    if Right(path, 3) = ".ts" then return Left(u, Len(path) - 3) + ".m3u8" + Mid(u, Len(path) + 1)
-    return u
-end function
 
 sub Live_StartUrl(url as string, title as string)
     Source_LiveCancel()
@@ -1077,7 +1066,9 @@ sub Live_StartUrl(url as string, title as string)
     content.title = title
     content.live = true
     low = LCase(url)
-    if Instr(1, low, ".mp4") > 0
+    if Form_IsRaw(low)
+        content.streamFormat = "ts"
+    else if Instr(1, low, ".mp4") > 0
         content.streamFormat = "mp4"
     else if Instr(1, low, ".mpd") > 0
         content.streamFormat = "dash"
@@ -1117,9 +1108,13 @@ end function
 sub onVideoState()
     m.global.setField("uiAct", "LiveScreen.onVideoState")
     st = m.video.state
-    if st = "error" or (st = "finished" and m.playingKey <> "")
+    ' A Roku says "finished" after an error too: that one was handled already.
+    after = Bool_Of(m.hadError, false)
+    m.hadError = st = "error" or (after and st = "finished")
+    if st = "error" or (st = "finished" and m.playingKey <> "" and not after)
         Live_Trouble(st = "error")
     else if st = "playing"
+        if m.formRaw <> invalid then Form_Learn(m.playingKey, m.formRaw)
         m.video.visible = true
         m.buffering = 0
         Source_LiveOk()
@@ -1139,17 +1134,23 @@ sub Live_Trouble(isError as boolean)
     if idx >= alts.Count() then idx = 0
     m.attempt = ToInt(m.attempt, 0) + 1
     alt = Str_Of(alts[idx].u)
-    if isError and m.attempt = 1 and (alt <> Iptv_PlayUrlUi(alt) or Stalker_Again(alt))
-        Live_StartUrl(alt, Live_Name(c))
-        return
+    noDecoder = isError and Form_NoDecoder(m.video.errorStr)
+    if noDecoder and Bool_Of(m.formRaw, false) then Form_Learn(c.k, true)
+    if isError and m.attempt = 1 and not noDecoder
+        other = Form_Other(alt)
+        if other = "" and Stalker_Again(alt) then other = alt
+        if other <> ""
+            Live_StartUrl(other, Live_Name(c))
+            return
+        end if
     end if
     if Source_LiveNext(isError)
-        Live_StartUrl(Iptv_PlayUrlUi(alt), Live_Name(c))
+        Live_StartUrl(Form_First(c.k, alt), Live_Name(c))
         return
     end if
     now = Live_Now()
     if now - m.reconnectAt > 90 then m.reconnects = 0
-    if Bool_Of(m.prefs.reconnect, true) and m.reconnects < 2
+    if Bool_Of(m.prefs.reconnect, true) and m.reconnects < 2 and not noDecoder
         m.reconnects = m.reconnects + 1
         m.reconnectAt = now
         if m.mode = "watch"
@@ -1171,13 +1172,18 @@ sub Live_Trouble(isError as boolean)
     if m.mode = "watch" and Sprobe_Next() then return
     m.watchdog.control = "stop"
     if m.mode = "watch"
-        Watch_Error()
+        Watch_Error(Live_FailText(noDecoder))
     else
         m.previewHint.visible = true
-        m.previewHint.text = L("No se pudo reproducir este canal.")
+        m.previewHint.text = Live_FailText(noDecoder)
         m.video.visible = false
     end if
 end sub
+
+function Live_FailText(noDecoder as boolean) as string
+    if noDecoder then return L("Tu Roku no admite el formato de este canal.")
+    return L("No se pudo reproducir este canal.")
+end function
 
 sub onRetryTimer()
     m.global.setField("uiAct", "LiveScreen.onRetryTimer")
