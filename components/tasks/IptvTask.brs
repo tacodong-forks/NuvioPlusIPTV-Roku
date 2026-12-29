@@ -10,6 +10,7 @@ sub execute()
         m.iptvGen = ToInt(p.gen, 0)
         force = Bool_Of(p.force, false)
         r = Iptv_Load(force, p.lists)
+        failed = type(r.errors) = "roArray" and r.errors.Count() > 0
         pack = r.pack
         if pack = invalid then pack = { ok: Bool_Of(r.ok, false), errors: r.errors, count: 0 }
         pack.errors = r.errors
@@ -63,7 +64,10 @@ sub execute()
             Lp_Step("movies")
         end if
         Lp_End()
-        m.top.vod = { ended: true }
+        ' -1: nothing was read this time, or a playlist failed and could have had some.
+        found = ToInt(m.vodFound, -1)
+        if found = 0 and failed then found = -1
+        m.top.vod = { ended: true, found: found }
     else if mode = "guide"
         ids = p.ids
         if type(ids) <> "roArray" then ids = []

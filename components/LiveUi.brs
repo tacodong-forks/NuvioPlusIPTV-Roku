@@ -51,16 +51,18 @@ sub onLiveEvent()
         focusNav()
     else if action = "toast"
         Toast_Show(Str_Of(ev.text))
-    else if action = "vod"
-        m.vodBuilt = true
+    else if action = "vod" or action = "vodRead"
+        if action = "vodRead"
+            if ev.found = 0 then BrowseVod_None()
+            ' Home may have looked before it was read, and an unchanged list isn't announced.
+            if ev.found = 0 or m.needsReload or (m.vodGroups <> invalid and m.vodGroups.Count() > 0) then return
+        end if
         if m.page = "home" and not Bool_Of(m.detailsOpen, false) and not Bool_Of(m.settingsOpen, false) and not Bool_Of(m.liveWatchOn, false)
             loadHome()
         else
             m.needsReload = true
             if m.page = "vod" then BrowseVod_Request(0)
         end if
-    else if action = "vodSame"
-        BrowseVod_Same()
     else if action = "channels"
         Live_HomeRefresh()
         if Bool_Of(ev.loaded, false) then Sports_ChannelsIn()

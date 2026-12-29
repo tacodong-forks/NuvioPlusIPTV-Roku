@@ -328,9 +328,8 @@ sub onVodReady(event as object)
     else if Bool_Of(m.vodRestoring, false)
         m.vodRestoring = false
         m.top.event = { action: "vod" }
-    else
-        m.top.event = { action: "vodSame" }
     end if
+    if ToInt(state.found, -1) >= 0 then m.top.event = { action: "vodRead", found: state.found }
 end sub
 
 ' Reads what's still saved and fetches the rest again. Two loads at once would
