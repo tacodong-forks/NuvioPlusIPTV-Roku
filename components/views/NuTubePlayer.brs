@@ -186,7 +186,7 @@ sub onTask(event as object)
         text = r.error
         if text = "" then text = Str_Of(r.text)
         if text = "" then text = L("Este video no tiene comentarios.")
-        if m.text.visible then m.textBody.text = Str_Glyphs(text)
+        if m.text.visible then Cjk_Text(m.textBody, Str_Glyphs(text, true))
     else if r.kind = "related"
         m.related = r.items
         if m.list.visible then NuP_FillList(r.items)
@@ -413,7 +413,7 @@ sub NuP_Caption(at as dynamic)
         return
     end if
     if m.captionText.text <> text or not m.caption.visible
-        m.captionText.text = text
+        Cjk_Text(m.captionText, text)
         h = m.captionText.boundingRect().height
         m.captionBg.width = 1540
         m.captionBg.height = h + 20
@@ -429,13 +429,13 @@ end sub
 ' ---- The bar ----
 
 sub NuP_Names()
-    m.name.text = Str_Glyphs(Str_Of(m.item.t))
+    Cjk_Text(m.name, Str_Glyphs(Str_Of(m.item.t), true))
     who = Str_Of(m.item.c)
     if m.item.live = true then who = Nu_Join([L("EN VIVO"), who])
-    m.who.text = Str_Glyphs(who)
+    Cjk_Text(m.who, Str_Glyphs(who, true))
     text = L("Abajo: relacionados")
     if m.queue.Count() > 0 then text = L("Abajo: a continuación")
-    m.hint.text = L("* Opciones") + "     " + text
+    m.hint.text = L("Arriba: opciones") + "     " + text
 end sub
 
 sub NuP_ShowBar(hideSoon as boolean)
@@ -465,11 +465,11 @@ sub NuP_PaintBar(at as dynamic)
 end sub
 
 sub NuP_Message(text as string)
-    m.message.text = Str_Glyphs(text)
+    Cjk_Text(m.message, Str_Glyphs(text, true))
 end sub
 
 sub NuP_Note(text as string)
-    m.skippedText.text = Str_Glyphs(text)
+    Cjk_Text(m.skippedText, Str_Glyphs(text, true))
     m.skippedBg.width = m.skippedText.boundingRect().width + 64
     m.skipped.visible = true
     m.unskip.control = "stop"
@@ -596,7 +596,7 @@ sub NuP_OpenText(title as string, body as string)
     if m.info = invalid then return
     if body = "" then body = L("Este video no tiene descripción.")
     m.textTitle.text = title
-    m.textBody.text = Str_Glyphs(body)
+    Cjk_Text(m.textBody, Str_Glyphs(body, true))
     m.text.visible = true
     m.bar.visible = false
     NuP_Focus()
@@ -660,19 +660,24 @@ function onKeyEvent(key as string, press as boolean) as boolean
         NuP_Move(60)
     else if key = "replay"
         NuP_Move(-10)
-    else if key = "up"
-        if m.info <> invalid and not m.over then NuP_ShowBar(true)
     else if key = "down"
         if m.info <> invalid then NuP_OpenList()
-    else if key = "options" and m.info <> invalid
+    else if (key = "up" or key = "options") and m.info <> invalid
+        ' Roku keeps * for its own menu while a video fills the screen.
         tracks = []
         for each t in m.info.captions
             tracks.Push({ lang: t.lang, name: t.name })
         end for
         sounds = []
         if type(m.video.availableAudioTracks) = "roArray"
+            ' YouTube lists each sound once per quality.
+            seen = {}
             for each a in m.video.availableAudioTracks
-                sounds.Push({ id: Str_Of(a.Track), name: Str_Of(a.Name), lang: Str_Of(a.Language) })
+                same = Str_Of(a.Name) + "|" + Str_Of(a.Language)
+                if not seen.DoesExist(same)
+                    seen[same] = true
+                    sounds.Push({ id: Str_Of(a.Track), name: Str_Of(a.Name), lang: Str_Of(a.Language) })
+                end if
             end for
         end if
         m.top.event = { action: "menu", item: m.item, tracks: tracks, track: m.track_, live: m.info.live, tried: m.tried, sounds: sounds, sound: Str_Of(m.video.audioTrack), chapters: Nu_Chapters(m.info.about), at: Int(m.place), past: m.past.Count() > 0 }

@@ -3,7 +3,7 @@ sub Sheet_Open(cfg as object, handler as string, data as dynamic)
     m.sheetHandler = handler
     m.sheetData = data
     if Left(handler, 4) = "live" or Left(handler, 6) = "sports" then cfg.side = true
-    m.sheet.config = Str_CleanDeep(cfg, Left(LCase(handler), 6) <> "nutube")
+    m.sheet.config = Str_CleanDeep(cfg, true)
     m.sheet.visible = true
     m.sheet.setFocus(true)
 end sub

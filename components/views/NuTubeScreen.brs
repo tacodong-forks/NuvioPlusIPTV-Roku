@@ -495,7 +495,7 @@ sub NuS_Status()
     if page.kind = "home" and m.rows.content <> invalid and m.rows.content.getChildCount() > 0 then y = 700
     if page.kind = "home" and m.rows.content <> invalid and m.rows.content.getChildCount() > 1 then m.status.visible = false
     m.status.translation = [300, y]
-    m.status.text = Str_Glyphs(page.message)
+    Cjk_Text(m.status, Str_Glyphs(page.message, true))
 end sub
 
 ' ---- The buttons at the top ----
@@ -552,7 +552,7 @@ sub NuS_Chips()
         text = Str_Of(page.title)
         if Str_Of(page.about) <> "" then text = text + "  ·  " + page.about
     end if
-    m.title.text = Str_Glyphs(text)
+    Cjk_Text(m.title, Str_Glyphs(text, true))
     list = NuS_ChipList(page)
     m.chips.removeChildrenIndex(m.chips.getChildCount(), 0)
     m.chipList = []
@@ -567,7 +567,7 @@ sub NuS_Chips()
         lb.font.size = 26
         lb.height = 60
         lb.vertAlign = "center"
-        lb.text = Str_Glyphs(c.t)
+        Cjk_Text(lb, Str_Glyphs(c.t, true))
         w = lb.boundingRect().width
         if w > 340 then w = 340
         lb.width = w + 4

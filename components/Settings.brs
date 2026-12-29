@@ -643,6 +643,12 @@ end sub
 
 sub onSettingsBack()
     m.lastAct = "onSettingsBack"
+    if m.busy
+        ' A sync that is left goes on without the screen.
+        if m.accountTask <> invalid then m.quietSync = true
+        cancelBusy()
+        return
+    end if
     closeSettings()
 end sub
 
