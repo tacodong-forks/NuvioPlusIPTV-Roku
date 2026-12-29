@@ -11,7 +11,9 @@ sub init()
     m.navDown = m.top.findNode("navDown")
     m.sectionTitle.font.size = 56
     m.sectionSubtitle.font.size = 30
-    m.sectionIndex = 0
+    m.sectionIndex = 1
+    m.query = ""
+    m.searchJump = false
     m.rowIndex = 0
     m.offset = 0
     m.navOffset = 0
@@ -21,7 +23,7 @@ sub init()
     m.navVisible = 7
     m.navNodes = []
     m.rowNodes = []
-    m.icons = { account: "set_account", profiles: "set_profiles", party: "set_party", appearance: "set_appearance", layout: "set_layout", content: "set_content", integration: "set_integration", debrid: "set_debrid", servers: "set_servers", live: "set_live", nutube: "set_live", fusion: "set_fusion", playback: "set_playback", tracking: "set_tracking", advanced: "set_advanced", about: "set_about" }
+    m.icons = { search: "ic_search", account: "set_account", profiles: "set_profiles", party: "set_party", appearance: "set_appearance", layout: "set_layout", content: "set_content", integration: "set_integration", debrid: "set_debrid", servers: "set_servers", live: "set_live", nutube: "set_live", fusion: "set_fusion", playback: "set_playback", tracking: "set_tracking", advanced: "set_advanced", about: "set_about" }
     m.rowsTimer = m.top.createChild("Timer")
     m.rowsTimer.duration = 0.14
     m.rowsTimer.repeat = false
@@ -41,7 +43,7 @@ end sub
 
 sub onReset()
     m.global.setField("uiAct", "SettingsScreen.onReset")
-    m.sectionIndex = 0
+    m.searchJump = false
     m.rowIndex = 0
     m.offset = 0
     m.navOffset = 0
@@ -55,6 +57,7 @@ sub onModel()
     model = m.top.model
     m.sectionList = []
     if model <> invalid and type(model.sections) = "roArray" then m.sectionList = model.sections
+    Set_BuildSearch()
     render()
 end sub
 
@@ -348,6 +351,7 @@ end sub
 function currentRows() as object
     list = sections()
     if list.Count() = 0 then return []
+    if list[m.sectionIndex].id = "search" then return m.searchRows
     group = Set_CurrentGroup()
     if group <> invalid then return group.rows
     rows = list[m.sectionIndex].rows
@@ -372,7 +376,9 @@ function Settings_Key(key as string, press as boolean) as boolean
     if not press then return false
     list = sections()
     if key = "back"
-        if m.groupId <> ""
+        if m.searchJump
+            Set_BackToSearch()
+        else if m.groupId <> ""
             Set_CloseGroup()
         else if m.zone = "rows"
             m.zone = "nav"
@@ -384,12 +390,14 @@ function Settings_Key(key as string, press as boolean) as boolean
     end if
     if m.zone = "nav"
         if key = "up" and m.sectionIndex > 0
+            m.searchJump = false
             m.sectionIndex = m.sectionIndex - 1
             m.rowIndex = 0
             m.offset = 0
             drawNav()
             Set_QueueRows()
         else if key = "down" and m.sectionIndex < list.Count() - 1
+            m.searchJump = false
             m.sectionIndex = m.sectionIndex + 1
             m.rowIndex = 0
             m.offset = 0
@@ -430,7 +438,11 @@ function Settings_Key(key as string, press as boolean) as boolean
     else if key = "OK"
         if m.rowIndex >= 0 and m.rowIndex < rows.Count()
             r = rows[m.rowIndex]
-            if r.kind = "group"
+            if r.kind = "search"
+                Set_SearchDialog()
+            else if r.kind = "result"
+                Set_Jump(r.target)
+            else if r.kind = "group"
                 m.groupId = r.id
                 m.rowIndex = 0
                 m.offset = 0
@@ -474,4 +486,142 @@ sub Set_Font(label as object, size as integer, strong as boolean)
     label.font = "font:MediumSystemFont"
     if strong then label.font = "font:MediumBoldSystemFont"
     label.font.size = size
+end sub
+
+sub Set_SearchDialog()
+    scene = m.top.getScene()
+    if scene = invalid or scene.dialog <> invalid then return
+    dlg = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dlg.title = L("Buscar ajustes")
+    dlg.buttons = [L("Buscar"), L("Cancelar")]
+    dlg.observeFieldScoped("buttonSelected", "Set_SearchButton")
+    dlg.observeFieldScoped("wasClosed", "Set_SearchClosed")
+    scene.dialog = dlg
+    dlg.text = m.query
+    editField = dlg.textEditBox
+    if editField <> invalid
+        editField.hintText = L("Escribe un ajuste o una palabra clave")
+        editField.maxTextLength = 100
+        editField.cursorPosition = Len(m.query)
+    end if
+end sub
+
+sub Set_SearchButton(event as object)
+    dlg = event.getRoSGNode()
+    if dlg.buttonSelected = 0
+        m.query = Str_Of(dlg.text).Trim()
+        if m.query = "" and dlg.hasField("keyboard") and dlg.keyboard <> invalid then m.query = Str_Of(dlg.keyboard.text).Trim()
+        Set_BuildSearch()
+        m.rowIndex = 0
+        m.offset = 0
+        renderRows()
+    end if
+    dlg.close = true
+end sub
+
+sub Set_SearchClosed(event as object)
+    scene = m.top.getScene()
+    if scene = invalid then return
+    dlg = scene.dialog
+    if dlg <> invalid and dlg.isSameNode(event.getRoSGNode()) then scene.dialog = invalid
+    if m.top.visible then m.top.setFocus(true)
+end sub
+
+sub Set_BuildSearch()
+    hint = L("Escribe un ajuste o una palabra clave")
+    if m.query <> "" then hint = m.query
+    m.searchRows = [{ kind: "search", id: "search", label: L("Buscar ajustes"), desc: hint }]
+    if m.query = "" then return
+    hits = Set_Find(sections(), m.query)
+    for each hit in hits
+        m.searchRows.Push({ id: "result", kind: "result", label: hit.label, desc: hit.path, target: hit })
+    end for
+    if hits.Count() = 0 then m.searchRows.Push({ id: "empty", kind: "info", label: L("No se encontraron ajustes.") })
+end sub
+
+sub Set_Jump(hit as object)
+    list = sections()
+    for i = 0 to list.Count() - 1
+        if list[i].id = hit.section then m.sectionIndex = i
+    end for
+    m.searchJump = true
+    m.groupId = hit.group
+    m.offset = 0
+    m.rowIndex = 0
+    rows = currentRows()
+    for i = 0 to rows.Count() - 1
+        if rows[i].id = hit.row and isFocusable(rows[i]) then m.rowIndex = i
+    end for
+    m.zone = "rows"
+    if not hasFocusable(rows) then m.zone = "nav"
+    render()
+end sub
+
+sub Set_BackToSearch()
+    m.searchJump = false
+    m.sectionIndex = 0
+    m.groupId = ""
+    m.zone = "rows"
+    m.rowIndex = 0
+    m.offset = 0
+    render()
+end sub
+
+' Index current labels, descriptions and breadcrumbs. Destinations use the same
+' stable row IDs as the normal pane; no duplicate settings handlers are needed.
+function Set_Find(list as object, text as string) as object
+    query = LCase(text.Trim())
+    if query = "" then return []
+    found = []
+    for each section in list
+        if section.id <> "search"
+            Set_Match(found, query, section.label, "", Str_Of(section.subtitle), section.id, "", "")
+            Set_MatchRows(found, query, section.rows, section.label, section.id, "")
+        end if
+    end for
+    return found
+end function
+
+sub Set_MatchRows(found as object, query as string, rows as object, path as string, section as string, group as string)
+    breadcrumb = path
+    for each row in rows
+        if row.kind = "header"
+            breadcrumb = path + "  /  " + row.label
+        else if row.kind = "group"
+            Set_Match(found, query, row.label, breadcrumb, "", section, row.id, "")
+            Set_MatchRows(found, query, row.rows, breadcrumb + "  /  " + row.label, section, row.id)
+        else if isFocusable(row)
+            Set_Match(found, query, row.label, breadcrumb, Str_Of(row.desc), section, group, row.id)
+        end if
+    end for
+end sub
+
+sub Set_Match(found as object, query as string, label as string, path as string, desc as string, section as string, group as string, row as string)
+    title = LCase(label)
+    context = title + " " + LCase(path + " " + desc)
+    rank = 4
+    if query = title
+        rank = 1
+    else if Left(title, Len(query)) = query
+        rank = 2
+    else
+        titleMatch = true
+        for each word in query.Tokenize(" ")
+            if Instr(1, context, word) = 0 then return
+            if Instr(1, title, word) = 0 then titleMatch = false
+        end for
+        if titleMatch then rank = 3
+    end if
+    sortKey = rank.ToStr() + ":" + title + ":" + LCase(path)
+    lo = 0
+    hi = found.Count()
+    while lo < hi
+        midIndex = Int((lo + hi) / 2)
+        if found[midIndex].sortKey <= sortKey then lo = midIndex + 1 else hi = midIndex
+    end while
+    found.Push(invalid)
+    for i = found.Count() - 1 to lo + 1 step -1
+        found[i] = found[i - 1]
+    end for
+    found[lo] = { sortKey: sortKey, label: label, path: path, section: section, group: group, row: row }
 end sub

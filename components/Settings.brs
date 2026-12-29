@@ -581,12 +581,12 @@ function Settings_Model() as object
     Set_AppendGroup(content.rows, conn[1].label, conn[1].rows)
     Set_AppendGroup(integration.rows, conn[0].label, conn[0].rows)
     if Live_On() then SSync_Rows(profilesSection.rows)
-    sections = [account, profilesSection, party, appearance, layout, content, playback]
+    search = { id: "search", label: L("Buscar ajustes"), rows: [] }
+    sections = [search, account, profilesSection, party, appearance, layout, content, playback]
     extras = { id: "live", label: L("TV en vivo y extras"), subtitle: L("Todas las funciones adicionales de Nuvio en un solo lugar"), rows: [] }
-    if Live_On() then extras.rows.Append(Live_Sections().rows)
-    if Live_On() then extras.rows.Insert(3, Sports_SettingsGroup())
-    music = NuTube_Section()
-    extras.rows.Push(Set_Group("music", L("Música y NuTube"), music.rows))
+    music = Set_Group("music", L("Música y NuTube"), NuTube_Section().rows)
+    extras.rows = [music]
+    if Live_On() then extras.rows = Live_Sections(music).rows
     appearance.divider = true
     extras.divider = true
     advanced.divider = true

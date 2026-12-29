@@ -428,14 +428,14 @@ sub Live_ShareSheet(lst as object, focus as integer)
     Sheet_Open({ title: L("Compartir con perfiles"), subtitle: L("Elige qué perfiles pueden ver la lista {n}.").Replace("{n}", Str_Of(lst.name)), items: items, focus: focus }, "liveShare", { id: Str_Of(lst.id) })
 end sub
 
-function Live_Sections() as object
+function Live_Sections(music as object) as object
     sec = { id: "live", label: L("TV en vivo"), subtitle: L("Listas M3U y cuentas Xtream"), rows: [] }
     playlists = [Set_Header(L("Listas y guías"))]
     guide = []
     watching = []
     home = []
     parental = []
-    device = []
+    device = [Set_Header(L("Configurar para este televisor"))]
     lists = Live_Lists()
     if lists.Count() = 0 then playlists.Push(Set_Info("liveNone", L("Todavía no hay listas."), L("Agrega una lista M3U o una cuenta Xtream para ver canales en vivo con su guía."), ""))
     for each lst in lists
@@ -539,8 +539,7 @@ function Live_Sections() as object
     pinState = L("Sin PIN")
     if Str_Of(pr.pin) <> "" then pinState = L("Activado")
     parental.Push(Set_Row("livePin", L("PIN"), L("Para bloquear grupos. En la lista de grupos, presiona * en un grupo y elige Bloquear con PIN."), pinState))
-    device.Insert(0, Set_Header(L("Configurar para este televisor")))
-    sec.rows = [Set_Group("playlists", L("Canales y listas"), playlists), Set_Group("guide", L("Guía de TV"), guide), Set_Group("watching", L("Viendo"), watching), Set_Group("homeMenu", L("Inicio y menú"), home), Set_Group("parental", L("Control parental"), parental), Set_Group("device", L("Internet y aplicación"), device)]
+    sec.rows = [Set_Group("playlists", L("Canales y listas"), playlists), Set_Group("guide", L("Guía de TV"), guide), Set_Group("watching", L("Viendo"), watching), Sports_SettingsGroup(), music, Set_Group("homeMenu", L("Inicio y menú"), home), Set_Group("parental", L("Control parental"), parental), Set_Group("device", L("Internet y aplicación"), device)]
     return sec
 end function
 
