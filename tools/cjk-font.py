@@ -30,6 +30,11 @@ subsetter = subset.Subsetter(options)
 subsetter.populate(unicodes=chars)
 subsetter.subset(font)
 font = instancer.instantiateVariableFont(font, {'wght': 400})
+# Lines as high as those of Roku's own font, so Chinese fits where English does.
+# Noto's are a third higher.
+font['hhea'].ascent, font['hhea'].descent = 900, -200
+font['OS/2'].sTypoAscender, font['OS/2'].sTypoDescender = 900, -200
+font['OS/2'].usWinAscent, font['OS/2'].usWinDescent = 900, 200
 font.save(sys.argv[2])
 
 # If the subset changes, replace the base64 in Cjk_Han with this output.
