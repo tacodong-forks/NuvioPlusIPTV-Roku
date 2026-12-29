@@ -229,6 +229,26 @@ function Sports_Band(parent as object, w as integer, h as integer, crest as inte
     return { plate: plate, duo: duo, a: a, b: b, score: score, state: state, league: league, hero: false, w: w }
 end function
 
+' The game to show while none has the highlight: in My Sports the live one, else
+' the next, else the last. Elsewhere the first card.
+function Sports_Lead() as dynamic
+    if m.shelves.Count() = 0 or m.shelves[0].kind <> "" then return invalid
+    if m.mode <> "my" then return m.shelves[0].events[m.shelves[0].at]
+    best = invalid
+    rank = 0
+    for each shelf in m.shelves
+        for each ev in shelf.events
+            r = 1
+            if ev.state = "pre" then r = 2 else if ev.state = "live" then r = 3
+            if best = invalid or r > rank or (r = rank and ((r = 1 and ev.a > best.a) or (r > 1 and ev.a < best.a)))
+                best = ev
+                rank = r
+            end if
+        end for
+    end for
+    return best
+end function
+
 ' A chip as wide as its text.
 function Sports_FitChip(p as object, text as string, most as integer) as integer
     p.lb.width = 0
@@ -317,8 +337,12 @@ sub Sports_Shelves(keep as boolean)
         for each ev in groups[1]
             if ev.a < m.view.dayEnd then today.Push(ev) else soon.Push(ev)
         end for
-        Sports_Add("today", L("En vivo y hoy"), today)
-        Sports_Add("soon", L("Próximos eventos"), soon)
+        ' Each team and league has its own row. These two are for followed names,
+        ' which have none.
+        if m.view.follow.names.Count() > 0
+            Sports_Add("today", L("En vivo y hoy"), today)
+            Sports_Add("soon", L("Próximos eventos"), soon)
+        end if
         for each t in m.view.follow.teams
             list = Sl_Followed(m.view.mine, t.lg, t.id)
             Sports_Add("team:" + Sf_TeamKey(t.lg, t.id), t.name, list, Sl_Anchor(list))
@@ -584,7 +608,9 @@ sub Sports_PaintLast(slot as object, shelf as object)
     end if
     text = a.abbr + " " + a.score + " - " + b.score + " " + b.abbr
     if m.view.hide or a.score = "" or b.score = "" then text = a.abbr + " - " + b.abbr
+    slot.title.width = 0
     x = Int(slot.title.boundingRect().width)
+    slot.title.width = 700
     if x > 700 or x < 10 then x = 700
     Sports_FitChip(slot.last, text, 360)
     slot.last.g.translation = [x + 26, 8]
@@ -709,7 +735,7 @@ end function
 
 sub Sports_PaintPreview()
     ev = Sports_At()
-    if ev = invalid and m.shelves.Count() > 0 and m.shelves[0].kind = "" then ev = m.shelves[0].events[m.shelves[0].at]
+    if ev = invalid or (m.mode = "my" and m.zone <> "rows") then ev = Sports_Lead()
     id = ""
     if ev <> invalid then id = ev.id
     my = m.mode = "my"
@@ -821,7 +847,7 @@ end sub
 sub Sports_Settled()
     if m.view = invalid or m.view.hide or not m.top.visible then return
     ev = Sports_At()
-    if ev = invalid and m.shelves.Count() > 0 and m.shelves[0].kind = "" then ev = m.shelves[0].events[m.shelves[0].at]
+    if ev = invalid or (m.mode = "my" and m.zone <> "rows") then ev = Sports_Lead()
     if ev = invalid or ev.home = invalid then return
     if type(m.top.tables) = "roAssociativeArray" and m.top.tables[ev.lg] <> invalid then return
     m.top.event = { action: "table", id: ev.lg }

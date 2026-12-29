@@ -63,7 +63,7 @@ sub Sports_GameShow(visible as boolean)
         m.game = invalid
     end if
     if m.game <> invalid and m.gamePage = invalid
-        Sports_OpenGame(m.game, m.gamePicked)
+        Sports_OpenGame(m.game, Str_Of(m.gamePicked))
     else if m.gamePage <> invalid
         Sports_GameClose()
     end if

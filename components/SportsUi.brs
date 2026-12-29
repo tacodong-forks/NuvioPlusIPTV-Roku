@@ -390,7 +390,8 @@ sub Sports_Watch(id as string)
         if not Sf_GoTo(id) then Sports_OpenGame(game)
         return
     end if
-    m.game = game
+    ' Back comes back to the list, not to the game's page.
+    m.game = invalid
     Sports_Sheet("sportsGame", "c:0", { game: game, list: list })
 end sub
 
