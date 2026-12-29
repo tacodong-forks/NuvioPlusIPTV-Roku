@@ -21,7 +21,8 @@ sub Live_Setup()
         m.remindTimer.observeField("fire", "Live_CheckReminders")
         m.remindTimer.control = "start"
     end if
-    if Live_Lists().Count() > 0 then m.livePage.reload = true
+    ' Not "reload": that would ignore the channels and guide saved from last time.
+    if Live_Lists().Count() > 0 then m.livePage.command = { action: "load" }
 end sub
 
 function Live_Lists() as object
@@ -55,6 +56,7 @@ sub onLiveEvent()
             loadHome()
         else
             m.needsReload = true
+            if m.page = "vod" then BrowseVod_Request(0)
         end if
     else if action = "channels"
         Live_HomeRefresh()

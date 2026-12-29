@@ -23,6 +23,8 @@ Not released yet.
   - **Sports**: My Sports, all events and each sport along the top, with cards in both teams' colors. A game opens in a panel at the right.
   - **Calendar** by month or as a list, a **Library** you can filter and sort, a wide search field in **Search**, and **On Demand** in the menu when your playlist has movies or series.
   - **Settings** in groups, with a search. **Title pages** with larger episode cards.
+- Starts much faster with a large playlist: channels and the guide saved from last time are used until it's time to refresh them (every 12 and 6 hours unless you change it). Before, everything was downloaded again at each start.
+- On Demand loads its titles again if the Roku removed them to free up space.
 - The information line on Home and title pages no longer starts too far right when there's no IMDb rating.
 - Languages written in small capitals show up in source lists.
 - Emoji and Vietnamese letters no longer show as empty boxes.

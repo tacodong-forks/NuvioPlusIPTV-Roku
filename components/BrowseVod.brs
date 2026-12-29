@@ -15,6 +15,7 @@ sub BrowseVod_Init()
     m.vodGroupKey = ""
     m.vodQuery = ""
     m.vodGroups = []
+    m.vodRestored = false
 end sub
 
 ' CatalogTask already reads the profile's imported group metadata off-thread.
@@ -32,6 +33,7 @@ sub BrowseVod_Update(catalogs as dynamic)
 end sub
 
 sub BrowseVod_Reset()
+    m.vodRestored = false
     m.nav.vod = false
     m.vodGroups = []
     m.vodKind = "movie"
@@ -126,6 +128,14 @@ sub onBrowseVodPage(event as object)
     m.vodRows.visible = root <> invalid and root.getChildCount() > 0
     m.vodStatus.visible = not m.vodRows.visible
     m.vodStatus.text = L("No hay elementos para mostrar")
+    if m.vodRows.visible
+        m.vodRestored = false
+    else if m.vodQuery = "" and not m.vodRestored and m.livePage <> invalid
+        ' A Roku can empty the app's cache folder at any time, and the titles with it.
+        m.vodRestored = true
+        m.vodStatus.text = L("Cargando...")
+        m.livePage.command = { action: "restore" }
+    end if
     buttons = []
     m.vodWindow = data.window
     if m.vodWindow <> invalid

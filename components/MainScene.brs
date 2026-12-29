@@ -1623,7 +1623,7 @@ sub onFocusCard()
     m.lastAct = "onFocusCard"
     if Bool_Of(m.immersiveOn, false) then return
     hideExpanded()
-    if m.ui = invalid or m.page = "library" or m.page = "search" or m.page = "discover" then return
+    if m.ui = invalid or m.page = "library" or m.page = "search" or m.page = "discover" or m.page = "vod" then return
     if not m.ui.expandOn and not m.ui.expandTrailer then return
     m.expandTimer.duration = m.ui.expandDelay
     m.expandTimer.control = "start"
@@ -1655,7 +1655,7 @@ sub onExpandTimer()
     item = card.itemContent
     if item = invalid then return
     if item.hasField("heroCard") then return
-    if item.itemType = "folder" or item.itemType = "seeall" or m.page = "library" or m.page = "search" or m.page = "discover" then return
+    if item.itemType = "folder" or item.itemType = "seeall" or m.page = "library" or m.page = "search" or m.page = "discover" or m.page = "vod" then return
     focus = rows.rowItemFocused
     if type(focus) = "roArray" and focus.Count() > 0 and rows.content <> invalid
         row = rows.content.getChild(focus[0])
