@@ -26,10 +26,10 @@ sub onData()
     textW = d.textW
     m.name.width = textW
     m.name.maxLines = d.nameLines
-    m.name.text = d.name
+    Cjk_Text(m.name, d.name)
     m.desc.width = textW
     m.desc.maxLines = d.descLines
-    m.desc.text = d.desc
+    Cjk_Text(m.desc, d.desc)
     m.desc.visible = d.desc <> ""
     buildBadges(d)
     if d.now then addNow()
@@ -50,7 +50,7 @@ sub onData()
 
     m.addonLogo.visible = d.logo <> ""
     right = d.w - 32
-    m.addonName.text = d.addon
+    Cjk_Text(m.addonName, d.addon)
     if d.logo <> ""
         m.addonLogo.uri = d.logo
         m.addonLogo.translation = [right - 64, Int(d.h / 2) - 50]
@@ -115,7 +115,7 @@ sub addChip(text as string, color as string, textColor as string)
     label = g.createChild("Label")
     label.font = "font:SmallestBoldSystemFont"
     label.font.size = 20
-    label.text = text
+    Cjk_Text(label, text)
     label.height = 34
     label.vertAlign = "center"
     label.translation = [14, 0]

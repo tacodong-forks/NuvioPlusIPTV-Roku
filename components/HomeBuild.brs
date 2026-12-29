@@ -47,7 +47,7 @@ sub Collections_Rows(root as object, prefs as object)
                         cover = Img_Fix(Str_Of(folder.cover))
                         if cover = "" then cover = Img_Fix(Str_Of(col.backdrop))
                         item = Content_Item(row, {
-                            title: Str_Glyphs(Str_Of(folder.title)).Trim()
+                            title: Str_Glyphs(Str_Of(folder.title), true).Trim()
                             poster: cover
                             logo: Img_Fix(Str_Of(folder.logo))
                             description: ""
@@ -59,7 +59,7 @@ sub Collections_Rows(root as object, prefs as object)
                             episodeLabel: ""
                             progress: 0.0
                         })
-                        item.addFields({ gif: Img_Fix(Str_Of(folder.gif)), heroVideo: Str_Of(folder.video), colTitle: Str_Glyphs(Str_Of(col.title)).Trim(), hideTitle: Bool_Of(folder.hideTitle, false), folder: { title: Str_Of(folder.title), sources: folder.sources, backdrop: Str_Of(folder.backdrop) } })
+                        item.addFields({ gif: Img_Fix(Str_Of(folder.gif)), heroVideo: Str_Of(folder.video), colTitle: Str_Glyphs(Str_Of(col.title), true).Trim(), hideTitle: Bool_Of(folder.hideTitle, false), folder: { title: Str_Of(folder.title), sources: folder.sources, backdrop: Str_Of(folder.backdrop) } })
                     end if
                 end for
             end if

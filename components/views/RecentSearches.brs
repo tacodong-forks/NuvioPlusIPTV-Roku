@@ -44,7 +44,7 @@ sub build()
         text.vertAlign = "center"
         text.font = "font:SmallSystemFont"
         text.font.size = 28
-        text.text = q
+        Cjk_Text(text, q)
         remove = Mui_Box(g, "pkg:/images/pill60.9.png")
         remove.g.translation = [1556, 0]
         Mui_SizeBox(remove, 72, 72)

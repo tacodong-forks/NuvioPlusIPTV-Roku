@@ -110,7 +110,7 @@ sub onContent()
         item.observeFieldScoped("watched", "onWatched")
     end if
     onWatched()
-    m.name.text = item.title
+    Cjk_Text(m.name, item.title)
     m.retried = false
     if item.hasField("channelKey") then m.art.loadDisplayMode = "scaleToFit" else m.art.loadDisplayMode = "scaleToZoom"
     m.art.uri = item.HDPosterUrl
@@ -130,7 +130,7 @@ sub onContent()
         m.name.translation = [14, 14]
         m.name.width = m.top.width - 28
         m.name.height = m.top.height - 28
-        m.name.text = item.title + "  ›"
+        Cjk_Text(m.name, item.title + "  ›")
     else if isFolder
         hide = item.hasField("hideTitle") and item.hideTitle = true
         m.cw.visible = false
@@ -214,8 +214,8 @@ sub layoutCard(item as object)
     kicker = fieldOf(item, "kicker")
     subText = fieldOf(item, "subtitle")
     m.kicker.text = kicker
-    m.cardTitle.text = item.title
-    m.cardSub.text = subText
+    Cjk_Text(m.cardTitle, item.title)
+    Cjk_Text(m.cardSub, subText)
     m.kicker.visible = kicker <> ""
     m.cardSub.visible = subText <> ""
     textW = w - pad * 2
@@ -360,7 +360,7 @@ sub Under_Paint()
     end if
     m.under.visible = show
     if not show then return
-    m.under.text = item.title
+    Cjk_Text(m.under, item.title)
     m.under.width = m.top.width
     m.under.translation = [2, m.top.height + 10]
 end sub

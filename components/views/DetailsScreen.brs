@@ -168,13 +168,13 @@ sub onExtra()
     m.commentIndex = 0
     m.layoutInfo = { seasonsY: -1, episodesY: -1, castY: -1 }
     m.relatedClip = invalid
-    m.crewLabel.text = ""
+    Cjk_Text(m.crewLabel, "")
     if ex = invalid
         m.zone = "buttons"
         m.page.translation = [0, 0]
         return
     end if
-    m.crewLabel.text = Str_Of(ex.crew)
+    Cjk_Text(m.crewLabel, Str_Of(ex.crew))
     m.seasonPosterMode = false
     y = 16
     seasons = ex.seasons
@@ -198,7 +198,7 @@ sub onExtra()
                 lbl.height = 72
                 lbl.vertAlign = "center"
                 lbl.translation = [40, 0]
-                lbl.text = Str_Of(seasons[i].label)
+                Cjk_Text(lbl, Str_Of(seasons[i].label))
                 w = Int(lbl.boundingRect().width)
                 if w = 0 then w = Len(lbl.text) * 16
                 chip.x = x
@@ -355,10 +355,10 @@ sub Det_PaintEpisodes()
                 n.bar.visible = n.track.visible
                 if n.bar.visible then n.bar.width = Int(576 * progress)
                 n.checked.visible = e.watched = true
-                n.title.text = Str_Of(e.code) + "  " + Str_Of(e.name)
-                n.body.text = Ep_Overview(e, spoil)
-                n.info.text = Str_Of(e.meta)
-                if Str_Of(e.rating) <> "" then n.info.text = "IMDb " + e.rating + "  ·  " + n.info.text
+                Cjk_Text(n.title, Str_Of(e.code) + "  " + Str_Of(e.name))
+                Cjk_Text(n.body, Ep_Overview(e, spoil))
+                Cjk_Text(n.info, Str_Of(e.meta))
+                if Str_Of(e.rating) <> "" then Cjk_Text(n.info, "IMDb " + e.rating + "  ·  " + n.info.text)
                 h = Int(n.body.boundingRect().height)
                 if h > 130 then h = 130
                 n.body.translation = [32, 344 - h]
@@ -422,8 +422,9 @@ sub Cast_Node(c as object, i as integer)
     disc = g.createChild("Poster")
     disc.setFields({ uri: "pkg:/images/c/d220.png", width: 200, height: 200, translation: [50, 0], blendColor: "0x262626FF" })
     initial = g.createChild("Label")
-    initial.setFields({ translation: [50, 0], width: 200, height: 200, horizAlign: "center", vertAlign: "center", color: "0x9E9E9EFF", text: UCase(Left(Str_Of(c.name), 1)) })
+    initial.setFields({ translation: [50, 0], width: 200, height: 200, horizAlign: "center", vertAlign: "center", color: "0x9E9E9EFF" })
     Iptv_SetFont(initial, 54, true)
+    Cjk_Text(initial, UCase(Left(Str_Of(c.name), 1)))
     if Str_Of(c.photo) <> ""
         if Mask_On()
             mask = g.createChild("MaskGroup")
@@ -443,10 +444,12 @@ sub Cast_Node(c as object, i as integer)
     end if
     name = g.createChild("Label")
     Iptv_SetFont(name, 28, true)
-    name.setFields({ translation: [10, 218], width: 280, horizAlign: "center", text: Str_Of(c.name) })
+    name.setFields({ translation: [10, 218], width: 280, horizAlign: "center" })
+    Cjk_Text(name, Str_Of(c.name))
     role = g.createChild("Label")
     Iptv_SetFont(role, 24, false)
-    role.setFields({ translation: [10, 257], width: 280, horizAlign: "center", text: Str_Of(c.role), color: "0xB3B3B3FF" })
+    role.setFields({ translation: [10, 257], width: 280, horizAlign: "center", color: "0xB3B3B3FF" })
+    Cjk_Text(role, Str_Of(c.role))
     m.castNodes.Push({ ring: ring })
 end sub
 
@@ -468,7 +471,8 @@ sub Poster_Node(it as object, i as integer)
     Mask_Caps(card.g, 520, 292, 24, "0x0C0C0FFF", true)
     name = card.g.createChild("Label")
     Iptv_SetFont(name, 28, true)
-    name.setFields({ translation: [0, 304], width: 520, text: Str_Of(it.name) })
+    name.setFields({ translation: [0, 304], width: 520 })
+    Cjk_Text(name, Str_Of(it.name))
     year = card.g.createChild("Label")
     Iptv_SetFont(year, 22, false)
     year.setFields({ translation: [0, 340], width: 520, text: Str_Of(it.year), color: "0xB3B3B3FF" })
@@ -495,7 +499,7 @@ sub Companies_Build(ex as object, y as integer)
         head.font.size = 30
         head.color = "0xFFFFFFFF"
         head.translation = [148, y]
-        head.text = grp.label
+        Cjk_Text(head, grp.label)
         y = y + 56
         clip = Det_Clip(148, y, 1732, 112)
         row = clip.createChild("Group")
@@ -536,7 +540,7 @@ sub Companies_Build(ex as object, y as integer)
                 nm.vertAlign = "center"
                 nm.wrap = true
                 nm.maxLines = 2
-                nm.text = Str_Of(c.name)
+                Cjk_Text(nm, Str_Of(c.name))
             end if
             x = x + 304
         end for
@@ -649,7 +653,7 @@ function Season_PosterNode(parent as object, season as object, x as integer) as 
     lbl.translation = [0, 310]
     lbl.width = 200
     lbl.horizAlign = "center"
-    lbl.text = Str_Of(season.label)
+    Cjk_Text(lbl, Str_Of(season.label))
     return { ring: ring, label: lbl, x: x, w: 200 }
 end function
 
@@ -1092,7 +1096,7 @@ sub Opts_Build()
     title.width = 1060
     title.wrap = true
     title.maxLines = 2
-    title.text = Str_Of(e.name)
+    Cjk_Text(title, Str_Of(e.name))
     th = Int(title.boundingRect().height)
     if th < 80 then th = 80
     info = o.createChild("Label")
@@ -1101,7 +1105,7 @@ sub Opts_Build()
     info.color = "0xB3B3B3FF"
     info.translation = [120, 450 + th]
     info.width = 1060
-    info.text = Str_Of(e.meta)
+    Cjk_Text(info, Str_Of(e.meta))
     desc = o.createChild("Label")
     desc.font = "font:SmallSystemFont"
     desc.font.size = 28
@@ -1111,7 +1115,7 @@ sub Opts_Build()
     desc.wrap = true
     desc.maxLines = 7
     desc.lineSpacing = 6
-    desc.text = Ep_Overview(e, spoil)
+    Cjk_Text(desc, Ep_Overview(e, spoil))
     hint = o.createChild("Label")
     hint.font = "font:SmallestSystemFont"
     hint.font.size = 22
@@ -1208,7 +1212,7 @@ sub Comment_Node(c as object, i as integer)
     user.color = "0xFFFFFFFF"
     user.translation = [36, 36]
     user.width = 648
-    user.text = Str_Of(c.user)
+    Cjk_Text(user, Str_Of(c.user))
     parts = []
     if ToInt(c.rating, 0) > 0 then parts.Push(ToInt(c.rating, 0).ToStr() + "/10")
     if ToInt(c.likes, 0) > 0 then parts.Push(L("{n} me gusta").Replace("{n}", ToInt(c.likes, 0).ToStr()))
@@ -1232,9 +1236,9 @@ sub Comment_Node(c as object, i as integer)
     body.maxLines = 10
     if Bool_Of(c.spoiler, false)
         body.color = "0x8C8C96FF"
-        body.text = L("Este comentario tiene spoilers. Presiona OK para leerlo.")
+        Cjk_Text(body, L("Este comentario tiene spoilers. Presiona OK para leerlo."))
     else
-        body.text = Str_Of(c.text)
+        Cjk_Text(body, Str_Of(c.text))
     end if
     m.commentNodes.Push({ ring: ring })
 end sub

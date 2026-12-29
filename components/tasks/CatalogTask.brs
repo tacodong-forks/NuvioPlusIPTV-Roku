@@ -205,7 +205,7 @@ sub Names_Items(list as object, net = true as boolean)
         if Str_HasForeign(it.title)
             foreign.Push({ id: Str_Of(it.metaId), kind: Str_Of(it.kind), title: it.title, original: it.title, ref: it })
         else
-            it.title = Str_Glyphs(it.title)
+            it.title = Str_Glyphs(it.title, true)
         end if
     end for
     if foreign.Count() = 0 then return
@@ -482,7 +482,7 @@ sub Folder_Execute()
                 metas = grp.metas
                 info.title = grp.title
                 if type(metas) = "roArray" and metas.Count() > 0
-                    title = Str_Glyphs(Str_Of(info.title)).Trim()
+                    title = Str_Glyphs(Str_Of(info.title), true).Trim()
                     shape = Catalog_Shape(metas)
                     limit = prefs.rowSize
                     if grid then limit = 200

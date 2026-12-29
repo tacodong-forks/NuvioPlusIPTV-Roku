@@ -37,10 +37,10 @@ sub onInfo()
     m.bg.uri = Txt(info.background)
     m.logo.visible = false
     m.title.visible = true
-    m.title.text = Txt(info.title)
+    Cjk_Text(m.title, Txt(info.title))
     m.logo.uri = Txt(info.logo)
     m.code.text = Txt(info.code)
-    m.epTitle.text = Txt(info.episodeTitle)
+    Cjk_Text(m.epTitle, Txt(info.episodeTitle))
     m.shown = []
     m.list.visible = false
     buildChips()
@@ -128,7 +128,7 @@ function makeChip(parent as object, d as object, x as integer) as object
         label = g.createChild("Label")
         label.font = "font:SmallBoldSystemFont"
         label.font.size = 28
-        label.text = d.label
+        Cjk_Text(label, d.label)
         label.height = 64
         label.vertAlign = "center"
         label.translation = [30, 0]

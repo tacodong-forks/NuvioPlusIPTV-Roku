@@ -179,13 +179,13 @@ sub LiveSearch_Paint()
     if s.sel < s.first then s.first = s.sel
     if s.sel > s.first + s.n - 1 then s.first = s.sel - s.n + 1
     s.note.text = ""
-    s.status.text = ""
+    Cjk_Text(s.status, "")
     if s.query = ""
-        s.status.text = L("Escribe el nombre de un canal o de un programa. También busca en la guía de las próximas 24 horas.")
+        Cjk_Text(s.status, L("Escribe el nombre de un canal o de un programa. También busca en la guía de las próximas 24 horas."))
     else if not s.done
-        if s.hits.Count() = 0 then s.status.text = L("Buscando ") + Chr(34) + s.query + Chr(34) + "..." else s.note.text = L("Buscando en la guía...")
+        if s.hits.Count() = 0 then Cjk_Text(s.status, L("Buscando ") + Chr(34) + s.query + Chr(34) + "...") else s.note.text = L("Buscando en la guía...")
     else if s.hits.Count() = 0
-        s.status.text = L("Sin resultados para ") + Chr(34) + s.query + Chr(34) + "."
+        Cjk_Text(s.status, L("Sin resultados para ") + Chr(34) + s.query + Chr(34) + ".")
     end if
     for i = 0 to s.n - 1
         slot = s.slots[i]
@@ -212,8 +212,9 @@ sub LiveSearch_Row(slot as object, c as object, on as boolean, now as integer)
     logo = Str_Of(c.l)
     if logo = "" and Key_Has(c.k) then logo = Str_Of(Live_Rec(Key_At(c.k)).l)
     slot.logo.uri = logo
-    slot.short.text = ""
-    if logo = "" then slot.short.text = LiveSearch_Initials(c.n)
+    initials = ""
+    if logo = "" then initials = LiveSearch_Initials(c.n)
+    Cjk_Text(slot.short, initials)
     show = c.show
     onNow = show <> invalid and show.a <= now and show.b > now
     live = false
@@ -225,11 +226,11 @@ sub LiveSearch_Row(slot as object, c as object, on as boolean, now as integer)
         slot.bell.visible = m.remind.DoesExist(c.k + "|" + show.a.ToStr())
     end if
     if c.byShow = true
-        slot.title.text = show.t
-        if onNow then slot.line.text = c.n + "  ·  " + L("Ahora") + "  ·  " + Live_Left(show.b, now) else slot.line.text = c.n + "  ·  " + Live_DayWord(show.a) + "  " + Live_Span(show.a, show.b)
+        Cjk_Text(slot.title, show.t)
+        if onNow then Cjk_Text(slot.line, c.n + "  ·  " + L("Ahora") + "  ·  " + Live_Left(show.b, now)) else Cjk_Text(slot.line, c.n + "  ·  " + Live_DayWord(show.a) + "  " + Live_Span(show.a, show.b))
     else
-        slot.title.text = c.n
-        if onNow then slot.line.text = L("Ahora") + ": " + show.t else slot.line.text = Str_Of(c.g)
+        Cjk_Text(slot.title, c.n)
+        if onNow then Cjk_Text(slot.line, L("Ahora") + ": " + show.t) else Cjk_Text(slot.line, Str_Of(c.g))
     end if
     room = Marks_Place(slot.tags, live, isNew, 168, 24)
     slot.title.translation = [168 + room, 14]

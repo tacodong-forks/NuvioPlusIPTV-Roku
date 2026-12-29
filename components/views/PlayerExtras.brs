@@ -331,10 +331,10 @@ sub Ex_Next(at0 as float, dur as float)
     if m.nextShown or at0 < at then return
     m.nextShown = true
     m.nextThumb.uri = Str_Of(nxt.thumb)
-    m.nextKicker.text = UCase(L("Siguiente episodio"))
-    if Str_Of(nxt.kicker) <> "" then m.nextKicker.text = UCase(nxt.kicker)
+    Cjk_Text(m.nextKicker, UCase(L("Siguiente episodio")))
+    if Str_Of(nxt.kicker) <> "" then Cjk_Text(m.nextKicker, UCase(nxt.kicker))
     m.nextCode.text = Str_Of(nxt.code)
-    m.nextTitle.text = Str_Of(nxt.title)
+    Cjk_Text(m.nextTitle, Str_Of(nxt.title))
     m.nextPlayLabel.text = L("Reproducir")
     m.nextPlayLabel.width = 0
     tw = Int(m.nextPlayLabel.boundingRect().width)
@@ -399,7 +399,7 @@ sub Ex_ShowPost(recs as object)
     m.postZone = "buttons"
     m.postBtn = 0
     title = Str_Of(Ex_Info("title", ""))
-    if title <> "" then m.postHeading.text = L("Porque viste") + " " + title else m.postHeading.text = L("Recomendado para ti")
+    if title <> "" then Cjk_Text(m.postHeading, L("Porque viste") + " " + title) else Cjk_Text(m.postHeading, L("Recomendado para ti"))
     m.postHint.text = L("Cambia sola cada 10 segundos  ·  Arriba para volver al video  ·  Atrás para cerrar")
     m.postWinHint.text = L("OK para volver al video")
     m.postBox.visible = true
@@ -426,7 +426,7 @@ sub Ex_PostFill()
     bg = Img_Sized(Str_Of(r.background), "w1280")
     if bg = "" then bg = Str_Of(r.poster)
     m.postBg.uri = bg
-    m.postTitle.text = Str_Of(r.name)
+    Cjk_Text(m.postTitle, Str_Of(r.name))
     m.postTitle.visible = true
     m.postLogo.visible = false
     m.postLogo.uri = Img_Sized(Str_Of(r.logo), "w500")
@@ -436,7 +436,7 @@ sub Ex_PostFill()
     if Str_Of(r.year) <> "" then parts.Push(Str_Of(r.year))
     if Str_Of(r.kind) = "series" then parts.Push(L("Serie")) else parts.Push(L("Película"))
     m.postMeta.text = parts.Join("   •   ")
-    m.postDesc.text = Str_Of(r.overview)
+    Cjk_Text(m.postDesc, Str_Of(r.overview))
     m.postCount.text = (m.postIndex + 1).ToStr() + " / " + m.postItems.Count().ToStr()
     Ex_PostButtons()
 end sub
@@ -486,7 +486,7 @@ sub Ex_PostButtons()
             lb.width = d.w - 96
             lb.height = 72
             lb.vertAlign = "center"
-            lb.text = d.label
+            Cjk_Text(lb, d.label)
         end if
         m.postBtns.Push({ id: d.id, pill: pill, icon: ic, label: lb })
         x = x + d.w + 20
@@ -650,7 +650,7 @@ sub Ex_OnStill_Run()
     m.pauseScreen.visible = false
     if m.video.state = "playing" then m.video.control = "pause"
     m.stillBg.uri = Img_Sized(Str_Of(info.background), "w1280")
-    m.stillShow.text = Str_Of(info.title)
+    Cjk_Text(m.stillShow, Str_Of(info.title))
     m.stillShow.visible = true
     m.stillLogo.visible = false
     m.stillLogo.uri = m.logo.uri
@@ -659,7 +659,7 @@ sub Ex_OnStill_Run()
     nxt = m.top.nextInfo
     nextLine = ""
     if nxt <> invalid then nextLine = L("Siguiente: ") + Str_Of(nxt.code) + "  ·  " + Str_Of(nxt.title)
-    m.stillSub.text = nextLine
+    Cjk_Text(m.stillSub, nextLine)
     m.stillButtons.removeChildrenIndex(m.stillButtons.getChildCount(), 0)
     m.stillDefs = []
     x = 0
@@ -670,7 +670,7 @@ sub Ex_OnStill_Run()
         t = g.createChild("Label")
         t.font = "font:MediumBoldSystemFont"
         t.font.size = 34
-        t.text = label
+        Cjk_Text(t, label)
         t.height = 72
         t.vertAlign = "center"
         t.translation = [44, 0]
@@ -938,7 +938,7 @@ sub Ex_SubSyncOpen()
         t.font.size = 24
         t.height = 64
         t.vertAlign = "center"
-        t.text = d.label
+        Cjk_Text(t, d.label)
         w = Int(t.boundingRect().width) + 48
         if w < 116 then w = 116
         t.width = w
@@ -1195,8 +1195,8 @@ sub Ex_Subs(at0 as float)
         if m.subText.text <> displayText or Bool_Of(m.subDirty, false) or not m.subLayer.visible
             m.subText.height = 0
             m.subShadow.height = 0
-            m.subText.text = displayText
-            m.subShadow.text = displayText
+            Cjk_Text(m.subText, displayText)
+            Cjk_Text(m.subShadow, displayText)
             rect = m.subText.boundingRect()
             h = Int(rect.height)
             w = Int(rect.width)
@@ -1214,8 +1214,8 @@ sub Ex_Subs(at0 as float)
         m.subLayer.visible = true
     else if m.subLayer.visible
         m.subLayer.visible = false
-        m.subText.text = ""
-        m.subShadow.text = ""
+        Cjk_Text(m.subText, "")
+        Cjk_Text(m.subShadow, "")
     end if
 end sub
 
@@ -1428,7 +1428,7 @@ sub EpP_Chips()
         lb.height = 56
         lb.vertAlign = "center"
         lb.translation = [26, 0]
-        lb.text = Str_Of(m.epSeasons[i].label)
+        Cjk_Text(lb, Str_Of(m.epSeasons[i].label))
         w = Int(lb.boundingRect().width)
         est = Len(lb.text) * 13
         if w < est then w = est
@@ -1540,14 +1540,14 @@ sub EpP_List()
         t.color = "0xFFFFFFFF"
         t.translation = [276, 6]
         t.width = 570
-        t.text = Str_Of(e.name)
+        Cjk_Text(t, Str_Of(e.name))
         d = g.createChild("Label")
         d.font = "font:SmallestSystemFont"
         d.font.size = 20
         d.color = "0x9A9AA6FF"
         d.translation = [276, 44]
         d.width = 570
-        d.text = Str_Of(e.meta)
+        Cjk_Text(d, Str_Of(e.meta))
         o = g.createChild("Label")
         o.font = "font:SmallestSystemFont"
         o.font.size = 21
@@ -1557,7 +1557,7 @@ sub EpP_List()
         o.height = 64
         o.wrap = true
         o.maxLines = 2
-        o.text = Str_Of(e.overview)
+        Cjk_Text(o, Str_Of(e.overview))
         m.epRows.Push({ hl: hl, ring: ring, caps: caps, id: Str_Of(e.id) })
     end for
     EpP_Paint()

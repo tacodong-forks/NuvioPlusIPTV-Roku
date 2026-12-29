@@ -107,8 +107,8 @@ sub Overlay_Render()
     if m.ovTop > n - m.ovN then m.ovTop = n - m.ovN
     if m.ovTop < 0 then m.ovTop = 0
     gl = ""
-    if m.groups.Count() > m.groupIdx then gl = Str_Shown(Str_Of(m.groups[m.groupIdx].label))
-    m.ovGroup.text = gl
+    if m.groups.Count() > m.groupIdx then gl = Str_Shown(Str_Of(m.groups[m.groupIdx].label), true)
+    Cjk_Text(m.ovGroup, gl)
     m.ovCount.text = n.ToStr()
     now = Live_Now()
     for r = 0 to m.ovN - 1
@@ -121,17 +121,17 @@ sub Overlay_Render()
             node.g.visible = true
             node.num.text = Live_Number(vp)
             node.logo.uri = Str_Of(c.l)
-            node.name.text = Live_Name(c)
+            Cjk_Text(node.name, Live_Name(c))
             pr = Live_At(c, now)
             if pr <> invalid
-                node.prog.text = Str_Of(pr.t)
+                Cjk_Text(node.prog, Str_Of(pr.t))
                 node.track.visible = true
                 node.fill.visible = true
                 span = pr.b - pr.a
                 if span < 1 then span = 1
                 node.fill.width = Int(350 * (now - pr.a) / span)
             else
-                node.prog.text = Str_Shown(Str_Of(c.g))
+                Cjk_Text(node.prog, Str_Shown(Str_Of(c.g), true))
                 node.track.visible = false
                 node.fill.visible = false
             end if

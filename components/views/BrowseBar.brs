@@ -40,7 +40,7 @@ sub paint()
             fill = Mui_Color("focus")
         end if
         Mui_PaintBox(b, fill, focused)
-        b.label.text = spec.label
+        Cjk_Text(b.label, spec.label)
         b.label.width = w - 24
         b.label.color = ink
         x = x + w + 16

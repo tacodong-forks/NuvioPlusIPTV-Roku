@@ -13,7 +13,7 @@ sub onText()
     if text = "" then return
     m.label.width = 0
     m.label.height = 0
-    m.label.text = text
+    Cjk_Text(m.label, text)
     w = Int(m.label.boundingRect().width)
     est = Len(text) * 15
     if w < est then w = est
