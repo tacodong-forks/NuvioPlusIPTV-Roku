@@ -87,8 +87,6 @@ sub init()
     m.subsMatchedPrimary = false
     m.pinnedSubUrl = ""
     m.userSubChosen = false
-    m.subGroupLang = ""
-    m.subGroupsCache = invalid
     m.video.observeField("focusedChild", "onVideoFocus")
     m.video.observeField("position", "onPosition")
     m.panel.observeField("chosen", "onPanelChosen")
@@ -132,12 +130,17 @@ end sub
 
 sub onVideoFocus()
     m.global.setField("uiAct", "PlayerScreen.onVideoFocus")
-    if m.top.active and m.video.hasFocus() and not m.panel.visible then m.top.setFocus(true)
+    if m.top.active and m.video.hasFocus() and not Rails_Open() and not m.panel.visible then m.top.setFocus(true)
 end sub
 
 sub onTopFocus()
     m.global.setField("uiAct", "PlayerScreen.onTopFocus")
-    if m.panel.visible and m.top.hasFocus() then m.panel.setFocus(true)
+    if not m.top.hasFocus() then return
+    if Rails_Open()
+        m.rails.setFocus(true)
+    else if m.panel.visible
+        m.panel.setFocus(true)
+    end if
 end sub
 
 sub onInfo()
@@ -150,9 +153,8 @@ sub onInfo()
     m.subsMatchedPref = false
     m.subsMatchedPrimary = false
     m.pinnedSubUrl = ""
+    m.subsHeard = ""
     m.userSubChosen = false
-    m.subGroupLang = ""
-    m.subGroupsCache = invalid
     m.userAudio = ""
     m.audioFixes = 0
     m.applied = -1
@@ -190,6 +192,7 @@ sub onInfo()
     Badges_Show()
     if m.srcPanel <> invalid then m.srcPanel.visible = false
     if m.panel <> invalid then m.panel.visible = false
+    if m.rails <> invalid then m.rails.visible = false
     Ex_SubSyncClose()
     Ex_SetSubPreview(false)
     Ex_OnInfo()
@@ -502,7 +505,7 @@ end sub
 
 sub onHideTimer()
     m.global.setField("uiAct", "PlayerScreen.onHideTimer")
-    if not m.panel.visible and m.video.state = "playing" then hideControls()
+    if not m.panel.visible and not Rails_Open() and m.video.state = "playing" then hideControls()
 end sub
 
 sub applyAudioPreference()
@@ -572,6 +575,7 @@ end function
 
 sub onAudioChanged()
     m.global.setField("uiAct", "PlayerScreen.onAudioChanged")
+    Subs_Again()
     if m.userAudio = "" or m.audioFixes >= 3 then return
     current = m.video.currentAudioTrack
     if current = "" or current = m.userAudio then return
@@ -655,12 +659,25 @@ function Player_CollectSubs(internalTracks as dynamic, extraSubs as dynamic, inf
             end if
         end for
     end if
+    byLabel = {}
+    byLabel.SetModeCaseSensitive()
+    for each item in out
+        name = Str_Of(item.label).Trim()
+        if type(byLabel[name]) <> "roArray" then byLabel[name] = []
+        byLabel[name].Push(Sub_UrlKey(item.url))
+    end for
     builtIn = []
     if type(internalTracks) = "roArray"
         for each t in internalTracks
             trackName = Str_Of(t.TrackName)
             if trackName <> ""
                 key = Sub_UrlKey(trackName)
+                if not byUrl.DoesExist(key)
+                    ' The Roku lists the add-ons' subtitles among the file's own, under
+                    ' a name of its own; the text we gave each one still matches.
+                    same = byLabel[Str_Of(t.Description).Trim()]
+                    if type(same) = "roArray" and same.Count() > 0 then key = same.Shift()
+                end if
                 if byUrl.DoesExist(key)
                     existing = byUrl[key]
                     existing.trackName = trackName
@@ -810,20 +827,38 @@ end sub
 
 sub onExtraSubs()
     m.global.setField("uiAct", "PlayerScreen.onExtraSubs")
-    m.subGroupsCache = invalid
     if not m.top.active then return
     if not Bool_Of(m.userSubChosen, false) and not Bool_Of(m.subsMatchedPrimary, false)
         m.subsApplied = false
         applySubtitlePreference()
     end if
-    if m.panel.visible and (m.panelKind = "subs" or m.panelKind = "subsLang")
-        focused = m.panel.focusIndex
-        if m.panelKind = "subs"
-            openSubs(m.subGroupLang, -1)
-        else
-            openSubsLang(m.subGroupLang, focused)
-        end if
+    if Rails_Open() and m.railsKind = "subs" then openSubs("", -1, true)
+end sub
+
+' What the viewer hears. Some files don't name it, so once the video plays the
+' title's own language stands in.
+function Subs_AudioLang() as string
+    lang = ""
+    pipes = m.top.pipeTracks
+    if m.top.pipe and type(pipes) = "roArray" and m.top.pipeAudio >= 0 and m.top.pipeAudio < pipes.Count()
+        lang = Str_Of(pipes[m.top.pipeAudio].lang)
     end if
+    if lang = "" then lang = currentAudioLang()
+    if lang <> "" and Lang_Norm(lang) <> "und" then return lang
+    if m.video.state <> "playing" then return ""
+    lang = Lang_Resolve(Str_Of(m.top.info.originalLang), "")
+    if lang = "" then lang = "zxx"
+    return lang
+end function
+
+' The audio changed or became known: forced or full subtitles may now fit.
+sub Subs_Again()
+    if not m.top.active or Bool_Of(m.userSubChosen, false) or Str_Of(m.pinnedSubUrl) <> "" then return
+    lang = Subs_AudioLang()
+    if lang = "" or lang = Str_Of(m.subsHeard) then return
+    m.subsHeard = lang
+    m.subsApplied = false
+    applySubtitlePreference()
 end sub
 
 sub applySubtitlePreference()
@@ -855,73 +890,25 @@ sub applySubtitlePreference_Run()
             end if
         end for
     end if
-    first = LCase(Str_Of(info.subLang))
-    second = LCase(Str_Of(info.subLang2))
-    if Bool_Of(info.forcedSubs, false)
-        audio = currentAudioLang()
-        if audio <> ""
-            for each t in items
-                if Bool_Of(t.forced, false) and Lang_Matches(t.langKey, audio)
-                    m.subsMatchedPref = true
-                    m.subsMatchedPrimary = true
-                    selectSubtitle(t.url)
-                    return
-                end if
-            end for
-        end if
-    end if
-    if first = "" or first = "off" or first = "none"
-        m.subsMatchedPref = true
-        m.subsMatchedPrimary = true
-        Ex_SubSelect("")
+    pick = Tracks_PickSub(items, info, Subs_AudioLang())
+    if pick.act = "wait"
+        m.subsApplied = false
         return
     end if
-    original = Str_Of(info.originalLang)
-    prefCodes = [first, second]
-    for passIdx = 0 to 1
-        wanted = Lang_Resolve(prefCodes[passIdx], original)
-        if wanted <> ""
-            bestNormal = invalid
-            bestScore = 0
-            bestFallback = invalid
-            bestFallbackScore = 0
-            for each t in items
-                score = Lang_MatchScore(t.langKey, wanted)
-                if score > 0
-                    if not Bool_Of(t.forced, false) and not Bool_Of(t.sdh, false)
-                        if score > bestScore
-                            bestScore = score
-                            bestNormal = t
-                        end if
-                    else if not Bool_Of(t.forced, false)
-                        if score > bestFallbackScore
-                            bestFallbackScore = score
-                            bestFallback = t
-                        end if
-                    else if bestFallback = invalid
-                        bestFallback = t
-                        bestFallbackScore = score
-                    end if
-                end if
-            end for
-            picked = bestNormal
-            if picked = invalid then picked = bestFallback
-            if picked <> invalid
-                m.subsMatchedPref = true
-                if passIdx = 0 then m.subsMatchedPrimary = true
-                selectSubtitle(picked.url)
-                return
-            end if
-        end if
-    end for
-    if not Bool_Of(m.subsMatchedPref, false) then Ex_SubSelect("")
+    m.subsMatchedPrimary = pick.primary
+    m.subsMatchedPref = pick.act = "track"
+    if pick.act = "off"
+        if currentActiveSubUrl() <> "" or m.video.globalCaptionMode <> "Off" then Ex_SubSelect("")
+    else if pick.item.url <> currentActiveSubUrl()
+        selectSubtitle(pick.item.url)
+    end if
 end sub
 
 sub onPauseTimer()
     m.global.setField("uiAct", "PlayerScreen.onPauseTimer")
     info = m.top.info
     if info <> invalid and not Bool_Of(info.pauseOverlay, true) then return
-    if m.video.state = "paused" and not m.panel.visible and not Bool_Of(m.subBarOn, false)
+    if m.video.state = "paused" and not m.panel.visible and not Rails_Open() and not Bool_Of(m.subBarOn, false)
         m.controls.visible = false
         m.pauseScreen.visible = true
     end if
@@ -1026,6 +1013,7 @@ sub onState_Run()
         end if
     end if
     if state = "playing"
+        Subs_Again()
         m.pauseScreen.visible = false
         m.pauseTimer.control = "stop"
         restartHide()
@@ -1182,12 +1170,7 @@ sub onPanelChosen()
     m.global.setField("uiAct", "PlayerScreen.onPanelChosen")
     choiceStr = Str_Of(m.panel.chosen)
     if choiceStr = "__back__"
-        if m.panelKind = "subsLang"
-            openSubs(m.subGroupLang, -1)
-        else if m.panelKind = "subStyle"
-            Ex_SetSubPreview(false)
-            openSubs("", 2)
-        else if m.panelKind = "subSyncCue"
+        if m.panelKind = "subSyncCue"
             m.panel.visible = false
             m.panel.setFocus(false)
             m.top.setFocus(true)
@@ -1200,90 +1183,91 @@ sub onPanelChosen()
     choosePanel(ToInt(choiceStr, -1))
 end sub
 
-function audioLabel(t as object, number as integer) as string
-    lang = Str_Of(t.Language)
-    label = ""
-    if lang <> "" then label = Lang_Name(lang)
-    if label = "" or label = L("Desconocido") then label = L("Pista ") + number.ToStr()
-    details = []
-    for each part in [Str_Of(t.Name), Str_Of(t.Format), Str_Of(t.Description)]
-        clean = part.Trim()
-        if clean <> "" and LCase(clean) <> LCase(lang) and LCase(clean) <> LCase(label)
-            dup = false
-            for each d in details
-                if LCase(d) = LCase(clean) then dup = true
-            end for
-            if not dup then details.Push(clean)
-        end if
-    end for
-    if details.Count() > 0 then label = label + " (" + details.Join(", ") + ")"
-    return label
+' The menus over the picture: TrackRails draws them, this fills them.
+function Rails_Open() as boolean
+    return m.rails <> invalid and m.rails.visible
 end function
 
-sub openSubs(focusLang = "" as string, fallbackFocus = -1 as integer)
+sub Rails_Show(data as object)
+    if m.rails = invalid
+        m.rails = m.top.createChild("TrackRails")
+        m.rails.observeField("event", "onRails")
+    end if
+    m.railsKind = data.kind
+    m.hideTimer.control = "stop"
+    m.controls.visible = false
+    m.rails.data = data
+    m.rails.visible = true
+    m.rails.setFocus(true)
+end sub
+
+sub Rails_Close(controls as boolean)
+    if m.rails = invalid then return
+    m.rails.visible = false
+    m.rails.setFocus(false)
+    m.top.setFocus(true)
+    if controls then showControls("buttons")
+end sub
+
+sub onRails()
+    m.global.setField("uiAct", "PlayerScreen.onRails")
+    ev = m.rails.event
+    if ev = invalid or not Rails_Open() then return
+    if ev.type = "close"
+        Rails_Close(true)
+    else if ev.type = "play"
+        togglePlay()
+    else if ev.type = "timing"
+        Rails_Close(false)
+        Ex_SubSyncOpen()
+    else if ev.type = "style"
+        Ex_SetSubStyleProp(ev.key, ev.value)
+    else if ev.type = "off"
+        m.userSubChosen = true
+        Ex_SubSelect("")
+    else if ev.type = "track" and m.railsKind = "audio"
+        pickAudio(Str_Of(ev.value))
+        Rails_Close(true)
+    else if ev.type = "track"
+        m.userSubChosen = true
+        value = Str_Of(ev.value)
+        if Left(value, 7) = "reload:"
+            url = Mid(value, 8)
+            if Ex_UseCustom(url)
+                Ex_SubSelect(url)
+            else
+                Rails_Close(false)
+                m.top.event = { type: "subsReload", url: url, position: Int(settledPosition()) }
+            end if
+        else
+            Ex_SubSelect(Mid(value, 7))
+        end if
+    end if
+end sub
+
+sub openSubs(focusLang = "" as string, fallbackFocus = -1 as integer, refresh = false as boolean)
     activeUrl = currentActiveSubUrl()
     collected = Player_CollectSubs(m.video.availableSubtitleTracks, m.top.extraSubs, m.top.info, activeUrl)
     groups = Player_GroupSubs(collected, m.top.info, activeUrl, currentAudioLang())
-    m.subGroupsCache = groups
-    items = []
-    values = []
-    offLabel = L("Desactivados")
-    if groups.Count() = 0 then offLabel = L("Desactivados (no hay subtítulos)")
-    items.Push({ id: "0", label: offLabel, checked: activeUrl = "" })
-    values.Push("off:")
-    items.Push({ id: "1", label: L("Sincronización de subtítulos"), badge: Ex_DelayBadge(), chevron: true })
-    values.Push("timing:")
-    items.Push({ id: "2", label: L("Estilo de subtítulos"), chevron: true })
-    values.Push("style:")
-    focus = 0
+    langs = [{ key: "off", title: L("Ninguno"), checked: activeUrl = "" }]
+    tracks = {}
     for each grp in groups
-        if grp.active and focusLang = "" then focus = items.Count()
-        if focusLang <> "" and grp.langKey = focusLang then focus = items.Count()
-        items.Push({
-            id: values.Count().ToStr()
-            label: grp.langLabel
-            badge: grp.tracks.Count().ToStr()
-            checked: grp.active
-            chevron: true
-        })
-        values.Push("lang:" + grp.langKey)
+        langs.Push({ key: grp.langKey, title: grp.langLabel, badge: grp.tracks.Count().ToStr(), checked: grp.active })
+        rows = []
+        seen = {}
+        for each t in grp.tracks
+            card = Tracks_SubCard(t, seen)
+            card.checked = activeUrl <> "" and (t.url = activeUrl or Str_Of(t.trackName) = activeUrl)
+            if t.sourceType = "internal" then card.value = "track:" + t.url else card.value = "reload:" + t.url
+            rows.Push(card)
+        end for
+        tracks[grp.langKey] = rows
     end for
-    if fallbackFocus >= 0 and fallbackFocus < items.Count() then focus = fallbackFocus
-    subText = ""
-    if groups.Count() > 0 then subText = L("Elige un idioma para ver sus pistas")
-    openPanel("subs", L("Subtítulos"), items, values, focus, subText, "close")
-end sub
-
-sub openSubStyle(focusIdx = 0 as integer)
-    Ex_SetSubPreview(true)
-    st = m.subStyleLocal
-    if type(st) <> "roAssociativeArray" then st = {}
-    sizeNames = { small: L("Pequeño"), normal: "Normal", large: L("Grande"), xlarge: L("Muy grande") }
-    colorNames = { white: L("Blanco"), yellow: L("Amarillo"), cyan: L("Cian"), green: L("Verde"), gray: L("Gris") }
-    bgNames = { none: L("Sin fondo"), soft: L("Semitransparente"), solid: L("Negro") }
-    edgeNames = { shadow: L("Sombra"), none: L("Ninguno") }
-    sz = Str_Of(st.size)
-    if sz = "" then sz = "normal"
-    cl = Str_Of(st.color)
-    if cl = "" then cl = "white"
-    bg = Str_Of(st.bg)
-    if bg = "" then bg = "none"
-    ed = Str_Of(st.edge)
-    if ed = "" then ed = "shadow"
-    bd = Bool_Of(st.bold, false)
-    off = ToInt(st.offset, 0)
-    boldBadge = L("Desactivado")
-    if bd then boldBadge = L("Activado")
-    items = [
-        { id: "0", label: L("Tamaño"), badge: Str_Of(sizeNames[sz]) }
-        { id: "1", label: L("Color del texto"), badge: Str_Of(colorNames[cl]) }
-        { id: "2", label: L("Fondo"), badge: Str_Of(bgNames[bg]) }
-        { id: "3", label: L("Borde"), badge: Str_Of(edgeNames[ed]) }
-        { id: "4", label: L("Negritas"), badge: boldBadge }
-        { id: "5", label: L("Altura"), badge: off.ToStr() }
-    ]
-    values = ["subSize", "subColor", "subBg", "subEdge", "subBold", "subOffset"]
-    openPanel("subStyle", L("Estilo de subtítulos"), items, values, focusIdx, L("Pulsa OK para cambiar · Atrás para volver"), "back", 32, true)
+    style = {}
+    if type(m.subStyleLocal) = "roAssociativeArray" then style.Append(m.subStyleLocal)
+    zone = ""
+    if fallbackFocus = 2 then zone = "style"
+    Rails_Show({ kind: "subs", title: L("Subtítulos"), langs: langs, tracks: tracks, style: style, delay: Ex_DelayBadge(), lang: focusLang, zone: zone, refresh: refresh })
 end sub
 
 sub openSyncLinePicker(capturedMs as integer)
@@ -1303,112 +1287,43 @@ sub openSyncLinePicker(capturedMs as integer)
     openPanel("subSyncCue", L("Sincronizar línea"), items, values, win.focus, subText, "back")
 end sub
 
-function cycleStyleVal(list as object, cur as dynamic) as dynamic
-    idx = -1
-    for i = 0 to list.Count() - 1
-        if list[i] = cur then idx = i
-    end for
-    return list[(idx + 1) mod list.Count()]
-end function
-
-sub openSubsLang(langKey as string, fallbackFocus = -1 as integer)
-    m.subGroupLang = langKey
-    activeUrl = currentActiveSubUrl()
-    groups = m.subGroupsCache
-    if groups = invalid
-        collected = Player_CollectSubs(m.video.availableSubtitleTracks, m.top.extraSubs, m.top.info, activeUrl)
-        groups = Player_GroupSubs(collected, m.top.info, activeUrl, currentAudioLang())
-        m.subGroupsCache = groups
-    end if
-    grp = invalid
-    for each g in groups
-        if g.langKey = langKey
-            grp = g
-            exit for
-        end if
-    end for
-    if grp = invalid
-        openSubs("", -1)
-        return
-    end if
-    items = []
-    values = []
-    focus = 0
-    for i = 0 to grp.tracks.Count() - 1
-        t = grp.tracks[i]
-        title = Str_Of(t.provider)
-        if title = "" then title = L("Complemento")
-        rel = Str_Of(t.release)
-        if rel <> "" and LCase(rel) <> LCase(title) then title = title + "  ·  " + rel
-        tags = []
-        if t.sourceType = "internal"
-            tags.Push(L("Integrado"))
-        else if t.sourceType = "server"
-            tags.Push(L("Externo"))
-            tags.Push(L("Servidor"))
-        else if t.sourceType = "stream"
-            tags.Push(L("Externo"))
-            tags.Push(L("Fuente"))
-        else
-            tags.Push(L("Externo"))
-        end if
-        if Bool_Of(t.forced, false) then tags.Push(L("Forzados"))
-        if Bool_Of(t.sdh, false) then tags.Push("SDH")
-        if Str_Of(t.format) <> "" then tags.Push(Str_Of(t.format))
-        isActive = activeUrl <> "" and (t.url = activeUrl or Str_Of(t.trackName) = activeUrl)
-        if isActive then focus = items.Count()
-        items.Push({
-            id: values.Count().ToStr()
-            label: title
-            badge: tags.Join(" · ")
-            checked: isActive
-        })
-        if t.sourceType = "internal"
-            values.Push("track:" + t.url)
-        else
-            values.Push("reload:" + t.url)
-        end if
-    end for
-    if fallbackFocus >= 0 and fallbackFocus < items.Count() then focus = fallbackFocus
-    openPanel("subsLang", L("Subtítulos") + "  ·  " + grp.langLabel, items, values, focus, L("Atrás o Izquierda para cambiar idioma"), "back")
-end sub
-
 sub openAudio()
-    items = []
-    values = []
-    focus = 0
+    rows = []
     tracks = m.video.availableAudioTracks
     pipeTracks = m.top.pipeTracks
     if m.top.pipe and type(pipeTracks) = "roArray" and pipeTracks.Count() > 1
-        number = 0
-        for each t in pipeTracks
-            number = number + 1
-            active = number - 1 = m.top.pipeAudio
-            items.Push({ id: values.Count().ToStr(), label: audioLabel({ Language: Str_Of(t.lang) }, number), checked: active })
-            values.Push("pipe:" + (number - 1).ToStr())
-            if active then focus = items.Count() - 1
+        for i = 0 to pipeTracks.Count() - 1
+            card = Tracks_AudioCard({ Language: Str_Of(pipeTracks[i].lang) }, i + 1)
+            card.checked = i = m.top.pipeAudio
+            card.value = "pipe:" + i.ToStr()
+            rows.Push(card)
         end for
-        tracks = invalid
-    end if
-    if type(tracks) = "roArray"
-        number = 0
-        for each t in tracks
-            number = number + 1
-            active = Str_Of(t.Track) = m.video.currentAudioTrack
-            items.Push({ id: values.Count().ToStr(), label: audioLabel(t, number), checked: active })
-            values.Push(Str_Of(t.Track))
-            if active then focus = items.Count() - 1
+    else if type(tracks) = "roArray"
+        for i = 0 to tracks.Count() - 1
+            t = tracks[i]
+            card = Tracks_AudioCard(t, i + 1)
+            card.checked = Str_Of(t.Track) = m.video.currentAudioTrack
+            card.value = Str_Of(t.Track)
+            rows.Push(card)
         end for
     end if
-    if items.Count() = 0
-        items.Push({ id: "0", label: L("Esta fuente tiene un solo audio"), checked: true })
-        values.Push("")
+    if rows.Count() = 0 then rows.Push({ title: L("Esta fuente tiene un solo audio"), checked: true, value: "" })
+    if m.top.altAudio and rows.Count() <= 1 then rows.Push({ title: L("Cargar todos los audios del enlace original"), value: "alt:" })
+    Rails_Show({ kind: "audio", title: "Audio", audio: rows })
+end sub
+
+sub pickAudio(value as string)
+    if Left(value, 5) = "pipe:"
+        idx = Int(Val(Mid(value, 6)))
+        if idx <> m.top.pipeAudio then m.top.event = { type: "pipeAudio", index: idx, position: Int(settledPosition()) }
+    else if value = "alt:"
+        m.top.event = { type: "altAudio", position: Int(settledPosition()) }
+    else if value <> ""
+        m.userAudio = value
+        m.audioFixes = 0
+        m.audioApplied = true
+        m.video.audioTrack = value
     end if
-    if m.top.altAudio and items.Count() <= 1
-        items.Push({ id: values.Count().ToStr(), label: L("Cargar todos los audios del enlace original") })
-        values.Push("alt:")
-    end if
-    openPanel("audio", L("Pistas de audio"), items, values, focus)
 end sub
 
 sub openScreen()
@@ -1438,7 +1353,7 @@ sub openSources()
         info = Str_Of(m.top.info.title)
         if m.meta.text <> "" then info = m.meta.text
         m.controls.visible = false
-        m.srcPanel.data = { streams: cards, current: m.top.sourceIndex, info: info }
+        m.srcPanel.data = { streams: cards, current: m.top.sourceIndex, info: info, showLogo: Ex_Info("addonLogo", true), top: Ex_Info("badgeTop", false) }
         m.srcPanel.visible = true
         m.srcPanel.setFocus(true)
         return
@@ -1462,44 +1377,7 @@ sub choosePanel(index as integer)
     if not m.panel.visible then return
     if index < 0 or index >= m.panelValues.Count() then return
     value = m.panelValues[index]
-    if m.panelKind = "subs"
-        if value = "off:"
-            m.userSubChosen = true
-            Ex_SubSelect("")
-            closePanel()
-            return
-        else if value = "timing:"
-            m.panel.visible = false
-            m.panel.setFocus(false)
-            m.top.setFocus(true)
-            Ex_SubSyncOpen()
-            return
-        else if value = "style:"
-            openSubStyle(0)
-            return
-        else if Left(value, 5) = "lang:"
-            openSubsLang(Mid(value, 6), -1)
-            return
-        end if
-    else if m.panelKind = "subStyle"
-        st = m.subStyleLocal
-        if type(st) <> "roAssociativeArray" then st = {}
-        if value = "subSize"
-            Ex_SetSubStyleProp("subSize", cycleStyleVal(["small", "normal", "large", "xlarge"], Str_Of(st.size)))
-        else if value = "subColor"
-            Ex_SetSubStyleProp("subColor", cycleStyleVal(["white", "yellow", "cyan", "green", "gray"], Str_Of(st.color)))
-        else if value = "subBg"
-            Ex_SetSubStyleProp("subBg", cycleStyleVal(["none", "soft", "solid"], Str_Of(st.bg)))
-        else if value = "subEdge"
-            Ex_SetSubStyleProp("subEdge", cycleStyleVal(["shadow", "none"], Str_Of(st.edge)))
-        else if value = "subBold"
-            Ex_SetSubStyleProp("subBold", not Bool_Of(st.bold, false))
-        else if value = "subOffset"
-            Ex_SetSubStyleProp("subOffset", cycleStyleVal([0, 1, 2, 3, 4, 5, 6, 8, 10], ToInt(st.offset, 0)))
-        end if
-        openSubStyle(index)
-        return
-    else if m.panelKind = "subSyncCue"
+    if m.panelKind = "subSyncCue"
         if Left(value, 4) = "cue:"
             cueIdx = ToInt(Mid(value, 5), -1)
             if cueIdx >= 0 and cueIdx < m.cues.Count()
@@ -1511,31 +1389,6 @@ sub choosePanel(index as integer)
                 Ex_SubSyncOpen()
                 return
             end if
-        end if
-    else if m.panelKind = "subsLang"
-        m.userSubChosen = true
-        if Left(value, 6) = "track:"
-            Ex_SubSelect(Mid(value, 7))
-        else if Left(value, 7) = "reload:" and Ex_UseCustom(Mid(value, 8))
-            Ex_SubSelect(Mid(value, 8))
-        else if Left(value, 7) = "reload:"
-            m.panel.visible = false
-            m.panel.setFocus(false)
-            m.top.setFocus(true)
-            m.top.event = { type: "subsReload", url: Mid(value, 8), position: Int(settledPosition()) }
-            return
-        end if
-    else if m.panelKind = "audio"
-        if Left(value, 5) = "pipe:"
-            idx = Int(Val(Mid(value, 6)))
-            if idx <> m.top.pipeAudio then m.top.event = { type: "pipeAudio", index: idx, position: Int(settledPosition()) }
-        else if value = "alt:"
-            m.top.event = { type: "altAudio", position: Int(settledPosition()) }
-        else if value <> ""
-            m.userAudio = value
-            m.audioFixes = 0
-            m.audioApplied = true
-            m.video.audioTrack = value
         end if
     else if m.panelKind = "sources"
         if value <> "" and index <> m.top.sourceIndex
@@ -1552,7 +1405,7 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "PlayerScreen.onKeyEvent")
     if not press then return false
-    if m.panel.visible then return true
+    if m.panel.visible or Rails_Open() then return true
     if m.epPanel.visible then return EpP_Key(key)
     if Ex_OverlayKey(key) then return true
     if m.pauseScreen.visible

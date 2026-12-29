@@ -159,6 +159,13 @@ sub SSync_Finish(r as object)
         St_Set("iptvLists", merged.all)
         if m.livePage <> invalid then m.livePage.reload = true
     end if
+    if type(r.guides) = "roArray"
+        had = St_Get("iptvGuides_" + who.pid, [])
+        if FormatJson(had) <> FormatJson(r.guides)
+            St_Set("iptvGuides_" + who.pid, r.guides)
+            if m.livePage <> invalid then m.livePage.reload = true
+        end if
+    end if
     state.base = merged.base
     SSync_SaveState(who.uid, who.pid, state)
     if FormatJson(merged.gone) <> FormatJson(SSync_Gone(who.pid)) then St_Set("syncgone_" + who.pid, merged.gone)

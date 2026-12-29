@@ -33,6 +33,7 @@ sub execute()
         if type(wanted) <> "roAssociativeArray" then wanted = {}
         epgs = r.epgs
         if type(epgs) <> "roArray" then epgs = []
+        epgs = Iptv_WithGuides(epgs)
         if Iptv_Stale()
             Dbg_Log("iptv load replaced, stop")
             Lp_Drop()
@@ -48,7 +49,7 @@ sub execute()
             if App_Lite() then Iptv_EpgDrop()
             m.top.result = { mode: "epg", ok: true, count: 0, none: true }
         else
-            res = Iptv_Epg(force or Bool_Of(p.forceEpg, false), epgs, wanted)
+            res = Iptv_Epg(force or Bool_Of(p.forceEpg, false), epgs, wanted, ReadAsciiFile("cachefs:/iptv_rows_" + Iptv_Pid() + ".txt"))
             res.mode = "epg"
             m.top.result = res
             Lp_Add("programs", ToInt(res.count, 0))

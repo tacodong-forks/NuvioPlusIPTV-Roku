@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="TrackRails" extends="Group">
+    <interface>
+        <field id="data" type="assocarray" alwaysNotify="true" onChange="onData" />
+        <field id="event" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/TrackRails.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x00000059" />
+        <Poster width="1920" height="1080" uri="pkg:/images/grad_left.png" loadDisplayMode="scaleToFill" blendColor="0x000000FF" />
+        <Label id="heading" translation="[104,56]" color="0xFFFFFFFF" />
+        <Group id="rails" />
+        <Label id="empty" width="560" wrap="true" color="0xB3B3B3FF" visible="false" />
+        <Timer id="repeatTimer" repeat="false" duration="0.4" />
+    </children>
+</component>

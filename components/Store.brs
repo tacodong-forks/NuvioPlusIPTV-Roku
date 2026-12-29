@@ -1034,7 +1034,7 @@ function St_PlayerDefaults() as object
         audioLang2: "none"
         subLang: "system"
         subLang2: "off"
-        forcedSubs: false
+        forcedSubs: true
         openSubs: true
         pauseOverlay: true
         autoNext: false

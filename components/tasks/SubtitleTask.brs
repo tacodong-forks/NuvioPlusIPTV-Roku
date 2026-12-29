@@ -69,7 +69,7 @@ sub execute()
     pref2 = Lang_Resolve(Str_Of(St_Pref("subLang2")), origLang)
     audio1 = Lang_Resolve(Str_Of(St_Pref("audioLang")), origLang)
     uiLang = Lang_UiCode()
-    preferForced = Bool_Of(St_Pref("forcedSubs"), false)
+    preferForced = Bool_Of(St_Pref("forcedSubs"), true)
     items = []
     byUrl = {}
     for i = 0 to results.Count() - 1

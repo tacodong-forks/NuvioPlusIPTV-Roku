@@ -1,4 +1,8 @@
+' One source: its name, everything the add-on says about it, its badges, and
+' the add-on at the right, as on Android TV.
+
 sub init()
+    m.ring = m.top.findNode("ring")
     m.bg = m.top.findNode("bg")
     m.name = m.top.findNode("name")
     m.desc = m.top.findNode("desc")
@@ -7,49 +11,60 @@ sub init()
     m.badges = m.top.findNode("badges")
     m.name.font.size = 30
     m.desc.font.size = 24
-    m.addonName.font.size = 22
+    m.addonName.font.size = 21
     m.images = []
 end sub
 
-sub onContent()
-    m.global.setField("uiAct", "StreamCard.onContent")
-    item = m.top.itemContent
-    if item = invalid then return
-    top = item.place = "top"
-    hasBadges = (type(item.chips) = "roArray" and item.chips.Count() > 0) or (type(item.badges) = "roArray" and item.badges.Count() > 0)
-    y = 22
-    if top and hasBadges then y = 66
-    m.name.translation = [30, y]
-    m.name.text = item.sname
-    m.desc.translation = [310, y]
-    lines = Int((172 - y) / 30)
-    if lines < 1 then lines = 1
-    m.desc.maxLines = lines
-    m.desc.height = lines * 30
-    m.desc.text = item.sdesc
-    m.desc.visible = item.sdesc <> ""
-    nameLines = 3
-    if top and hasBadges then nameLines = 2
-    m.name.maxLines = nameLines
+sub onData()
+    m.global.setField("uiAct", "StreamCard.onData")
+    d = m.top.data
+    if type(d) <> "roAssociativeArray" then return
+    m.bg.width = d.w
+    m.bg.height = d.h
+    m.ring.width = d.w + 8
+    m.ring.height = d.h + 8
+    textW = d.textW
+    m.name.width = textW
+    m.name.maxLines = d.nameLines
+    m.name.text = d.name
+    m.desc.width = textW
+    m.desc.maxLines = d.descLines
+    m.desc.text = d.desc
+    m.desc.visible = d.desc <> ""
+    buildBadges(d)
+    if d.now then addNow()
 
-    x = 30
-    logo = CardText(item.slogo)
-    m.addonLogo.visible = logo <> ""
-    if logo <> ""
-        m.addonLogo.uri = logo
-        m.addonLogo.translation = [30, 184]
-        x = 76
+    nameH = Int(m.name.boundingRect().height)
+    descH = 0
+    if d.desc <> "" then descH = Int(m.desc.boundingRect().height) + 8
+    badgeH = 0
+    if d.hasBadges then badgeH = 46
+    y = Int((d.h - nameH - descH - badgeH) / 2)
+    if d.hasBadges and d.top
+        m.badges.translation = [32, y]
+        y = y + badgeH
     end if
-    m.addonName.text = item.saddon
-    m.addonName.translation = [x, 184]
-    nameWidth = Int(m.addonName.boundingRect().width)
-    buildBadges(item)
-    if top
-        m.badges.translation = [30, 18]
+    m.name.translation = [32, y]
+    m.desc.translation = [32, y + nameH + 8]
+    if d.hasBadges and not d.top then m.badges.translation = [32, y + nameH + descH + 12]
+
+    m.addonLogo.visible = d.logo <> ""
+    right = d.w - 32
+    m.addonName.text = d.addon
+    if d.logo <> ""
+        m.addonLogo.uri = d.logo
+        m.addonLogo.translation = [right - 64, Int(d.h / 2) - 50]
+        m.addonName.translation = [right - 180, Int(d.h / 2) + 22]
     else
-        m.badges.translation = [x + nameWidth + 26, 184]
+        m.addonName.translation = [right - 180, Int(d.h / 2) - 14]
     end if
     onFocus()
+end sub
+
+sub addNow()
+    ac = "0xF5F5F5FF"
+    if m.global.hasField("accent") and CardText(m.global.accent) <> "" then ac = m.global.accent
+    addChip(L("Reproduciendo"), ac, Ui_Ink(ac))
 end sub
 
 function CardText(v as dynamic) as string
@@ -137,9 +152,7 @@ sub Badges_Layout()
 end sub
 
 sub onFocus()
-    m.global.setField("uiAct", "StreamCard.onFocus")
-    m.bg.blendColor = "0xFFFFFF10"
-    m.name.color = "0xFFFFFFFF"
-    m.desc.color = "0xD2D2DAFF"
-    m.addonName.color = "0xA4A4B2FF"
+    m.ring.visible = m.top.focused
+    if m.global.hasField("accent") and CardText(m.global.accent) <> "" then m.ring.blendColor = m.global.accent
+    if m.top.focused then m.bg.blendColor = "0x2A2A2AFF" else m.bg.blendColor = "0x1E1E1EFF"
 end sub

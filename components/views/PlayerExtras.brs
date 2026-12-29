@@ -387,6 +387,7 @@ end sub
 sub Ex_ShowPost(recs as object)
     Ex_SubSyncClose()
     Ex_SetSubPreview(false)
+    if Rails_Open() then Rails_Close(false)
     if m.panel <> invalid and m.panel.visible
         m.panel.visible = false
         m.panel.setFocus(false)
@@ -633,6 +634,7 @@ sub Ex_OnStill_Run()
     if not m.top.stillWatching then return
     Ex_SubSyncClose()
     Ex_SetSubPreview(false)
+    if Rails_Open() then Rails_Close(false)
     if m.panel <> invalid and m.panel.visible
         m.panel.visible = false
         m.panel.setFocus(false)

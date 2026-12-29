@@ -228,6 +228,51 @@ function SSync_ReadPlaylists(data as string) as object
     return { ok: true, found: true, text: text }
 end function
 
+' The guides added in the saved setup and the ones picked by hand for a channel.
+' Only read, never written: { list: [{ id, url, shift }], picks: { channel: guide + Chr(1) + guide channel } }.
+function SSync_ReadGuides(data as string) as object
+    out = { list: [], picks: {} }
+    members = SSync_Members(data)
+    if members = invalid then return out
+    list = SSync_Entry(members, "epg_sources")
+    if type(list) = "roArray"
+        for each g in list
+            if type(g) = "roAssociativeArray" and Bool_Of(g.enabled, true) and LCase(Left(Str_Of(g.url).Trim(), 4)) = "http" and out.list.Count() < 8
+                out.list.Push({ id: Str_Of(g.id), url: Str_Of(g.url).Trim(), shift: ToInt(g.shiftMinutes, 0) })
+            end if
+        end for
+    end if
+    ids = {}
+    for each g in out.list
+        ids[g.id] = true
+    end for
+    picks = SSync_Entry(members, "epg_overrides")
+    if type(picks) = "roAssociativeArray"
+        for each k in picks
+            v = Str_Of(picks[k])
+            p = Instr(1, v, Chr(1))
+            parts = k.Split("|")
+            if p > 1 and Left(v, 2) <> "__" and parts.Count() >= 3
+                ' Any other guide is a playlist's own.
+                src = Left(v, p - 1)
+                if not ids.DoesExist(src) then src = "own"
+                out.picks[parts[0] + ":" + Mid(k, Len(parts[0]) + 1)] = src + Mid(v, p)
+            end if
+        end for
+    end if
+    return out
+end function
+
+function SSync_Entry(members as object, key as string) as dynamic
+    e = SSync_Find(members, key)
+    if e = invalid then return invalid
+    j = ParseJson(e.v)
+    if type(j) <> "roAssociativeArray" then return invalid
+    v = j.v
+    if IsStr(v) then v = ParseJson(v)
+    return v
+end function
+
 ' The saved setup with another playlist list, or invalid.
 function SSync_WithPlaylists(data as string, text as string) as dynamic
     members = SSync_Members(data)

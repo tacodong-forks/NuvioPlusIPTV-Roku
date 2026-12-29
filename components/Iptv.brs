@@ -379,7 +379,10 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     WriteAsciiFile(base + ".txt", pack.rows)
     WriteAsciiFile(base + "_k.txt", pack.keys)
     WriteAsciiFile(base + "_g.txt", pack.groups)
-    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: CreateObject("roDateTime").AsSeconds(), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    ' Kept to show, but tried again at the next start if a playlist failed.
+    savedAt = CreateObject("roDateTime").AsSeconds()
+    if errors.Count() > 0 then savedAt = 0
+    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
@@ -539,17 +542,34 @@ function Iptv_Time(v as string, dt as object) as integer
     return secs
 end function
 
-function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
+function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" as string) as object
     base = "cachefs:/iptv_epg_" + Iptv_Pid() + "/"
     stamp = base + "at.json"
     now = CreateObject("roDateTime").AsSeconds()
-    sig = epgs.Join(",")
+    sig = "v2," + epgs.Join(",")
+    ram = Iptv_EpgInRam()
+    ramDir = "tmp:/iptv_epg_" + Iptv_Pid() + "_a/"
+    if Iptv_EpgDir() = ramDir then ramDir = "tmp:/iptv_epg_" + Iptv_Pid() + "_b/"
     if App_Lite() then sig = sig + "|lite"
     if not force
         j = ParseJson(ReadAsciiFile(stamp))
-        if type(j) = "roAssociativeArray" and Str_Of(j.sig) = sig and Abs(now - ToInt(j.at, 0)) < Iptv_Prefs().epgHours * 3600 and Str_Of(j.dir) <> "" and Iptv_EpgHasData(Str_Of(j.dir))
-            WriteAsciiFile("tmp:/iptv_epg_dir_" + Iptv_Pid() + ".txt", Str_Of(j.dir))
-            return { ok: true, cached: true, count: ToInt(j.count, 0) }
+        if type(j) = "roAssociativeArray" and Str_Of(j.sig) = sig and Abs(now - ToInt(j.at, 0)) < Iptv_Prefs().epgHours * 3600 and Str_Of(j.dir) <> "" and ToInt(j.files, 0) > 0
+            use = Str_Of(j.dir)
+            left0 = Iptv_EpgFiles(use)
+            now0 = Iptv_EpgDir()
+            whole = left0 = j.files
+            if ram and Left(now0, 5) = "tmp:/" and Iptv_EpgFiles(now0) = j.files
+                use = now0
+                whole = true
+            else if ram and whole
+                whole = Iptv_EpgCopy(use, ramDir) = j.files
+                use = ramDir
+            end if
+            if whole
+                WriteAsciiFile("tmp:/iptv_epg_dir_" + Iptv_Pid() + ".txt", use)
+                return { ok: true, cached: true, count: ToInt(j.count, 0) }
+            end if
+            Dbg_Log("epg saved files gone: " + left0.ToStr() + " of " + ToInt(j.files, 0).ToStr() + " left")
         end if
     end if
     fs = CreateObject("roFileSystem")
@@ -565,6 +585,8 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
         dir = "tmp:/iptv_epg_" + Iptv_Pid() + "_a/"
         if old = dir then dir = "tmp:/iptv_epg_" + Iptv_Pid() + "_b/"
     end if
+    saveDir = dir
+    if ram then dir = ramDir
     Iptv_ClearDir(dir)
     if not fs.Exists(dir) then fs.CreateDirectory(dir)
     if not fs.Exists(dir)
@@ -576,8 +598,23 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
     toT = now + 86400
     total = 0
     failed = []
+    anyCut = false
     stats = {}
     nUrls = epgs.Count()
+    guides = {}
+    for each g in Iptv_SetupGuides()
+        if type(g) = "roAssociativeArray" then guides[Str_Of(g.url)] = g
+    end for
+    st = { dir: dir, spare: "", spares: [], i: 0, id: "", n: {}, links: {}, names: invalid, picks: {}, wanted: wanted }
+    if not App_Lite() and rows <> ""
+        chosen = ParseJson(ReadAsciiFile("cachefs:/iptv_picks_" + Iptv_Pid() + ".json"))
+        if type(chosen) <> "roAssociativeArray" then chosen = {}
+        found = Iptv_EpgNames(rows, chosen)
+        st.names = found.names
+        st.picks = found.picks
+        found = invalid
+        Lp_Step("guide-names")
+    end if
     i = 0
     for each url in epgs
         if Iptv_Stale() then exit for
@@ -616,15 +653,32 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
             file = plain
         end if
         n = -1
+        matched = 0
         cut = false
+        while st.spares.Count() < i
+            st.spares.Push("tmp:/iptv_epg_x" + (st.spares.Count() + 1).ToStr() + "/")
+        end while
         if code >= 200 and code < 300
             cut = not Iptv_XmlComplete(file)
-            n = Iptv_EpgParse(file, dir, wanted, fromT, toT)
+            if cut then anyCut = true
+            st.i = i
+            st.id = "own"
+            shift = 0
+            if guides.DoesExist(url)
+                st.id = LCase(Str_Of(guides[url].id))
+                shift = ToInt(guides[url].shift, 0) * 60
+            end if
+            st.spare = "tmp:/iptv_epg_x" + i.ToStr() + "/"
+            if not fs.Exists(st.spare) then fs.CreateDirectory(st.spare)
+            Iptv_ClearDir(st.spare)
+            had = st.n.Count()
+            n = Iptv_EpgParse(file, st, wanted, fromT, toT, shift)
+            matched = st.n.Count() - had
         end if
         Lp_Step("guide-read")
         if n < 0 then failed.Push(url) else total = total + n
         Dbg_Log("epg " + i.ToStr() + "/" + nUrls.ToStr() + " code=" + code.ToStr() + " shows=" + n.ToStr() + Dbg_Mem())
-        stats[url] = { n: n, code: code, ch: ToInt(m.epgMatched, 0), cut: cut }
+        stats[url] = { n: n, code: code, ch: matched, cut: cut }
         fs.Delete(file)
         if total > 0 and not hasOld
             WriteAsciiFile(pointer, dir)
@@ -635,10 +689,29 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
         if old <> dir then Iptv_ClearDir(dir)
         return { ok: false, count: 0, failed: [] }
     end if
+    filled = Iptv_EpgFill(st)
+    for each d in st.spares
+        Iptv_ClearDir(d)
+    end for
+    Dbg_Log("epg guides=" + nUrls.ToStr() + " channels with programs=" + st.n.Count().ToStr() + " filled by name or hand=" + filled.ToStr())
+    Lp_Step("guide-match")
     WriteAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json", FormatJson({ at: now, stats: stats }))
+    ' A guide that failed or came in cut short is read again at the next start.
+    savedAt = now
+    if failed.Count() > 0 or anyCut then savedAt = 0
     if total > 0 or not hasOld
         WriteAsciiFile(pointer, dir)
-        if Left(dir, 8) = "cachefs:" then WriteAsciiFile(stamp, FormatJson({ sig: sig, at: now, count: total, dir: dir }))
+        files = Iptv_EpgFiles(dir)
+        keepDir = dir
+        if ram and Left(saveDir, 8) = "cachefs:"
+            keepDir = saveDir
+            Iptv_Progress({ step: "ready" })
+            for each half in ["a/", "b/"]
+                if base + half <> saveDir then Iptv_ClearDir(base + half)
+            end for
+            Iptv_EpgCopy(dir, saveDir)
+        end if
+        if Left(keepDir, 8) = "cachefs:" then WriteAsciiFile(stamp, FormatJson({ sig: sig, at: savedAt, count: total, dir: keepDir, files: files }))
         if old <> dir then Iptv_ClearDir(old)
     else
         Iptv_ClearDir(dir)
@@ -655,7 +728,7 @@ sub Iptv_Sweep(fs as object)
     for each name in fs.GetDirectoryListing("cachefs:/")
         pid = ""
         isDir = false
-        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", "_s.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
+        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_picks_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", "_s.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
             if pid = "" and Left(name, Len(pre[0])) = pre[0]
                 rest = Mid(name, Len(pre[0]) + 1)
                 if pre[1] = ""
@@ -736,41 +809,35 @@ function Iptv_IsGzip(file as string) as boolean
     return head.Count() >= 2 and head[0] = 31 and head[1] = 139
 end function
 
-function Iptv_EpgParse(file as string, dir as string, wanted as object, fromT as integer, toT as integer) as integer
-    m.epgMatched = 0
-    matched = {}
+' Reads one guide file. st says where to write and collects what was found:
+' dir for channels asked for by their id, spare for those only a name or another
+' guide could use, n the programs per guide channel, links the guide channels a
+' playlist channel could use by name.
+function Iptv_EpgParse(file as string, st as object, wanted as object, fromT as integer, toT as integer, shift = 0 as integer) as integer
     ba = CreateObject("roByteArray")
-    head = CreateObject("roByteArray")
-    head.ReadFile(file, 0, 2)
-    if head.Count() >= 2 and head[0] = 31 and head[1] = 139 then return -1
+    ba.ReadFile(file, 0, 2)
+    if ba.Count() >= 2 and ba[0] = 31 and ba[1] = 139 then return -1
     size = CreateObject("roFileSystem").Stat(file).size
     if size = invalid then return -1
-    dt = CreateObject("roDateTime")
-    bufs = []
-    sizes = []
-    for i = 0 to 255
-        bufs.Push([])
-        sizes.Push(0)
-    end for
+    r = { dt: CreateObject("roDateTime"), times: {}, nTimes: 0, use: {}, known: {}, pastRoom: 16000000, pastDays: 7, count: 0, all: 0, unknown: 0, listed: 0 }
+    r.fromT = fromT
+    r.toT = toT
+    r.nowT = r.dt.AsSeconds()
+    r.shift = shift
+    r.out = { dir: st.dir, bufs: {}, sizes: {} }
+    r.spare = { dir: st.spare, bufs: {}, sizes: {} }
     past = m.epgPast
-    if type(past) <> "roAssociativeArray" then past = {}
-    pastRoom = 16000000
-    pastDays = 7
+    if type(past) <> "roAssociativeArray" or st.i > 1 then past = {}
+    r.past = past
     if App_Lite()
-        pastRoom = 4000000
-        pastDays = 2
+        r.pastRoom = 4000000
+        r.pastDays = 2
     end if
-    nowT = CreateObject("roDateTime").AsSeconds()
-    alias = {}
-    chCache = {}
     offset = 0
     carry = ""
-    count = 0
-    seen = { all: 0, unknown: 0, blank: 0, later: 0 }
     chunk = 524288
-    loops = 0
     lastPct = 0
-    q = Chr(34)
+    loops = 0
     while offset < size
         want = chunk
         if offset + want > size then want = size - offset
@@ -785,145 +852,432 @@ function Iptv_EpgParse(file as string, dir as string, wanted as object, fromT as
             if cut = 0 then cut = n
         end if
         if cut < n then ba.ReadFile(file, offset, cut)
-        s = carry + ba.ToAsciiString()
+        ' Cutting the text into programs at once is what makes this quick: looking for
+        ' each one from the start of the text took minutes.
+        parts = (carry + ba.ToAsciiString()).Split("<programme")
+        carry = ""
         offset = offset + cut
-        sleep(15)
+        sleep(5)
         pct = Int(offset * 100.0 / size)
         if pct >= lastPct + 5
             lastPct = pct
-            st0 = m.epgStep
-            if st0 = invalid then st0 = { i: 1, n: 1 }
-            Iptv_Progress({ step: "read", i: st0.i, n: st0.n, pct: pct })
+            step0 = m.epgStep
+            if step0 = invalid then step0 = { i: 1, n: 1 }
+            Iptv_Progress({ step: "read", i: step0.i, n: step0.n, pct: pct })
         end if
-        p = 1
-        carry = ""
-        cst = Instr(1, s, "<channel ")
-        while true
+        last = parts.Count() - 1
+        for i = 0 to last
+            block = parts[i]
             loops = loops + 1
             Task_Yield(loops, 400)
-            if cst > 0 and cst < p then cst = Instr(p, s, "<channel ")
-            st = Instr(p, s, "<programme")
-            if cst > 0 and (st = 0 or cst < st)
-                cen = Instr(cst, s, "</channel>")
-                if cen = 0
-                    carry = Mid(s, cst)
-                    exit while
-                end if
-                cblock = Mid(s, cst, cen - cst)
-                p = cen + 10
-                cid = LCase(Iptv_Unescape(Iptv_Attr(Left(cblock, Instr(1, cblock, ">")), "id")))
-                if cid <> "" and not wanted.DoesExist(cid)
-                    dn = Instr(1, cblock, "<display-name")
-                    while dn > 0
-                        ds = Instr(dn, cblock, ">")
-                        de = Instr(dn, cblock, "</display-name>")
-                        if ds = 0 or de = 0 then exit while
-                        nm = LCase(Iptv_Unescape(Mid(cblock, ds + 1, de - ds - 1).Trim()))
-                        if wanted.DoesExist(nm)
-                            alias[cid] = nm
-                            chCache = {}
-                            exit while
-                        end if
-                        dn = Instr(de, cblock, "<display-name")
-                    end while
-                end if
+            if i = 0
+                rest = block
             else
-                if st = 0 then exit while
-                gt = Instr(st, s, ">")
-                if gt = 0
-                    carry = Mid(s, st)
-                    exit while
-                end if
-                attrs = Mid(s, st, gt - st + 1)
-                raw = Iptv_Attr(attrs, "channel")
-                seen.all = seen.all + 1
-                if raw = "" then seen.blank = seen.blank + 1
-                if chCache.DoesExist(raw)
-                    ch = chCache[raw]
+                e = Instr(1, block, "</programme>")
+                if e > 0
+                    Iptv_EpgProgram(block, e, r, st, wanted)
+                    rest = Mid(block, e + 12)
                 else
-                    ch = LCase(Iptv_Unescape(raw))
-                    if alias.DoesExist(ch) then ch = alias[ch]
-                    if not wanted.DoesExist(ch) then ch = ""
-                    chCache[raw] = ch
-                end if
-                keep = false
-                if ch = "" then seen.unknown = seen.unknown + 1
-                if ch <> ""
-                    stop1 = Iptv_Time(Iptv_Attr(attrs, "stop"), dt)
-                    if stop1 > fromT
-                        start1 = Iptv_Time(Iptv_Attr(attrs, "start"), dt)
-                        keep = start1 < toT and stop1 > start1
-                        if not keep then seen.later = seen.later + 1
-                    else if past.DoesExist(ch) and pastRoom > 0
-                        days = ToInt(past[ch], 1)
-                        if days > pastDays then days = pastDays
-                        start1 = Iptv_Time(Iptv_Attr(attrs, "start"), dt)
-                        en = 0
-                        if start1 > nowT - days * 86400 and stop1 > start1 then en = Instr(gt, s, "</programme>")
-                        if en > 0
-                            entry = ch + Chr(9) + start1.ToStr() + Chr(9) + stop1.ToStr() + Chr(9) + Iptv_Tag(Mid(s, st, en - st), "title").Replace(Chr(9), " ").Replace(Chr(10), " ") + Chr(10)
-                            pastRoom = pastRoom - Len(entry)
-                            if pastRoom <= 0 then Dbg_Log("epg past programs full")
-                            sh = 128 + Iptv_Shard(ch)
-                            bufs[sh].Push(entry)
-                            sizes[sh] = sizes[sh] + Len(entry)
-                            if sizes[sh] > 65536
-                                Iptv_Flush(dir, sh, bufs[sh].Join(""))
-                                bufs[sh] = []
-                                sizes[sh] = 0
-                            end if
-                        else if start1 > nowT - days * 86400 and stop1 > start1 and offset < size
-                            carry = Mid(s, st)
-                            exit while
-                        end if
-                    end if
-                end if
-                if keep
-                    en = Instr(gt, s, "</programme>")
-                    if en = 0
-                        carry = Mid(s, st)
-                        exit while
-                    end if
-                    block = Mid(s, st, en - st)
-                    p = en + 12
-                    title = Iptv_Tag(block, "title").Replace(Chr(9), " ").Replace(Chr(10), " ")
-                    desc = Iptv_Tag(block, "desc").Replace(Chr(9), " ").Replace(Chr(10), " ").Replace(Chr(13), "")
-                    if Len(desc) > 320 then desc = Left(desc, 317) + "..."
-                    if not matched.DoesExist(ch)
-                        matched[ch] = true
-                        m.epgMatched = m.epgMatched + 1
-                    end if
-                    sh = Iptv_Shard(ch)
-                    icon = ""
-                    ip = Instr(1, block, "<icon")
-                    if ip > 0
-                        ie = Instr(ip, block, ">")
-                        if ie > 0 then icon = Iptv_Unescape(Iptv_Attr(Mid(block, ip, ie - ip + 1), "src"))
-                    end if
-                    cat = Iptv_Tag(block, "category").Replace(Chr(9), " ").Replace(Chr(10), " ")
-                    ep = Iptv_Tag(block, "episode-num").Replace(Chr(9), " ").Replace(Chr(10), " ")
-                    if Len(ep) > 24 then ep = ""
-                    if Instr(1, ep, ".") > 0 and Instr(1, LCase(ep), "s") = 0 then ep = Iptv_XmltvEp(ep)
-                    entry = ch + Chr(9) + start1.ToStr() + Chr(9) + stop1.ToStr() + Chr(9) + title + Chr(9) + desc + Chr(9) + icon + Chr(9) + cat + Chr(9) + ep + Chr(10)
-                    bufs[sh].Push(entry)
-                    sizes[sh] = sizes[sh] + Len(entry)
-                    if sizes[sh] > 65536
-                        Iptv_Flush(dir, sh, bufs[sh].Join(""))
-                        bufs[sh] = []
-                        sizes[sh] = 0
-                    end if
-                    count = count + 1
-                else
-                    p = gt + 1
+                    rest = ""
+                    if i = last then carry = "<programme" + block
                 end if
             end if
-        end while
+            if i = last and carry = ""
+                ' What's left may be the start of something: it goes before the next piece.
+                e = Iptv_EpgChannels(rest, r, st, wanted)
+                if e > 1 then rest = Mid(rest, e)
+                if Len(rest) < 1000000 then carry = rest
+            else if Instr(1, rest, "<channel") > 0
+                Iptv_EpgChannels(rest, r, st, wanted)
+            end if
+        end for
     end while
-    for i = 0 to 255
-        if bufs[i].Count() > 0 then Iptv_Flush(dir, i, bufs[i].Join(""))
+    for each out in [r.out, r.spare]
+        for each k in out.bufs
+            Iptv_Flush(out.dir, k.ToInt(), out.bufs[k].Join(""))
+        end for
     end for
-    Dbg_Log("epg read " + Int(offset / 1024).ToStr() + "/" + Int(size / 1024).ToStr() + "KB programs=" + seen.all.ToStr() + " unknown=" + seen.unknown.ToStr() + " blank=" + seen.blank.ToStr() + " later=" + seen.later.ToStr() + " kept=" + count.ToStr() + " wanted=" + wanted.Count().ToStr())
-    return count
+    Dbg_Log("epg read " + Int(size / 1024).ToStr() + "KB listed=" + r.listed.ToStr() + " programs=" + r.all.ToStr() + " unknown=" + r.unknown.ToStr() + " kept=" + r.count.ToStr() + " wanted=" + wanted.Count().ToStr())
+    return r.count
+end function
+
+' The <channel> entries in a piece of text. Returns where the last whole one ends.
+function Iptv_EpgChannels(text as string, r as object, st as object, wanted as object) as integer
+    if Instr(1, text, "<channel ") = 0 then return 0
+    parts = text.Split("</channel>")
+    at = 1
+    for i = 0 to parts.Count() - 2
+        block = parts[i]
+        at = at + Len(block) + 10
+        p = Instr(1, block, "<channel ")
+        if p > 0
+            r.listed = r.listed + 1
+            Task_Yield(r.listed, 400)
+            block = Mid(block, p)
+            cid = LCase(Iptv_Unescape(Iptv_Attr(Left(block, Instr(1, block, ">")), "id")))
+            names = []
+            pieces = block.Split("<display-name")
+            for j = 1 to pieces.Count() - 1
+                a = Instr(1, pieces[j], ">")
+                b = Instr(1, pieces[j], "</display-name>")
+                if a > 0 and b > a then names.Push(Iptv_Unescape(Mid(pieces[j], a + 1, b - a - 1).Trim()))
+            end for
+            if cid <> "" then Iptv_EpgUse(cid, names, r, st, wanted)
+        end if
+    end for
+    return at
+end function
+
+' Which playlist channels could use this guide channel, and where its programs go:
+' 1 with the channel that has this id, 2 aside, 0 nowhere.
+function Iptv_EpgUse(cid as string, names as object, r as object, st as object, wanted as object) as integer
+    use = 0
+    if wanted.DoesExist(cid)
+        use = 2
+        if st.i = 1 then use = 1
+        if st.i > 1 then Iptv_EpgLink(st, cid, cid, 3)
+    end if
+    picks = st.picks[st.id + Chr(1) + cid]
+    if type(picks) = "roArray"
+        for each eid in picks
+            Iptv_EpgLink(st, eid, cid, 9)
+        end for
+        if use = 0 then use = 2
+    end if
+    hit = {}
+    for each nm in names
+        low = LCase(nm)
+        if low <> cid and wanted.DoesExist(low) then hit[low] = true
+    end for
+    if st.names <> invalid
+        area = Iptv_GuideArea(cid)
+        keys = {}
+        for each nm in names
+            keys[Iptv_NameKey(nm)] = true
+        end for
+        keys[Iptv_NameKey(cid)] = true
+        keys[Iptv_IdKey(cid)] = true
+        for each k in keys
+            found = invalid
+            if k <> "" then found = st.names[k]
+            if type(found) = "roArray"
+                for each c in found
+                    if c.e <> cid and (area = "" or c.a = "" or c.a = area) then hit[c.e] = true
+                end for
+            end if
+        end for
+    end if
+    for each eid in hit
+        Iptv_EpgLink(st, eid, cid, 1)
+        if use = 0 then use = 2
+    end for
+    r.known[cid] = use
+    return use
+end function
+
+' rank: picked by hand 9, same id in another guide 3, same name 1.
+sub Iptv_EpgLink(st as object, eid as string, cid as string, rank as integer)
+    if type(st.links[eid]) <> "roArray" then st.links[eid] = []
+    st.links[eid].Push({ g: cid, i: st.i, r: rank })
+end sub
+
+sub Iptv_EpgProgram(block as string, e as integer, r as object, st as object, wanted as object)
+    r.all = r.all + 1
+    head = Left(block, Instr(1, block, ">"))
+    raw = Iptv_Attr(head, "channel")
+    use = r.use[raw]
+    if use = invalid
+        ch = LCase(Iptv_Unescape(raw))
+        to0 = r.known[ch]
+        if to0 = invalid then to0 = Iptv_EpgUse(ch, [], r, st, wanted)
+        use = { ch: ch, to: to0 }
+        r.use[raw] = use
+    end if
+    if use.to = 0 or use.ch = ""
+        r.unknown = r.unknown + 1
+        return
+    end if
+    ch = use.ch
+    b = Iptv_EpgWhen(Iptv_Attr(head, "stop"), r)
+    a = Iptv_EpgWhen(Iptv_Attr(head, "start"), r)
+    if b <= a or a >= r.toT then return
+    if b <= r.fromT
+        if not r.past.DoesExist(ch) or r.pastRoom <= 0 then return
+        days = ToInt(r.past[ch], 1)
+        if days > r.pastDays then days = r.pastDays
+        if a <= r.nowT - days * 86400 then return
+        entry = ch + Chr(9) + a.ToStr() + Chr(9) + b.ToStr() + Chr(9) + Iptv_Line(Iptv_Tag(Left(block, e - 1), "title")) + Chr(10)
+        r.pastRoom = r.pastRoom - Len(entry)
+        if r.pastRoom <= 0 then Dbg_Log("epg past programs full")
+        Iptv_EpgPut(r.out, 128 + Iptv_Shard(ch), entry)
+        return
+    end if
+    body = Left(block, e - 1)
+    title = Iptv_Line(Iptv_Tag(body, "title"))
+    if Iptv_NoShow(title) then return
+    desc = Iptv_Line(Iptv_Tag(body, "desc")).Replace(Chr(13), "")
+    if Len(desc) > 320 then desc = Left(desc, 317) + "..."
+    icon = ""
+    p = Instr(1, body, "<icon")
+    if p > 0
+        q = Instr(p, body, ">")
+        if q > 0 then icon = Iptv_Unescape(Iptv_Attr(Mid(body, p, q - p + 1), "src"))
+    end if
+    ep = Iptv_Line(Iptv_Tag(body, "episode-num"))
+    if Len(ep) > 24 then ep = ""
+    if Instr(1, ep, ".") > 0 and Instr(1, LCase(ep), "s") = 0 then ep = Iptv_XmltvEp(ep)
+    entry = ch + Chr(9) + a.ToStr() + Chr(9) + b.ToStr() + Chr(9) + title + Chr(9) + desc + Chr(9) + icon + Chr(9) + Iptv_Line(Iptv_Tag(body, "category")) + Chr(9) + ep + Chr(10)
+    if use.to = 1 then Iptv_EpgPut(r.out, Iptv_Shard(ch), entry) else Iptv_EpgPut(r.spare, Iptv_Shard(ch), entry)
+    key = st.i.ToStr() + "|" + ch
+    st.n[key] = ToInt(st.n[key], 0) + 1
+    r.count = r.count + 1
+end sub
+
+sub Iptv_EpgPut(out as object, shard as integer, entry as string)
+    k = shard.ToStr()
+    if out.bufs[k] = invalid
+        out.bufs[k] = []
+        out.sizes[k] = 0
+    end if
+    out.bufs[k].Push(entry)
+    out.sizes[k] = out.sizes[k] + Len(entry)
+    if out.sizes[k] > 65536
+        Iptv_Flush(out.dir, shard, out.bufs[k].Join(""))
+        out.bufs[k] = []
+        out.sizes[k] = 0
+    end if
+end sub
+
+function Iptv_EpgWhen(v as string, r as object) as integer
+    t = r.times[v]
+    if t <> invalid then return t
+    t = Iptv_Time(v, r.dt)
+    if t > 0 then t = t + r.shift
+    if r.nTimes > 20000
+        r.times = {}
+        r.nTimes = 0
+    end if
+    r.nTimes = r.nTimes + 1
+    r.times[v] = t
+    return t
+end function
+
+function Iptv_Line(s as string) as string
+    return s.Replace(Chr(9), " ").Replace(Chr(10), " ")
+end function
+
+' "No information" and the like: no program at all, so another guide may fill it.
+function Iptv_NoShow(title as string) as boolean
+    if Len(title) > 40 then return false
+    if title = "" then return true
+    if m.noShows = invalid
+        m.noShows = {}
+        for each t in ["programming", "program", "programme", "no information", "no info", "no program information", "no programme information", "to be announced", "tba", "tbd", "n/a", "na", "off air", "no data", "no epg", "not available", "information not available", "regular programming", "scheduled programming", "coming soon", "no program guide available"]
+            m.noShows[t] = true
+        end for
+    end if
+    low = LCase(title).Trim()
+    if Right(low, 1) = "." then low = Left(low, Len(low) - 1)
+    return m.noShows.DoesExist(low)
+end function
+
+' Channels without programs of their own get the best other guide channel: picked by
+' hand first, then the same id, then the same name; the earlier guide on a tie.
+function Iptv_EpgFill(st as object) as integer
+    jobs = {}
+    filled = 0
+    for each eid in st.links
+        best = invalid
+        for each one in st.links[eid]
+            if ToInt(st.n[one.i.ToStr() + "|" + one.g], 0) > 0
+                if best = invalid or one.r > best.r then best = one
+            end if
+        end for
+        own = ToInt(st.n["1|" + eid], 0) > 0
+        if best <> invalid and (not own or best.r = 9) and not (best.i = 1 and best.g = eid)
+            dir = st.spares[best.i - 1]
+            if best.i = 1 and st.wanted.DoesExist(best.g) then dir = st.dir
+            path = dir + "s" + Iptv_Shard(best.g).ToStr() + ".tsv"
+            if jobs[path] = invalid then jobs[path] = {}
+            if jobs[path][best.g] = invalid then jobs[path][best.g] = []
+            jobs[path][best.g].Push(eid)
+            if own then Iptv_EpgCut(st.dir, eid)
+            filled = filled + 1
+        end if
+    end for
+    out = { dir: st.dir, bufs: {}, sizes: {} }
+    for each path in jobs
+        job = jobs[path]
+        for each line in ReadAsciiFile(path).Split(Chr(10))
+            t = Instr(1, line, Chr(9))
+            if t > 0
+                eids = job[Left(line, t - 1)]
+                if eids <> invalid
+                    rest = Mid(line, t) + Chr(10)
+                    for each eid in eids
+                        Iptv_EpgPut(out, Iptv_Shard(eid), eid + rest)
+                    end for
+                end if
+            end if
+        end for
+    end for
+    for each k in out.bufs
+        Iptv_Flush(out.dir, k.ToInt(), out.bufs[k].Join(""))
+    end for
+    return filled
+end function
+
+sub Iptv_EpgCut(dir as string, eid as string)
+    path = dir + "s" + Iptv_Shard(eid).ToStr() + ".tsv"
+    keep = []
+    start = eid + Chr(9)
+    for each line in ReadAsciiFile(path).Split(Chr(10))
+        if line <> "" and Left(line, Len(start)) <> start then keep.Push(line + Chr(10))
+    end for
+    ba = CreateObject("roByteArray")
+    ba.FromAsciiString(keep.Join(""))
+    ba.WriteFile(path)
+end sub
+
+' ---- Names, as Android reads them (LiveTvRepository.normalize, idName, guideCountry)
+
+function Iptv_NameKey(name as string) as string
+    if m.nameRx = invalid
+        m.nameRx = {
+            front: CreateObject("roRegex", "^[^a-z0-9\[(|\x80-\xff]+", "")
+            tag: CreateObject("roRegex", "^[a-z]{2,3}\s*[:|]\s*", "")
+            box: CreateObject("roRegex", "\[.*?\]|\(.*?\)", "")
+            quality: CreateObject("roRegex", "\b(fhd|uhd|hd|sd|4k|8k|hevc|h265|h264|1080p|720p|backup|raw|\d{2,3}\s?fps)\b", "")
+            marks: CreateObject("roRegex", "[\s!-/:-@\[-`{-~]+", "")
+        }
+    end if
+    rx = m.nameRx
+    n = LCase(name).Trim()
+    n = rx.front.ReplaceAll(n, "")
+    n = rx.tag.ReplaceAll(n, "")
+    n = rx.box.ReplaceAll(n, " ")
+    n = rx.quality.ReplaceAll(n, " ")
+    return rx.marks.ReplaceAll(n, "")
+end function
+
+function Iptv_IdKey(id as string) as string
+    if m.idRx = invalid then m.idRx = CreateObject("roRegex", "(\.(com|co|net|tv))?\.[a-z]{2}$", "i")
+    k = Iptv_NameKey(m.idRx.ReplaceAll(id.Trim(), ""))
+    if Len(k) < 3 then return ""
+    return k
+end function
+
+' Only clearly different countries are told apart; codes that are as often a language aren't here.
+function Iptv_Area(code as string) as string
+    if m.areas = invalid
+        m.areas = { de: "dach", at: "dach", ch: "dach", uk: "ukie", gb: "ukie", ie: "ukie", us: "usca", ca: "usca", au: "aunz", nz: "aunz" }
+        for each c in ["fr", "it", "nl", "be", "pl", "bg", "ro", "hu", "gr", "tr", "se", "no", "dk", "fi", "cz", "sk", "hr", "rs", "si", "ba", "mk", "al", "ua", "lt", "lv", "ee", "in", "pk", "br", "mx", "il", "za"]
+            m.areas[c] = c
+        end for
+    end if
+    return Str_Of(m.areas[LCase(code)])
+end function
+
+function Iptv_GuideArea(id as string) as string
+    if m.areaRx = invalid then m.areaRx = CreateObject("roRegex", "\.([a-z]{2})(?:@.*)?$", "i")
+    hit = m.areaRx.Match(id.Trim())
+    if hit.Count() < 2 then return ""
+    return Iptv_Area(hit[1])
+end function
+
+function Iptv_TagArea(text as string) as string
+    if m.tagRx = invalid then m.tagRx = CreateObject("roRegex", "^\s*[\[(]?([A-Za-z]{2})[\])]?\s*[|:\-]", "")
+    hit = m.tagRx.Match(text)
+    if hit.Count() < 2 then return ""
+    return Iptv_Area(hit[1])
+end function
+
+' The playlist's channels by name: { key: [{ e, a }] }, and the hand-picked guides
+' as { guide + Chr(1) + guide channel: [e] }.
+function Iptv_EpgNames(rows as string, chosen as object) as object
+    out = { names: {}, picks: {} }
+    seen = {}
+    i = 0
+    for each line in rows.Split(Chr(10))
+        f = line.Split(Chr(9))
+        if f.Count() >= 6
+            i = i + 1
+            Task_Yield(i, 150)
+            eid = LCase(f[5])
+            if eid = "" then eid = LCase(f[1])
+            if chosen.Count() > 0
+                c = Instr(1, f[0], ":")
+                pick = chosen[Left(f[0], c) + "|" + f[5] + "|" + f[1]]
+                if pick <> invalid
+                    p = LCase(pick)
+                    if out.picks[p] = invalid then out.picks[p] = []
+                    out.picks[p].Push(eid)
+                end if
+            end if
+            area = Iptv_TagArea(f[1])
+            if area = "" then area = Iptv_TagArea(f[2])
+            key = Iptv_NameKey(f[1])
+            for each k in [key, Iptv_IdKey(f[5])]
+                if k <> "" and not seen.DoesExist(k + Chr(9) + eid)
+                    seen[k + Chr(9) + eid] = true
+                    if out.names[k] = invalid then out.names[k] = []
+                    out.names[k].Push({ e: eid, a: area })
+                end if
+            end for
+        end if
+    end for
+    return out
+end function
+
+' ---- Guides from the saved Live TV setup
+
+function Iptv_SetupGuides() as object
+    v = St_Get("iptvGuides_" + Iptv_Pid(), invalid)
+    if type(v) <> "roArray" then return []
+    return v
+end function
+
+function Iptv_WithGuides(epgs as object) as object
+    out = []
+    have = {}
+    for each u in epgs
+        out.Push(u)
+        have[u] = true
+    end for
+    for each g in Iptv_SetupGuides()
+        if type(g) = "roAssociativeArray" and Str_Of(g.url) <> "" and not have.DoesExist(g.url)
+            have[g.url] = true
+            out.Push(g.url)
+        end if
+    end for
+    return out
+end function
+
+function Iptv_EpgFiles(dir as string) as integer
+    n = 0
+    fs = CreateObject("roFileSystem")
+    if not fs.Exists(dir) then return 0
+    for each f in fs.GetDirectoryListing(dir)
+        if Right(f, 4) = ".tsv" then n = n + 1
+    end for
+    return n
+end function
+
+' The Roku deletes saved files whenever it wants the space, a few at a time. While the
+' app runs, the guide is read from its own temporary folder, which is left alone.
+function Iptv_EpgInRam() as boolean
+    return not App_Lite() and not Perf_Light()
+end function
+
+function Iptv_EpgCopy(src as string, dest as string) as integer
+    fs = CreateObject("roFileSystem")
+    if not fs.Exists(dest) then fs.CreateDirectory(dest)
+    Iptv_ClearDir(dest)
+    n = 0
+    for each f in fs.GetDirectoryListing(src)
+        if Right(f, 4) = ".tsv" and fs.CopyFile(src + f, dest + f) then n = n + 1
+    end for
+    return n
 end function
 
 sub Iptv_Flush(dir as string, shard as integer, text as string)

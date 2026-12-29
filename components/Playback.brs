@@ -1063,12 +1063,9 @@ function sourceCards() as object
     out = []
     if type(m.ctx.streams) <> "roArray" then return out
     for each item in m.ctx.streams
-        name = Str_OneLine(item.name)
-        desc = Str_OneLine(item.desc)
+        name = Str_Of(item.name)
         if name = "" then name = Str_Of(item.label)
-        badges = []
-        if type(item.badges) = "roArray" then badges = item.badges
-        out.Push({ addon: Str_Of(item.addon), name: Left(name, 90), desc: Left(desc, 140), badges: badges })
+        out.Push({ addon: Str_Of(item.addon), name: name, desc: Str_Of(item.desc), badges: item.badges, chips: item.chips, logo: Str_Of(item.logo) })
     end for
     return out
 end function
@@ -1288,7 +1285,7 @@ sub showPlayer(index as integer)
         audioLang2: Str_Of(St_Pref("audioLang2"))
         subLang: Str_Of(St_Pref("subLang"))
         subLang2: Str_Of(St_Pref("subLang2"))
-        forcedSubs: Bool_Of(St_Pref("forcedSubs"), false)
+        forcedSubs: Bool_Of(St_Pref("forcedSubs"), true)
         originalLang: Str_Of(m.ctx.originalLang)
         videoId: Str_Of(m.ctx.videoId)
         uiLang: Lang_UiCode()
@@ -1308,6 +1305,8 @@ sub showPlayer(index as integer)
         stripSdh: Bool_Of(St_Pref("stripSdh"), false)
         onlyPreferred: Bool_Of(St_Pref("onlyPrefSubs"), false)
         customSubs: Bool_Of(St_Pref("customSubs"), true)
+        badgeTop: Str_Of(St_Pref("badgePlace")) = "top"
+        addonLogo: Bool_Of(St_Pref("addonLogo"), true)
         badges: Player_Badges()
         subStyle: { size: Str_Of(St_Pref("subSize")), color: Str_Of(St_Pref("subColor")), bg: Str_Of(St_Pref("subBg")), bold: Bool_Of(St_Pref("subBold"), false), edge: Str_Of(St_Pref("subEdge")), offset: ToInt(St_Pref("subOffset"), 0) }
     }
