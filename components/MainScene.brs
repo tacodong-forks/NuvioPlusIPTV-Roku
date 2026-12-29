@@ -182,6 +182,7 @@ sub init()
     m.nav.observeField("leave", "onNavLeave")
     Live_Setup()
     Cal_Setup()
+    BrowseLib_Init()
     m.details.observeField("selected", "onDetailsSelected")
     m.details.observeField("back", "onDetailsBack")
     m.list.observeField("selected", "onListSelected")
@@ -947,6 +948,7 @@ sub onRowFocused(event as object)
     hideExpanded()
     rows = event.getRoSGNode()
     if rows.isSameNode(m.searchRows) then return
+    if m.page = "library" then return
     m.heroRows = rows
     if m.heroDelay = invalid
         m.heroDelay = CreateObject("roSGNode", "Timer")
@@ -1574,6 +1576,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         Options_Open()
         return true
     end if
+    if m.page = "library" and BrowseLib_Key(key) then return true
     if m.page = "search" then return searchKey(key)
     if m.page = "discover" then return Disc_Key(key)
     if m.page = "folder" and key = "back"

@@ -17,6 +17,10 @@
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/Pages.brs" />
+    <script type="text/brightscript" uri="pkg:/components/BrowseLibrary.brs" />
+    <script type="text/brightscript" uri="pkg:/components/BrowseLibraryData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/Discover.brs" />
     <script type="text/brightscript" uri="pkg:/components/Playback.brs" />
     <script type="text/brightscript" uri="pkg:/components/Menus.brs" />
@@ -185,6 +189,11 @@
                 drawFocusFeedback="false"
                 focusBitmapBlendColor="0xFFFFFFFF" />
             <Label id="libraryEmpty" visible="false" translation="[160,620]" width="1500" wrap="true" font="font:MediumSystemFont" color="0x9A9AAAFF" text="Tu biblioteca está vacía. Abre cualquier título y elige Mi lista para guardarlo aquí." />
+            <Group id="browseLibHeader" visible="false" translation="[148,32]">
+                <Label id="browseLibTitle" width="1732" height="60" font="font:LargeBoldSystemFont" />
+                <BrowseBar id="browseLibBar" translation="[0,70]" />
+                <LabelList id="browseLibPick" visible="false" itemSize="[410,56]" focusBitmapUri="pkg:/images/pill60.9.png" focusedColor="0x0D0D0DFF" />
+            </Group>
         </Group>
         <Group id="gifLayer" visible="false">
             <Group id="gifArt" />

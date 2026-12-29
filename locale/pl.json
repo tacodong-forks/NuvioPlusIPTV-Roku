@@ -1631,5 +1631,15 @@
  "Listas de reproducci\u00f3n": "Playlisty",
  "Seguir en este Roku": "Obserwuj na tym Roku",
  "Dejar de seguir": "Przesta\u0144 obserwowa\u0107",
- "Reproducir todo": "Odtw\u00f3rz wszystko"
+ "Reproducir todo": "Odtw\u00f3rz wszystko",
+ "Guardados": "Zapisane",
+ "Lista": "Lista",
+ "Orden": "Sortowanie",
+ "Orden del proveedor": "Kolejno\u015b\u0107 dostawcy",
+ "T\u00edtulo A-Z": "Tytu\u0142 A\u2013Z",
+ "T\u00edtulo Z-A": "Tytu\u0142 Z\u2013A",
+ "A\u00f1adidos \u2193": "Dodane \u2193",
+ "A\u00f1adidos \u2191": "Dodane \u2191",
+ "No visto": "Nieobejrzane",
+ "No hay elementos para mostrar": "Brak element\u00f3w do wy\u015bwietlenia"
 }

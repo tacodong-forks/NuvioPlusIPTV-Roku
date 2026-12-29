@@ -1631,5 +1631,15 @@
  "Listas de reproducci\u00f3n": "Playlists",
  "Seguir en este Roku": "Follow on this Roku",
  "Dejar de seguir": "Unfollow",
- "Reproducir todo": "Play all"
+ "Reproducir todo": "Play all",
+ "Guardados": "Saved",
+ "Lista": "List",
+ "Orden": "Sort",
+ "Orden del proveedor": "Provider order",
+ "T\u00edtulo A-Z": "Title A\u2013Z",
+ "T\u00edtulo Z-A": "Title Z\u2013A",
+ "A\u00f1adidos \u2193": "Added \u2193",
+ "A\u00f1adidos \u2191": "Added \u2191",
+ "No visto": "Unwatched",
+ "No hay elementos para mostrar": "No items to display"
 }

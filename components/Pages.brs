@@ -8,6 +8,11 @@ sub showPage(name as string)
     m.searchPage.visible = name = "search"
     m.discoverPage.visible = name = "discover"
     m.libraryPage.visible = name = "library" or name = "folder"
+    m.libHeader.visible = name = "library"
+    m.libPick.visible = false
+    if name <> "library" then m.libraryRows.translation = [152, 560]
+    if name <> "library" then m.libraryRows.itemSize = [1760, 380]
+    if name <> "library" then m.libraryRows.rowItemSpacing = [[26, 0]]
     Live_ShowPage(name = "live")
     Sports_ShowPage(name = "sports")
     Cal_ShowPage(name = "calendar")
@@ -90,7 +95,9 @@ sub focusPage()
         m.calPage.setFocus(true)
     else if m.page = "nutube"
         NuTube_Focus()
-    else if m.page = "library" or m.page = "folder"
+    else if m.page = "library"
+        if Bool_Of(m.libWasGrid, false) and m.libraryRows.visible then m.libraryRows.setFocus(true) else m.libBar.setFocus(true)
+    else if m.page = "folder"
         if m.libraryRows.visible
             m.libraryRows.setFocus(true)
         else
@@ -501,105 +508,6 @@ sub Srv_LibraryTiles(root as object)
             end for
         end if
     end for
-end sub
-
-function Library_ByKind(items as object) as object
-    order = ["movie", "series"]
-    groups = {}
-    for each e in items
-        if type(e) = "roAssociativeArray"
-            k = LCase(Str_Of(e.kind))
-            if k = "" then k = "other"
-            if not groups.DoesExist(k)
-                groups[k] = []
-                known = false
-                for each o in order
-                    if o = k then known = true
-                end for
-                if not known then order.Push(k)
-            end if
-            groups[k].Push(e)
-        end if
-    end for
-    rows = []
-    for each k in order
-        if groups.DoesExist(k)
-            title = TypePlural(k)
-            if k = "other" then title = L("Otros")
-            rows.Push({ title: title, items: groups[k] })
-        end if
-    end for
-    return rows
-end function
-
-sub buildLibrary()
-    m.libraryGrid = false
-    Grid_Layout()
-    root = CreateObject("roSGNode", "ContentNode")
-    rows = invalid
-    source = Track_LibSource(St_Integrations())
-    if source <> ""
-        cache = St_ReadFile("tlib_" + St_ActiveProfile().id)
-        if type(cache) = "roAssociativeArray" and Str_Of(cache.source) = source and type(cache.rows) = "roArray" then rows = cache.rows
-    end if
-    if rows = invalid then rows = Library_ByKind(St_Library())
-    pattern = Poster_Pattern("library")
-    for each r in rows
-        if type(r) = "roAssociativeArray" and type(r.items) = "roArray" and r.items.Count() > 0
-            row = root.createChild("ContentNode")
-            row.title = Str_Of(r.title)
-            for each e in r.items
-                if type(e) = "roAssociativeArray"
-                    poster = Str_Of(e.poster)
-                    fallback = ""
-                    if pattern <> ""
-                        custom = Poster_Custom(pattern, Str_Of(e.id), "", Str_Of(e.kind))
-                        if custom <> ""
-                            fallback = poster
-                            poster = custom
-                        end if
-                    end if
-                    Content_Item(row, {
-                        fallback: fallback
-                        title: Str_Of(e.name)
-                        poster: poster
-                        description: ""
-                        kind: Str_Of(e.kind)
-                        metaId: Str_Of(e.id)
-                        videoId: ""
-                        background: ""
-                        metaLine: TypeLabel(Str_Of(e.kind))
-                        episodeLabel: ""
-                        progress: 0.0
-                    })
-                end if
-            end for
-        end if
-    end for
-    Srv_LibraryTiles(root)
-    Cloud_LibraryRow(root)
-    prev = m.libraryRows.rowItemFocused
-    m.libraryRows.content = root
-    applyRowSizes(m.libraryRows)
-    if root.getChildCount() > 0
-        col = 0
-        rowAt = 0
-        if type(prev) = "roArray" and prev.Count() > 1
-            rowAt = prev[0]
-            col = prev[1]
-        end if
-        if rowAt < 0 or rowAt >= root.getChildCount() then rowAt = 0
-        last = root.getChild(rowAt).getChildCount() - 1
-        if col > last then col = last
-        if col < 0 then col = 0
-        m.libraryRows.jumpToRowItem = [rowAt, col]
-    end if
-    hasItems = root.getChildCount() > 0
-    m.libraryRows.visible = hasItems
-    m.libraryEmpty.text = L("Tu biblioteca está vacía. Abre cualquier título y elige Mi lista para guardarlo aquí.")
-    m.libraryEmpty.visible = not hasItems
-    m.hero.visible = hasItems
-    if hasItems then showHeroFor(getRowItem(m.libraryRows, m.libraryRows.jumpToRowItem))
 end sub
 
 function searchHasResults() as boolean
