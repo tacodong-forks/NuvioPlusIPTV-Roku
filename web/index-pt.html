@@ -86,7 +86,7 @@ li.item:first-child{border-top:0}
     <button data-tab="addons" class="on">Addons</button>
     <button data-tab="iptv" id="iptvTab" style="display:none">TV ao vivo</button>
     <button data-tab="catalogs">Cat&#225;logos</button>
-    <button data-tab="collections">Coleções</button>
+    <button data-tab="collections">Cole&#231;&#245;es</button>
     <button data-tab="profiles">Perfis</button>
     <button data-tab="settings">Ajustes</button>
     <button data-tab="account">Conta</button>
@@ -124,10 +124,10 @@ li.item:first-child{border-top:0}
 
   <section id="collections">
     <div class="card">
-      <h2>Nova coleção</h2>
+      <h2>Nova cole&#231;&#227;o</h2>
       <p class="hint" id="colHint"></p>
       <div class="row">
-        <input id="colName" maxlength="60" placeholder="Nome da coleção">
+        <input id="colName" maxlength="60" placeholder="Nome da cole&#231;&#227;o">
         <button class="btn" id="addCol">Criar</button>
       </div>
     </div>
@@ -462,15 +462,15 @@ function render() {
 let openFolder = '';
 
 function shapeName(v) {
-  return v === 'POSTER' ? 'Pôster' : v === 'LANDSCAPE' ? 'Horizontal' : 'Quadrado';
+  return v === 'POSTER' ? 'P\u00f4ster' : v === 'LANDSCAPE' ? 'Horizontal' : 'Quadrado';
 }
 
 function renderCollections() {
   const busy = document.activeElement;
   if (busy && $('#colList').contains(busy) && /INPUT|SELECT|TEXTAREA/.test(busy.tagName)) return;
   const cols = state.collections || [];
-  $('#colHint').textContent = state.linked ? 'As alterações também são salvas na sua conta do Nuvio, no perfil que você está usando.' : 'Entre no Nuvio para salvar as coleções na sua conta. Por enquanto, elas são salvas apenas neste Roku.';
-  const catOptions = '<option value="">Adicionar catálogo...</option>' + (state.catalogs || []).map(c => `<option value="${esc(c.key)}">${esc(c.name)} \u00b7 ${esc(c.kind)} \u00b7 ${esc(c.addon)}</option>`).join('');
+  $('#colHint').textContent = state.linked ? 'As altera\u00e7\u00f5es tamb\u00e9m s\u00e3o salvas na sua conta do Nuvio, no perfil que voc\u00ea est\u00e1 usando.' : 'Entre no Nuvio para salvar as cole\u00e7\u00f5es na sua conta. Por enquanto, elas s\u00e3o salvas apenas neste Roku.';
+  const catOptions = '<option value="">Adicionar cat\u00e1logo...</option>' + (state.catalogs || []).map(c => `<option value="${esc(c.key)}">${esc(c.name)} \u00b7 ${esc(c.kind)} \u00b7 ${esc(c.addon)}</option>`).join('');
   $('#colList').innerHTML = cols.length ? cols.map((c, ci) => `
     <div class="card">
       <div class="row">
@@ -503,7 +503,7 @@ function renderCollections() {
             </div>
             <div class="row mt"><label class="switch"><input type="checkbox" data-f="hideTitle" ${f.hideTitle ? 'checked' : ''}><span></span></label><span class="meta">Ocultar o nome na capa</span></div>
             <div class="row mt"><button class="btn" data-fld-save="${esc(key)}">Salvar pasta</button></div>
-            <ul class="mt">${f.sources.length ? f.sources.map((s, si) => `<li class="item"><div class="grow"><div class="meta" style="white-space:normal">${esc(s)}</div></div><div class="tools"><button class="icon danger" data-src-del="${esc(key)}" data-index="${si}" aria-label="Remover">&#10005;</button></div></li>`).join('') : '<li class="empty">Esta pasta ainda não tem catálogos.</li>'}</ul>
+            <ul class="mt">${f.sources.length ? f.sources.map((s, si) => `<li class="item"><div class="grow"><div class="meta" style="white-space:normal">${esc(s)}</div></div><div class="tools"><button class="icon danger" data-src-del="${esc(key)}" data-index="${si}" aria-label="Remover">&#10005;</button></div></li>`).join('') : '<li class="empty">Esta pasta ainda n\u00e3o tem cat\u00e1logos.</li>'}</ul>
             <select class="mt" data-src-add="${esc(key)}">${catOptions}</select>
           </div>` : ''}
         </li>`;
@@ -512,7 +512,7 @@ function renderCollections() {
         <input data-fld-name="${esc(c.id)}" maxlength="60" placeholder="Nome da nova pasta">
         <button class="btn ghost" data-fld-add="${esc(c.id)}">Adicionar</button>
       </div>
-    </div>`).join('') : '<div class="card"><p class="empty">Você ainda não tem coleções.</p></div>';
+    </div>`).join('') : '<div class="card"><p class="empty">Voc\u00ea ainda n\u00e3o tem cole\u00e7\u00f5es.</p></div>';
 }
 
 function colAct(op, extra) {
@@ -555,10 +555,10 @@ $('#colList').addEventListener('click', e => {
   if (d.colMove) colAct('moveCol', {col: d.colMove, delta: +d.delta});
   else if (d.colRename) {
     const c = (state.collections || []).find(x => x.id === d.colRename) || {};
-    const title = prompt('Novo nome da coleção', c.title || '');
+    const title = prompt('Novo nome da cole\u00e7\u00e3o', c.title || '');
     if (title && title.trim()) colAct('renameCol', {col: d.colRename, title: title.trim()});
   } else if (d.colDel) {
-    if (confirm('Excluir esta coleção e todas as suas pastas?')) colAct('delCol', {col: d.colDel});
+    if (confirm('Excluir esta cole\u00e7\u00e3o e todas as suas pastas?')) colAct('delCol', {col: d.colDel});
   } else if (d.fldAdd) {
     const input = document.querySelector(`[data-fld-name="${CSS.escape(d.fldAdd)}"]`);
     const title = input ? input.value.trim() : '';
