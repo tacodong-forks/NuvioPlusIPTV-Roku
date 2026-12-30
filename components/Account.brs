@@ -620,7 +620,9 @@ function Nuvio_LibraryPages(index as integer) as dynamic
     ids = {}
     offset = 0
     while true
-        page = Nuvio_Rpc("sync_pull_library", { p_profile_id: index, p_limit: 100, p_offset: offset })
+        ' Large pages: nearly every library comes in one answer, so nothing can be
+        ' missed between two and then be removed by the next save.
+        page = Nuvio_Rpc("sync_pull_library", { p_profile_id: index, p_limit: 1000, p_offset: offset })
         if type(page) <> "roArray" then return invalid
         if page.Count() = 0 then return rows
         before = rows.Count()
