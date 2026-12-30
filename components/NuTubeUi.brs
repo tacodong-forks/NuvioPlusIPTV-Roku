@@ -256,6 +256,14 @@ end sub
 sub NuTube_Do(params as object, key = "" as string)
     now = NuA_KeyOf(m.nutubeFor)
     if key <> "" and key <> now then return
+    ' A change to the account is finished before the next one starts.
+    if m.nutubeDo <> invalid and m.nutubeDo.params.kind = "do"
+        act = m.nutubeDo.params.act
+        if act <> "lists" and act <> "channelof"
+            Toast_Show(L("Cargando..."))
+            return
+        end if
+    end if
     params.kind = "do"
     params.pid = m.nutubeFor
     params.key = now
@@ -306,8 +314,7 @@ sub onNuTubeDo(event as object)
         return
     end if
     if r.error <> ""
-        ' Asked by the app itself, so nobody waits for it.
-        if r.act <> "mine" then Toast_Show(r.error)
+        Toast_Show(r.error)
         return
     end if
     if r.act = "channelof"
@@ -329,7 +336,7 @@ sub onNuTubeDo(event as object)
     said = { like: L("Te gusta este video."), dislike: L("No te gusta este video."), removelike: L("Se quitó tu valoración."), subscribe: L("Te suscribiste a {c}."), unsubscribe: L("Cancelaste la suscripción a {c}."), add: L("Guardado en {c}."), remove: L("Se quitó de {c}."), newlist: L("Guardado en {c}."), notinterested: L("YouTube te mostrará menos videos así."), deletelist: L("Se eliminó {c}.") }
     if said[r.act] <> invalid then Toast_Show(said[r.act].Replace("{c}", Str_Of(m.nutubeAsked.title)))
     if m.nutubePlayer <> invalid then NuTube_Tell(r)
-    if m.nutube = invalid or r.act = "mine" then return
+    if m.nutube = invalid then return
     if r.act = "deletelist" then NuSt_Unpin(m.nutubeAsked.id)
     if r.act = "deletelist" or r.act = "notinterested"
         m.nutube.callFunc("NuS_Do", { act: "gone", id: m.nutubeAsked.id })
@@ -548,7 +555,7 @@ function NuTube_Section() as object
     end if
     sec.rows.Push(Set_Row("nutube:account", L("Cuenta de YouTube"), L("Para ver tu inicio, suscripciones, historial y listas. Es solo para este perfil y se queda en este Roku."), text))
     sec.rows.Push(Set_Row("nutube:quality", L("Calidad"), L("La más alta que NuTube puede usar."), NuTube_QualityName(ToInt(p.quality, 0))))
-    sec.rows.Push(Set_Toggle("nutube:autoplay", L("Reproducir el siguiente video"), L("Al terminar un video sigue con uno relacionado."), Bool_Of(p.autoplay, true)))
+    sec.rows.Push(Set_Toggle("nutube:autoplay", L("Reproducir el siguiente video"), L("Al terminar un video sigue el próximo de la lista o uno relacionado."), Bool_Of(p.autoplay, true)))
     sec.rows.Push(Set_Row("nutube:blocked", L("Canales que no se muestran"), L("Elige uno para volver a mostrarlo."), NuSt_List("Blocked").Count().ToStr()))
     sec.rows.Push(Set_Toggle("nutube:light", L("Usar solo video H.264"), L("Actívalo si los videos se congelan o no empiezan. La calidad llega hasta 1080p."), Bool_Of(p.light, false)))
     sec.rows.Push(Set_Header(L("Historial")))

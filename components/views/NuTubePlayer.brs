@@ -46,6 +46,7 @@ function NuP_Do(c as object) as dynamic
     else if c.act = "focus"
         NuP_Focus()
     else if c.act = "stop"
+        NuP_Release()
         NuP_Save()
         m.over = true
         NuP_StopTasks()
@@ -67,10 +68,14 @@ end function
 sub NuP_Start(item as object, at = -1 as integer)
     NuP_Save()
     NuP_StopTasks()
+    ' A key still held belongs to the video before.
+    NuP_Release()
+    m.panel.callFunc("NuL_Do", { act: "release" })
     m.over = true
     m.watch.control = "stop"
     m.video.control = "stop"
     m.video.content = invalid
+    if m.item <> invalid and m.item.id <> item.id then m.looping = false
     m.item = item
     m.info = invalid
     m.place = 0
@@ -93,7 +98,8 @@ sub NuP_Start(item as object, at = -1 as integer)
     m.pending = -1
     m.onLine = false
     m.spot = "play"
-    m.detailsAt = 0
+    m.detailsAt = ""
+    m.waiting = false
     m.level = ""
     m.panel.visible = false
     m.caption.visible = false
@@ -150,7 +156,7 @@ sub onTask(event as object)
     task = event.getRoSGNode()
     if m.tasks[name] = invalid or not task.isSameNode(m.tasks[name]) then return
     ' The chat goes on sending its messages.
-    if name <> "chat" or r.over = true then m.tasks.Delete(name)
+    if name <> "chat" or r.over = true or r.error <> "" then m.tasks.Delete(name)
     if r.kind = "play"
         if r.error <> ""
             NuP_Fail(r.error)
@@ -176,7 +182,7 @@ sub onTask(event as object)
     else if r.kind = "h264"
         if r.error <> "" then NuP_Fail(r.error) else NuP_Open(r.url, Int(m.place))
     else if r.kind = "segments"
-        m.segments = r.segments
+        if type(r.segments) = "roArray" then m.segments = r.segments
         if m.bar.visible then NuB_Line()
     else if r.kind = "captions"
         m.pages = r.pages
@@ -185,7 +191,17 @@ sub onTask(event as object)
     else if r.kind = "comments" or r.kind = "replies"
         NuK_Thread(r)
     else if r.kind = "chat"
-        NuC_Add(r.lines)
+        if r.error <> "" then NuP_Note(r.error)
+        if type(r.lines) = "roArray" then NuC_Add(r.lines)
+    else if r.kind = "do"
+        ' Whether the account likes the video.
+        if r.act <> "mine" or r.error <> ""
+            m.mine = invalid
+        else
+            m.mine = r.mine
+            if m.mine = "" then m.mine = "INDIFFERENT"
+        end if
+        NuK_Refresh()
     else if r.kind = "details"
         if r.error <> "" then return
         m.details = r
@@ -238,6 +254,7 @@ sub NuP_Shorter()
 end sub
 
 sub NuP_Fail(reason as string)
+    NuP_Release()
     m.over = true
     m.caption.visible = false
     NuK_Close()
@@ -367,11 +384,12 @@ sub NuP_Ended()
     if it <> invalid then NuP_Go(it) else m.top.event = { action: "close" }
 end sub
 
-' The rest of a playlist, or the first related video not seen just before. A related
-' one only follows by itself when that's wanted.
+' The rest of a playlist, or the first related video not seen just before. By itself
+' (alone) only when that's wanted.
 function NuP_NextItem(alone = false as boolean) as dynamic
+    if alone and not Bool_Of(NuSt_Prefs().autoplay, true) then return invalid
     if m.queue.Count() > 0 then return m.queue[0]
-    if m.details = invalid or (alone and not Bool_Of(NuSt_Prefs().autoplay, true)) then return invalid
+    if m.details = invalid then return invalid
     for each it in m.details.related
         if not it.live and Nu_IndexOf(m.past, it.id) < 0 and it.id <> m.item.id then return it
     end for
@@ -644,7 +662,7 @@ end sub
 ' The remote only says when a key goes down and up, so holding it is counted here.
 sub onHeld()
     m.global.setField("uiAct", "NuTubePlayer.onHeld")
-    if m.keyDown = "" or m.panel.visible or not m.top.isInFocusChain() then return
+    if m.keyDown = "" or m.over or m.info = invalid or m.panel.visible or not m.top.isInFocusChain() then return
     NuP_Side(m.keyDown = "right")
     m.held.duration = 0.25
     if m.onLine then m.held.duration = 0.15

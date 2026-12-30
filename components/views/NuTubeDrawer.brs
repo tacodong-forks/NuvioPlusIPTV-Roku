@@ -4,6 +4,7 @@
 
 sub NuK_Open(level as string, c as object)
     m.level = level
+    m.waiting = false
     c.act = "open"
     m.panel.callFunc("NuL_Do", c)
     m.panel.visible = true
@@ -15,6 +16,7 @@ end sub
 sub NuK_Close()
     if not m.panel.visible then return
     m.level = ""
+    m.waiting = false
     m.panel.visible = false
     NuC_Paint()
     NuP_StopTask("comments")
@@ -147,7 +149,7 @@ end sub
 
 ' ---- About the video ----
 
-sub NuK_Details(focus = 0 as integer)
+sub NuK_Details(focus = "" as string)
     if m.info = invalid then return
     acc = NuA_Get(m.pid)
     m.key = ""
@@ -155,7 +157,7 @@ sub NuK_Details(focus = 0 as integer)
     ' Asked only now: it tells YouTube which video the account is looking at.
     if m.key <> "" and m.mine = invalid
         m.mine = ""
-        m.top.event = { action: "do", act: "mine", id: m.item.id, title: "" }
+        NuP_Ask("do", { kind: "do", act: "mine", id: m.item.id, pid: m.pid, key: m.key })
     end if
     who = Str_Of(m.item.c)
     subs = ""
@@ -167,7 +169,12 @@ sub NuK_Details(focus = 0 as integer)
     end if
     note = ""
     if m.key = "" then note = L("Inicia sesión en la página de NuTube para valorar o guardar.")
-    NuK_Open("details", { title: title, subtitle: Nu_Join([who, subs]), items: NuK_DetailItems(), focus: focus, wide: true, cards: true, note: note })
+    items = NuK_DetailItems()
+    at = 0
+    for i = 0 to items.Count() - 1
+        if items[i].id = focus then at = i
+    end for
+    NuK_Open("details", { title: title, subtitle: Nu_Join([who, subs]), items: items, focus: at, wide: true, cards: true, note: note })
 end sub
 
 function NuK_DetailItems() as object
@@ -256,6 +263,7 @@ sub NuK_Comments(newest as boolean)
     m.newest = newest
     m.thread = { items: [], more: "" }
     m.commentsAt = 0
+    m.asked_ = ""
     if newest then token = m.newestToken else token = m.details.comments
     NuK_Open("comments", { title: L("Comentarios"), items: [], wide: true, cards: true, busy: true, empty: L("Este video no tiene comentarios.") })
     NuP_Ask("comments", { kind: "comments", token: token })
@@ -287,7 +295,9 @@ sub NuK_Thread(r as object)
     if m.level <> r.kind then return
     if r.error <> ""
         NuP_Note(r.error)
-        m.panel.callFunc("NuL_Do", { act: "more", items: [] })
+        ' The next key near the end asks for the same part again.
+        if r.kind = "replies" then m.replies.more = m.asked_ else m.thread.more = m.asked_
+        m.panel.callFunc("NuL_Do", { act: "more", items: [], empty: r.error })
         return
     end if
     part = r.thread
@@ -313,7 +323,8 @@ sub NuK_Thread(r as object)
 end sub
 
 sub NuK_Replies(c as object)
-    m.replies = { more: c.open }
+    m.replies = { more: "" }
+    m.asked_ = ""
     NuK_Open("replies", { title: L("Respuestas"), subtitle: c.who + ": " + c.t, items: [], wide: true, cards: true, busy: true })
     NuP_Ask("replies", { kind: "replies", token: c.open })
 end sub
@@ -337,9 +348,7 @@ end function
 ' An answer about the account, passed on by the main scene.
 sub NuK_Did(r as object, asked as object)
     if m.item = invalid or Str_Of(asked.video) <> m.item.id then return
-    if r.act = "mine"
-        m.mine = r.mine
-    else if r.act = "like" or r.act = "dislike" or r.act = "removelike"
+    if r.act = "like" or r.act = "dislike" or r.act = "removelike"
         by = 0
         if r.act = "like" then by = 1 else if m.mine = "LIKE" then by = -1
         m.mine = "INDIFFERENT"
@@ -349,7 +358,8 @@ sub NuK_Did(r as object, asked as object)
             m.details.likes = (m.details.likes.ToInt() + by).ToStr()
         end if
     else if r.act = "lists"
-        if m.level = "details" and m.panel.visible then NuK_Lists(r)
+        ' Only for who is still waiting for them.
+        if m.waiting then NuK_Lists(r)
         return
     else if r.act = "add" or r.act = "remove"
         if m.level <> "lists" then return
@@ -378,9 +388,11 @@ sub onPanel(event as object)
     else if ev.act = "near"
         if m.level = "comments" and m.tasks.comments = invalid and m.thread.more <> ""
             NuP_Ask("comments", { kind: "comments", token: m.thread.more })
+            m.asked_ = m.thread.more
             m.thread.more = ""
         else if m.level = "replies" and m.tasks.replies = invalid and m.replies.more <> ""
             NuP_Ask("replies", { kind: "replies", token: m.replies.more })
+            m.asked_ = m.replies.more
             m.replies.more = ""
         end if
     else if ev.act = "left" or ev.act = "right"
@@ -408,7 +420,7 @@ end sub
 sub NuK_Pick(id as string, index as integer)
     level = m.level
     if level = "details"
-        m.detailsAt = index
+        m.detailsAt = id
         NuK_PickDetail(id)
     else if level = "captions"
         NuK_Close()
@@ -434,6 +446,7 @@ sub NuK_Pick(id as string, index as integer)
         if id.ToInt() <> NuSt_Speed()
             NuSt_SetPref("speed", id.ToInt())
             NuP_Message(L("Cargando..."))
+            NuP_Save()
             NuP_Open(m.url, Int(m.place))
             NuP_ShowBar()
         end if
@@ -474,12 +487,18 @@ end sub
 
 sub NuK_PickDetail(id as string)
     if id = "like" or id = "dislike"
+        ' Not known yet: this could take away a like.
+        if m.mine = ""
+            NuP_Note(L("Cargando..."))
+            return
+        end if
         act = id
         if m.mine = UCase(id) then act = "removelike"
         m.top.event = { action: "do", act: act, id: m.item.id, title: "" }
     else if id = "subscribe" or id = "unsubscribe"
         m.top.event = { action: "do", act: id, id: m.item.ci, title: Str_Of(m.item.c) }
     else if id = "lists"
+        m.waiting = true
         m.top.event = { action: "do", act: "lists", id: m.item.id, title: "" }
     else if id = "follow"
         m.top.event = { action: "follow", id: m.item.ci, title: Str_Of(m.item.c) }

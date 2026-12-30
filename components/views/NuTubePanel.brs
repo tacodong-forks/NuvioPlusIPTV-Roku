@@ -29,10 +29,21 @@ function NuL_Do(c as object) as dynamic
             NuL_Row(it)
         end for
         m.busy.visible = false
+        if c.empty <> invalid then m.emptyText = c.empty
         NuL_Empty()
         NuL_Paint()
+        if c.items.Count() = 0 then m.near = -1
     else if c.act = "rows"
+        ' The same row keeps the focus when others come before it.
+        was = ""
+        if m.index < m.items.Count() then was = Str_Of(m.items[m.index].id)
         m.items = c.items
+        for i = 0 to m.items.Count() - 1
+            if was <> "" and Str_Of(m.items[i].id) = was
+                m.index = i
+                exit for
+            end if
+        end for
         m.rows.removeChildrenIndex(m.rows.getChildCount(), 0)
         m.nodes = []
         m.height = 0
@@ -84,6 +95,7 @@ sub NuL_Open(c as object)
     m.empty.width = inner
     m.busy.translation = [m.w / 2 - 28, y + 60]
     m.busy.visible = c.busy = true
+    m.items = []
     m.index = 0
     m.scroll = 0
     m.near = -1
