@@ -3,6 +3,8 @@ sub BrowseVod_Init()
     m.vodBar = m.top.findNode("browseVodBar")
     m.vodCats = Cjk_List(m.top.findNode("browseVodCategories"))
     m.vodRows = m.top.findNode("browseVodRows")
+    m.global.observeField("accent", "BrowseVod_Accent")
+    BrowseVod_Accent()
     m.vodStatus = m.top.findNode("browseVodStatus")
     m.vodCaption = m.top.findNode("browseVodCaption")
     m.vodButtons = m.top.findNode("browseVodButtons")
@@ -264,3 +266,7 @@ function BrowseVod_Key(key as string) as boolean
     BrowseVod_Focus()
     return true
 end function
+
+sub BrowseVod_Accent()
+    m.vodRows.focusBitmapBlendColor = m.global.accent
+end sub
