@@ -1212,7 +1212,12 @@ sub Comment_Node(c as object, i as integer)
     Cjk_Text(user, Str_Of(c.user))
     parts = []
     if ToInt(c.rating, 0) > 0 then parts.Push(ToInt(c.rating, 0).ToStr() + "/10")
-    if ToInt(c.likes, 0) > 0 then parts.Push(L("{n} me gusta").Replace("{n}", ToInt(c.likes, 0).ToStr()))
+    likes = ToInt(c.likes, 0)
+    if likes = 1
+        parts.Push(L("1 me gusta"))
+    else if likes > 1
+        parts.Push(L("{n} me gusta").Replace("{n}", likes.ToStr()))
+    end if
     if Str_Of(c.date) <> "" then parts.Push(Fmt_Date(Str_Of(c.date)))
     if Bool_Of(c.translated, false) then parts.Push(L("Traducido"))
     meta = g.createChild("Label")
