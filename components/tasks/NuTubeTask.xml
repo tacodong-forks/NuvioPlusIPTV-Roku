@@ -10,5 +10,6 @@
     <script type="text/brightscript" uri="pkg:/components/Http.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeWatch.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/NuTubeTask.brs" />
 </component>

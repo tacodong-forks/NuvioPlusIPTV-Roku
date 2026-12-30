@@ -150,6 +150,9 @@ function NuA_Tile(v as dynamic) as dynamic
         it.live = Instr(1, style, "LIVE") > 0
         if not it.live and Nu_IsClock(length) then it.l = length
         it.p = Nu_Thumb(id)
+        ' What asks for YouTube's own menu of it.
+        held = Nu_At(v, "onLongPressCommand.showEngagementPanelEndpoint")
+        if Str_Of(Nu_At(held, "identifier.tag")) = "PAcontext_menu" then it.menu = Str_Of(Nu_At(held, "globalConfiguration.params"))
         ' How much of it the account has watched, in percent.
         seen = ToInt(Nu_Find(marks, "percentDurationWatched"), 0)
         if seen > 0
@@ -187,6 +190,16 @@ function NuA_Tiles(node as dynamic, limit as integer) as object
         end if
     end for
     return out
+end function
+
+' "Not interested" in that menu: the only entry that tells YouTube something right
+' away. "Don't recommend channel" asks first, so its own is deeper. "" without one.
+function NuA_Unwanted(reply as dynamic) as string
+    for each row in Nu_All(reply, "listItemViewModel", [])
+        token = Str_Of(Nu_At(row, "rendererContext.commandContext.onTap.innertubeCommand.feedbackEndpoint.feedbackToken"))
+        if token <> "" then return token
+    end for
+    return ""
 end function
 
 ' Titled rows, then everything else as one list: { shelves: [{ t, items }], items }.
@@ -366,20 +379,6 @@ function Nu_CommentsToken(reply as dynamic) as string
         if Nu_Obj(s) and Str_Of(s.sectionIdentifier) = "comment-item-section" then return Nu_Token(s)
     end for
     return ""
-end function
-
-function Nu_Comments(reply as dynamic) as string
-    out = []
-    for each c in Nu_All(Nu_At(reply, "frameworkUpdates"), "commentEntityPayload", [])
-        text = Str_Of(Nu_At(c, "properties.content.content"))
-        if text <> "" and out.Count() < 30
-            head = [Str_Of(Nu_At(c, "author.displayName")), Str_Of(Nu_At(c, "properties.publishedTime"))]
-            likes = Str_Of(Nu_At(c, "toolbar.likeCountNotliked")).Trim()
-            if likes <> "" and likes <> "0" then head.Push(L("{n} me gusta").Replace("{n}", likes))
-            out.Push(Nu_Join(head) + Chr(10) + Left(text, 900))
-        end if
-    end for
-    return out.Join(Chr(10) + Chr(10))
 end function
 
 ' ---- YouTube's list of versions ----

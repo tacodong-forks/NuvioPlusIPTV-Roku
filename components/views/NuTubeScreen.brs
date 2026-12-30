@@ -71,6 +71,16 @@ function NuS_Do(c as object) as dynamic
         if page <> invalid then return m.pages.Count().ToStr() + page.kind + Str_Of(page.id) + Str_Of(page.query) + "/" + Str_Of(page.tab)
     else if c.act = "subs"
         NuS_Chips()
+    else if c.act = "gone"
+        ' A card YouTube was told about, or a deleted playlist.
+        for each name in m.tabs
+            saved = m.tabs[name]
+            saved.items = Nu_Without(saved.items, c.id)
+            for each s in saved.shelves
+                s.items = Nu_Without(s.items, c.id)
+            end for
+        end for
+        if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Home()
     else if c.act = "acted"
         ' A subscription or a playlist changed.
         m.tabs.Delete("subscriptions")
@@ -426,6 +436,11 @@ sub NuS_Home()
     saved = m.tabs[page.tab]
     if NuS_OwnTab(page.tab) and not signed then saved = invalid
     if page.tab = "home"
+        pins = []
+        for each p in NuSt_List("Pins")
+            pins.Push({ kind: "playlist", id: p.id, t: Str_Of(p.t), p: Str_Of(p.p), c: "", n: "", l: "", live: false, own: p.own = true })
+        end for
+        NuS_HomeRow(root, L("Listas fijadas"), pins)
         seen = []
         for each h in NuSt_VisibleHistory()
             if seen.Count() < 20 and Str_Of(h.id) <> ""
