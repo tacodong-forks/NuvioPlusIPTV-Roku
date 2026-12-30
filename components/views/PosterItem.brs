@@ -103,8 +103,6 @@ sub onContent()
     m.global.setField("uiAct", "PosterItem.onContent")
     item = m.top.itemContent
     if item = invalid then return
-    m.nativeFocus = item.hasField("nativeFocus")
-    if m.nativeFocus then m.ring.visible = false
     if m.global.hasField("expandShift") then applyShift()
     if item.hasField("watched") and (m.watchItem = invalid or not item.isSameNode(m.watchItem))
         if m.watchItem <> invalid then m.watchItem.unobserveFieldScoped("watched")
@@ -323,7 +321,6 @@ sub onWatched()
 end sub
 
 sub onItemFocus()
-    if m.nativeFocus = true then return
     m.global.setField("uiAct", "PosterItem.onItemFocus")
     if m.top.focusPercent > 0.001 then m.gotPercent = true
     item = m.top.itemHasFocus

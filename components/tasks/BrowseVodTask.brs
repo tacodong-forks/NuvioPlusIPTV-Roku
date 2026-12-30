@@ -30,8 +30,7 @@ function BrowseVod_Content(items as object) as object
     root = CreateObject("roSGNode", "ContentNode")
     for i = 0 to items.Count() - 1
         if i mod 7 = 0 then row = root.createChild("ContentNode")
-        item = Content_Item(row, items[i])
-        item.addFields({ nativeFocus: true })
+        Content_Item(row, items[i])
     end for
     return root
 end function
