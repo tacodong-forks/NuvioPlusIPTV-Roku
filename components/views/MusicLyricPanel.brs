@@ -74,7 +74,7 @@ sub onLyricsData()
         text = L("Reproduce una canción para ver su letra.")
         if status = "loading" then text = L("Cargando letras…")
         if status = "empty" then text = L("No se encontraron letras para esta canción.")
-        if status = "unavailable" then text = L("Las letras no están disponibles en esta versión.")
+        if status = "failed" then text = L("No se pudieron cargar las letras.")
         Cjk_Text(m.notice, text)
     end if
     onLyricsFocus()

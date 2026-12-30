@@ -16,6 +16,7 @@
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLyrics.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/MusicNowLyrics.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/MusicNow.brs" />
     <children>

@@ -238,7 +238,7 @@ function MuN_Open(row as string) as boolean
         end for
         return false
     end if
-    if row = "lyricAction" then return m.lyric.visible
+    if row = "lyricAction" then return m.lyric.visible and m.canvasButton.g.visible
     if row = "lyricRead" then return m.lyric.visible and m.lyric.canScroll
     if row = "list" then return m.tab = "next" and m.count > 0
     return true
@@ -257,6 +257,7 @@ function MuN_Focus(unused = invalid as dynamic) as dynamic
 end function
 
 function MuN_Leave(unused = invalid as dynamic) as dynamic
+    MuN_LyricsStop()
     m.top.player = invalid
     m.tick.control = "stop"
     return invalid
@@ -439,7 +440,7 @@ end sub
 
 sub MuN_Press()
     if m.row = "lyricAction"
-        MuN_LyricsExpand(not m.lyricExpanded)
+        if not MuN_LyricsRetry() then MuN_LyricsExpand(not m.lyricExpanded)
     else if m.row = "keys"
         MuN_Tell(m.keyList[m.at.keys].id)
     else if m.row = "modes"

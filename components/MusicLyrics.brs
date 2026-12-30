@@ -80,3 +80,78 @@ function MuL_Line(lines as object, ms as integer) as integer
     end while
     return low - 1
 end function
+
+' ---- Which lyrics belong to a song ----
+
+' A YouTube title as a lyrics list knows it. Only credits and packaging go; what
+' names another recording (remix, live, acoustic) stays, or the words would be of
+' another song.
+function MuL_Name(title as string) as string
+    name = title
+    for each p in ["\s*[(\[]\s*(feat|ft|featuring|with)\b[^)\]]*[)\]]", "\s+(feat|ft|featuring)\.?\s+.*$", "\s*[(\[]\s*(official\s*)?(music\s*)?(video|audio|visuali[sz]er|lyrics?\s*video|lyrics?|m/?v|hd|hq|4k)\s*[)\]]", "\s*[(\[]\s*official\s*[)\]]"]
+        name = CreateObject("roRegex", p, "i").ReplaceAll(name, " ")
+    end for
+    name = CreateObject("roRegex", "\s+", "").ReplaceAll(name, " ").Trim()
+    if name = "" then return title.Trim()
+    return name
+end function
+
+' The first of the artists: the lists are filed under one.
+function MuL_Artist(artist as string) as string
+    name = artist.Trim()
+    if Right(name, 8) = " - Topic" then name = Left(name, name.Len() - 8).Trim()
+    for each cut in [", ", " & ", " feat. ", " ft. ", " x "]
+        at = Instr(1, name, cut)
+        if at > 1 then name = Left(name, at - 1).Trim()
+    end for
+    return name
+end function
+
+' "3:45" in seconds.
+function MuL_Seconds(clock as string) as integer
+    total = 0
+    for each part in clock.Split(":")
+        total = total * 60 + Val(part, 10)
+    end for
+    return total
+end function
+
+' Lower case letters and digits only, to compare names.
+function MuL_Bare(text as string) as string
+    return CreateObject("roRegex", "[\s\-_.,'’`!?()\[\]:&/" + Chr(34) + "]+", "").ReplaceAll(LCase(text), "")
+end function
+
+' The best of LRCLIB's answers. Timed lyrics only from a recording just as long,
+' or they would drift; without the length nothing timed is sure enough.
+function MuL_Pick(hits as dynamic, title as string, seconds as integer) as dynamic
+    if type(hits) <> "roArray" then return invalid
+    wanted = MuL_Bare(title)
+    best = invalid
+    bestOff = 99999.0
+    bestTimed = false
+    for each h in hits
+        if type(h) = "roAssociativeArray" and MuL_Bare(Str_Of(h.trackName)) = wanted
+            off = 99999.0
+            if seconds > 0 and h.duration <> invalid then off = Abs(h.duration - seconds)
+            timed = Str_Of(h.syncedLyrics) <> "" and off <= 3
+            usable = timed or (Str_Of(h.plainLyrics) <> "" and (off <= 20 or seconds = 0))
+            if usable and ((timed and not bestTimed) or (timed = bestTimed and off < bestOff) or best = invalid)
+                best = h
+                bestOff = off
+                bestTimed = timed
+            end if
+        end if
+    end for
+    if best = invalid then return invalid
+    if bestTimed then return { text: best.syncedLyrics, timed: true }
+    return { text: best.plainLyrics, timed: false }
+end function
+
+' Where YouTube Music keeps a song's lyrics page: its second tab.
+function MuL_PageId(reply as dynamic) as string
+    for each one in Nu_All(reply, "tabRenderer", [])
+        id = Nu_At(one, "endpoint.browseEndpoint.browseId")
+        if IsStr(id) and Left(id, 4) = "MPLY" then return id
+    end for
+    return ""
+end function
