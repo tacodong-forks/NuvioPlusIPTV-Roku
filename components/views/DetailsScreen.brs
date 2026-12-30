@@ -59,20 +59,17 @@ end sub
 
 sub startTrailer()
     m.global.setField("uiAct", "DetailsScreen.startTrailer")
-    t = m.top.trailer
-    if t = invalid or Str_Of(t.url) = "" or not m.top.visible or not m.top.isInFocusChain() or m.opts.visible or m.zone <> "buttons" or Sound_Music() then return
-    m.wantVideo = true
-    m.video.content = Trailer_Content(t)
-    m.video.control = "play"
+    if m.trClip = invalid then Tr_Start(m.top.trailer, false)
 end sub
+
+function Tr_Allowed() as boolean
+    return m.top.visible and m.top.isInFocusChain() and not m.opts.visible and m.zone = "buttons"
+end function
 
 sub onTrailerState()
     if m.global.hasField("uiAct") then m.global.setField("uiAct", "DetailsScreen.onTrailerState")
     state = m.video.state
-    if state = "playing" and (not Bool_Of(m.wantVideo, false) or not m.top.visible)
-        m.video.control = "stop"
-        return
-    end if
+    if Tr_State(state) then return
     if state = "playing"
         m.video.visible = true
         m.hero.videoMode = true
@@ -83,19 +80,16 @@ sub onTrailerState()
         m.statusLabel.visible = false
         m.trailerHint.visible = true
         m.top.trailerPlaying = true
-    else if state = "finished" or state = "error" or state = "stopped"
-        endTrailer()
     end if
 end sub
 
 sub stopTrailer()
     m.trailerTimer.control = "stop"
-    m.wantVideo = false
-    m.video.control = "stop"
-    endTrailer()
+    Tr_Stop()
+    Tr_Ended(false)
 end sub
 
-sub endTrailer()
+sub Tr_Ended(failed as boolean)
     m.video.visible = false
     m.hero.videoMode = false
     m.hero.visible = true
@@ -925,7 +919,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         stopTrailer()
         ' The buttons were hidden: OK would press one nobody saw.
         if key = "back" or key = "OK" or key = "options" or key = "play" then return true
-    else if Bool_Of(m.wantVideo, false)
+    else if m.trClip <> invalid
         stopTrailer()
     end if
     t = m.top.trailer
@@ -1264,6 +1258,7 @@ function Ep_Overview(e as object, spoil as boolean) as string
 end function
 
 sub Det_Focus()
+    if m.trClip <> invalid and not Tr_Allowed() then stopTrailer()
     paint()
     paintLower()
 end sub

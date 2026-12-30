@@ -3,25 +3,30 @@ sub init()
 end sub
 
 sub execute()
-    result = invalid
-    local = Trailer_List(m.top.localYt)
-    if local.Count() = 0 and m.top.imdb <> "" then local = Trailer_TmdbLocal(m.top.imdb, m.top.kind)
-    for each id in local
-        if result = invalid then result = Trailer_YouTube(id)
-    end for
-    if result = invalid and m.top.imdb <> "" then result = Trailer_Imdb(m.top.imdb)
-    if result = invalid
-        for each url in Trailer_List(m.top.urls)
-            if result = invalid and LCase(Left(url, 4)) = "http" then result = { url: url, format: Stream_Format(url), headers: [], source: "direct" }
-        end for
+    candidates = m.top.candidates
+    if not m.top.retry
+        local = Trailer_List(m.top.localYt)
+        if local.Count() = 0 and m.top.imdb <> "" then local = Trailer_TmdbLocal(m.top.imdb, m.top.kind)
+        candidates = Trailer_Sources(local, m.top.imdb, Trailer_List(m.top.urls), Trailer_List(m.top.ytIds))
     end if
-    if result = invalid
-        for each id in Trailer_List(m.top.ytIds)
-            if result = invalid then result = Trailer_YouTube(id)
-        end for
-    end if
-    if result = invalid then result = { url: "" }
-    m.top.result = result
+    while candidates.Count() > 0
+        candidate = candidates.Shift()
+        value = candidate.value
+        result = invalid
+        if candidate.source = "youtube"
+            result = Trailer_YouTube(value)
+        else if candidate.source = "imdb"
+            result = Trailer_Imdb(value)
+        else if candidate.source = "direct"
+            result = { url: value, format: Stream_Format(value), headers: [], source: "direct" }
+        end if
+        if result <> invalid
+            result.remaining = candidates
+            m.top.result = result
+            return
+        end if
+    end while
+    m.top.result = { url: "" }
 end sub
 
 function Trailer_TmdbLocal(imdb as string, kind as string) as object
@@ -187,17 +192,14 @@ function Yt_Player(id as string, c as object, cfg as object) as object
     d = r.json
     if type(d) <> "roAssociativeArray" then return out
     if type(d.error) = "roAssociativeArray"
-        out.note = "HTTP " + r.code.ToStr() + " " + Str_Of(d.error.status) + " " + Left(Str_Of(d.error.message), 60)
         return out
     end if
     status = ""
-    reason = ""
     if type(d.playabilityStatus) = "roAssociativeArray"
         status = Str_Of(d.playabilityStatus.status)
-        reason = Str_Of(d.playabilityStatus.reason)
     end if
     if status <> "" and status <> "OK"
-        out.note = (status + " " + Left(reason, 40)).Trim()
+        out.note = status
         return out
     end if
     sd = d.streamingData
@@ -227,13 +229,4 @@ function Yt_Player(id as string, c as object, cfg as object) as object
     out.note = "OK mp4"
     out.result = { url: best.url, format: "mp4", headers: playHeaders, source: "youtube" }
     return out
-end function
-
-function Trailer_YtId(raw as string) as string
-    text = raw.Trim()
-    if CreateObject("roRegex", "^[A-Za-z0-9_-]{11}$", "").IsMatch(text) then return text
-    re = CreateObject("roRegex", "(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:.*v=|v/|embed/|shorts/|live/))([A-Za-z0-9_-]{11})", "i")
-    found = re.Match(text)
-    if found.Count() > 1 then return found[1]
-    return ""
 end function

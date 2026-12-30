@@ -12,6 +12,7 @@ sub init()
     m.slow.observeField("fire", "onSlow")
     m.seekTimer.observeField("fire", "onSeekTimer")
     if m.global.hasField("musicTaken") then m.global.observeField("musicTaken", "onTaken")
+    if m.global.hasField("musicReturned") then m.global.observeField("musicReturned", "onReturned")
     m.limit = 500
     if App_Lite() then m.limit = 200
     m.musicPid = Str_Of(St_ActiveProfile().id)
@@ -101,6 +102,7 @@ sub MuP_Status(status as string, message = "" as string)
 end sub
 
 function MuP_Do(c as object) as dynamic
+    if c.act = "queue" or c.act = "toggle" or c.act = "pause" or c.act = "resume" or c.act = "next" or c.act = "previous" or c.act = "jump" or c.act = "stop" then m.resumeTaken = invalid
     if c.act = "queue"
         out = []
         for i = m.index + 1 to m.queue.Count() - 1
@@ -556,6 +558,8 @@ end sub
 ' A film, a channel or a trailer started. Music keeps its place.
 sub onTaken()
     m.global.setField("uiAct", "MusicPlayer.onTaken")
+    m.resumeTaken = invalid
+    if m.status = "playing" or m.status = "loading" then m.resumeTaken = m.global.musicTaken
     if m.status = "idle" then return
     if m.status <> "playing" and m.status <> "loading" and not m.loaded then return
     m.startAt = m.top.at
@@ -564,4 +568,12 @@ sub onTaken()
     m.wanted = false
     if m.status <> "error" then MuP_Status("paused")
     MuP_Keep()
+end sub
+
+' Resume only the song that was interrupted by this trailer, not a manual pause.
+sub onReturned()
+    if m.resumeTaken = invalid or m.status <> "paused" then return
+    if m.global.musicReturned <> m.resumeTaken or m.global.musicTaken <> m.resumeTaken then return
+    m.resumeTaken = invalid
+    MuP_Resume()
 end sub

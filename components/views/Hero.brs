@@ -18,6 +18,7 @@ sub init()
     m.descBase = { y: 392, lines: 3, height: 130 }
     m.video = m.top.findNode("video")
     m.video.observeField("state", "onVideoState")
+    m.top.observeField("visible", "onTrailerVisible")
     m.title.font.size = 64
     m.logo.observeField("loadStatus", "onLogoStatus")
     m.bgNext = m.top.createChild("Poster")
@@ -350,37 +351,39 @@ end function
 sub onTrailer()
     m.global.setField("uiAct", "Hero.onTrailer")
     t = m.top.trailer
-    if t = invalid or Str_Of(t.url) = "" or Sound_Music()
-        m.wantVideo = false
-        m.video.control = "stop"
-        m.video.visible = false
-        m.backdrop.visible = not m.top.videoMode
-        Hero_Immersive(false)
-        return
-    end if
-    m.wantVideo = true
+    Tr_Stop()
+    Tr_Ended(false)
+    if t = invalid or Str_Of(t.url) = "" then return
     m.full = Bool_Of(t.full, false)
     Hero_VideoBox()
-    m.video.mute = m.top.muted
-    m.video.content = Trailer_Content(t)
-    m.video.control = "play"
+    Tr_Start(t, m.top.muted)
+end sub
+
+sub onTrailerVisible()
+    if m.top.visible or m.trClip = invalid then return
+    Tr_Stop()
+    Tr_Ended(false)
+end sub
+
+function Tr_Allowed() as boolean
+    if not m.top.visible then return false
+    if not m.full then return true
+    return m.top.getScene().callFunc("Home_TrailerAllowed") = true
+end function
+
+sub Tr_Ended(failed as boolean)
+    m.video.visible = false
+    m.backdrop.visible = not m.top.videoMode
+    Hero_Immersive(false)
 end sub
 
 sub onVideoState()
     m.global.setField("uiAct", "Hero.onVideoState")
-    state = m.video.state
-    if state = "playing" and not Bool_Of(m.wantVideo, false)
-        m.video.control = "stop"
-        return
-    end if
-    if state = "playing"
+    if Tr_State(m.video.state) then return
+    if m.video.state = "playing"
         m.video.visible = true
         m.backdrop.visible = false
         if m.full then Hero_Immersive(true)
-    else if state = "finished" or state = "error" or state = "stopped"
-        m.video.visible = false
-        m.backdrop.visible = not m.top.videoMode
-        Hero_Immersive(false)
     end if
 end sub
 

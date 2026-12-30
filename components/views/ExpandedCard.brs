@@ -129,8 +129,7 @@ sub onOpen()
     if not m.top.open
         setShift(0)
         m.grow.control = "stop"
-        m.wantVideo = false
-        m.video.control = "stop"
+        Tr_Stop()
         m.video.visible = false
         m.caps.visible = false
         m.top.visible = false
@@ -139,31 +138,23 @@ end sub
 
 sub onTrailer()
     m.global.setField("uiAct", "ExpandedCard.onTrailer")
-    t = m.top.trailer
-    if t = invalid or Str_Of(t.url) = "" or not m.top.visible or Sound_Music()
-        m.wantVideo = false
-        m.video.control = "stop"
-        m.video.visible = false
-        return
-    end if
-    m.wantVideo = true
-    m.video.mute = m.top.muted
-    m.video.content = Trailer_Content(t)
-    m.video.control = "play"
+    Tr_Stop()
+    Tr_Ended(false)
+    Tr_Start(m.top.trailer, m.top.muted)
+end sub
+
+function Tr_Allowed() as boolean
+    return m.top.open and m.top.visible and m.top.getScene().callFunc("Home_TrailerAllowed") = true
+end function
+
+sub Tr_Ended(failed as boolean)
+    m.video.visible = false
+    m.caps.visible = Mask_NeedCaps()
 end sub
 
 sub onVideoState()
     m.global.setField("uiAct", "ExpandedCard.onVideoState")
-    state = m.video.state
-    if state = "playing" and (not Bool_Of(m.wantVideo, false) or not m.top.open)
-        m.video.control = "stop"
-        m.video.visible = false
-        return
-    end if
-    if state = "playing"
-        m.video.visible = true
-    else if state = "finished" or state = "error"
-        m.video.visible = false
-    end if
+    if Tr_State(m.video.state) then return
+    if m.video.state = "playing" then m.video.visible = true
     m.caps.visible = Mask_NeedCaps()
 end sub
