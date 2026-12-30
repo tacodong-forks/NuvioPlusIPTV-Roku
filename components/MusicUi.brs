@@ -12,6 +12,13 @@ sub Music_Apply()
     pid = Str_Of(St_ActiveProfile().id)
     if on and m.musicFor = pid then return
     m.musicFor = pid
+    m.musicPaused = false
+    if m.sheet.visible and Left(Str_Of(m.sheetHandler), 5) = "music"
+        m.sheet.visible = false
+        m.sheet.setFocus(false)
+        m.sheetHandler = ""
+        m.sheetData = invalid
+    end if
     Music_CloseNow()
     if m.musicPlayer <> invalid
         m.musicPlayer.unobserveField("state")
@@ -21,6 +28,7 @@ sub Music_Apply()
         m.global.musicSong = ""
     end if
     if m.music <> invalid
+        m.music.unobserveField("event")
         m.music.callFunc("MuS_Do", { act: "stop" })
         m.top.removeChild(m.music)
         m.music = invalid
@@ -28,10 +36,13 @@ sub Music_Apply()
     end if
 end sub
 
+function Music_IsCurrent() as boolean
+    return m.musicFor = Str_Of(St_ActiveProfile().id)
+end function
+
 ' Another profile was chosen elsewhere: its music isn't this one's.
 sub Music_ProfileCheck()
-    if m.musicFor = invalid or m.musicFor = Str_Of(St_ActiveProfile().id) then return
-    if m.sheet.visible and Left(Str_Of(m.sheetHandler), 5) = "music" then Sheet_Close()
+    if m.musicFor = invalid or Music_IsCurrent() then return
     Music_Apply()
     if m.page = "music" and not Music_On() then showPage("home")
     if not overlayOpen() then focusPage()
@@ -125,7 +136,7 @@ end function
 ' The remote's play button, on any page: true when it was for the music.
 function Music_PlayKey() as boolean
     ' Live TV's small player has the sound there.
-    if m.musicPlayer = invalid or m.page = "live" then return false
+    if m.musicPlayer = invalid or m.page = "live" or not Music_IsCurrent() then return false
     s = m.musicPlayer.state
     if s.song = invalid then return false
     playing = s.status = "playing" or s.status = "loading"
@@ -142,10 +153,11 @@ function Music_PlayKey() as boolean
     return true
 end function
 
-sub onMusicEvent()
+sub onMusicEvent(event as object)
     m.lastAct = "onMusicEvent"
-    if m.music = invalid then return
-    ev = m.music.event
+    if m.music = invalid or not Music_IsCurrent() then return
+    if not event.getRoSGNode().isSameNode(m.music) then return
+    ev = event.getData()
     if ev = invalid then return
     if ev.action = "nav"
         focusNav()
@@ -167,10 +179,11 @@ sub onMusicEvent()
     end if
 end sub
 
-sub onMusicNow()
+sub onMusicNow(event as object)
     m.lastAct = "onMusicNow"
-    if m.musicNow = invalid then return
-    ev = m.musicNow.event
+    if m.musicNow = invalid or not Music_IsCurrent() then return
+    if not event.getRoSGNode().isSameNode(m.musicNow) then return
+    ev = event.getData()
     if ev = invalid then return
     if ev.action = "close"
         Music_CloseNow()
@@ -208,6 +221,10 @@ end sub
 
 function Music_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 5) <> "music" then return false
+    if not Music_IsCurrent()
+        Music_ProfileCheck()
+        return true
+    end if
     if choice = "play"
         Music_Play({ act: "play", songs: [data], index: 0, radio: true })
     else if choice = "after" or choice = "last"
