@@ -55,6 +55,7 @@ function MuS_Do(c as object) as dynamic
         if m.pages.Count() = 0
             MuS_Push({ kind: "home", id: "" })
         else if MuS_Page().kind = "home"
+            if m.zone = "top" then m.topAt = 0
             MuS_Home()
         end if
     else if c.act = "search"

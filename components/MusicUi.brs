@@ -115,6 +115,13 @@ sub Music_Tell(act as string)
     if m.musicPlayer <> invalid then m.musicPlayer.callFunc("MuP_Do", { act: act })
 end sub
 
+' Pages, Settings and a title's page; not over a video or a menu.
+function Music_KeyHere() as boolean
+    if not overlayOpen() then return true
+    if not m.settingsOpen and not m.detailsOpen then return false
+    return not (m.ambient.active or m.sheet.visible or m.ratePanel.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.nutubePlayer <> invalid)
+end function
+
 ' The remote's play button, on any page: true when it was for the music.
 function Music_PlayKey() as boolean
     ' Live TV's small player has the sound there.

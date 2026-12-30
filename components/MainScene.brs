@@ -1575,8 +1575,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         focusCurrent()
         return true
     end if
+    if key = "play" and Music_KeyHere() and Music_PlayKey() then return true
     if overlayOpen() then return false
-    if key = "play" and Music_PlayKey() then return true
     if m.area = "nav"
         if key = "options"
             openSettings()

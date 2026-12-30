@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/Music.brs
+' uses: components/Store.brs components/Util.brs components/I18n.brs components/NuTube.brs components/Music.brs
 sub Main()
     ok = true
     artist = { text: "Daft Punk", navigationEndpoint: { browseEndpoint: { browseId: "UC1" } } }
@@ -48,6 +48,9 @@ sub Main()
     q = Chr(34)
     text = "#EXTM3U|#EXT-X-MEDIA:URI='poor',TYPE=AUDIO,GROUP-ID='233',DEFAULT=YES|#EXT-X-MEDIA:URI='good',TYPE=AUDIO,GROUP-ID='234',DEFAULT=YES|#EXT-X-MEDIA:URI='subs',TYPE=SUBTITLES,GROUP-ID='s'".Replace("'", q).Replace("|", Chr(10))
     ok = Check("sound", Mu_Sound(text) + Mu_Sound(text.Replace("234", "235")).Len().ToStr() + Mu_Sound("#EXTM3U"), "good4") and ok
+
+    ' What's kept when the Roku clears its files: the newest that fit
+    ok = Check("kept", St_KeepText([{ id: "a" }, { id: "b" }, { id: "c" }], 24) + St_KeepText([], 24), FormatJson([{ id: "a" }, { id: "b" }])) and ok
 
     ' The queue
     ok = Check("next", Mu_NextIndex(0, 3, "off", false).ToStr() + Mu_NextIndex(2, 3, "off", true).ToStr() + Mu_NextIndex(2, 3, "all", false).ToStr() + Mu_NextIndex(1, 3, "one", false).ToStr() + Mu_NextIndex(1, 3, "one", true).ToStr() + Mu_NextIndex(0, 0, "all", true).ToStr(), "1-1012-1") and ok
