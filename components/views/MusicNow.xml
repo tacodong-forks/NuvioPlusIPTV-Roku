@@ -4,6 +4,7 @@
         <field id="event" type="assocarray" alwaysNotify="true" />
         <field id="player" type="node" onChange="onPlayer" />
         <function name="MuN_Focus" />
+        <function name="MuN_Leave" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
@@ -15,6 +16,8 @@
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLyrics.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/MusicNowLyrics.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/MusicNow.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
@@ -55,6 +58,13 @@
             drawFocusFeedback="false" />
         <Label id="empty" translation="[920,750]" width="880" wrap="true" color="0x9A9AA6FF" />
         <Group id="info" translation="[920,750]" visible="false" />
+        <Group id="lyricCanvas" visible="false">
+            <Rectangle width="1920" height="1080" color="0x0D0D0DF5" />
+            <Label id="lyricCanvasTitle" translation="[330,64]" width="1090" height="56" vertAlign="center" maxLines="1" color="0xFFFFFFFF" />
+            <Rectangle translation="[330,156]" width="1260" height="2" color="0xFFFFFF1A" />
+        </Group>
+        <MusicLyricPanel id="lyric" translation="[920,736]" visible="false" />
+        <Group id="lyricAction" />
         <Animation id="spin" duration="8" repeat="true" easeFunction="linear">
             <FloatFieldInterpolator key="[0,1]" keyValue="[0,-6.2832]" fieldToInterp="vinyl.rotation" />
         </Animation>

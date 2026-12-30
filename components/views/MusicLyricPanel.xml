@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MusicLyricPanel" extends="Group">
+    <interface>
+        <field id="result" type="assocarray" onChange="onLyricsData" />
+        <field id="expanded" type="boolean" onChange="onLyricsLayout" />
+        <field id="positionMs" type="integer" onChange="onLyricsPosition" />
+        <field id="reading" type="boolean" onChange="onLyricsFocus" />
+        <field id="canScroll" type="boolean" />
+        <function name="MuLP_Step" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLyrics.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/MusicLyricPanel.brs" />
+    <children>
+        <Group id="clip">
+            <Group id="lines" />
+        </Group>
+        <Label id="notice" width="840" wrap="true" color="0xBDBDBDFF" />
+        <Label id="credit" width="880" height="28" color="0x9A9AA6FF" />
+        <Label id="hint" width="880" height="28" horizAlign="right" color="0x9A9AA6FF" />
+        <Rectangle id="readMark" width="3" color="0xFFFFFFFF" visible="false" />
+        <Animation id="slide" duration="0.23" easeFunction="outQuad">
+            <Vector2DFieldInterpolator id="move" key="[0,1]" fieldToInterp="lines.translation" />
+        </Animation>
+    </children>
+</component>
