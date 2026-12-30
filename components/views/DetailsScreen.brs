@@ -862,7 +862,9 @@ sub buildButtons()
         b.icon.setFields({ width: size, height: size })
         b.label = b.g.createChild("Label")
         Iptv_SetFont(b.label, 32, true)
-        b.label.setFields({ text: d.label, height: 96, vertAlign: "center" })
+        ' An episode's name can be Chinese.
+        Cjk_Text(b.label, Str_Glyphs(d.label, true).Trim())
+        b.label.setFields({ height: 96, vertAlign: "center" })
         b.full = Int(b.label.boundingRect().width) + 128
         if b.full = 128 and d.label <> "" then b.full = Len(d.label) * 17 + 128
         if b.full > 580 then b.full = 580
