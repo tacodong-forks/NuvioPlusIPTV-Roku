@@ -3,6 +3,9 @@
     <interface>
         <!-- 0 while it starts, -1 when it couldn't. -->
         <field id="port" type="integer" value="0" />
+        <field id="trailerUrl" type="string" />
+        <field id="trailerMp4" type="boolean" />
+        <field id="agent" type="string" />
         <!-- Set to end it, so that it can delete its files first. -->
         <field id="quit" type="boolean" value="false" />
     </interface>
@@ -10,5 +13,6 @@
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/TrailerSources.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/NuTubeRelay.brs" />
 </component>

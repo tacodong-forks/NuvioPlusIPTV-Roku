@@ -16,6 +16,7 @@
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/TrailerPlayback.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/Hero.brs" />
     <children>
         <Poster id="backdrop" translation="[560,0]" width="1360" height="765" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" />

@@ -13,6 +13,14 @@ sub execute()
     m.next = 0
     ' Kept between parts, so that each one doesn't need a new connection to YouTube.
     m.idle = []
+    m.agent = m.top.agent
+    if m.agent = "" then m.agent = Nu_Agent()
+    m.trailerUrl = m.top.trailerUrl
+    m.trailerMp4 = m.top.trailerMp4
+    if m.trailerUrl <> "" and (Left(m.trailerUrl, 8) <> "https://" or Nu_RelayTarget("/" + Mid(m.trailerUrl, 9)) = "")
+        m.top.port = -1
+        return
+    end if
     listener = Rel_Listen()
     if listener = invalid
         Dbg_Log("nutube relay has no port")
@@ -43,7 +51,7 @@ sub execute()
             try
                 Rel_Step(c)
             catch e
-                Dbg_Log("nutube relay " + Str_Of(e.message))
+                Dbg_Log("nutube relay transfer failed")
                 c.stage = "over"
             end try
             if c.stage = "over" then Rel_Drop(c) else open.Push(c)
@@ -87,7 +95,11 @@ sub Rel_Step(c as object)
             if not c.sock.eWouldBlock() then c.stage = "over"
         else if c.stage = "read"
             c.ask = c.ask + got
-            if Instr(1, c.ask, Chr(13) + Chr(10) + Chr(13) + Chr(10)) > 0 then Rel_Ask(c)
+            if Len(c.ask) > 16384
+                c.stage = "over"
+            else if Instr(1, c.ask, Chr(13) + Chr(10) + Chr(13) + Chr(10)) > 0
+                Rel_Ask(c)
+            end if
         end if
     end if
     if c.stage = "read" and c.clock.TotalSeconds() > 10 then c.stage = "over"
@@ -97,28 +109,40 @@ end sub
 
 sub Rel_Ask(c as object)
     words = c.ask.Split(Chr(13))[0].Split(" ")
-    c.ask = ""
     url = ""
-    if words.Count() > 1 and words[0] = "GET" then url = Nu_RelayTarget(words[1])
+    if words.Count() > 1
+        c.mp4 = m.trailerMp4 and words[1] = "/trailer.mp4"
+        c.head = c.mp4 and words[0] = "HEAD"
+        if c.mp4 and (c.head or words[0] = "GET")
+            url = m.trailerUrl
+            c.range = Trailer_RelayRange(c.ask)
+        else if not m.trailerMp4 and words[0] = "GET"
+            url = Nu_RelayTarget(words[1])
+        end if
+    end if
+    c.ask = ""
     if url = ""
         Rel_Say(c, 404, "")
         return
     end if
-    t = m.idle.Pop()
+    t = invalid
+    if not c.mp4 then t = m.idle.Pop()
     if t = invalid
         t = CreateObject("roUrlTransfer")
         t.SetPort(m.port)
         t.SetCertificatesFile("common:/certs/ca-bundle.crt")
-        t.EnableEncodings(true)
-        t.AddHeader("User-Agent", Nu_Agent())
+        t.EnableEncodings(not c.mp4)
+        t.AddHeader("User-Agent", m.agent)
     end if
     m.next = m.next + 1
     c.path = "tmp:/nurelay" + m.top.port.ToStr() + "_" + m.next.ToStr()
-    c.list = Instr(1, url, "/hls_playlist/") > 0
+    c.list = not c.mp4 and (url = m.trailerUrl or Instr(1, url, "/hls_playlist/") > 0)
     c.t = t
     c.clock.Mark()
     t.SetUrl(url)
-    if t.AsyncGetToFile(c.path)
+    if c.mp4 and Str_Of(c.range) <> "" then t.AddHeader("Range", c.range)
+    if c.head then started = t.AsyncHead() else started = t.AsyncGetToFile(c.path)
+    if started
         c.stage = "fetch"
     else
         Rel_Say(c, 502, "")
@@ -129,14 +153,21 @@ sub Rel_Fetched(msg as object)
     for each c in m.links
         if c.stage = "fetch" and c.t <> invalid and c.t.GetIdentity() = msg.GetSourceIdentity()
             code = msg.GetResponseCode()
-            m.idle.Push(c.t)
+            if not c.mp4 then m.idle.Push(c.t)
             c.t = invalid
-            if code <> 200
+            if c.mp4 and (code = 200 or code = 206 or code = 416)
+                Rel_Mp4(c, msg, code)
+            else if code <> 200
                 Dbg_Log("nutube relay got " + code.ToStr())
                 if code < 400 then code = 502
                 Rel_Say(c, code, "")
             else if c.list
-                Rel_Say(c, 200, Nu_RelayText(ReadAsciiFile(c.path), m.top.port))
+                text = ReadAsciiFile(c.path)
+                if m.trailerUrl <> "" and Left(text, 7) <> "#EXTM3U"
+                    Rel_Say(c, 502, "")
+                else
+                    Rel_Say(c, 200, Nu_RelayText(text, m.top.port))
+                end if
             else
                 size = ToInt(m.files.Stat(c.path).size, 0)
                 Rel_Head(c, 200, "video/mp2t", size)
@@ -148,10 +179,41 @@ sub Rel_Fetched(msg as object)
     end for
 end sub
 
-sub Rel_Head(c as object, code as integer, kind as string, size as integer)
+sub Rel_Mp4(c as object, msg as object, code as integer)
+    heads = msg.GetResponseHeaders()
+    contentRange = ""
+    size = 0
+    if type(heads) = "roAssociativeArray"
+        for each k in heads
+            if LCase(k) = "content-range" then contentRange = Str_Of(heads[k])
+            if LCase(k) = "content-length" and c.head then size = ToInt(heads[k], 0)
+        end for
+    end if
+    if not c.head and code <> 416
+        info = m.files.Stat(c.path)
+        if info <> invalid then size = ToInt(info.size, 0)
+    end if
+    if contentRange <> "" and not CreateObject("roRegex", "^bytes ([0-9]+-[0-9]+|\*)/[0-9]+$", "i").IsMatch(contentRange) then contentRange = ""
+    if code = 206 and contentRange = ""
+        Rel_Say(c, 502, "")
+        return
+    end if
     nl = Chr(13) + Chr(10)
+    extra = "Accept-Ranges: bytes" + nl
+    if contentRange <> "" then extra = extra + "Content-Range: " + contentRange + nl
+    Rel_Head(c, code, "video/mp4", size, extra)
+    if not c.head then c.size = size
+    c.stage = "send"
+end sub
+
+sub Rel_Head(c as object, code as integer, kind as string, size as integer, extra = "" as string)
+    nl = Chr(13) + Chr(10)
+    reason = "OK"
+    if code = 206 then reason = "Partial Content"
+    if code = 416 then reason = "Range Not Satisfiable"
+    if code >= 400 and code <> 416 then reason = "Error"
     c.bytes = CreateObject("roByteArray")
-    c.bytes.FromAsciiString("HTTP/1.1 " + code.ToStr() + " OK" + nl + "Content-Type: " + kind + nl + "Content-Length: " + size.ToStr() + nl + "Connection: close" + nl + nl)
+    c.bytes.FromAsciiString("HTTP/1.1 " + code.ToStr() + " " + reason + nl + "Content-Type: " + kind + nl + "Content-Length: " + size.ToStr() + nl + extra + "Connection: close" + nl + nl)
     c.at = 0
     c.clock.Mark()
     ' How much of the file was read, and its size.

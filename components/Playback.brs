@@ -32,7 +32,7 @@ sub openDetails(item as object)
         originalLang: ""
         nextAuto: false
     }
-    m.trailerTask = invalid
+    Trailer_CancelLookup()
     if Left(m.ctx.metaId, 2) = "tt" then m.ctx.imdb = m.ctx.metaId
     m.detailsOpen = true
     Gif_Hide()
@@ -75,7 +75,7 @@ sub closeDetails(refocus as boolean)
     m.details.visible = false
     m.details.trailer = {}
     m.metaTask = invalid
-    m.trailerTask = invalid
+    Trailer_CancelLookup()
     if refocus
         if m.page = "home" then refreshContinueRow()
         if m.page = "library" then buildLibrary()
@@ -2164,6 +2164,13 @@ sub closePlayer_Run(save as boolean)
     end try
 end sub
 
+sub Trailer_CancelLookup()
+    if m.trailerTask = invalid then return
+    m.trailerTask.unobserveField("result")
+    m.trailerTask.control = "STOP"
+    m.trailerTask = invalid
+end sub
+
 sub startTrailerLookup(meta as object)
     if not Bool_Of(St_Pref("trailerButton"), true) and not Bool_Of(St_Pref("trailerAutoplay"), false) then return
     task = CreateObject("roSGNode", "TrailerTask")
@@ -2174,8 +2181,9 @@ sub startTrailerLookup(meta as object)
     task.urls = meta.trailerUrls
     task.tag = m.ctx.metaId
     task.observeField("result", "onTrailerFound")
-    task.control = "RUN"
+    Trailer_CancelLookup()
     m.trailerTask = task
+    task.control = "RUN"
 end sub
 
 sub onTrailerFound(event as object)
@@ -2208,6 +2216,7 @@ sub onTrailerEvent()
     m.lastAct = "onTrailerEvent"
     ev = m.trailerPlayer.event
     if ev = invalid then return
+    if not m.trailerOpen then return
     m.trailerOpen = false
     m.trailerPlayer.visible = false
     m.trailerPlayer.trailer = { url: "" }

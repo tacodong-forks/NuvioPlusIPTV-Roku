@@ -67,7 +67,7 @@ sub Music_ShowPage(visible as boolean)
         return
     end if
     NuTube_Globals()
-    if not m.global.hasField("musicSong") then m.global.addFields({ musicSong: "", musicOn: false, musicTaken: 0 })
+    if not m.global.hasField("musicSong") then m.global.addFields({ musicSong: "", musicOn: false, musicTaken: 0, musicReturned: 0 })
     Music_Player()
     if m.music = invalid
         m.music = CreateObject("roSGNode", "MusicScreen")

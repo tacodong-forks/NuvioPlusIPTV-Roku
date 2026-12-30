@@ -1636,7 +1636,11 @@ end sub
 
 sub hideExpanded()
     m.expandTimer.control = "stop"
-    m.cardTask = invalid
+    if m.cardTask <> invalid
+        m.cardTask.unobserveField("result")
+        m.cardTask.control = "STOP"
+        m.cardTask = invalid
+    end if
     m.cardItem = invalid
     if Bool_Of(m.heroTrailerOn, false)
         m.heroTrailerOn = false
@@ -1761,9 +1765,19 @@ sub startCardTrailer(item as object, meta as dynamic)
     task.kind = Str_Of(item.itemType)
     task.tag = item.metaId
     task.observeField("result", "onCardTrailer")
-    task.control = "RUN"
     m.cardTask = task
+    task.control = "RUN"
 end sub
+
+function Home_TrailerAllowed() as boolean
+    if m.cardItem = invalid or m.busy or m.area <> "page" or overlayOpen() or m.top.dialog <> invalid then return false
+    if Bool_Of(m.immersiveOn, false) then return true
+    rows = activeRows()
+    if rows = invalid or not rows.isInFocusChain() then return false
+    card = m.global.focusCard
+    if card = invalid or not card.itemHasFocus or card.itemContent = invalid then return false
+    return card.itemContent.isSameNode(m.cardItem)
+end function
 
 sub onCardTrailer(event as object)
     m.lastAct = "onCardTrailer"
@@ -1772,9 +1786,8 @@ sub onCardTrailer(event as object)
     m.cardTask = invalid
     r = task.result
     if r = invalid or Str_Of(r.url) = "" or m.cardItem = invalid then return
-    if m.cardItem.metaId <> task.tag then return
+    if m.cardItem.metaId <> task.tag or not Home_TrailerAllowed() then return
     if m.trailerToHero
-        if m.busy or m.area <> "page" or overlayOpen() then return
         m.heroTrailerOn = true
         m.hero.muted = m.ui.expandMuted
         full = {}
