@@ -88,15 +88,12 @@ sub MuC_Shape(look as string, artist as boolean)
     end if
     if look = "mood"
         m.frame.width = 388
-        m.frame.height = 144
+        m.frame.height = 116
         m.ring.width = 388
-        m.ring.height = 144
-        m.name.font.size = 31
-        m.sub.font.size = 19
+        m.ring.height = 116
+        m.name.font.size = 30
         m.name.width = 348
-        m.sub.width = 348
-        m.name.translation = [20, 34]
-        m.sub.translation = [20, 86]
+        m.name.translation = [24, 38]
     end if
     m.sub.horizAlign = m.name.horizAlign
 end sub
@@ -122,7 +119,6 @@ sub onContent()
     Cjk_Text(m.name, Str_Glyphs(Str_Of(d.t), true))
     parts = [Str_Of(d.a).Replace(" • ", "  ·  ")]
     if item.look = "line" and d.kind = "song" and Str_Of(d.al) <> "" then parts.Push(d.al)
-    if item.look = "mood" then parts = [UCase(L("Explorar"))]
     Cjk_Text(m.sub, Str_Glyphs(Nu_Join(parts), true))
     m.length.text = Str_Of(d.l)
     m.number.text = ""

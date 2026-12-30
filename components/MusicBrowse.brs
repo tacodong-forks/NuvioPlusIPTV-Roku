@@ -37,25 +37,19 @@ function Mu_Moods(reply as dynamic) as object
     return out
 end function
 
+' YouTube's own color, half way to the page's dark: white text stays readable.
 function Mu_MoodColor(raw as dynamic) as string
-    if raw = invalid then return "0x8440BFFF"
-    ' Accumulate just the low 24 bits, without rounding a full ARGB in a Float.
-    decimal = Str_Any(raw).Trim()
-    rgb = 0
-    for i = 1 to Len(decimal)
-        digit = Asc(Mid(decimal, i, 1)) - 48
-        if i = 1 and Left(decimal, 1) = "-" then continue for
-        if digit < 0 or digit > 9 then return "0x8440BFFF"
-        rgb = (rgb * 10 + digit) Mod 16777216
-    end for
-    if Left(decimal, 1) = "-" and rgb > 0 then rgb = 16777216 - rgb
-    if decimal = "" or decimal = "0" then return "0x8440BFFF"
+    rgb = 8667327
+    if raw <> invalid and (GetInterface(raw, "ifLongInt") <> invalid or GetInterface(raw, "ifInt") <> invalid)
+        all& = raw
+        if all& < 0 then all& = all& + 4294967296&
+        rgb = all& - (all& \ 16777216&) * 16777216&
+    end if
     digits = "0123456789ABCDEF"
     text = ""
-    for i = 0 to 5
-        high = Int(rgb / 16)
-        text = Mid(digits, rgb - high * 16 + 1, 1) + text
-        rgb = high
+    for each part in [Int(rgb / 65536), Int(rgb / 256) Mod 256, rgb Mod 256]
+        value = Int((part + 13) / 2)
+        text += Mid(digits, Int(value / 16) + 1, 1) + Mid(digits, value Mod 16 + 1, 1)
     end for
     return "0x" + text + "FF"
 end function

@@ -88,6 +88,11 @@ function Mui_PaintButton(b as object, selected as boolean, focused as boolean, n
     if open
         x = 20
         w = 20 + b.s + 12 + b.tw + 22
+        ' Without an icon the text is in the middle.
+        if b.s = 0
+            x = 14
+            w = b.tw + 52
+        end if
     end if
     Mui_SizeBox(b, w, b.h)
     b.gap.width = w + 8

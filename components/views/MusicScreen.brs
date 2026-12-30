@@ -449,7 +449,7 @@ sub MuS_Sizes()
         if row.look <> "card" then w = 1704
         if row.look = "mood"
             w = 388
-            h = 144
+            h = 116
         end if
         sizes.Push([w, h])
         if row.look = "card" then h = h + 14
@@ -571,6 +571,15 @@ sub MuS_Head()
         about = Str_Of(h.about)
         Cjk_Text(m.kind, UCase(Str_Glyphs(kind, true)))
         m.kind.color = Mui_Color("accent")
+        liked = page.id = "VLLM"
+        m.coverBg.blendColor = "0x242424FF"
+        m.coverNote.uri = "pkg:/images/ic_music.png"
+        m.coverNote.blendColor = "0x6A6A74FF"
+        if liked
+            m.coverBg.blendColor = "0x512C82FF"
+            m.coverNote.uri = "pkg:/images/music_heart_fill.png"
+            m.coverNote.blendColor = "0xFFFFFFFF"
+        end if
         MuS_Fit(m.title, Str_Glyphs(h.t, true), w)
         ' The artist comes first in an album's line, with their page on a button.
         n = Nu_Join([Str_Of(h.a), Str_Of(h.n)])

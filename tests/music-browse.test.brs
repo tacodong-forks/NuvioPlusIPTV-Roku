@@ -1,13 +1,13 @@
 ' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs components/Music.brs components/MusicBrowse.brs
 sub Main()
     ok = true
-    mix = Mood("爵士樂", "music-moods", "jazz", "4281558681", false)
+    mix = Mood("爵士樂", "music-moods", "jazz", 4281558681&, false)
     dance = Mood("Dance", "music-moods", "dance", -65536, true)
     data = { contents: { sections: [MoodRow("Para ti", [mix]), MoodRow("Genres", [mix, dance, {}]), MoodRow("Broken", [{}])] } }
     pages = Mu_Moods(data)
     ok = Check("localized duplicate section removed", pages.Count(), 1) and ok
     ok = Check("mood parameters and non-Latin title", pages[0].items[0].t + "|" + pages[0].items[0].params, "爵士樂|jazz") and ok
-    ok = Check("ARGB to RGBA", pages[0].items[0].tint + "|" + pages[0].items[1].tint, "0x336699FF|0xFF0000FF") and ok
+    ok = Check("ARGB to RGBA", pages[0].items[0].tint + "|" + pages[0].items[1].tint, "0x203953FF|0x860606FF") and ok
     ok = Check("missing mood endpoint", Mu_Moods({ contents: MoodRow("Genres", [Mood("x", "", "", invalid, false)]) }).Count(), 0) and ok
 
     track = Tile("contentId", "TILE_CONTENT_TYPE_VIDEO", "Song", "Artist")
