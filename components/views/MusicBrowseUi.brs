@@ -80,28 +80,29 @@ end sub
 
 sub MuS_LibraryRows(root as object, page as object)
     if m.accountKey = "" then return
-    liked = Mu_Item("playlist", "VLLM", L("Música que me gusta"))
-    liked.own = true
-    liked.tint = "0x512C82FF"
-    MuS_Cards(root, "", [liked])
-    MuS_Cards(root, L("Escuchado recientemente"), MuSt_List("Recent"))
     if page.tab = "songs"
-        MuS_Lines(root, L("Canciones"), page.items, true)
-    else
-        MuS_Grid(root, "", page.items, "card", 5)
+        MuS_Lines(root, "", page.items, true)
+        return
     end if
+    cards = []
+    if page.tab = "playlists"
+        liked = Mu_Item("playlist", "VLLM", L("Música que me gusta"))
+        liked.own = true
+        liked.tint = "0x512C82FF"
+        cards.Push(liked)
+    end if
+    cards.Append(page.items)
+    MuS_Grid(root, "", cards, "card", 5)
 end sub
 
 sub MuS_AppendPage(page as object, items as object, from as integer)
     if page.kind <> "library" or page.tab = "songs"
-        title = ""
-        if page.kind = "library" and from = 0 then title = L("Canciones")
-        MuS_Lines(m.rows.content, title, items, page.kind <> "search", from)
+        MuS_Lines(m.rows.content, "", items, page.kind <> "search", from)
         return
     end if
     root = m.rows.content
     row = invalid
-    if from > 0 then row = root.getChild(root.getChildCount() - 1)
+    if root.getChildCount() > 0 then row = root.getChild(root.getChildCount() - 1)
     for each it in items
         if row = invalid or row.getChildCount() >= 5 then row = MuS_Row(root, "", "card")
         MuS_Node(row, it, "card")
