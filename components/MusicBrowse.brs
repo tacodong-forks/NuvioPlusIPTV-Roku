@@ -25,14 +25,15 @@ function Mu_Moods(reply as dynamic) as object
     later = {}
     for i = rows.Count() - 1 to 0 step -1
         row = rows[i]
-        duplicate = LCase(row.t) = "for you"
+        kept = []
         for each it in row.items
-            if later.DoesExist(it.id + "|" + it.params) then duplicate = true
+            if not later.DoesExist(it.id + "|" + it.params) then kept.Push(it)
         end for
-        if not duplicate then out.Unshift(row)
-        for each it in row.items
+        for each it in kept
             later[it.id + "|" + it.params] = true
         end for
+        row.items = kept
+        if kept.Count() > 0 then out.Unshift(row)
     end for
     return out
 end function

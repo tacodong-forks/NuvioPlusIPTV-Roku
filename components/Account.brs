@@ -1254,8 +1254,23 @@ function Nuvio_PushLibrary(pid as string, index as integer) as boolean
     end for
     r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_library", { p_profile_id: index, p_items: items })
     if r.code < 200 or r.code >= 300 then return false
-    St_Set("libops_" + pid, [])
-    return true
+    rest = Nuvio_OpsLeft(ops, St_Get("libops_" + pid, invalid))
+    St_Set("libops_" + pid, rest)
+    return rest.Count() = 0
+end function
+
+' What was added or removed while the last save was on its way waits for the next.
+function Nuvio_OpsLeft(sent as object, current as dynamic) as object
+    if type(current) <> "roArray" then return []
+    done = {}
+    for each o in sent
+        done[FormatJson(o)] = true
+    end for
+    rest = []
+    for each o in current
+        if not done.DoesExist(FormatJson(o)) then rest.Push(o)
+    end for
+    return rest
 end function
 
 function Nuvio_LibraryRow(row as object) as object

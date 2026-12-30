@@ -29,6 +29,8 @@ sub Main()
     pick = MuL_Pick(hits, "Song", 214)
     ok = Check("another length isn't timed", not pick.timed and pick.text = "plain") and ok
     ok = Check("another song", MuL_Pick(hits, "Other", 200) = invalid and MuL_Pick(hits, "Song", 400) = invalid and MuL_Pick(invalid, "Song", 1) = invalid) and ok
+    named = [{ trackName: "Song", artistName: "Someone Else", duration: 200.0, syncedLyrics: "wrong" }, { trackName: "Song", artistName: "The Band", duration: 202.0, syncedLyrics: "right" }, { trackName: "Song", artistName: "The Band", duration: "?", syncedLyrics: "odd" }]
+    ok = Check("another artist's song", MuL_Pick(named, "Song", 200, "Band").text = "right" and MuL_SameArtist("周杰倫", "Jay Chou") and not MuL_SameArtist("Adele", "Sia")) and ok
     page = { tabs: [{ tabRenderer: { title: "Up next" } }, { tabRenderer: { endpoint: { browseEndpoint: { browseId: "MPLYt_x" } } } }] }
     ok = Check("lyrics page", MuL_PageId(page) = "MPLYt_x" and MuL_PageId(invalid) = "") and ok
     if ok then print "PASS music lyrics" else print "FAIL music lyrics"

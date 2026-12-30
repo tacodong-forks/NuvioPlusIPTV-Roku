@@ -106,7 +106,7 @@ sub MuP_Status(status as string, message = "" as string)
 end sub
 
 function MuP_Do(c as object) as dynamic
-    if c.act = "queue" or c.act = "toggle" or c.act = "pause" or c.act = "resume" or c.act = "next" or c.act = "previous" or c.act = "jump" or c.act = "stop" then m.resumeTaken = invalid
+    if c.act = "toggle" or c.act = "pause" or c.act = "resume" or c.act = "next" or c.act = "previous" or c.act = "jump" or c.act = "stop" then m.resumeTaken = invalid
     if c.act = "queue"
         out = []
         for i = m.index + 1 to m.queue.Count() - 1
@@ -580,7 +580,9 @@ sub onMore(event as object)
     end for
     if m.queue.Count() >= m.limit or (fresh.Count() = 0 and r.kind <> "ownmore") then m.rest = ""
     MuP_Tell()
-    if m.goOn
+    ' A page with nothing new, and more after it: the next one decides.
+    wait = m.goOn and m.rest <> "" and m.index + 1 >= m.queue.Count()
+    if m.goOn and not wait
         m.goOn = false
         if m.index + 1 >= m.queue.Count()
             MuP_Over()

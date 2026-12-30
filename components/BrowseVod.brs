@@ -16,6 +16,7 @@ sub BrowseVod_Init()
     m.vodQuery = ""
     m.vodGroups = []
     m.vodRestored = false
+    m.vodTried = false
 end sub
 
 ' Seed from a per-profile flag, regardless of edition or whether the cache survived.
@@ -48,9 +49,13 @@ sub onBrowseVodGroups(event as object)
     if data.pid <> m.vodPid or data.pid <> Str_Of(St_ActiveProfile().id) then return
     if data.groups.Count() = 0
         ' A cache miss is not proof that the provider has no titles.
-        if m.page = "vod" and m.vodGroups.Count() = 0 and m.nav.vod and not m.vodPending
+        if m.page = "vod" and m.vodGroups.Count() = 0 and m.nav.vod and not m.vodPending and not m.vodTried
+            ' Once each time the page is opened: a provider that's down isn't asked again and again.
+            m.vodTried = true
             m.vodPending = true
             m.livePage.command = { action: "restore" }
+            BrowseVod_Request(0)
+        else if m.page = "vod" and m.vodGroups.Count() = 0
             BrowseVod_Request(0)
         end if
         return
@@ -82,6 +87,7 @@ sub BrowseVod_None()
 end sub
 
 sub BrowseVod_Enter()
+    m.vodTried = false
     m.vodOn = "bar"
     if m.vodGroups.Count() = 0 and m.nav.vod and m.vodMenuTask = invalid and not m.vodPending then BrowseVod_ReadGroups()
     BrowseVod_Categories()

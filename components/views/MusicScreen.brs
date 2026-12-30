@@ -58,6 +58,19 @@ function MuS_Do(c as object) as dynamic
     if c.act = "where" then return m.pageSerial
     if c.act = "account" or c.act = "home" then MuS_AccountChanged(NuA_KeyOf(m.musicPid), c.ended = true)
     if c.act = "listsChanged"
+        for each page in m.pages
+            if page.kind <> "playlist" or (page.id <> c.list and page.id <> "VL" + c.list) then continue for
+            if not c.removed
+                ' Read again when it's opened from here.
+                page.loaded = false
+            else if Nu_IndexOf(page.items, c.id) >= 0
+                here = MuS_Page().id = page.id
+                if here then MuS_Leaving()
+                page.items = Nu_Without(page.items, c.id)
+                if page.items.Count() = 0 then page.message = L("No se encontró nada.")
+                if here then MuS_Draw(true)
+            end if
+        end for
         if m.library <> invalid and m.library.tab = "playlists"
             m.library.loaded = false
             if MuS_Page() <> invalid and MuS_Page().kind = "library" then MuS_Load()
@@ -786,7 +799,9 @@ end sub
 
 ' One song, then others like it.
 sub MuS_PlaySong(it as object)
-    m.top.event = { action: "play", songs: [it], index: 0, radio: true }
+    e = { action: "play", songs: [it], index: 0, radio: true }
+    if it.own = true then e.account = { pid: m.musicPid, key: m.accountKey }
+    m.top.event = e
 end sub
 
 sub MuS_Open(it as object)

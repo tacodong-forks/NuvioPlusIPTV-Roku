@@ -46,17 +46,18 @@ sub MuT_Run()
             out = MuT_Sound(p)
         else if p.kind = "lyrics"
             out = MuT_Lyrics(p)
-            out.id = p.id
         end if
     catch e
         if p.kind <> "own" and p.kind <> "ownmore" and p.kind <> "accountdo" then Dbg_Log("music " + Str_Of(p.kind) + " " + Str_Of(e.message))
         out = { error: L("No se pudo leer la respuesta de YouTube.") }
+        if p.kind = "lyrics" then out.status = "failed"
     end try
     if out = invalid then out = { error: "" }
     if out.error = invalid then out.error = ""
     if type(out.items) <> "roArray" then out.items = []
     if type(out.shelves) <> "roArray" then out.shelves = []
     out.kind = p.kind
+    if p.kind = "lyrics" then out.id = p.id
     m.top.result = out
 end sub
 
@@ -236,7 +237,7 @@ function MuT_Lyrics(p as object) as object
         if pick = invalid
             r = Http_Request("GET", "https://lrclib.net/api/search?" + query, { "User-Agent": "NuvioIPTV-Roku" }, invalid, 8000)
             if r.code <> 200 then failed = true
-            pick = MuL_Pick(r.json, title, seconds)
+            pick = MuL_Pick(r.json, title, seconds, artist)
         end if
     end for
     if pick <> invalid and pick.timed

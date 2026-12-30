@@ -90,7 +90,7 @@ sub Music_AccountDo(act as string, it as object, purpose as string, edit = inval
         p.title = Str_Of(edit.title)
         p.list = Str_Of(edit.list)
     end if
-    m.musicAsked = { pid: pid, key: key, it: it, purpose: purpose, where: Music_Where() }
+    m.musicAsked = { pid: pid, key: key, it: it, list: Str_Of(p.list), purpose: purpose, where: Music_Where() }
     m.musicDo = CreateObject("roSGNode", "MusicTask")
     m.musicDo.params = p
     m.musicDo.observeField("result", "onMusicDo")
@@ -129,7 +129,7 @@ sub onMusicDo(event as object)
     end if
     if r.act = "add" or r.act = "remove" or r.act = "newlist"
         if same then Toast_Show(L("Lista de reproducción actualizada."))
-        if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "listsChanged" })
+        if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "listsChanged", id: asked.it.id, list: asked.list, removed: r.act = "remove" })
         return
     end if
     rated = invalid

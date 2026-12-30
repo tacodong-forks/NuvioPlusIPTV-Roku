@@ -6,7 +6,6 @@ sub Tr_Start(t as dynamic, muted as boolean, asked = false as boolean)
     m.trClip = t
     m.trMuted = muted
     m.trAsked = asked
-    m.trRetried = false
     Tr_Prepare()
 end sub
 
@@ -67,8 +66,7 @@ sub Tr_Fail()
     if m.trClip = invalid then return
     Tr_StopAttempt()
     remaining = m.trClip.remaining
-    if not m.trRetried and type(remaining) = "roArray" and remaining.Count() > 0 and Tr_Allowed()
-        m.trRetried = true
+    if type(remaining) = "roArray" and remaining.Count() > 0 and Tr_Allowed()
         task = CreateObject("roSGNode", "TrailerTask")
         task.retry = true
         task.candidates = remaining

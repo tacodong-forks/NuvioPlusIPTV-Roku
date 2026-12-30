@@ -121,18 +121,36 @@ function MuL_Bare(text as string) as string
     return CreateObject("roRegex", "[\s\-_.,'’`!?()\[\]:&/" + Chr(34) + "]+", "").ReplaceAll(LCase(text), "")
 end function
 
+' Another artist's song of the same name is out. A name in another script, such
+' as 周杰倫 for Jay Chou, says nothing: the length decides there.
+function MuL_SameArtist(ours as string, theirs as string) as boolean
+    a = MuL_Bare(ours)
+    b = MuL_Bare(theirs)
+    if a = "" or b = "" then return true
+    if Instr(1, a, b) > 0 or Instr(1, b, a) > 0 then return true
+    latin = CreateObject("roRegex", "^[\x20-\x7e]+$", "")
+    return latin.IsMatch(a) <> latin.IsMatch(b)
+end function
+
+function MuL_IsNumber(v as dynamic) as boolean
+    for each kind in ["ifInt", "ifFloat", "ifDouble", "ifLongInt"]
+        if GetInterface(v, kind) <> invalid then return true
+    end for
+    return false
+end function
+
 ' The best of LRCLIB's answers. Timed lyrics only from a recording just as long,
 ' or they would drift; without the length nothing timed is sure enough.
-function MuL_Pick(hits as dynamic, title as string, seconds as integer) as dynamic
+function MuL_Pick(hits as dynamic, title as string, seconds as integer, artist = "" as string) as dynamic
     if type(hits) <> "roArray" then return invalid
     wanted = MuL_Bare(title)
     best = invalid
     bestOff = 99999.0
     bestTimed = false
     for each h in hits
-        if type(h) = "roAssociativeArray" and MuL_Bare(Str_Of(h.trackName)) = wanted
+        if type(h) = "roAssociativeArray" and MuL_Bare(Str_Of(h.trackName)) = wanted and MuL_SameArtist(artist, Str_Of(h.artistName))
             off = 99999.0
-            if seconds > 0 and h.duration <> invalid then off = Abs(h.duration - seconds)
+            if seconds > 0 and MuL_IsNumber(h.duration) then off = Abs(h.duration - seconds)
             timed = Str_Of(h.syncedLyrics) <> "" and off <= 3
             usable = timed or (Str_Of(h.plainLyrics) <> "" and (off <= 20 or seconds = 0))
             if usable and ((timed and not bestTimed) or (timed = bestTimed and off < bestOff) or best = invalid)
