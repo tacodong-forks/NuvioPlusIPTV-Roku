@@ -14,7 +14,7 @@ sub onTrailer()
     m.loading.visible = true
     m.video.EnableCookies()
     m.video.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    Tr_Start(t, false)
+    Tr_Start(t, false, true)
 end sub
 
 function Tr_Allowed() as boolean

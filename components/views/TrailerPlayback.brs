@@ -1,9 +1,11 @@
 ' Shared by all trailer views. Only Tasks resolve sources or fetch media.
-sub Tr_Start(t as dynamic, muted as boolean)
+' A preview that starts by itself never interrupts music; one that was asked for does.
+sub Tr_Start(t as dynamic, muted as boolean, asked = false as boolean)
     if t = invalid or Str_Of(t.url) = "" or not Tr_Allowed() then return
-    if muted and Sound_Music() then return
+    if not asked and Sound_Music() then return
     m.trClip = t
     m.trMuted = muted
+    m.trAsked = asked
     m.trRetried = false
     Tr_Prepare()
 end sub
@@ -32,7 +34,7 @@ sub Tr_OnPort(event as object)
     relay = event.getRoSGNode()
     if m.trRelay = invalid or not relay.isSameNode(m.trRelay) then return
     relay.unobserveField("port")
-    if not Tr_Allowed() or (m.trMuted and Sound_Music())
+    if not Tr_Allowed() or (not m.trAsked and Sound_Music())
         Tr_Stop()
     else if relay.port < 1
         Tr_Fail()
@@ -85,7 +87,7 @@ sub Tr_OnRetry(event as object)
     if m.trRetry = invalid or not task.isSameNode(m.trRetry) then return
     task.unobserveField("result")
     m.trRetry = invalid
-    if not Tr_Allowed() or (m.trMuted and Sound_Music())
+    if not Tr_Allowed() or (not m.trAsked and Sound_Music())
         Tr_Stop()
         return
     end if
