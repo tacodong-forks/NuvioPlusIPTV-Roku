@@ -16,18 +16,19 @@ sub init()
     onLyricsData()
 end sub
 
+' The heights fit whole lines around the one that's sung.
 sub onLyricsLayout()
     m.w = 880
-    m.h = 256
+    m.h = 236
     m.bodySize = 25
     m.activeSize = 33
-    m.anchor = 16
+    m.anchor = 42
     if m.top.expanded
         m.w = 1260
         m.h = 744
         m.bodySize = 36
         m.activeSize = 54
-        m.anchor = 305
+        m.anchor = 290
     end if
     m.clip.clippingRect = [0, 0, m.w, m.h]
     m.notice.width = m.w - 40

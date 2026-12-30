@@ -60,7 +60,7 @@
         <Label id="empty" translation="[920,750]" width="880" wrap="true" color="0x9A9AA6FF" />
         <Group id="info" translation="[920,750]" visible="false" />
         <Group id="lyricCanvas" visible="false">
-            <Rectangle width="1920" height="1080" color="0x0D0D0DF5" />
+            <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
             <Label id="lyricCanvasTitle" translation="[330,64]" width="1090" height="56" vertAlign="center" maxLines="1" color="0xFFFFFFFF" />
             <Rectangle translation="[330,156]" width="1260" height="2" color="0xFFFFFF1A" />
         </Group>
