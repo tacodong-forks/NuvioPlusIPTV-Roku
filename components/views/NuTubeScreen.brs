@@ -169,6 +169,7 @@ function NuS_Back() as boolean
     m.pages.Pop()
     page = NuS_Page()
     m.zone = Str_Of(page.zone)
+    m.toTop = false
     if page.kind = "home"
         NuS_Tab(false)
         return true
@@ -419,11 +420,7 @@ sub NuS_Home()
     if page.zone <> invalid
         keep = page.focus
         page.zone = invalid
-        m.toTop = false
-    else if m.homeTab <> page.tab
-        m.toTop = true
     end if
-    m.homeTab = page.tab
     root = CreateObject("roSGNode", "ContentNode")
     signed = NuS_Acc().on
     saved = m.tabs[page.tab]
@@ -476,7 +473,7 @@ sub NuS_Home()
     if root.getChildCount() = 0
         m.zone = "chips"
     else
-        ' The list keeps its place when its rows change, so another tab is put at its top.
+        ' A pressed tab starts at its top, also when its rows come later.
         if m.toTop = true then keep = [0, 0]
         m.toTop = false
         if type(keep) = "roArray" and keep.Count() > 1 and keep[0] >= 0 and keep[0] < root.getChildCount() then m.rows.jumpToRowItem = keep
@@ -724,8 +721,7 @@ sub NuS_ChipPressed()
         page.tab = Mid(c.id, 3)
         if page.kind = "home"
             if not same then m.rows.content = invalid
-            page.focus = [0, 0]
-            page.zone = "chips"
+            m.toTop = true
             ' Pressed again: read it again.
             NuS_Tab(same)
         else
