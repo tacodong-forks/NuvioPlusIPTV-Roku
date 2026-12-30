@@ -2,5 +2,6 @@
 <component name="MusicTask" extends="NuTubeTask">
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicLyrics.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicBrowse.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/MusicTask.brs" />
 </component>

@@ -1891,5 +1891,14 @@
  "YouTube Music sin cuenta. Sigue sonando mientras miras la app; un video, un canal o un tr\u00e1iler la pausa.": "Hesaps\u0131z YouTube Music. Uygulamada gezinirken \u00e7almaya devam eder; bir video, kanal veya fragman onu duraklat\u0131r.",
  "\u00c1lbum": "Alb\u00fcm",
  "\u00c1lbumes": "Alb\u00fcmler",
+<<<<<<< HEAD
  "Sin t\u00edtulo": "Ba\u015fl\u0131ks\u0131z"
+=======
+ "Explorar": "Keşfet",
+ "Inicia sesión en YouTube para ver tu biblioteca de música.": "Müzik kitaplığını görmek için YouTube’da oturum aç.",
+ "Música que me gusta": "Beğenilen Müzikler",
+ "Quitar Me gusta": "Beğeniyi kaldır",
+ "Lista de reproducción actualizada.": "Oynatma listesi güncellendi.",
+ "Aún no hay nada en esta sección.": "Bu bölümde henüz bir şey yok."
+>>>>>>> claude/music-explore
 }

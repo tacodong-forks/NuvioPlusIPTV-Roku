@@ -1891,5 +1891,14 @@
  "YouTube Music sin cuenta. Sigue sonando mientras miras la app; un video, un canal o un tr\u00e1iler la pausa.": "YouTube Music without an account. It keeps playing while you look around the app; a video, a channel or a trailer pauses it.",
  "\u00c1lbum": "Album",
  "\u00c1lbumes": "Albums",
+<<<<<<< HEAD
  "Sin t\u00edtulo": "Untitled"
+=======
+ "Explorar": "Explore",
+ "Inicia sesión en YouTube para ver tu biblioteca de música.": "Sign in to YouTube to see your music library.",
+ "Música que me gusta": "Liked Music",
+ "Quitar Me gusta": "Remove like",
+ "Lista de reproducción actualizada.": "Playlist updated.",
+ "Aún no hay nada en esta sección.": "Nothing in this section yet."
+>>>>>>> claude/music-explore
 }

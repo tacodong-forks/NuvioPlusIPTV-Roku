@@ -19,6 +19,16 @@ sub Music_Apply()
         m.sheetHandler = ""
         m.sheetData = invalid
     end if
+    m.musicRatingKey = NuA_KeyOf(pid)
+    m.musicRatings = {}
+    m.musicCheckedId = ""
+    m.musicNewList = invalid
+    if m.musicDo <> invalid
+        m.musicDo.unobserveField("result")
+        m.musicDo.control = "STOP"
+        m.musicDo = invalid
+        m.musicAsked = invalid
+    end if
     Music_CloseNow()
     if m.musicPlayer <> invalid
         m.musicPlayer.unobserveField("state")
@@ -43,6 +53,7 @@ end function
 ' Another profile was chosen elsewhere: its music isn't this one's.
 sub Music_ProfileCheck()
     if m.musicFor = invalid or Music_IsCurrent() then return
+    if m.top.dialog <> invalid and Str_Of(m.kbKind) = "musicList" then m.top.dialog.close = true
     Music_Apply()
     if m.page = "music" and not Music_On() then showPage("home")
     if not overlayOpen() then focusPage()
@@ -63,6 +74,7 @@ sub onMusicState()
     id = ""
     if s.song <> invalid then id = s.song.id
     if m.global.musicSong <> id then m.global.musicSong = id
+    Music_NowRating()
 end sub
 
 sub Music_ShowPage(visible as boolean)
@@ -106,11 +118,13 @@ sub Music_OpenNow()
         m.musicNow.observeField("event", "onMusicNow")
         m.musicNow.player = m.musicPlayer
     end if
+    Music_NowRating()
     Music_Focus()
 end sub
 
 sub Music_CloseNow()
     if m.musicNow = invalid then return
+    m.musicCheckedId = ""
     m.musicNow.unobserveField("event")
     m.musicNow.callFunc("MuN_Leave", invalid)
     m.top.removeChild(m.musicNow)
@@ -166,7 +180,7 @@ sub onMusicEvent(event as object)
         openSettings()
         if m.settings.hasField("section") then m.settings.section = "live"
     else if ev.action = "play"
-        Music_Play({ act: "play", songs: ev.songs, index: ev.index, shuffle: ev.shuffle = true, more: Str_Of(ev.more), from: ev.from, radio: ev.radio = true })
+        Music_Play({ act: "play", songs: ev.songs, index: ev.index, shuffle: ev.shuffle = true, more: Str_Of(ev.more), from: ev.from, account: ev.account, radio: ev.radio = true })
     else if ev.action = "now"
         Music_OpenNow()
     else if ev.action = "toggle"
@@ -177,6 +191,12 @@ sub onMusicEvent(event as object)
         Music_Tell("previous")
     else if ev.action = "options"
         Music_Options(ev.item)
+    else if ev.action = "signin"
+        NuTube_SignIn()
+    else if ev.action = "message"
+        Toast_Show(ev.text)
+    else if ev.action = "accountEnded"
+        NuTube_AccountChanged()
     end if
 end sub
 
@@ -193,6 +213,8 @@ sub onMusicNow(event as object)
         Music_Open(ev.item)
     else if ev.action = "options"
         Music_Options(ev.item)
+    else if ev.action = "heart"
+        Music_Rate(ev.item)
     end if
 end sub
 
@@ -207,6 +229,14 @@ end sub
 sub Music_Options(it as object)
     items = []
     if it.kind = "song"
+        heart = { id: "heart", label: L("Me gusta"), icon: "pkg:/images/music_heart.png" }
+        rated = Music_Rating(it)
+        if rated = true
+            heart.label = L("Quitar Me gusta")
+            heart.icon = "pkg:/images/music_heart_fill.png"
+        end if
+        items.Push(heart)
+        items.Push({ id: "lists", label: L("Guardar en una lista") })
         items.Push({ id: "play", label: L("Reproducir") })
         items.Push({ id: "after", label: L("Reproducir después de esta") })
         items.Push({ id: "last", label: L("Agregar al final") })
@@ -217,7 +247,7 @@ sub Music_Options(it as object)
     end if
     if Nu_IndexOf(MuSt_List("Recent"), it.id) >= 0 then items.Push({ id: "forget", label: L("Quitar de lo escuchado") })
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Str_Of(it.t), subtitle: Str_Of(it.a), items: items }, "musicItem", it)
+    Sheet_Open({ title: Str_Of(it.t), subtitle: Str_Of(it.a), items: items }, "musicItem", { it: it, key: NuA_KeyOf(Str_Of(m.musicFor)) })
 end sub
 
 function Music_Sheet(handler as string, choice as string, data as dynamic) as boolean
@@ -226,12 +256,43 @@ function Music_Sheet(handler as string, choice as string, data as dynamic) as bo
         Music_ProfileCheck()
         return true
     end if
-    if choice = "play"
-        Music_Play({ act: "play", songs: [data], index: 0, radio: true })
+    if handler = "musicItem"
+        if (data.it.own = true or choice = "heart" or choice = "lists") and data.key <> NuA_KeyOf(Str_Of(m.musicFor))
+            focusCurrent()
+            return true
+        end if
+        data = data.it
+    end if
+    if handler = "musicRating"
+        if choice = "like" or choice = "removelike" then Music_AccountDo(choice, data.it, "", { key: data.key })
+    else if handler = "musicLists"
+        if choice = "new"
+            m.musicNewList = { id: data.id, key: data.key }
+            showKeyboard("musicList", L("Nueva lista de reproducción"), "", {})
+            return true
+        end if
+        for each one in data.lists
+            if one.id = choice
+                act = "add"
+                if one.has then act = "remove"
+                Music_AccountDo(act, { id: data.id }, "", { key: data.key, list: one.id })
+                exit for
+            end if
+        end for
+    else if choice = "heart"
+        focusCurrent()
+        Music_Rate(data)
+        return true
+    else if choice = "lists"
+        focusCurrent()
+        Music_AccountDo("lists", data, "picker")
+        return true
+    else if choice = "play"
+        Music_Play({ act: "play", songs: [data], index: 0, radio: true, account: Music_ItemAccount(data) })
     else if choice = "after" or choice = "last"
         Music_Player()
-        m.musicPlayer.callFunc("MuP_Do", { act: "add", item: data, after: choice = "after" })
-        Toast_Show(L("Agregada a la lista que suena."))
+        added = m.musicPlayer.callFunc("MuP_Do", { act: "add", item: data, after: choice = "after", account: Music_ItemAccount(data) })
+        if added = true then Toast_Show(L("Agregada a la lista que suena."))
     else if choice = "artist" or choice = "album" or choice = "open"
         it = data
         if choice = "artist" then it = Mu_Item("artist", data.ai, data.a)

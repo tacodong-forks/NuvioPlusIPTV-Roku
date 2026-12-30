@@ -1,5 +1,4 @@
-' Everything Music asks the network for: YouTube Music's own pages, without an
-' account. What it shares with NuTube comes from the task it extends.
+' Public Music pages and signed-in library reads; NuTube owns TV authentication.
 sub init()
     m.top.functionName = "MuT_Run"
 end sub
@@ -10,6 +9,18 @@ sub MuT_Run()
     try
         if p.kind = "home"
             out = MuT_Home()
+        else if p.kind = "explore"
+            out = MuT_Explore()
+        else if p.kind = "mood"
+            fields = Nu_Field("browseId", p.id)
+            if p.params <> "" then fields += "," + Nu_Field("params", p.params)
+            r = MuT_Ask("browse", fields)
+            out = { shelves: Mu_Shelves(r.json), error: r.error }
+            if out.shelves.Count() = 0 then out.items = Mu_Items(Nu_At(r.json, "contents"))
+        else if p.kind = "accountdo"
+            out = NuT_Do(p)
+        else if p.kind = "own" or p.kind = "ownmore"
+            out = MuT_Library(p)
         else if p.kind = "search"
             out = MuT_Search(p)
         else if p.kind = "suggest"
@@ -38,7 +49,7 @@ sub MuT_Run()
             out.id = p.id
         end if
     catch e
-        Dbg_Log("music " + Str_Of(p.kind) + " " + Str_Of(e.message))
+        if p.kind <> "own" and p.kind <> "ownmore" and p.kind <> "accountdo" then Dbg_Log("music " + Str_Of(p.kind) + " " + Str_Of(e.message))
         out = { error: L("No se pudo leer la respuesta de YouTube.") }
     end try
     if out = invalid then out = { error: "" }
@@ -76,14 +87,13 @@ function MuT_Ask(endpoint as string, fields as string) as object
     return { json: data, error: "" }
 end function
 
-' Without an account YouTube Music's start page is short, so new releases and the
-' charts go under it. Each part is shown as it arrives.
+' Keep Explore releases and charts out of Home.
 function MuT_Home() as object
     shelves = []
     seen = {}
     problem = ""
     more = ""
-    for each step1 in ["FEmusic_home", "more", "FEmusic_new_releases", "FEmusic_charts"]
+    for each step1 in ["FEmusic_home", "more"]
         r = invalid
         if step1 <> "more"
             r = MuT_Ask("browse", Nu_Field("browseId", step1))
@@ -103,11 +113,84 @@ function MuT_Home() as object
                     shelves.Push(s)
                 end if
             end for
-            if fresh.Count() > 0 and step1 <> "FEmusic_charts" then m.top.result = { kind: "home", shelves: fresh, items: [], error: "", part: true }
+            if fresh.Count() > 0 and step1 = "FEmusic_home" then m.top.result = { kind: "home", shelves: fresh, items: [], error: "", part: true }
         end if
     end for
     if shelves.Count() > 0 then problem = ""
     return { shelves: shelves, error: problem }
+end function
+
+function MuT_Explore() as object
+    r = MuT_Ask("browse", Nu_Field("browseId", "FEmusic_moods_and_genres"))
+    shelves = Mu_Moods(r.json)
+    if shelves.Count() > 0 then m.top.result = { kind: "explore", shelves: shelves, items: [], error: "", part: true }
+    problem = r.error
+    seen = {}
+    for each id in ["FEmusic_new_releases_albums", "FEmusic_new_releases", "FEmusic_charts"]
+        fields = Nu_Field("browseId", id)
+        if id = "FEmusic_charts" then fields += "," + Nu_Field("params", "sgYPRkVtdXNpY19leHBsb3Jl")
+        r = MuT_Ask("browse", fields)
+        if problem = "" then problem = r.error
+        for each row in Mu_Shelves(r.json)
+            key = row.items[0].kind + row.items[0].id
+            if seen.DoesExist(key) then continue for
+            seen[key] = true
+            shelves.Push(row)
+        end for
+    end for
+    if shelves.Count() > 0 then problem = ""
+    return { shelves: shelves, error: problem }
+end function
+
+function MuT_Library(p as object) as object
+    if p.kind = "ownmore"
+        fields = Nu_Field("continuation", p.token)
+    else
+        pages = { playlists: "FEmusic_liked_playlists", songs: "FEmusic_liked_videos", albums: "FEmusic_liked_albums", artists: "FEmusic_library_landing" }
+        id = p.id
+        if p.tab <> "" then id = pages[p.tab]
+        fields = Nu_Field("browseId", id)
+    end if
+    if p.expected = "artist-detail" or p.expected = "album-detail"
+        ' Public detail has the richer Music renderers. The card/list of saved
+        ' collections is still tied to the account and never written out.
+        if p.key = "" or NuA_KeyOf(p.pid) <> p.key then return { signedOut: true }
+        r = MuT_Ask("browse", fields)
+        if p.expected = "artist-detail"
+            out = Mu_Artist(r.json)
+            for each row in out.shelves
+                for each it in row.items
+                    if it.kind = "song" then it.own = true
+                end for
+            end for
+        else if p.kind = "ownmore"
+            out = Mu_Rest(r.json)
+        else
+            out = Mu_List(r.json)
+        end if
+        if out.items <> invalid
+            for each it in out.items
+                it.own = true
+            end for
+        end if
+        out.error = r.error
+        return out
+    end if
+    r = NuT_AskOwn(p, "browse", fields)
+    out = Mu_TvMusicPage(r.json, p.expected)
+    tokens = 0
+    if out.more <> "" then tokens = 1
+    Dbg_Log("music library tiles=" + out.tiles.ToStr() + " items=" + out.items.Count().ToStr() + " continuations=" + tokens.ToStr())
+    out.error = r.error
+    out.signedOut = r.signedOut
+    if p.id = "VLLM" and p.tab = ""
+        for each it in out.items
+            it.liked = true
+        end for
+    else if p.expected = "playlist"
+        out.items = Nu_Without(out.items, "VLLM")
+    end if
+    return out
 end function
 
 function MuT_Search(p as object) as object

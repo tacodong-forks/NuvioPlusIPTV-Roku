@@ -23,6 +23,7 @@ sub init()
     m.modeList = [
         { id: "shuffle", b: Mui_Button(m.modes, "pkg:/images/ic_shuffle.png", L("Aleatorio"), 58) }
         { id: "repeat", b: Mui_Button(m.modes, "pkg:/images/ic_repeat.png", L("Repetir"), 58) }
+        { id: "heart", b: Mui_Button(m.modes, "pkg:/images/music_heart.png", L("Me gusta"), 58) }
     ]
     m.keyList = [
         { id: "previous", b: Mui_Button(m.keys, "pkg:/images/ic_prev.png", "", 76) }
@@ -92,6 +93,7 @@ sub onState()
     m.global.setField("uiAct", "MusicNow.onState")
     s = m.top.player.state
     m.state = s
+    if s.song = invalid then m.song = invalid
     if s.song <> invalid and (m.song = invalid or m.song.id <> s.song.id or m.song.p <> s.song.p) then MuN_Song(s.song)
     icon = "pkg:/images/ic_pause.png"
     if s.status <> "playing" and s.status <> "loading" then icon = "pkg:/images/ic_play.png"
@@ -291,8 +293,14 @@ sub MuN_Paint()
                 d.b.tw = Int(d.b.label.boundingRect().width)
             end if
         end if
+        if d.id = "heart"
+            active = m.top.rating = "liked"
+            pic = "pkg:/images/music_heart.png"
+            if active then pic = "pkg:/images/music_heart_fill.png"
+            d.b.icon.uri = pic
+        end if
         d.b.g.translation = [x, 0]
-        x = x + Mui_PaintButton(d.b, active, here and m.row = "modes" and i = m.at.modes, true) + 16
+        x = x + Mui_PaintButton(d.b, active, here and m.row = "modes" and i = m.at.modes, d.id <> "heart") + 16
     end for
     x = 0
     for i = 0 to 2
@@ -418,7 +426,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 MuN_Paint()
             end if
         else if m.row <> "list" and m.row <> "lyricRead"
-            counts = { links: m.linkList.Count(), modes: 2, keys: 3, tabs: m.tabList.Count() }
+            counts = { links: m.linkList.Count(), modes: m.modeList.Count(), keys: 3, tabs: m.tabList.Count() }
             at = m.at[m.row] + by
             if at >= 0 and at < counts[m.row] then m.at[m.row] = at
             if m.row = "links" and m.linkList[m.at.links].open = "" then m.at.links = m.at.links - by
@@ -444,7 +452,12 @@ sub MuN_Press()
     else if m.row = "keys"
         MuN_Tell(m.keyList[m.at.keys].id)
     else if m.row = "modes"
-        MuN_Tell(m.modeList[m.at.modes].id)
+        act = m.modeList[m.at.modes].id
+        if act = "heart" and m.song <> invalid
+            m.top.event = { action: "heart", item: m.song }
+        else
+            MuN_Tell(act)
+        end if
     else if m.row = "seek"
         MuN_Tell("toggle")
     else if m.row = "links"

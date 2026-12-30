@@ -1891,5 +1891,14 @@
  "YouTube Music sin cuenta. Sigue sonando mientras miras la app; un video, un canal o un tr\u00e1iler la pausa.": "YouTube Music zonder account. Speelt door terwijl je in de app rondkijkt; een video, zender of trailer pauzeert het.",
  "\u00c1lbum": "Album",
  "\u00c1lbumes": "Albums",
+<<<<<<< HEAD
  "Sin t\u00edtulo": "Zonder titel"
+=======
+ "Explorar": "Verkennen",
+ "Inicia sesión en YouTube para ver tu biblioteca de música.": "Log in bij YouTube om je muziekbibliotheek te bekijken.",
+ "Música que me gusta": "Gelikete muziek",
+ "Quitar Me gusta": "Vind-ik-leuk verwijderen",
+ "Lista de reproducción actualizada.": "Afspeellijst bijgewerkt.",
+ "Aún no hay nada en esta sección.": "Deze sectie is nog leeg."
+>>>>>>> claude/music-explore
 }
