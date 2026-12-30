@@ -31,6 +31,8 @@ Not released yet.
 - **NuTube** is now the whole thing: sign in with your YouTube account by scanning a code, for your own home page, subscriptions, history and playlists. You can like videos, subscribe, and save to playlists. Without an account there are pages for Live, Music, Gaming, News and Sports.
   - While watching, Up opens the options: subtitles, audio, quality, chapters, description, comments and more. Down shows related videos.
   - Each profile has its own YouTube account, which stays on that Roku.
+  - Fixed: videos stopped loading ("no valid bitrates") in homes with both IPv4 and IPv6, because YouTube refused the Roku's player.
+  - The sound is now always YouTube's better version. Before, the Roku stayed with the poorer one.
 - **Chinese text** shows in titles, descriptions, episodes, channels and NuTube. Not in Lite.
 - **Sync now** in Settings no longer covers the screen while it works.
 - **On Demand** is in the menu as soon as the app opens, so the menu no longer moves while channels load.
