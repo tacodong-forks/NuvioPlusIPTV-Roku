@@ -139,6 +139,25 @@ sub SSync_Finish(r as object)
         SSync_Show("unreadable")
         return
     end if
+    ' The leagues were exchanged: note it before the playlists may ask for another round.
+    if SSL_Valid(r.leagues)
+        saved = Iptv_Store("Sports")
+        if FormatJson(saved.leagues) = FormatJson(r.sentLeagues)
+            state.leagueBase = r.leagues
+            if FormatJson(saved.leagues) <> FormatJson(r.leagues)
+                saved.leagues = r.leagues
+                Iptv_SaveStore("Sports", saved)
+                if m.page = "sports" then Sports_Load(true)
+            end if
+        else
+            ' A league was toggled during the request. Keep the on-screen edit
+            ' and retry against the choices read by this request.
+            state.leagueBase = r.sentLeagues
+            if not SSL_Valid(state.leagueBase) then state.leagueBase = Sp_DefaultLeagues(Sp_Region())
+            s.again = true
+        end if
+        SSync_SaveState(who.uid, who.pid, state)
+    end if
     if merged.remoteChanged
         ' Playlists changed here while it was saving: combine and save again first.
         s.repeats = s.repeats + 1
@@ -177,23 +196,6 @@ sub SSync_Finish(r as object)
             Sf_Save(new0)
             Sf_Changed()
             if m.page = "sports" then Sports_Load(false)
-        end if
-    end if
-    if SSL_Valid(r.leagues)
-        saved = Iptv_Store("Sports")
-        if FormatJson(saved.leagues) = FormatJson(r.sentLeagues)
-            state.leagueBase = r.leagues
-            if FormatJson(saved.leagues) <> FormatJson(r.leagues)
-                saved.leagues = r.leagues
-                Iptv_SaveStore("Sports", saved)
-                if m.page = "sports" then Sports_Load(true)
-            end if
-        else
-            ' A league was toggled during the request. Keep the on-screen edit
-            ' and retry against the choices read by this request.
-            state.leagueBase = r.sentLeagues
-            if not SSL_Valid(state.leagueBase) then state.leagueBase = Sp_DefaultLeagues(Sp_Region())
-            s.again = true
         end if
     end if
     state.base = merged.base

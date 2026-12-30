@@ -35,6 +35,7 @@ sub showPage(name as string)
             showHeroFor(getRowItem(m.homeRows, m.homeRows.rowItemFocused))
         end if
     else if name = "library"
+        m.libAsked = ""
         buildLibrary()
     else if name = "folder"
         m.libraryRows.visible = true

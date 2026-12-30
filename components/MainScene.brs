@@ -1937,10 +1937,14 @@ sub onProgressRefreshed(event as object)
         if m.progressFails <= 3
             m.progressSoon.control = "stop"
             m.progressSoon.control = "start"
+        else
+            m.libRefresh = false
+            if m.page = "library" and m.libData <> invalid and m.libData.waiting = true then BrowseLib_Render(true)
         end if
         return
     end if
     m.progressFails = 0
+    m.libRefresh = false
     m.watchedCache = invalid
     refreshContinueRow()
     m.cwHad = false

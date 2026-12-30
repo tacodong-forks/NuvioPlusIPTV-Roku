@@ -726,7 +726,7 @@ sub NuS_ChipPressed()
     c = m.chipList[page.chip]
     kind = Left(c.id, 2)
     if c.id = "search"
-        m.find.callFunc("NuF_Do", { act: "open" })
+        m.find.callFunc("NuF_Do", { act: "open", query: Str_Of(page.query) })
     else if c.id = "account" or c.id = "settings"
         m.top.event = { action: c.id }
     else if c.id = "subscribe"

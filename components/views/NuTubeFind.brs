@@ -25,10 +25,13 @@ function NuF_Do(c as object) as dynamic
     if c.act = "open"
         m.zone = "keys"
         m.asked = ""
-        m.kb.text = ""
+        ' From a page of results, its words are there to be changed.
+        m.kb.text = Str_Of(c.query)
+        if m.kb.hasField("textEditBox") and m.kb.textEditBox <> invalid then m.kb.textEditBox.cursorPosition = Len(m.kb.text)
         NuF_Recent()
         m.top.visible = true
         NuF_Focus()
+        if m.kb.text <> "" then onText()
     else if c.act = "focus"
         NuF_Focus()
     end if
@@ -75,6 +78,8 @@ sub onText()
     m.global.setField("uiAct", "NuTubeFind.onText")
     if m.global.hasField("activity") then m.global.activity = true
     m.wait.control = "stop"
+    ' Its answer will not be used, so the same words may be asked again.
+    if m.task <> invalid then m.asked = ""
     m.task = invalid
     if not m.top.visible then return
     if Str_Of(m.kb.text).Trim() = ""
@@ -102,6 +107,7 @@ sub onSuggested(event as object)
     if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
     m.task = invalid
     ' Chosen from the list meanwhile, so it stays as it is.
+    if m.zone = "list" then m.asked = ""
     if not m.top.visible or m.zone = "list" then return
     m.items = []
     for each q in event.getData().items

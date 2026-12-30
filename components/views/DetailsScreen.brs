@@ -923,7 +923,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.opts.visible then return Opts_Key(key)
     if m.top.trailerPlaying
         stopTrailer()
-        if key = "back" then return true
+        ' The buttons were hidden: OK would press one nobody saw.
+        if key = "back" or key = "OK" or key = "options" or key = "play" then return true
     else if Bool_Of(m.wantVideo, false)
         stopTrailer()
     end if

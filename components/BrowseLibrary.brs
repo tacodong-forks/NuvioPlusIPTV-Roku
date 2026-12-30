@@ -34,6 +34,13 @@ sub onBrowseLibData(event as object)
             m.libAsked = data.pid
             startQuietSync(true)
         end if
+    else if data.waiting = true
+        if Str_Of(m.libAsked) <> data.pid
+            m.libAsked = data.pid
+            m.libRefresh = true
+            m.progressFails = 0
+            onProgressTimer()
+        end if
     else
         m.libAsked = ""
     end if
@@ -133,7 +140,10 @@ sub BrowseLib_Render(update as boolean)
     if m.libData <> invalid and (state.kind <> "" or state.watched <> "") then m.libraryEmpty.text = L("No hay elementos para mostrar")
     wait = m.libData = invalid
     ' The tracking service's list has not been fetched yet: that is not an empty one.
-    if not wait then wait = m.libData.waiting = true and state.mode <> "servers"
+    if not wait and m.libData.waiting = true and state.mode <> "servers"
+        wait = Bool_Of(m.libRefresh, false)
+        if not wait then m.libraryEmpty.text = L("No se pudo sincronizar")
+    end if
     if not wait and Bool_Of(m.libData.missing, false) and state.mode <> "servers"
         wait = m.accountTask <> invalid
         if not wait then m.libraryEmpty.text = L("No se pudo sincronizar")
