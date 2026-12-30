@@ -44,15 +44,25 @@ function SSync_Once(p as object) as object
     if not list.found then base = []
     merged = SSync_Merge(base, p.all, p.pid, list.text, p.gone)
     if not merged.ok then return { ok: false, code: 200, why: "unreadable" }
+    updated = data
     if merged.remoteChanged
-        data = SSync_WithPlaylists(data, merged.text)
-        if data = invalid then return { ok: false, code: 200, why: "unreadable" }
-        r = SSync_Call("PUT", p, SSync_Body(revision, "Nuvio + IPTV Roku", St_ClientId(), data))
+        updated = SSync_WithPlaylists(data, merged.text)
+        if updated = invalid then return { ok: false, code: 200, why: "unreadable" }
+    end if
+    leagues = invalid
+    if SSL_Primary(Str_Of(p.pid))
+        region = Sp_Region()
+        prefs = SSL_Merge(updated, p.leagues, p.leagueBase, Sp_Data().leagues, region)
+        updated = prefs.data
+        leagues = prefs.leagues
+    end if
+    if updated <> data
+        r = SSync_Call("PUT", p, SSync_Body(revision, "Nuvio + IPTV Roku", St_ClientId(), updated))
         if r.why <> "" then return r
         if r.code = 409 then return { ok: false, code: 409, why: "again" }
         if r.code <> 200 then return { ok: false, code: r.code, why: "http" }
     end if
-    return { ok: true, code: 200, why: "", text: merged.text, base: base, guides: guides.list, follows: follows }
+    return { ok: true, code: 200, why: "", text: merged.text, base: base, guides: guides.list, follows: follows, leagues: leagues, sentLeagues: p.leagues }
 end function
 
 ' One request, and once more with a fresh sign-in if it was refused.

@@ -47,6 +47,7 @@
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SetupSyncLeagues.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
