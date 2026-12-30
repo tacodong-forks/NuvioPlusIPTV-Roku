@@ -1189,6 +1189,7 @@ sub onNuvioSynced(event as object)
     if m.accountTask = invalid or not task.isSameNode(m.accountTask) then return
     m.accountTask = invalid
     Sync_Handle(task)
+    if m.page = "library" and m.libData <> invalid and Bool_Of(m.libData.missing, false) then buildLibrary()
     if Bool_Of(m.pendingSync, false)
         m.pendingSync = false
         startQuietSync(true)

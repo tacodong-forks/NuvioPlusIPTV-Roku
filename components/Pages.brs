@@ -9,7 +9,6 @@ sub showPage(name as string)
     m.discoverPage.visible = name = "discover"
     m.libraryPage.visible = name = "library" or name = "folder"
     m.libHeader.visible = name = "library"
-    m.libPick.visible = false
     if name <> "library" then m.libraryRows.translation = [152, 560]
     if name <> "library" then m.libraryRows.itemSize = [1760, 380]
     if name <> "library" then m.libraryRows.rowItemSpacing = [[26, 0]]

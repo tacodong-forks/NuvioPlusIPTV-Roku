@@ -326,7 +326,13 @@ sub onItemFocus()
     item = m.top.itemHasFocus
     if m.gotPercent = true then item = m.top.focusPercent > 0.5
     m.ring.visible = item and m.top.rowHasFocus and m.top.rowListHasFocus
-    if not m.seenRow and (m.top.rowHasFocus or m.top.rowListHasFocus) then m.seenRow = true
+    if not m.seenRow and (m.top.rowHasFocus or m.top.rowListHasFocus)
+        m.seenRow = true
+        if not m.global.hasField("rowFocusSeen") then m.global.addFields({ rowFocusSeen: true })
+    end if
+    ' A Roku that has reported this for one poster does so for all. One that is never
+    ' attached to its list would otherwise keep its outline without having the focus.
+    if m.global.hasField("rowFocusSeen") then m.seenRow = true
     if not m.seenRow then m.ring.visible = item and Host_Focused()
     focused = m.ring.visible
     Gif_Update(focused and (m.gotPercent <> true or m.top.focusPercent > 0.95))
