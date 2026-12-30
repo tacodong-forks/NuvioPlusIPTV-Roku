@@ -4,6 +4,7 @@
         <field id="text" type="string" alwaysNotify="true" onChange="onText" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/Toast.brs" />
     <children>
         <Group id="box" opacity="0">

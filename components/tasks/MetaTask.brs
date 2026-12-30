@@ -108,7 +108,7 @@ function Tmdb_Enrich(merged as object, integ as object, kind as string, id as st
     if type(d) <> "roAssociativeArray" then return false
     title = Str_Of(d.title)
     if title = "" then title = Str_Of(d.name)
-    if title <> "" then merged.name = title
+    if title <> "" and (Str_Glyphs(title, true).Trim() <> "" or Str_Glyphs(Str_Of(merged.name), true).Trim() = "") then merged.name = title
     if Str_Of(d.overview) <> "" then merged.description = d.overview
     if integ.tmdbArtwork
         if Str_Of(d.backdrop_path) <> "" then merged.background = "https://image.tmdb.org/t/p/w1280" + d.backdrop_path
@@ -539,7 +539,9 @@ sub Meta_Merge(target as object, meta as object)
     for each f in fields
         current = Str_Any(target[f])
         incoming = Str_Any(meta[f])
-        if current = "" and incoming <> "" then target[f] = incoming
+        if incoming <> ""
+            if current = "" or (f = "name" and Str_Glyphs(current, true).Trim() = "" and Str_Glyphs(incoming, true).Trim() <> "") then target[f] = incoming
+        end if
     end for
     if target.genres = invalid and type(meta.genres) = "roArray" and meta.genres.Count() > 0
         genres = []

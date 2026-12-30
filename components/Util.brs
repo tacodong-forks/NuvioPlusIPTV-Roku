@@ -917,6 +917,15 @@ function Str_Shown(text as string, chinese = false as boolean) as string
     return out
 end function
 
+' Titles are required text. Prefer existing readable metadata to an empty label.
+function Cjk_Title(value as dynamic, alternate = invalid as dynamic) as string
+    text = Str_Glyphs(Str_Of(value), true).Trim()
+    if text <> "" then return text
+    text = Str_Glyphs(Str_Of(alternate), true).Trim()
+    if text <> "" then return text
+    return L("Sin título")
+end function
+
 function Cjk_Available() as boolean
     if m.global = invalid then return false
     return m.global.hasCjk = true

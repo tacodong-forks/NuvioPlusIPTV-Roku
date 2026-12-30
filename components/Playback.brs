@@ -119,7 +119,7 @@ sub onDetailsMeta(event as object)
         m.ctx.metaId = meta.imdb
         cacheMeta(m.ctx.metaId, meta)
     end if
-    if m.ctx.title = "" or Str_Of(meta.origKey) <> "" then m.ctx.title = Str_Of(meta.name)
+    if m.ctx.title = "" or m.ctx.title = L("Sin título") or Str_Of(meta.origKey) <> "" then m.ctx.title = Cjk_Title(meta.name, m.ctx.title)
     if Str_Of(meta.poster) <> ""
         m.ctx.poster = Str_Of(meta.poster)
         St_FixLibraryPoster(m.ctx.metaId, m.ctx.poster)

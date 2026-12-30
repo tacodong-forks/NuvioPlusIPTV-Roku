@@ -1,6 +1,6 @@
 function Content_Item(row as object, data as object) as object
     item = row.CreateChild("ContentNode")
-    item.title = Str_Glyphs(Str_Of(data.title), true)
+    item.title = Cjk_Title(data.title)
     item.HDPosterUrl = Str_Of(data.poster)
     item.description = Str_Of(data.description)
     progress = 0.0
