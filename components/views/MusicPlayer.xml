@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MusicPlayer" extends="Group">
+    <interface>
+        <!-- { status, message, song, index, count, repeat, shuffle }. status: idle, loading, playing, paused, error -->
+        <field id="state" type="assocarray" alwaysNotify="true" />
+        <field id="at" type="integer" value="0" />
+        <field id="length" type="integer" value="0" />
+        <function name="MuP_Do" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/MusicPlayer.brs" />
+    <children>
+        <Audio id="audio" />
+        <Timer id="slow" duration="25" repeat="false" />
+        <Timer id="seekTimer" duration="0.5" repeat="false" />
+    </children>
+</component>
