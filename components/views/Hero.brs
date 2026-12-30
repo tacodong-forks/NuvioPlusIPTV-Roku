@@ -350,7 +350,7 @@ end function
 sub onTrailer()
     m.global.setField("uiAct", "Hero.onTrailer")
     t = m.top.trailer
-    if t = invalid or Str_Of(t.url) = ""
+    if t = invalid or Str_Of(t.url) = "" or Sound_Music()
         m.wantVideo = false
         m.video.control = "stop"
         m.video.visible = false

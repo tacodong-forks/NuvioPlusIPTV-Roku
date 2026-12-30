@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MusicCard" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+        <field id="rowHasFocus" type="boolean" onChange="onFocus" />
+        <field id="rowListHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/MusicCard.brs" />
+    <children>
+        <Poster id="lineBg" visible="false" uri="pkg:/images/row.9.png" />
+        <Poster id="lineRing" visible="false" uri="pkg:/images/row_ring.9.png" />
+        <Label id="number" visible="false" width="72" horizAlign="center" vertAlign="center" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
+        <Poster id="playing" visible="false" width="34" height="34" uri="pkg:/images/ic_eq.png" />
+        <Poster id="frame" uri="pkg:/images/card.9.png" blendColor="0x242424FF" />
+        <Poster id="note" width="72" height="72" uri="pkg:/images/ic_music.png" blendColor="0x6A6A74FF" />
+        <MaskGroup id="mask" maskUri="pkg:/images/mask_square.png">
+            <Poster id="art" loadDisplayMode="scaleToZoom" />
+        </MaskGroup>
+        <Poster id="ring" visible="false" uri="pkg:/images/iring.9.png" />
+        <Poster id="round" visible="false" uri="pkg:/images/circle_ring.png" />
+        <Label id="name" maxLines="1" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
+        <Label id="sub" maxLines="1" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
+        <Label id="length" visible="false" width="140" horizAlign="right" vertAlign="center" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
+        <Poster id="more" visible="false" width="28" height="28" uri="pkg:/images/chevron.png" blendColor="0xBDBDBDFF" />
+    </children>
+</component>

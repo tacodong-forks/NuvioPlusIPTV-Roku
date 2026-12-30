@@ -390,6 +390,8 @@ end function
 
 function Settings_Key(key as string, press as boolean) as boolean
     if not press then return false
+    ' For the music, which the main scene looks after.
+    if key = "play" then return false
     list = sections()
     if key = "back"
         if m.searchJump

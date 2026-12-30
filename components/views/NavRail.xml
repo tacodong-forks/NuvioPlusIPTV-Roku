@@ -14,6 +14,7 @@
         <field id="sports" type="boolean" value="false" onChange="onDiscover" />
         <field id="calendar" type="boolean" value="false" onChange="onDiscover" />
         <field id="nutube" type="boolean" value="false" onChange="onDiscover" />
+        <field id="music" type="boolean" value="false" onChange="onDiscover" />
         <field id="modern" type="boolean" value="false" onChange="paint" />
         <field id="blur" type="boolean" value="false" onChange="paint" />
         <field id="collapsed" type="boolean" value="false" onChange="paint" />

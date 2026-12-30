@@ -246,6 +246,8 @@ function NuT_Play(p as object) as object
         if r.error <> "" then return { error: r.error }
         out = Nu_Playback(r.json)
         if out.url <> ""
+            ' Music makes its own list.
+            if p.sound = true then return out
             return NuT_Light(out, p)
         end if
         if not out.bot

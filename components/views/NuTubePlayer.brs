@@ -68,6 +68,7 @@ end function
 ' ---- Starting ----
 
 sub NuP_Start(item as object, at = -1 as integer)
+    Sound_Take()
     NuP_Save()
     NuP_StopTasks()
     ' A key still held belongs to the video before.

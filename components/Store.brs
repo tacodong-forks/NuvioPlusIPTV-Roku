@@ -248,6 +248,10 @@ sub St_ForgetNutube(pid as string)
         St_Remove("nutube" + part + "_" + pid)
     end for
     St_WriteFile("nutubeHistory_" + pid, [])
+    St_Remove("musicPrefs_" + pid)
+    for each part in ["Queue", "Recent", "Searches"]
+        St_WriteFile("music" + part + "_" + pid, [])
+    end for
 end sub
 
 function St_DeleteProfile(pid as string) as boolean
@@ -1286,11 +1290,24 @@ function St_KeepMax(name as string) as integer
     if Left(name, 6) = "links_" then return 4000
     if Left(name, 7) = "tracks_" then return 2500
     if Left(name, 9) = "subdelay_" then return 1200
+    if Left(name, 12) = "musicRecent_" then return 1800
     return 0
 end function
 
 ' The newest entries that fit in max characters, as JSON.
 function St_KeepText(value as dynamic, max as integer) as string
+    if type(value) = "roArray"
+        ' A list already has its newest first.
+        kept = []
+        room = max - 2
+        for each one in value
+            room = room - Len(FormatJson(one)) - 1
+            if room < 0 then exit for
+            kept.Push(one)
+        end for
+        if kept.Count() = 0 then return ""
+        return FormatJson(kept)
+    end if
     if type(value) <> "roAssociativeArray" then return ""
     order = []
     for each k in value

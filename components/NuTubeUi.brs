@@ -47,7 +47,7 @@ sub NuTube_ShowPage(visible as boolean)
         end if
         return
     end if
-    if not m.global.hasField("nutubeVisitor") then m.global.addFields({ nutubeVisitor: "", nutubePause: 0, nutubeFile: 0, nutubeLight: false, nutubeSubs: "", nutubeLang: Lang_UiCode() })
+    NuTube_Globals()
     if m.nutube = invalid
         m.nutube = CreateObject("roSGNode", "NuTubeScreen")
         NuTube_Insert(m.nutube, m.settings)
@@ -56,6 +56,11 @@ sub NuTube_ShowPage(visible as boolean)
     m.nutube.visible = true
     m.nutube.callFunc("NuS_Do", { act: "home" })
     NuTube_LoadSubs()
+end sub
+
+' What NuTube and Music share while the app is open.
+sub NuTube_Globals()
+    if not m.global.hasField("nutubeVisitor") then m.global.addFields({ nutubeVisitor: "", nutubePause: 0, nutubeFile: 0, nutubeLight: false, nutubeSubs: "", nutubeLang: Lang_UiCode() })
 end sub
 
 ' Puts a new screen just below another one.
@@ -517,7 +522,7 @@ end sub
 function NuTube_Section() as object
     p = NuSt_Prefs()
     on = Bool_Of(p.on, false)
-    sec = { id: "nutube", label: "NuTube", subtitle: L("YouTube dentro de la app"), rows: [] }
+    sec = { id: "nutube", label: "NuTube", subtitle: L("YouTube dentro de la app"), rows: [Set_Header("NuTube")] }
     sec.rows.Push(Set_Toggle("nutube:on", L("Mostrar NuTube en el menú"), L("En prueba: puede que no funcione en tu Roku. Lo que ves aquí no llega a Seguir viendo ni a Trakt, Simkl o MDBList."), on))
     if not on then return sec
     text = L("Iniciar sesión")

@@ -1154,6 +1154,7 @@ sub Live_StartUrl(url as string, title as string)
     end if
     content.HttpHeaders = Source_LiveHeaders(["User-Agent: VLC/3.0.20 LibVLC/3.0.20"])
     if m.stalkerHeads <> invalid then content.HttpHeaders = m.stalkerHeads
+    Sound_Take()
     m.video.control = "stop"
     m.video.content = content
     m.video.control = "play"

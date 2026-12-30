@@ -1259,3 +1259,15 @@ function Dbg_Mem() as string
     end try
     return ""
 end function
+
+' ---- Music and videos share the Roku's one player ----
+
+' A film, a channel or a trailer that was asked for is starting: Music pauses.
+sub Sound_Take()
+    if m.global.hasField("musicTaken") then m.global.musicTaken = m.global.musicTaken + 1
+end sub
+
+' True while Music plays: previews that start on their own don't interrupt it.
+function Sound_Music() as boolean
+    return m.global.hasField("musicOn") and m.global.musicOn
+end function

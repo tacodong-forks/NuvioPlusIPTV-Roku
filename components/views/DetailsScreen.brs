@@ -60,7 +60,7 @@ end sub
 sub startTrailer()
     m.global.setField("uiAct", "DetailsScreen.startTrailer")
     t = m.top.trailer
-    if t = invalid or Str_Of(t.url) = "" or not m.top.visible or not m.top.isInFocusChain() or m.opts.visible or m.zone <> "buttons" then return
+    if t = invalid or Str_Of(t.url) = "" or not m.top.visible or not m.top.isInFocusChain() or m.opts.visible or m.zone <> "buttons" or Sound_Music() then return
     m.wantVideo = true
     m.video.content = Trailer_Content(t)
     m.video.control = "play"

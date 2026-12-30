@@ -8,6 +8,7 @@ Not released yet.
 
 - Fixed: with a very large playlist (about 16,000 channels), the screen froze and the Roku closed the app. Channels now appear without a freeze.
 - Fixed: channels didn't play with providers that send the raw stream instead of a playlist. The app now tries both and remembers which one works for each playlist. If your Roku can't decode a channel, it says so instead of retrying.
+- Fixed: when a channel took more than a few seconds to start, the information at the bottom stayed on screen until you pressed a button.
 - Based on Nuvio TV for Roku 0.2.2, IPTV edition.
 - Own name, icon and splash screen.
 - Looks for new versions in this repository.
@@ -28,6 +29,7 @@ Not released yet.
   - The source list has cards with quality, format and size, a tab per add-on, and the source you're on marked while watching. **Reload** asks the add-ons again without leaving the video.
   - Audio and subtitles have their own menus. Subtitles are grouped by language, with the style settings beside them.
   - The app remembers the audio and subtitles you pick for a show, for its other episodes too.
+- **Music** (new, off until you turn it on in Settings): YouTube Music without an account. Home with new releases and charts, search with suggestions, and pages for albums, artists and playlists. Now Playing has the cover with its record, seeking, shuffle, repeat and what comes next, and similar songs follow when the list ends. It keeps playing while you look around the app: the remote's play button pauses it anywhere, and a video, a channel or a trailer pauses it too. Right on a song shows more choices, because Roku keeps `*` for itself while music plays. It stops when you leave the app.
 - **NuTube** is now the whole thing: sign in with your YouTube account by scanning a code, for your own home page, subscriptions, history and playlists. You can like videos, subscribe, and save to playlists. Without an account there are pages for Live, Music, Gaming, News and Sports.
   - While watching, Up opens the options: subtitles, audio, quality, chapters, description, comments and more. Down shows related videos.
   - Each profile has its own YouTube account, which stays on that Roku.

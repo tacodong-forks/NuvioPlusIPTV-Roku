@@ -12,6 +12,7 @@ sub onTrailer()
         m.video.control = "stop"
         return
     end if
+    Sound_Take()
     content = Trailer_Content(t)
     m.loading.visible = true
     m.video.EnableCookies()

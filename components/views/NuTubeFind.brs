@@ -1,11 +1,10 @@
-' NuTube's search: the keyboard at the left, and at the right the last searches
+' NuTube's and Music's search: the keyboard at the left, and at the right the last searches
 ' or, while typing, what YouTube suggests.
 sub init()
     for each id in ["title", "holder", "buttons", "panel", "wait"]
         m[id] = m.top.findNode(id)
     end for
     m.title.font.size = 38
-    m.title.text = L("Buscar en YouTube")
     ' This one also takes the remote's microphone.
     m.kb = CreateObject("roSGNode", "DynamicMiniKeyboard")
     if m.kb <> invalid then m.kb.domain = "generic"
@@ -23,6 +22,9 @@ end sub
 
 function NuF_Do(c as object) as dynamic
     if c.act = "open"
+        m.music = c.music = true
+        m.title.text = L("Buscar en YouTube")
+        if m.music then m.title.text = L("Buscar en YouTube Music")
         m.zone = "keys"
         m.asked = ""
         ' From a page of results, its words are there to be changed.
@@ -32,6 +34,8 @@ function NuF_Do(c as object) as dynamic
         m.top.visible = true
         NuF_Focus()
         if m.kb.text <> "" then onText()
+    else if c.act = "stop"
+        if m.top.visible then NuF_Close()
     else if c.act = "focus"
         NuF_Focus()
     end if
@@ -40,6 +44,7 @@ end function
 
 sub NuF_Close()
     m.wait.control = "stop"
+    if m.task <> invalid then m.task.control = "STOP"
     m.task = invalid
     m.panel.callFunc("NuL_Do", { act: "release" })
     m.top.visible = false
@@ -67,7 +72,8 @@ end sub
 
 sub NuF_Recent()
     m.items = []
-    for each q in NuSt_List("Searches")
+    if m.music then list = MuSt_List("Searches") else list = NuSt_List("Searches")
+    for each q in list
         if IsStr(q) then m.items.Push({ id: "q:" + q, t: q })
     end for
     if m.items.Count() > 0 then m.items.Push({ id: "clear", t: L("Borrar búsquedas recientes") })
@@ -96,7 +102,9 @@ sub onWait()
     q = Str_Of(m.kb.text).Trim()
     if q = "" or q = m.asked then return
     m.asked = q
-    m.task = CreateObject("roSGNode", "NuTubeTask")
+    name = "NuTubeTask"
+    if m.music then name = "MusicTask"
+    m.task = CreateObject("roSGNode", name)
     m.task.params = { kind: "suggest", query: q }
     m.task.observeField("result", "onSuggested")
     m.task.control = "RUN"
@@ -128,7 +136,7 @@ sub onPanel(event as object)
     ev = event.getData()
     if ev.act = "pick"
         if ev.id = "clear"
-            NuSt_SaveList("Searches", [])
+            if m.music then MuSt_SaveList("Searches", []) else NuSt_SaveList("Searches", [])
             NuF_Recent()
             m.zone = "keys"
             NuF_Focus()

@@ -35,6 +35,7 @@ sub Nav_Build()
     if m.top.vod then items.Push({ id: "vod", label: L("Bajo demanda"), icon: "pkg:/images/ic_play.png" })
     line = m.top.live or m.top.sports or m.top.vod
     if m.top.nutube then items.Push({ id: "nutube", label: "NuTube", icon: "pkg:/images/ic_nutube.png" })
+    if m.top.music then items.Push({ id: "music", label: L("Música"), icon: "pkg:/images/ic_music.png" })
     items.Push({ id: "settings", label: L("Ajustes"), icon: "pkg:/images/ic_settings.png" })
     ' Android TV's rows: the first at 258, 92 apart, a line above Live TV, and
     ' Settings always at the bottom. The icons are further left than Android TV's
@@ -44,6 +45,7 @@ sub Nav_Build()
     if last > 1 and 258 + 22 + last * gap > 998 then gap = Int((998 - 258 - 22) / last)
     myGap = 104
     if items.Count() > 8 then myGap = 98
+    if last > 0 and last * myGap + 76 > 850 then myGap = Int((850 - 76) / last)
     my = 180 + Int((872 - (last * myGap + 76)) / 2)
     y = 258 - 42
     for i = 0 to last

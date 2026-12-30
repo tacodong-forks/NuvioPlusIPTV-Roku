@@ -150,6 +150,8 @@ sub onBarTimer()
         m.quickOpen = false
         m.barAt = invalid
         Watch_Paint()
+        ' Looks again later: once the message is gone the bar goes too.
+        m.barTimer.control = "start"
         return
     end if
     Watch_HideBar()
