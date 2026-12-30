@@ -33,6 +33,9 @@ sub MuT_Run()
             out = { items: Mu_Radio(r.json), error: r.error }
         else if p.kind = "sound"
             out = MuT_Sound(p)
+        else if p.kind = "lyrics"
+            out = MuT_Lyrics(p)
+            out.id = p.id
         end if
     catch e
         Dbg_Log("music " + Str_Of(p.kind) + " " + Str_Of(e.message))
@@ -136,4 +139,47 @@ function MuT_Sound(p as object) as object
     end while
     if p.relay.port > 0 then url = Nu_RelayText(url, p.relay.port)
     return { id: p.id, url: url, length: r.length, ci: r.channelId, error: "" }
+end function
+
+' A song's lyrics: LRCLIB's timed ones, else the text YouTube Music shows, else
+' LRCLIB's text. Only the song's name and artist leave the Roku.
+function MuT_Lyrics(p as object) as object
+    title = MuL_Name(p.title)
+    artist = MuL_Artist(p.artist)
+    seconds = p.seconds
+    failed = false
+    pick = invalid
+    for each query in ["track_name=" + title.EncodeUriComponent() + "&artist_name=" + artist.EncodeUriComponent(), "q=" + (title + " " + artist).Trim().EncodeUriComponent()]
+        if pick = invalid
+            r = Http_Request("GET", "https://lrclib.net/api/search?" + query, { "User-Agent": "NuvioIPTV-Roku" }, invalid, 8000)
+            if r.code <> 200 then failed = true
+            pick = MuL_Pick(r.json, title, seconds)
+        end if
+    end for
+    if pick <> invalid and pick.timed
+        out = MuL_Parse(pick.text, true)
+        out.source = "LRCLIB"
+        if out.status = "ready" then return out
+        pick = invalid
+    end if
+    r = MuT_Ask("next", Nu_Field("videoId", p.id))
+    id = MuL_PageId(r.json)
+    if id <> ""
+        r = MuT_Ask("browse", Nu_Field("browseId", id))
+        shelf = Nu_Find(r.json, "musicDescriptionShelfRenderer")
+        if Nu_Obj(shelf)
+            out = MuL_Parse(Nu_Text(shelf.description), false)
+            out.source = Nu_Text(shelf.footer)
+            if out.source = "" then out.source = "YouTube Music"
+            if out.status = "ready" then return out
+        end if
+    end if
+    if r.error <> "" then failed = true
+    if pick <> invalid
+        out = MuL_Parse(pick.text, false)
+        out.source = "LRCLIB"
+        if out.status = "ready" then return out
+    end if
+    if failed then return { status: "failed" }
+    return { status: "empty" }
 end function

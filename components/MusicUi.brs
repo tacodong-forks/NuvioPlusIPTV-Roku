@@ -112,6 +112,7 @@ end sub
 sub Music_CloseNow()
     if m.musicNow = invalid then return
     m.musicNow.unobserveField("event")
+    m.musicNow.callFunc("MuN_Leave", invalid)
     m.top.removeChild(m.musicNow)
     m.musicNow = invalid
     if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "played" })

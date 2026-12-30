@@ -1,4 +1,13 @@
 {
+ "No se encontraron letras para esta canci\u00f3n.": "Nie znaleziono tekstu tego utworu.",
+ "No se pudieron cargar las letras.": "Nie uda\u0142o si\u0119 wczyta\u0107 tekstu.",
+ "Letras": "Tekst utworu",
+ "Ampliar letras": "Powi\u0119ksz tekst",
+ "Volver al reproductor": "Wr\u00f3\u0107 do odtwarzacza",
+ "Arriba / Abajo para leer": "W g\u00f3r\u0119 / w d\u00f3\u0142, aby czyta\u0107",
+ "Estas letras no est\u00e1n sincronizadas.": "Tekst nie jest zsynchronizowany.",
+ "Reproduce una canci\u00f3n para ver su letra.": "Odtw\u00f3rz utw\u00f3r, aby zobaczy\u0107 jego tekst.",
+ "Cargando letras\u2026": "Wczytywanie tekstu\u2026",
  "   (en curso)": "   (w toku)",
  "   (en uso)": "   (w u\u017cyciu)",
  "  (cambiar)": "  (zmie\u0144)",

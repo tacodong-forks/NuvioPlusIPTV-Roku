@@ -1,4 +1,13 @@
 {
+ "No se encontraron letras para esta canci\u00f3n.": "Pro tuto skladbu nebyl nalezen text.",
+ "No se pudieron cargar las letras.": "Text p\u00edsn\u011b se nepoda\u0159ilo na\u010d\u00edst.",
+ "Letras": "Text p\u00edsn\u011b",
+ "Ampliar letras": "Zv\u011bt\u0161it text p\u00edsn\u011b",
+ "Volver al reproductor": "Zp\u011bt do p\u0159ehr\u00e1va\u010de",
+ "Arriba / Abajo para leer": "Nahoru / dol\u016f pro \u010dten\u00ed",
+ "Estas letras no est\u00e1n sincronizadas.": "Tento text nen\u00ed synchronizovan\u00fd.",
+ "Reproduce una canci\u00f3n para ver su letra.": "P\u0159ehrajte skladbu a zobraz\u00ed se jej\u00ed text.",
+ "Cargando letras\u2026": "Na\u010d\u00edt\u00e1n\u00ed textu\u2026",
  "   (en curso)": "   (prob\u00edh\u00e1)",
  "   (en uso)": "   (pou\u017e\u00edv\u00e1 se)",
  "  (cambiar)": "  (zm\u011bnit)",
