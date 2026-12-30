@@ -24,6 +24,13 @@ sub init()
     m.tables.observeField("event", "Sports_ChildEvent")
     m.nets.observeField("event", "Sports_ChildEvent")
     m.top.observeField("focusedChild", "Sports_Paint")
+    m.buildTimer = m.top.findNode("buildTick")
+    m.buildTimer.observeField("fire", "Sports_BuildStep")
+    m.buildLabel = m.top.findNode("buildLabel")
+    m.buildLabel.text = L("Cargando...")
+    m.buildStage = 0
+    m.buildReady = false
+    m.top.observeField("visible", "Sports_Visible")
 end sub
 
 sub Sports_ChildEvent(event as object)
@@ -40,7 +47,7 @@ sub onNets()
     m.nets.data = m.top.nets
 end sub
 
-sub Sports_Build()
+sub Sports_BuildToolbar()
     m.fixed = [Mui_Button(m.toolbar, "pkg:/images/ic_star.png", L("Mis deportes"), 66), Mui_Button(m.toolbar, "pkg:/images/ic_calendar.png", L("Todos los eventos"), 66), Mui_Button(m.toolbar, "pkg:/images/ic_live.png", L("Canales de ligas"), 66)]
     m.sportButtons = []
     for i = 0 to 5
@@ -56,26 +63,59 @@ sub Sports_Build()
         p.g.translation = [i * 194, 0]
         m.dateNodes.Push(p)
     end for
-    m.pool = []
-    many = 6
-    if App_Lite() then many = 5
-    for j = 0 to 2
-        g = m.rows.createChild("Group")
-        shelf = { g: g, title: Sa_Label(g, 6, 0, 700, 48, 34, true), cards: [], tiles: [] }
-        shelf.last = Sa_Chip(g, 220, 36, 21)
-        shelf.last.lb.color = Mui_Color("dim")
-        for i = 0 to many - 1
-            c = Sports_Card(g)
-            c.g.translation = [i * 329, 52]
-            shelf.cards.Push(c)
+end sub
+
+' SceneGraph UI nodes are owned by the render thread. Build a few at a
+' time and keep the finished pool for re-entry, not on the opening key.
+sub Sports_BuildStep()
+    if not m.top.visible or m.buildReady then return
+    clock = CreateObject("roTimespan")
+    if m.buildStage = 0
+        Sports_BuildToolbar()
+        m.pool = []
+        m.buildMany = 6
+        if App_Lite() then m.buildMany = 5
+        m.buildStage = 1
+    else if m.buildStage = 1
+        shelf = invalid
+        if m.pool.Count() > 0 then shelf = m.pool.Peek()
+        newShelf = shelf = invalid
+        if not newShelf then newShelf = shelf.cards.Count() >= m.buildMany
+        if newShelf
+            g = m.rows.createChild("Group")
+            shelf = { g: g, title: Sa_Label(g, 6, 0, 700, 48, 34, true), cards: [], tiles: [] }
+            shelf.last = Sa_Chip(g, 220, 36, 21)
+            shelf.last.lb.color = Mui_Color("dim")
+            m.pool.Push(shelf)
+        end if
+        card = Sports_Card(shelf.g)
+        card.g.translation = [shelf.cards.Count() * 329, 52]
+        shelf.cards.Push(card)
+        if m.pool.Count() = 3 and shelf.cards.Count() = m.buildMany
+            m.tiles = { g: m.rows.createChild("Group"), list: [] }
+            m.tiles.title = Sa_Label(m.tiles.g, 6, 0, 700, 48, 34, true)
+            m.buildStage = 2
+        end if
+    else if m.buildStage = 2
+        for i = m.tiles.list.Count() to m.tiles.list.Count() + 1
+            if i < 7 then m.tiles.list.Push(Sports_Tile(m.tiles.g, i * 299))
         end for
-        m.pool.Push(shelf)
-    end for
-    m.tiles = { g: m.rows.createChild("Group"), list: [] }
-    m.tiles.title = Sa_Label(m.tiles.g, 6, 0, 700, 48, 34, true)
-    for i = 0 to 6
-        m.tiles.list.Push(Sports_Tile(m.tiles.g, i * 299))
-    end for
+        if m.tiles.list.Count() = 7 then m.buildStage = 3
+    else
+        Sports_BuildPreview()
+        m.buildReady = true
+        m.buildLabel.visible = false
+        m.toolbar.visible = true
+        onView()
+        Sports_Visible()
+        Perf_Log("Sports first view paint", clock)
+        return
+    end if
+    Perf_Log("Sports build slice " + m.buildStage.ToStr(), clock)
+    m.buildTimer.control = "start"
+end sub
+
+sub Sports_BuildPreview()
     m.status = Sa_Label(m.rows, 0, 50, 1100, 90, 27, false, "center")
     m.status.wrap = true
     m.sideScore = Sports_Band(m.preview, 499, 157, 86, false)
@@ -94,11 +134,17 @@ sub Sports_Build()
     m.followMore.lb.text = L("Seguir más")
     tick = m.top.findNode("clockTick")
     tick.observeField("fire", "Sports_Tick")
-    m.top.observeField("visible", "Sports_Visible")
-    Sports_Visible()
 end sub
 
 sub Sports_Visible()
+    if not m.buildReady
+        if m.top.visible and m.top.view <> invalid
+            m.buildTimer.control = "start"
+        else
+            m.buildTimer.control = "stop"
+        end if
+        return
+    end if
     tick = m.top.findNode("clockTick")
     if m.top.visible
         Sports_Tick()
@@ -264,7 +310,10 @@ end function
 sub onView()
     v = m.top.view
     if v = invalid then return
-    if m.pool = invalid then Sports_Build()
+    if not m.buildReady
+        if m.top.visible then m.buildTimer.control = "start"
+        return
+    end if
     oldOffset = v.offset
     if m.view <> invalid then oldOffset = m.view.offset
     m.view = v
@@ -860,6 +909,13 @@ sub Sports_Held()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if not m.buildReady
+        if press and (key = "left" or key = "back")
+            m.top.event = { action: "nav" }
+            return true
+        end if
+        return false
+    end if
     if m.view = invalid then return false
     if not press
         if key <> "OK" or not m.holding then return false

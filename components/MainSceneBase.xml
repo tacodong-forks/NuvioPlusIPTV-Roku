@@ -47,6 +47,7 @@
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SetupSyncLeagues.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
@@ -226,7 +227,7 @@
             <LabelList id="browseVodCategories" translation="[148,174]" itemSize="[310,57]" itemSpacing="[0,10]" numRows="12" focusBitmapUri="pkg:/images/pill60.9.png" focusedColor="0x0D0D0DFF" />
             <Label id="browseVodCaption" translation="[500,125]" width="1380" height="53" font="font:MediumBoldSystemFont" />
             <Label id="browseVodStatus" translation="[500,260]" width="1380" height="70" font="font:MediumSystemFont" color="0xB0B0B0FF" />
-            <RowList id="browseVodRows" translation="[500,188]" itemSize="[1380,288]" itemSpacing="[0,14]" numRows="2" rowItemSize="[[178,267]]" rowItemSpacing="[[16,0]]" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" itemComponentName="PosterItem" />
+            <RowList id="browseVodRows" translation="[500,188]" itemSize="[1380,288]" itemSpacing="[0,14]" numRows="2" rowItemSize="[[178,267]]" rowItemSpacing="[[16,0]]" drawFocusFeedback="true" drawFocusFeedbackOnTop="true" focusBitmapUri="pkg:/images/iring.9.png" focusFootprintBlendColor="0xFFFFFF00" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" itemComponentName="PosterItem" />
             <BrowseBar id="browseVodButtons" translation="[500,984]" visible="false" />
         </Group>
         <ExpandedCard id="expanded" />
