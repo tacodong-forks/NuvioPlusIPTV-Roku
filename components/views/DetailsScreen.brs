@@ -923,9 +923,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.opts.visible then return Opts_Key(key)
     if m.top.trailerPlaying
         stopTrailer()
-        return true
+        if key = "back" then return true
+    else if Bool_Of(m.wantVideo, false)
+        stopTrailer()
     end if
-    if Bool_Of(m.wantVideo, false) then stopTrailer()
     t = m.top.trailer
     if t <> invalid and Str_Of(t.url) <> ""
         m.trailerTimer.control = "stop"
@@ -971,10 +972,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return true
     else if key = "back"
-        if m.top.trailerPlaying
-            stopTrailer()
-            return true
-        end if
         stopTrailer()
         m.top.back = true
         return true
