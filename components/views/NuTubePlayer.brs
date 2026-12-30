@@ -53,7 +53,7 @@ function NuP_Do(c as object) as dynamic
         m.watch.control = "stop"
         m.video.control = "stop"
         m.video.content = invalid
-        if m.relay <> invalid then m.relay.control = "STOP"
+        if m.relay <> invalid then m.relay.quit = true
         m.relay = invalid
     else if c.act = "where"
         if m.item <> invalid then return m.item.id
@@ -121,6 +121,8 @@ end sub
 function NuP_How(params as object) as object
     params.top = ToInt(NuSt_Prefs().quality, 0)
     if NuP_Relayed()
+        ' One that found no free port may find one now.
+        if m.relay <> invalid and m.relay.port < 0 then m.relay = invalid
         if m.relay = invalid
             m.relay = CreateObject("roSGNode", "NuTubeRelay")
             m.relay.control = "RUN"
@@ -302,7 +304,7 @@ sub NuP_Trouble()
     if not NuP_Relayed() and NuP_Refused()
         Dbg_Log("nutube refused the player, now through the app")
         St_Set("nutubeRelay", CreateObject("roDateTime").AsSeconds())
-        NuP_Again(NuP_Light())
+        NuP_Again(m.tried or NuP_Light())
         return
     end if
     if not m.tried

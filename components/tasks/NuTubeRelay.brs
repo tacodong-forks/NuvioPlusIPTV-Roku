@@ -19,7 +19,12 @@ sub execute()
         m.top.port = -1
         return
     end if
-    while true
+    ' What a relay that was cut off left behind.
+    for each name in m.files.Find("tmp:/", "^nurelay" + m.top.port.ToStr() + "_")
+        DeleteFile("tmp:/" + name)
+    end for
+    m.top.observeField("quit", m.port)
+    while not m.top.quit
         ms = 1000
         for each c in m.links
             if c.stage = "send" then ms = 10
@@ -45,6 +50,10 @@ sub execute()
         end for
         m.links = open
     end while
+    for each c in m.links
+        Rel_Drop(c)
+    end for
+    listener.Close()
 end sub
 
 function Rel_Listen() as dynamic
@@ -104,7 +113,7 @@ sub Rel_Ask(c as object)
         t.AddHeader("User-Agent", Nu_Agent())
     end if
     m.next = m.next + 1
-    c.path = "tmp:/nurelay" + m.next.ToStr()
+    c.path = "tmp:/nurelay" + m.top.port.ToStr() + "_" + m.next.ToStr()
     c.list = Instr(1, url, "/hls_playlist/") > 0
     c.t = t
     c.clock.Mark()
@@ -144,6 +153,7 @@ sub Rel_Head(c as object, code as integer, kind as string, size as integer)
     c.bytes = CreateObject("roByteArray")
     c.bytes.FromAsciiString("HTTP/1.1 " + code.ToStr() + " OK" + nl + "Content-Type: " + kind + nl + "Content-Length: " + size.ToStr() + nl + "Connection: close" + nl + nl)
     c.at = 0
+    c.clock.Mark()
     ' How much of the file was read, and its size.
     c.read = 0
     c.size = 0
@@ -160,6 +170,11 @@ end sub
 
 ' Sends as much as the player takes now. The file is read in parts to save memory.
 sub Rel_Send(c as object)
+    ' The player stopped taking it.
+    if c.clock.TotalSeconds() > 120
+        c.stage = "over"
+        return
+    end if
     clock = CreateObject("roTimespan")
     while clock.TotalMilliseconds() < 60
         if c.at >= c.bytes.Count()
@@ -185,8 +200,6 @@ sub Rel_Send(c as object)
         c.at = c.at + n
         c.clock.Mark()
     end while
-    ' The player stopped taking it.
-    if c.clock.TotalSeconds() > 120 then c.stage = "over"
 end sub
 
 sub Rel_Drop(c as object)

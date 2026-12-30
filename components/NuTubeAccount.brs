@@ -423,6 +423,8 @@ end function
 function Nu_GoodSound(text as string) as string
     q = Chr(34)
     if Instr(1, text, "GROUP-ID=" + q + "234" + q) = 0 then return text
+    ' Unless the poor list has a language that the good one lacks.
+    if text.Split("GROUP-ID=" + q + "233" + q).Count() > text.Split("GROUP-ID=" + q + "234" + q).Count() then return text
     out = []
     for each line in text.Split(Chr(10))
         if Left(line, 13) <> "#EXT-X-MEDIA:" or Instr(1, line, "GROUP-ID=" + q + "233" + q) = 0

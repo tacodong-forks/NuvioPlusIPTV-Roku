@@ -8,6 +8,8 @@ sub Main()
     ok = Check("good sound", (Instr(1, good, "233") = 0).ToStr() + (Instr(1, good, "mp4a.40.2") > 0).ToStr() + (Instr(1, good, "AUDIO=" + q + "234" + q) > 0).ToStr(), "truetruetrue") and ok
     poor = text.Replace("234", "235")
     ok = Check("only one sound", Nu_GoodSound(poor), poor) and ok
+    more = text.Replace("NAME=" + q + "Default" + q + Chr(10) + "#EXT-X-MEDIA:URI=" + q + "b", "NAME=" + q + "Default" + q + Chr(10) + "#EXT-X-MEDIA:URI=" + q + "c" + q + ",TYPE=AUDIO,GROUP-ID=" + q + "233" + q + ",NAME=" + q + "French" + q + Chr(10) + "#EXT-X-MEDIA:URI=" + q + "b")
+    ok = Check("no language lost", (more <> text).ToStr() + (Nu_GoodSound(more) = more).ToStr(), "truetrue") and ok
     ' The relay
     ok = Check("relay list", Nu_RelayText("URI=https://a.googlevideo.com/x", 8900), "URI=http://127.0.0.1:8900/a.googlevideo.com/x") and ok
     ok = Check("relay target", Nu_RelayTarget("/a--b.googlevideo.com/x/y%3D"), "https://a--b.googlevideo.com/x/y%3D") and ok
