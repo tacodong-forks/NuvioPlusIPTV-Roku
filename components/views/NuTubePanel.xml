@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="NuTubePanel" extends="Group">
+    <interface>
+        <field id="event" type="assocarray" alwaysNotify="true" />
+        <function name="NuL_Do" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/NuTubePanel.brs" />
+    <children>
+        <Rectangle id="back" height="1080" color="0x141414F7" />
+        <Label id="title" wrap="true" maxLines="2" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label id="subtitle" wrap="true" maxLines="2" color="0xA6A6AEFF" font="font:SmallSystemFont" />
+        <Group id="clip">
+            <Group id="rows" />
+        </Group>
+        <BusySpinner id="busy" visible="false" spinInterval="0.9" />
+        <Label id="empty" visible="false" wrap="true" color="0xA6A6AEFF" font="font:SmallSystemFont" />
+        <Label id="note" color="0x8E8E96FF" font="font:SmallestSystemFont" />
+        <Timer id="held" duration="0.4" repeat="false" />
+    </children>
+</component>

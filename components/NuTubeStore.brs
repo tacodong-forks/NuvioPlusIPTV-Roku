@@ -5,7 +5,7 @@ function NuSt_Key(name as string) as string
 end function
 
 function NuSt_Prefs() as object
-    out = { on: false, history: true, sponsor: false, kinds: ["sponsor", "selfpromo", "interaction"], captions: "", light: false }
+    out = { on: false, history: true, sponsor: false, kinds: ["sponsor", "selfpromo", "interaction"], captions: "", light: false, autoplay: true }
     saved = St_Get(NuSt_Key("Prefs"), invalid)
     if type(saved) = "roAssociativeArray"
         for each k in saved
@@ -48,6 +48,34 @@ sub NuSt_SaveList(name as string, list as object)
     St_Set(NuSt_Key(name), small)
     St_WriteFile("reg_" + NuSt_Key(name), list)
 end sub
+
+' The speed last picked, in percent.
+function NuSt_Speed() as integer
+    speed = ToInt(NuSt_Prefs().speed, 100)
+    if speed < 25 or speed > 200 then return 100
+    return speed
+end function
+
+' Playlists at the top of the start page.
+function NuSt_Pinned(id as string) as boolean
+    return Nu_IndexOf(NuSt_List("Pins"), id) >= 0
+end function
+
+sub NuSt_Unpin(id as string)
+    if NuSt_Pinned(id) then NuSt_SaveList("Pins", Nu_Without(NuSt_List("Pins"), id))
+end sub
+
+' True when it is pinned afterwards. invalid when there's no room.
+function NuSt_TogglePin(it as object) as dynamic
+    list = NuSt_List("Pins")
+    if NuSt_Pinned(it.id)
+        NuSt_Unpin(it.id)
+        return false
+    end if
+    if list.Count() >= 12 then return invalid
+    NuSt_SaveList("Pins", Nu_AddFirst(list, { id: it.id, t: Left(it.t, 60), p: Left(Str_Of(it.p), 300), own: it.own = true }, 12))
+    return true
+end function
 
 function NuSt_Follows(id as string) as boolean
     return Nu_IndexOf(NuSt_List("Channels"), id) >= 0

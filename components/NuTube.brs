@@ -330,7 +330,7 @@ end function
 ' What the player needs, or YouTube's reason when it can't play.
 ' bot: YouTube wants proof of a person, which a new visitor id may solve.
 function Nu_Playback(reply as dynamic) as object
-    out = { url: "", error: "", bot: false, title: "", channel: "", channelId: "", live: false, length: 0, captions: [], about: "", sounds: 0 }
+    out = { url: "", error: "", bot: false, title: "", channel: "", channelId: "", live: false, length: 0, captions: [], about: "", sounds: 0, board: "", top: 0 }
     if not Nu_Obj(reply) then return out
     url = Nu_At(reply, "streamingData.hlsManifestUrl")
     if not IsStr(url) or url = ""
@@ -349,6 +349,17 @@ function Nu_Playback(reply as dynamic) as object
         out.live = Bool_Of(info.isLive, false)
         out.length = Str_Of(info.lengthSeconds).ToInt()
         out.about = Left(Str_Of(info.shortDescription), 5000)
+    end if
+    out.board = Str_Of(Nu_At(reply, "storyboards.playerStoryboardSpecRenderer.spec"))
+    ' The best picture there is of it, 0 when YouTube doesn't say.
+    all = Nu_At(reply, "streamingData.adaptiveFormats")
+    if type(all) = "roArray"
+        for each f in all
+            if Nu_Obj(f)
+                h = Str_Of(f.qualityLabel).ToInt()
+                if h > out.top then out.top = h
+            end if
+        end for
     end if
     sounds = Nu_At(reply, "captions.playerCaptionsTracklistRenderer.audioTracks")
     if type(sounds) = "roArray" then out.sounds = sounds.Count()

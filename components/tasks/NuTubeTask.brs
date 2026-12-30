@@ -22,13 +22,15 @@ sub execute()
             out = NuT_SignOut(p)
         else if p.kind = "do"
             out = NuT_Do(p)
-        else if p.kind = "comments"
-            out = NuT_Comments(p)
+        else if p.kind = "details"
+            out = NuT_Details(p)
+        else if p.kind = "comments" or p.kind = "replies"
+            r = NuT_Ask("next", Nu_Field("continuation", p.token), "web")
+            out = { thread: Nu_Thread(r.json), error: r.error }
+        else if p.kind = "chat"
+            out = NuT_Chat(p)
         else if p.kind = "newest"
             out = NuT_Newest(p)
-        else if p.kind = "related"
-            r = NuT_Ask("next", Nu_Field("videoId", p.id), "web")
-            out = { items: Nu_Related(r.json), error: r.error }
         else if p.kind = "play"
             out = NuT_Play(p)
         else if p.kind = "h264"
@@ -315,12 +317,33 @@ function NuT_Topics(p as object) as object
     return { tab: p.tab, shelves: shelves, items: [], more: "", error: problem }
 end function
 
-function NuT_Comments(p as object) as object
+function NuT_Details(p as object) as object
     r = NuT_Ask("next", Nu_Field("videoId", p.id), "web")
-    token = Nu_CommentsToken(r.json)
-    if r.error <> "" or token = "" then return { text: "", error: r.error }
-    r = NuT_Ask("next", Nu_Field("continuation", token), "web")
-    return { text: Nu_Comments(r.json), error: r.error }
+    out = Nu_Details(r.json)
+    out.error = r.error
+    return out
+end function
+
+' Goes on until the player stops it.
+function NuT_Chat(p as object) as object
+    token = p.token
+    misses = 0
+    while token <> "" and misses < 3
+        r = NuT_Ask("live_chat/get_live_chat", Nu_Field("continuation", token), "web")
+        pause = 8000
+        if r.error = ""
+            part = Nu_ChatPart(r.json)
+            token = part.more
+            pause = part.wait
+            misses = 0
+            if part.lines.Count() > 0 then m.top.result = { kind: "chat", lines: part.lines, error: "" }
+        else
+            misses = misses + 1
+        end if
+        r = invalid
+        sleep(pause)
+    end while
+    return { lines: [], over: true, error: "" }
 end function
 
 ' ---- The account ----
@@ -468,6 +491,17 @@ function NuT_Own(p as object) as object
     r = NuT_AskOwn(p, "browse", Nu_Field("browseId", pages[p.tab]))
     out = NuA_Page(r.json, 100)
     out.tab = p.tab
+    ' Elsewhere that menu has other entries, such as removing from the history.
+    if p.tab <> "home"
+        for each it in out.items
+            it.Delete("menu")
+        end for
+        for each s in out.shelves
+            for each it in s.items
+                it.Delete("menu")
+            end for
+        end for
+    end if
     out.more = NuA_Next(r.json)
     out.error = r.error
     out.signedOut = r.signedOut
@@ -522,6 +556,11 @@ function NuT_Do(p as object) as object
         if r.error = "" and ci = "" then r.error = L("No se encontró nada.")
         return { act: p.act, id: p.id, ci: ci, error: r.error, signedOut: false }
     end if
+    if p.act = "mine"
+        ' Whether the account likes the video. Only asked when its details are opened.
+        r = NuT_AskOwn(p, "next", Nu_Field("videoId", Str_Of(p.id)))
+        return { act: p.act, id: p.id, mine: Str_Of(Nu_Find(r.json, "likeStatus")), error: r.error, signedOut: r.signedOut }
+    end if
     if p.act = "like" or p.act = "dislike" or p.act = "removelike"
         r = NuT_AskOwn(p, "like/" + p.act, target)
     else if p.act = "subscribe" or p.act = "unsubscribe"
@@ -537,6 +576,14 @@ function NuT_Do(p as object) as object
     else if p.act = "lists"
         r = NuT_AskOwn(p, "playlist/get_add_to_playlist", videos)
         return { act: p.act, id: p.id, lists: NuA_Lists(r.json), error: r.error, signedOut: r.signedOut }
+    else if p.act = "notinterested"
+        r = NuT_AskOwn(p, "get_panel", Nu_Field("panelId", "PAcontext_menu") + "," + Nu_Field("params", Str_Of(p.token)))
+        if r.error = ""
+            token = NuA_Unwanted(r.json)
+            if token = "" then r.error = L("YouTube no deja quitar este video.") else r = NuT_AskOwn(p, "feedback", q + "feedbackTokens" + q + ":[" + FormatJson(token) + "]")
+        end if
+    else if p.act = "deletelist"
+        r = NuT_AskOwn(p, "playlist/delete", Nu_Field("playlistId", Str_Of(p.id)))
     else if p.act = "newlist"
         r = NuT_AskOwn(p, "playlist/create", Nu_Field("title", p.title) + "," + videos)
     else

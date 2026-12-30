@@ -103,11 +103,22 @@ sub onNuTubePlayer()
     if ev.action = "close"
         NuTube_Close()
         if not overlayOpen() then focusPage()
-    else if ev.action = "menu"
-        NuTube_PlayerSheet(ev)
-    else if ev.action = "over"
-        ' An open menu is about a video that isn't playing any more.
-        NuTube_CloseSheet()
+    else if ev.action = "do"
+        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title })
+    else if ev.action = "newlist"
+        m.nutubeVideo = ev.id
+        m.nutubeListKey = NuA_KeyOf(m.nutubeFor)
+        showKeyboard("nutubeList", L("Nueva lista de reproducción"), "", {})
+    else if ev.action = "follow"
+        NuTube_Follow(ev.id, ev.title, "")
+    else if ev.action = "channel"
+        NuTube_Close()
+        NuTube_OpenChannel(ev.item)
+        focusCurrent()
+    else if ev.action = "block"
+        NuTube_Block(ev.item)
+    else if ev.action = "settings"
+        refreshSettings()
     end if
 end sub
 
@@ -245,10 +256,20 @@ end sub
 sub NuTube_Do(params as object, key = "" as string)
     now = NuA_KeyOf(m.nutubeFor)
     if key <> "" and key <> now then return
+    ' A change to the account is finished before the next one starts.
+    if m.nutubeDo <> invalid and m.nutubeDo.params.kind = "do"
+        act = m.nutubeDo.params.act
+        if act <> "lists" and act <> "channelof"
+            Toast_Show(L("Cargando..."))
+            return
+        end if
+    end if
     params.kind = "do"
     params.pid = m.nutubeFor
     params.key = now
     params.where = NuTube_Where()
+    params.video = ""
+    if m.nutubePlayer <> invalid then params.video = Mid(params.where, 2)
     m.nutubeAsked = params
     NuTube_Run(params)
 end sub
@@ -305,12 +326,37 @@ sub onNuTubeDo(event as object)
     if r.act = "lists"
         ' Only while the page or video that asked is still in front.
         if m.sheet.visible or m.settingsOpen or m.top.dialog <> invalid or m.nutubeAsked.where <> NuTube_Where() then return
-        if m.nutubePlayer <> invalid or not overlayOpen() then NuTube_ListsSheet(r)
+        if m.nutubePlayer <> invalid
+            NuTube_Tell(r)
+        else if not overlayOpen()
+            NuTube_ListsSheet(r)
+        end if
         return
     end if
-    said = { like: L("Te gusta este video."), dislike: L("No te gusta este video."), removelike: L("Se quitó tu valoración."), subscribe: L("Te suscribiste a {c}."), unsubscribe: L("Cancelaste la suscripción a {c}."), add: L("Guardado en {c}."), remove: L("Se quitó de {c}."), newlist: L("Guardado en {c}.") }
+    said = { like: L("Te gusta este video."), dislike: L("No te gusta este video."), removelike: L("Se quitó tu valoración."), subscribe: L("Te suscribiste a {c}."), unsubscribe: L("Cancelaste la suscripción a {c}."), add: L("Guardado en {c}."), remove: L("Se quitó de {c}."), newlist: L("Guardado en {c}."), notinterested: L("YouTube te mostrará menos videos así."), deletelist: L("Se eliminó {c}.") }
     if said[r.act] <> invalid then Toast_Show(said[r.act].Replace("{c}", Str_Of(m.nutubeAsked.title)))
-    if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "acted" })
+    if m.nutubePlayer <> invalid then NuTube_Tell(r)
+    if m.nutube = invalid then return
+    if r.act = "deletelist" then NuSt_Unpin(m.nutubeAsked.id)
+    if r.act = "deletelist" or r.act = "notinterested"
+        m.nutube.callFunc("NuS_Do", { act: "gone", id: m.nutubeAsked.id })
+        return
+    end if
+    m.nutube.callFunc("NuS_Do", { act: "acted" })
+end sub
+
+' The player shows likes, subscriptions and lists itself.
+sub NuTube_Tell(r as object)
+    m.nutubePlayer.callFunc("NuP_Do", { act: "did", r: r, asked: { video: m.nutubeAsked.video, list: Str_Of(m.nutubeAsked.list) } })
+end sub
+
+' Kept by name as well: the account's pages don't say the channel's id.
+sub NuTube_Block(it as object)
+    id = Str_Of(it.ci)
+    if id = "" then id = it.c
+    NuSt_SaveList("Blocked", Nu_AddFirst(NuSt_List("Blocked"), { id: id, t: it.c }, 60))
+    Toast_Show(L("Ya no verás {c} en NuTube.").Replace("{c}", it.c))
+    if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
 end sub
 
 sub NuTube_ListsSheet(r as object)
@@ -377,57 +423,16 @@ sub NuTube_CardSheet(ev as object)
         if it.kind = "video" and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "lists", label: L("Guardar en una lista") })
         if it.kind = "video" and Str_Of(it.c) <> "" then items.Push({ id: "block", label: L("No mostrar este canal") })
         if Nu_IndexOf(NuSt_List("History"), it.id) >= 0 then items.Push({ id: "forget", label: L("Quitar del historial") })
+        if it.kind = "video" and Str_Of(it.menu) <> "" and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "notinterested", label: L("No me interesa") })
+        if it.kind = "playlist"
+            items.Push({ id: "open", label: L("Abrir la lista") })
+            if NuSt_Pinned(it.id) then items.Push({ id: "pin", label: L("Quitar de la página de NuTube") }) else items.Push({ id: "pin", label: L("Fijar en la página de NuTube") })
+            if it.own = true and Len(it.id) > 2 and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "delete", label: L("Eliminar la lista"), danger: true })
+        end if
     end if
     if items.Count() = 0 then return
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: title, items: items }, "nutubeCard", it)
-end sub
-
-sub NuTube_PlayerSheet(ev as object)
-    m.nutubePlayer.callFunc("NuP_Do", { act: "sheet" })
-    items = []
-    if ev.over then items.Push({ id: "retry", label: L("Reintentar") })
-    if not ev.live and not ev.over
-        items.Push({ id: "captions", label: L("Subtítulos") })
-        if ev.chapters.Count() > 0 then items.Push({ id: "chapters", label: L("Capítulos") })
-        items.Push({ id: "restart", label: L("Empezar desde el principio") })
-        items.Push({ id: "sponsor", label: L("Saltar patrocinios (SponsorBlock)"), checked: Bool_Of(NuSt_Prefs().sponsor, false) })
-    end if
-    if ev.sounds.Count() > 1 and not ev.over then items.Push({ id: "audio", label: L("Audio") })
-    items.Push({ id: "quality", label: L("Calidad"), badge: NuTube_QualityName(ToInt(NuSt_Prefs().quality, 0)) })
-    items.Push({ id: "about", label: L("Descripción") })
-    if not ev.live then items.Push({ id: "comments", label: L("Comentarios") })
-    if NuA_Get(m.nutubeFor) <> invalid
-        items.Push({ id: "like", label: L("Me gusta") })
-        items.Push({ id: "dislike", label: L("No me gusta") })
-        items.Push({ id: "removelike", label: L("Quitar mi valoración") })
-        items.Push({ id: "lists", label: L("Guardar en una lista") })
-    end if
-    if Str_Of(ev.item.ci) <> ""
-        items.Push({ id: "channel", label: L("Ver el canal") })
-        items.Push(NuTube_FollowItem(ev.item.ci))
-    end if
-    if ev.past then items.Push({ id: "previous", label: L("Video anterior") })
-    if not ev.tried and not ev.over then items.Push({ id: "light", label: L("El video no se ve bien: probar otra versión") })
-    items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Str_Of(ev.item.t), items: items }, "nutubePlayer", ev)
-end sub
-
-sub NuTube_CaptionSheet(ev as object)
-    items = [{ id: "-1", label: L("Desactivados"), checked: ev.track < 0 }]
-    ' The app's language and English come first.
-    for turn = 0 to 2
-        for i = 0 to ev.tracks.Count() - 1
-            base = LCase(ev.tracks[i].lang).Split("-")[0]
-            place = 2
-            if base = "en" then place = 1
-            if base = Lang_UiCode() then place = 0
-            if place = turn then items.Push({ id: i.ToStr(), label: Str_Of(ev.tracks[i].name), checked: i = ev.track })
-        end for
-    end for
-    text = ""
-    if ev.tracks.Count() = 0 then text = L("Este video no tiene subtítulos.")
-    Sheet_Open({ title: L("Subtítulos"), subtitle: text, items: items }, "nutubeCaptions", ev)
 end sub
 
 function NuTube_QualityName(top as integer) as string
@@ -446,67 +451,13 @@ end sub
 
 function NuTube_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 6) <> "nutube" then return false
-    if handler = "nutubeCaptions"
-        if m.nutubePlayer <> invalid and choice <> "" then m.nutubePlayer.callFunc("NuP_Do", { act: "captions", index: choice.ToInt() })
-    else if handler = "nutubePlayer"
-        if m.nutubePlayer = invalid
-            focusCurrent()
-            return true
-        end if
-        if choice = "captions"
-            NuTube_CaptionSheet(data)
-            return true
-        else if choice = "quality"
-            NuTube_QualitySheet("nutubeQuality")
-            return true
-        else if choice = "chapters"
-            items = []
-            for i = 0 to data.chapters.Count() - 1
-                c = data.chapters[i]
-                here = data.at >= c.at
-                if i < data.chapters.Count() - 1 then here = here and data.at < data.chapters[i + 1].at
-                items.Push({ id: c.at.ToStr(), label: Nu_Clock(c.at) + "   " + c.t, checked: here })
-            end for
-            Sheet_Open({ title: L("Capítulos"), items: items }, "nutubeChapters", invalid)
-            return true
-        else if choice = "audio"
-            items = []
-            for each s in data.sounds
-                name = s.name
-                if name = "" then name = s.lang
-                items.Push({ id: s.id, label: name, checked: s.id = data.sound })
-            end for
-            Sheet_Open({ title: L("Audio"), items: items }, "nutubeAudio", invalid)
-            return true
-        else if choice = "about" or choice = "comments" or choice = "previous"
-            focusCurrent()
-            m.nutubePlayer.callFunc("NuP_Do", { act: choice })
-            return true
-        else if choice = "like" or choice = "dislike" or choice = "removelike" or choice = "lists"
-            NuTube_Do({ act: choice, id: data.item.id, title: "" })
-        else if choice = "subscribe" or choice = "unsubscribe"
-            NuTube_Do({ act: choice, id: data.item.ci, title: Str_Of(data.item.c) })
-        else if choice = "restart" or choice = "light" or choice = "retry"
-            m.nutubePlayer.callFunc("NuP_Do", { act: choice })
-        else if choice = "sponsor"
-            NuSt_SetPref("sponsor", not Bool_Of(NuSt_Prefs().sponsor, false))
-            m.nutubePlayer.callFunc("NuP_Do", { act: "segments" })
-        else if choice = "channel"
-            NuTube_Close()
-            NuTube_OpenChannel(data.item)
-        else if choice = "follow"
-            NuTube_Follow(data.item.ci, Str_Of(data.item.c), "")
-        end if
-    else if handler = "nutubeQuality"
+    if handler = "nutubeQuality"
         if choice <> ""
             NuSt_SetPref("quality", choice.ToInt())
             refreshSettings()
-            if m.nutubePlayer <> invalid then m.nutubePlayer.callFunc("NuP_Do", { act: "quality" })
         end if
-    else if handler = "nutubeChapters"
-        if m.nutubePlayer <> invalid and choice <> "" then m.nutubePlayer.callFunc("NuP_Do", { act: "seek", at: choice.ToInt() })
-    else if handler = "nutubeAudio"
-        if m.nutubePlayer <> invalid and choice <> "" then m.nutubePlayer.callFunc("NuP_Do", { act: "audio", id: choice })
+    else if handler = "nutubeDelete"
+        if choice = "yes" then NuTube_Do({ act: "deletelist", id: data.id, title: Str_Of(data.t) })
     else if handler = "nutubeSearches"
         if choice = "new"
             showKeyboard("nutubeSearch", L("Buscar en YouTube"), "", {})
@@ -560,12 +511,24 @@ function NuTube_Sheet(handler as string, choice as string, data as dynamic) as b
         else if choice = "lists"
             NuTube_Do({ act: "lists", id: data.id, title: "" })
         else if choice = "block"
-            ' Kept by name as well: the account's pages don't say the channel's id.
-            id = Str_Of(data.ci)
-            if id = "" then id = data.c
-            NuSt_SaveList("Blocked", Nu_AddFirst(NuSt_List("Blocked"), { id: id, t: data.c }, 60))
-            Toast_Show(L("Ya no verás {c} en NuTube.").Replace("{c}", data.c))
+            NuTube_Block(data)
+        else if choice = "open"
+            m.nutube.callFunc("NuS_Do", { act: "playlist", id: data.id, title: Str_Of(data.t), pic: Str_Of(data.p), own: data.own = true })
+        else if choice = "notinterested"
+            NuTube_Do({ act: "notinterested", id: data.id, title: "", token: data.menu })
+        else if choice = "pin"
+            on = NuSt_TogglePin(data)
+            if on = invalid
+                Toast_Show(L("Ya hay 12 listas fijadas. Quita alguna primero."))
+            else if on
+                Toast_Show(L("Fijada en la página de NuTube."))
+            else
+                Toast_Show(L("Quitada de la página de NuTube."))
+            end if
             m.nutube.callFunc("NuS_Do", { act: "changed" })
+        else if choice = "delete"
+            Sheet_Open({ title: L("Eliminar la lista"), subtitle: L("¿Eliminar {c} de tu cuenta de YouTube? No se puede deshacer.").Replace("{c}", Str_Of(data.t)), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar la lista"), danger: true }] }, "nutubeDelete", data)
+            return true
         end if
     end if
     focusCurrent()
@@ -592,6 +555,7 @@ function NuTube_Section() as object
     end if
     sec.rows.Push(Set_Row("nutube:account", L("Cuenta de YouTube"), L("Para ver tu inicio, suscripciones, historial y listas. Es solo para este perfil y se queda en este Roku."), text))
     sec.rows.Push(Set_Row("nutube:quality", L("Calidad"), L("La más alta que NuTube puede usar."), NuTube_QualityName(ToInt(p.quality, 0))))
+    sec.rows.Push(Set_Toggle("nutube:autoplay", L("Reproducir el siguiente video"), L("Al terminar un video sigue el próximo de la lista o uno relacionado."), Bool_Of(p.autoplay, true)))
     sec.rows.Push(Set_Row("nutube:blocked", L("Canales que no se muestran"), L("Elige uno para volver a mostrarlo."), NuSt_List("Blocked").Count().ToStr()))
     sec.rows.Push(Set_Toggle("nutube:light", L("Usar solo video H.264"), L("Actívalo si los videos se congelan o no empiezan. La calidad llega hasta 1080p."), Bool_Of(p.light, false)))
     sec.rows.Push(Set_Header(L("Historial")))
