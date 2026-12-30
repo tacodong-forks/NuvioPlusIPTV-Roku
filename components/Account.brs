@@ -614,12 +614,37 @@ sub Nuvio_PullCatalogs(prefs as object, index as integer)
     prefs["titles"] = titles
 end sub
 
+' Read all pages before replacing a local snapshot or merging pending edits.
+function Nuvio_LibraryPages(index as integer) as dynamic
+    rows = []
+    ids = {}
+    offset = 0
+    while true
+        page = Nuvio_Rpc("sync_pull_library", { p_profile_id: index, p_limit: 100, p_offset: offset })
+        if type(page) <> "roArray" then return invalid
+        if page.Count() = 0 then return rows
+        before = rows.Count()
+        for each row in page
+            if type(row) = "roAssociativeArray"
+                id = Str_Of(row.content_id)
+                if id <> "" and not ids.DoesExist(id)
+                    rows.Push(row)
+                    ids[id] = true
+                end if
+            end if
+        end for
+        ' An endpoint that repeats a page must not replace a complete library.
+        if rows.Count() = before then return invalid
+        offset = offset + page.Count()
+    end while
+end function
+
 function Nuvio_PullLibrary(index as integer) as dynamic
-    rows = Nuvio_Rpc("sync_pull_library", { p_profile_id: index, p_limit: 100, p_offset: 0 })
-    if type(rows) <> "roArray" then return invalid
+    rows = Nuvio_LibraryPages(index)
+    if rows = invalid then return invalid
     out = []
     for each row in rows
-        if type(row) = "roAssociativeArray" and out.Count() < 40
+        if type(row) = "roAssociativeArray"
             id = Str_Of(row.content_id)
             if id <> "" then out.Push({ id: id, kind: Str_Of(row.content_type), name: Left(Str_Of(row.name), 80), poster: Str_Of(row.poster) })
         end if
@@ -1200,7 +1225,7 @@ end function
 function Nuvio_PushLibrary(pid as string, index as integer) as boolean
     ops = St_Get("libops_" + pid, invalid)
     if type(ops) <> "roArray" or ops.Count() = 0 then return true
-    remote = Nuvio_Rpc("sync_pull_library", { p_profile_id: index, p_limit: 1000, p_offset: 0 })
+    remote = Nuvio_LibraryPages(index)
     if type(remote) <> "roArray" then return false
     items = []
     for each row in remote

@@ -2,6 +2,7 @@ sub BrowseLib_Init()
     m.libHeader = m.top.findNode("browseLibHeader")
     m.libBar = m.top.findNode("browseLibBar")
     m.libBar.observeField("event", "onBrowseLibEvent")
+    m.libraryRows.observeField("rowItemFocused", "onBrowseLibFocused")
     m.libTitle = m.top.findNode("browseLibTitle")
     m.libTitle.text = L("Biblioteca")
 end sub
@@ -52,6 +53,8 @@ sub BrowseLib_Render(update as boolean)
     m.libOptions = {}
     m.libNames = {}
     state = m.libState
+    m.libItems = []
+    m.libBuilt = 0
     buttons = [{ id: "saved", label: L("Guardados"), on: state.mode = "saved", w: 228 }]
     serverRoot = CreateObject("roSGNode", "ContentNode")
     Srv_LibraryTiles(serverRoot)
@@ -104,22 +107,12 @@ sub BrowseLib_Render(update as boolean)
             watches = [{ id: "", label: L("Todos") }, { id: "yes", label: L("Visto") }, { id: "no", label: L("No visto") }]
             BrowseLib_Selector(buttons, "watched", L("Visto"), watches, 320)
         end if
-        pattern = Poster_Pattern("library")
-        filtered = BrowseLib_Filter(items, state.kind, state.watched, state.sort)
-        for i = 0 to filtered.Count() - 1
-            if i mod 6 = 0 then row = root.createChild("ContentNode")
-            e = filtered[i]
-            poster = Str_Of(e.poster)
-            fallback = ""
-            if pattern <> ""
-                custom = Poster_Custom(pattern, Str_Of(e.id), "", Str_Of(e.kind))
-                if custom <> ""
-                    fallback = poster
-                    poster = custom
-                end if
-            end if
-            Content_Item(row, { title: Str_Of(e.name), poster: poster, fallback: fallback, kind: Str_Of(e.kind), metaId: Str_Of(e.id), metaLine: TypeLabel(Str_Of(e.kind)), watched: e.browseWatched })
-        end for
+        m.libPattern = Poster_Pattern("library")
+        m.libItems = BrowseLib_Filter(items, state.kind, state.watched, state.sort)
+        at = m.libraryRows.rowItemFocused
+        keep = 0
+        if update and type(at) = "roArray" and at.Count() > 0 then keep = at[0]
+        BrowseLib_Append(root, BrowseLib_Target(keep, m.libItems.Count()))
     end if
     if m.libBar.cursor >= buttons.Count() then m.libBar.cursor = buttons.Count() - 1
     m.libBar.buttons = buttons
@@ -155,6 +148,34 @@ sub BrowseLib_Render(update as boolean)
     else if onGrid and not overlayOpen()
         m.libBar.setFocus(true)
     end if
+end sub
+
+sub onBrowseLibFocused(event as object)
+    if m.page <> "library" or m.libItems = invalid or m.libBuilt >= m.libItems.Count() then return
+    if not m.libraryRows.hasFocus() then return
+    at = event.getData()
+    if type(at) <> "roArray" or at.Count() = 0 then return
+    BrowseLib_Append(m.libraryRows.content, BrowseLib_Target(at[0], m.libItems.Count()))
+end sub
+
+sub BrowseLib_Append(root as object, target as integer)
+    if root = invalid or m.libBuilt >= target then return
+    start = m.libBuilt
+    m.libBuilt = target
+    for i = start to target - 1
+        if i mod 6 = 0 then row = root.createChild("ContentNode")
+        e = m.libItems[i]
+        poster = Str_Of(e.poster)
+        fallback = ""
+        if m.libPattern <> ""
+            custom = Poster_Custom(m.libPattern, Str_Of(e.id), "", Str_Of(e.kind))
+            if custom <> ""
+                fallback = poster
+                poster = custom
+            end if
+        end if
+        Content_Item(row, { title: Str_Of(e.name), poster: poster, fallback: fallback, kind: Str_Of(e.kind), metaId: Str_Of(e.id), metaLine: TypeLabel(Str_Of(e.kind)), watched: e.browseWatched })
+    end for
 end sub
 
 function BrowseLib_Label(options as object, id as string) as string

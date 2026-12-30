@@ -796,9 +796,6 @@ function St_ToggleLibrary(entry as object) as boolean
     end for
     if not found
         out.Unshift({ id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster) })
-        while out.Count() > 40
-            out.Pop()
-        end while
     end if
     St_Set(St_LibraryKey(), out)
     if found then St_LibraryOp("remove", entry) else St_LibraryOp("add", entry)

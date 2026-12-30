@@ -29,6 +29,7 @@ function Content_Item(row as object, data as object) as object
 end function
 
 function Content_Watched(data as object) as boolean
+    if IsBool(data.watched) then return data.watched
     kind = LCase(Str_Of(data.kind))
     if kind <> "movie" and kind <> "series" and kind <> "tv" then return false
     if Str_Of(data.badge) <> "" then return false
