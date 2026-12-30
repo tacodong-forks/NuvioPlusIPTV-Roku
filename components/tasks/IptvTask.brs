@@ -8,6 +8,7 @@ sub execute()
     if p = invalid then p = {}
     if mode = "load"
         m.iptvGen = ToInt(p.gen, 0)
+        m.vodTaskPid = Str_Of(p.pid)
         force = Bool_Of(p.force, false)
         r = Iptv_Load(force, p.lists)
         failed = type(r.errors) = "roArray" and r.errors.Count() > 0
@@ -66,7 +67,7 @@ sub execute()
         Lp_End()
         ' -1: nothing was read this time, or a playlist failed and could have had some.
         found = ToInt(m.vodFound, -1)
-        if found = 0 and failed then found = -1
+        if found = 0 and (failed or Bool_Of(m.vodIncomplete, false)) then found = -1
         m.top.vod = { ended: true, found: found }
     else if mode = "guide"
         ids = p.ids

@@ -304,6 +304,7 @@ sub applyTheme()
     m.prefs = St_Prefs()
     NuTube_Apply()
     Music_Apply()
+    BrowseVod_Profile()
     if m.disc <> invalid then Disc_Location()
     m.accent = "0x" + m.prefs.accent + "FF"
     m.global.accent = m.accent
@@ -445,7 +446,6 @@ sub Profile_Enter(pid as string)
     m.profiles.visible = false
     applyTheme()
     if changed
-        BrowseVod_Reset()
         m.needsReload = true
         m.stack.Clear()
         m.list.visible = false
@@ -511,7 +511,6 @@ end sub
 sub Home_TakeTask_Run(task as object)
     manifests = task.manifests
     catalogs = task.catalogs
-    BrowseVod_Update(catalogs)
     if manifests = invalid or manifests.Count() = 0
         if catalogs <> invalid then m.catalogs = catalogs
         return
@@ -1459,6 +1458,7 @@ sub onServerChanged()
     end if
     NuTube_ProfileCheck()
     Music_ProfileCheck()
+    BrowseVod_Profile()
     reloadWhenIdle()
 end sub
 

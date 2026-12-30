@@ -18,55 +18,72 @@ sub BrowseVod_Init()
     m.vodRestored = false
 end sub
 
-' CatalogTask already reads the profile's imported group metadata off-thread.
-sub BrowseVod_Update(catalogs as dynamic)
-    if catalogs = invalid then return
-    groups = []
-    for each cat in catalogs
-        if cat.base = "iptv:" and ToInt(cat.count, 0) > 0 and (cat.kind = "movie" or cat.kind = "series")
-            groups.Push(cat)
-        end if
-    end for
-    m.vodGroups = groups
-    BrowseVod_Menu()
-    if m.page = "vod" then BrowseVod_Enter()
-end sub
-
-sub BrowseVod_Menu()
-    ' The groups can be missing for a while: right after a start, or when the Roku
-    ' emptied its storage. The menu keeps its item then, so its rows don't move
-    ' under the focus and the page, which reads them again, can be opened.
-    key = "vodSeen_" + Str_Of(St_ActiveProfile().id)
-    seen = St_Get(key, false) = true
-    has = m.vodGroups <> invalid and m.vodGroups.Count() > 0
-    if has or Bool_Of(m.vodNone, false)
-        if has <> seen then St_Set(key, has)
-        m.nav.vod = has
-        m.vodNone = false
-    else
-        m.nav.vod = seen and m.nav.live
-    end if
-end sub
-
-' The playlists were read to the end and have nothing On Demand.
-sub BrowseVod_None()
-    m.vodNone = true
-    m.vodGroups = []
-    BrowseVod_Menu()
-end sub
-
-sub BrowseVod_Reset()
+' Seed from a per-profile flag, regardless of edition or whether the cache survived.
+sub BrowseVod_Profile()
+    pid = Str_Of(St_ActiveProfile().id)
+    if m.vodPid = pid then return
+    m.vodPid = pid
     m.vodRestored = false
-    m.vodNone = false
-    m.nav.vod = false
+    m.vodPending = false
     m.vodGroups = []
     m.vodKind = "movie"
     m.vodGroupKey = ""
     m.vodQuery = ""
+    m.nav.vod = m.nav.live and St_Get("vodSeen_" + pid, false) = true
+    if m.nav.live then BrowseVod_ReadGroups()
+end sub
+
+sub BrowseVod_ReadGroups()
+    if m.vodMenuTask <> invalid then m.vodMenuTask.unobserveField("result")
+    m.vodMenuTask = CreateObject("roSGNode", "BrowseVodTask")
+    m.vodMenuTask.groupsProfile = m.vodPid
+    m.vodMenuTask.observeField("result", "onBrowseVodGroups")
+    m.vodMenuTask.control = "RUN"
+end sub
+
+sub onBrowseVodGroups(event as object)
+    if m.vodMenuTask = invalid or not event.getRoSGNode().isSameNode(m.vodMenuTask) then return
+    m.vodMenuTask = invalid
+    data = event.getData()
+    if data.pid <> m.vodPid or data.pid <> Str_Of(St_ActiveProfile().id) then return
+    if data.groups.Count() = 0
+        ' A cache miss is not proof that the provider has no titles.
+        if m.page = "vod" and m.vodGroups.Count() = 0 and m.nav.vod and not m.vodPending
+            m.vodPending = true
+            m.livePage.command = { action: "restore" }
+            BrowseVod_Request(0)
+        end if
+        return
+    end if
+    m.vodGroups = data.groups
+    BrowseVod_SetMenu(true)
+    if m.page = "vod"
+        BrowseVod_Categories()
+        BrowseVod_Request(0)
+    end if
+end sub
+
+sub BrowseVod_SetMenu(has as boolean)
+    key = "vodSeen_" + m.vodPid
+    if (St_Get(key, false) = true) <> has then St_Set(key, has)
+    if m.nav.vod <> has then m.nav.vod = has
+end sub
+
+sub BrowseVod_None()
+    if m.vodMenuTask <> invalid then m.vodMenuTask.unobserveField("result")
+    m.vodMenuTask = invalid
+    m.vodGroups = []
+    m.vodPending = false
+    BrowseVod_SetMenu(false)
+    if m.page = "vod"
+        BrowseVod_Categories()
+        BrowseVod_Request(0)
+    end if
 end sub
 
 sub BrowseVod_Enter()
     m.vodOn = "bar"
+    if m.vodGroups.Count() = 0 and m.nav.vod and m.vodMenuTask = invalid and not m.vodPending then BrowseVod_ReadGroups()
     BrowseVod_Categories()
     BrowseVod_Request(0)
 end sub
@@ -119,6 +136,7 @@ sub BrowseVod_Request(offset as integer)
     Cjk_Text(m.vodCaption, m.vodQuery)
     if m.vodChoices.Count() = 0
         m.vodStatus.text = L("No hay elementos para mostrar")
+        if m.vodPending or m.vodMenuTask <> invalid then m.vodStatus.text = L("Cargando...")
         return
     end if
     group = m.vodChoices[m.vodGroupAt]

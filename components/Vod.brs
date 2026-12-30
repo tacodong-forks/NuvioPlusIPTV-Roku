@@ -1,4 +1,5 @@
 function Vod_Pid() as string
+    if IsStr(m.vodTaskPid) and m.vodTaskPid <> "" then return m.vodTaskPid
     return Str_Of(St_ActiveProfile().id)
 end function
 

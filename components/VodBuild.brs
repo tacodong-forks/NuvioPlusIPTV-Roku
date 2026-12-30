@@ -195,10 +195,14 @@ sub Vod_Xtream(lst as object)
         r = Iptv_Fetch(api + "&action=get_" + mode + "_categories", 30000)
         cats = ParseJson(r.body)
         r = invalid
+        if type(cats) <> "roArray" then m.vodIncomplete = true
         if type(cats) = "roArray"
             done = 0
             for each c in cats
-                if m.vod.total >= Vod_MaxItems() or done >= Vod_MaxCats() then exit for
+                if m.vod.total >= Vod_MaxItems() or done >= Vod_MaxCats()
+                    m.vodIncomplete = true
+                    exit for
+                end if
                 if type(c) = "roAssociativeArray"
                     done = done + 1
                     cid = Str_Any(c.category_id)
@@ -216,6 +220,7 @@ sub Vod_Xtream(lst as object)
                     end if
                     r = invalid
                     sleep(15)
+                    if type(list) <> "roArray" then m.vodIncomplete = true
                     if type(list) = "roArray" and list.Count() > 0
                         kind = "movie"
                         if mode = "series" then kind = "series"
