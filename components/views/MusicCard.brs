@@ -1,7 +1,7 @@
 ' One thing in Music: a card (272 x 356), a line of a list (1704 x 96) or the
 ' first answer of a search (1704 x 176).
 sub init()
-    for each id in ["lineBg", "lineRing", "number", "playing", "frame", "note", "mask", "art", "ring", "round", "name", "sub", "length", "more"]
+    for each id in ["lineBg", "lineRing", "number", "playing", "badge", "frame", "note", "mask", "art", "ring", "round", "name", "sub", "length", "more"]
         m[id] = m.top.findNode(id)
     end for
     m.look = ""
@@ -12,7 +12,7 @@ sub MuC_Shape(look as string, artist as boolean)
     key = look + artist.ToStr()
     if m.look = key then return
     m.look = key
-    line = look <> "card"
+    line = look = "line" or look = "top"
     size = 272
     x = 0
     y = 0
@@ -86,6 +86,18 @@ sub MuC_Shape(look as string, artist as boolean)
         m.round.height = 284
         m.round.translation = [-6, -6]
     end if
+    if look = "mood"
+        m.frame.width = 388
+        m.frame.height = 144
+        m.ring.width = 388
+        m.ring.height = 144
+        m.name.font.size = 31
+        m.sub.font.size = 19
+        m.name.width = 348
+        m.sub.width = 348
+        m.name.translation = [20, 34]
+        m.sub.translation = [20, 86]
+    end if
     m.sub.horizAlign = m.name.horizAlign
 end sub
 
@@ -102,9 +114,15 @@ sub onContent()
     if size < 120 then size = 120
     if pic <> "" then pic = Mu_Sized(pic, size)
     m.art.uri = pic
+    m.frame.blendColor = "0x242424FF"
+    if Str_Of(d.tint) <> "" then m.frame.blendColor = d.tint
+    m.badge.visible = d.id = "VLLM" and d.own = true
+    m.badge.translation = m.note.translation
+    m.note.visible = item.look = "card" and not m.badge.visible
     Cjk_Text(m.name, Str_Glyphs(Str_Of(d.t), true))
     parts = [Str_Of(d.a).Replace(" • ", "  ·  ")]
     if item.look = "line" and d.kind = "song" and Str_Of(d.al) <> "" then parts.Push(d.al)
+    if item.look = "mood" then parts = [UCase(L("Explorar"))]
     Cjk_Text(m.sub, Str_Glyphs(Nu_Join(parts), true))
     m.length.text = Str_Of(d.l)
     m.number.text = ""
@@ -131,7 +149,7 @@ sub onFocus()
     if m.top.rowListHasFocus = false then on = false
     accent = "0xF5F5F5FF"
     if m.global.hasField("accent") then accent = m.global.accent
-    card = Left(m.look, 4) = "card"
+    card = Left(m.look, 4) = "card" or Left(m.look, 4) = "mood"
     m.ring.visible = on and card and not m.artist
     m.round.visible = on and card and m.artist
     m.lineRing.visible = on and not card

@@ -25,6 +25,7 @@
         </MaskGroup>
         <Poster id="ring" visible="false" uri="pkg:/images/iring.9.png" />
         <Poster id="round" visible="false" uri="pkg:/images/circle_ring.png" />
+        <Poster id="badge" visible="false" width="72" height="72" uri="pkg:/images/music_heart_fill.png" />
         <Label id="name" maxLines="1" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
         <Label id="sub" maxLines="1" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
         <Label id="length" visible="false" width="140" horizAlign="right" vertAlign="center" color="0x9A9AA6FF" font="font:SmallestSystemFont" />

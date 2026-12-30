@@ -2,6 +2,7 @@
 <component name="MusicNow" extends="Group">
     <interface>
         <field id="event" type="assocarray" alwaysNotify="true" />
+        <field id="rating" type="string" onChange="MuN_Paint" />
         <field id="player" type="node" onChange="onPlayer" />
         <function name="MuN_Focus" />
     </interface>

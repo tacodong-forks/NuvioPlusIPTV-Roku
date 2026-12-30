@@ -80,6 +80,7 @@
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicAccountUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/CalendarUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
