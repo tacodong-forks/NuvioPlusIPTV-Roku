@@ -132,7 +132,7 @@ function MuLP_Row(idx as integer, slot as integer, current as integer) as intege
         if idx < current then ink = "0x777777FF"
         if active then ink = "0xFFFFFFFF"
     end if
-    if label.color <> ink then label.color = ink
+    label.color = ink
     label.visible = row.text <> ""
     return cell.h
 end function
