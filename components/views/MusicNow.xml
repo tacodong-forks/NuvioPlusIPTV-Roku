@@ -30,7 +30,7 @@
         </MaskGroup>
         <Label id="from" translation="[920,150]" width="880" height="28" vertAlign="center" />
         <Label id="title" translation="[920,184]" width="880" height="84" vertAlign="center" maxLines="1" color="0xFFFFFFFF" />
-        <Group id="links" translation="[904,276]" />
+        <Group id="links" translation="[888,276]" />
         <Group id="modes" translation="[920,350]" />
         <Group id="seek" translation="[920,452]">
             <Poster id="seekBg" width="880" height="8" uri="pkg:/images/pill.9.png" blendColor="0x444444FF" />

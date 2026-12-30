@@ -42,6 +42,8 @@ sub Main()
 
     ok = Check("size", Mu_Sized("https://x/a=w60-h60-l90", 300) + Mu_Sized("https://x/a=s1200", 300) + Mu_Sized("https://i/x.jpg", 300), "https://x/a=w300-h300-l90https://x/a=s300https://i/x.jpg") and ok
 
+    ok = Check("video picture", Mu_Sized("https://i.ytimg.com/vi/abc/hqdefault.jpg?sqp=x", 544) + Mu_Sized("https://i.ytimg.com/vi/abc/sddefault.jpg", 120), "https://i.ytimg.com/vi/abc/hq720.jpghttps://i.ytimg.com/vi/abc/mqdefault.jpg") and ok
+
     ' Only the sound, and the good one
     q = Chr(34)
     text = "#EXTM3U|#EXT-X-MEDIA:URI='poor',TYPE=AUDIO,GROUP-ID='233',DEFAULT=YES|#EXT-X-MEDIA:URI='good',TYPE=AUDIO,GROUP-ID='234',DEFAULT=YES|#EXT-X-MEDIA:URI='subs',TYPE=SUBTITLES,GROUP-ID='s'".Replace("'", q).Replace("|", Chr(10))

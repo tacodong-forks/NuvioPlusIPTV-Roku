@@ -50,7 +50,10 @@
             rowFocusAnimationStyle="fixedFocus"
             vertFocusAnimationStyle="fixedFocus"
             drawFocusFeedback="false" />
-        <Rectangle id="cap" width="1920" height="122" color="0x0D0D0DFF" />
+        <Group id="cap" clippingRect="[0,0,1920,122]">
+            <Rectangle width="1920" height="122" color="0x0D0D0DFF" />
+            <Poster id="glowTop" width="1920" height="1080" opacity="0.16" loadWidth="60" loadHeight="60" loadDisplayMode="scaleToZoom" />
+        </Group>
         <Group id="top1" translation="[160,34]" />
         <Group id="chip" visible="false">
             <Group id="chipBox" />

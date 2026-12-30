@@ -4,6 +4,7 @@ sub init()
     for each id in ["glow", "heading", "clock", "vinyl", "coverBg", "coverNote", "coverMask", "cover", "from", "title", "links", "modes", "seek", "seekBg", "seekBar", "seekGlow", "seekDot", "now", "total", "keys", "message", "tabs", "next", "empty", "info", "spin", "tick"]
         m[id] = m.top.findNode(id)
     end for
+    m.cover.observeField("loadStatus", "onCover")
     Iptv_SetFont(m.heading, 24, true)
     Iptv_SetFont(m.clock, 26, false)
     Iptv_SetFont(m.from, 20, true)
@@ -53,7 +54,20 @@ sub L_Label(label as object, text as string)
 end sub
 
 sub onTick()
-    m.clock.text = Fmt_Clock(CreateObject("roDateTime"))
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    m.clock.text = Fmt_Clock(dt)
+end sub
+
+' Under the picture its corners would show.
+sub onCover()
+    if m.cover.loadStatus = "failed" and Instr(1, m.cover.uri, "/hq720.") > 0
+        ' Not every video has the large one.
+        m.cover.uri = m.cover.uri.Replace("/hq720.", "/mqdefault.")
+        return
+    end if
+    m.coverBg.visible = m.cover.loadStatus <> "ready"
+    m.coverNote.visible = m.coverBg.visible
 end sub
 
 sub onPlayer()
@@ -94,6 +108,7 @@ sub MuN_Song(it as object)
     m.song = it
     pic = Str_Of(it.p)
     m.cover.uri = Mu_Sized(pic, 544)
+    onCover()
     if not App_Lite() then m.glow.uri = Mu_Sized(pic, 60)
     for each size in [60, 48, 38]
         m.title.width = 0
@@ -344,7 +359,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.global.hasField("activity") then m.global.activity = true
     if key = "back"
         m.top.event = { action: "close" }
-    else if key = "options"
+    else if key = "options" or (key = "right" and m.row = "list")
         it = m.song
         if m.row = "list" and m.next.itemFocused >= 0 and m.next.content.getChild(m.next.itemFocused) <> invalid then it = m.next.content.getChild(m.next.itemFocused).mu
         if it <> invalid then m.top.event = { action: "options", item: it }

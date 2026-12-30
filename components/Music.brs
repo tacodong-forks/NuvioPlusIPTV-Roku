@@ -26,6 +26,13 @@ end function
 
 ' The same picture at the size it's drawn: these addresses say it.
 function Mu_Sized(url as string, size as integer) as string
+    ' A video's usual picture has black bars; these two don't.
+    video = CreateObject("roRegex", "/vi/([^/]+)/", "").Match(url)
+    if video.Count() > 1 and Instr(1, url, "i.ytimg.com") > 0
+        name = "mqdefault"
+        if size > 400 then name = "hq720"
+        return "https://i.ytimg.com/vi/" + video[1] + "/" + name + ".jpg"
+    end if
     n = size.ToStr()
     out = CreateObject("roRegex", "=w[0-9]+-h[0-9]+", "").Replace(url, "=w" + n + "-h" + n)
     if out = url then out = CreateObject("roRegex", "=s[0-9]+", "").Replace(url, "=s" + n)

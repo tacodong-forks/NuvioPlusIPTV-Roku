@@ -14,8 +14,9 @@
         <Poster id="bg" visible="false" width="896" height="72" uri="pkg:/images/row.9.png" blendColor="0x4F4F4FFF" />
         <Poster id="ring" visible="false" width="896" height="72" uri="pkg:/images/row_ring.9.png" />
         <Poster id="art" translation="[10,8]" width="56" height="56" loadWidth="120" loadHeight="120" loadDisplayMode="scaleToZoom" />
-        <Label id="name" translation="[84,8]" width="680" maxLines="1" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
-        <Label id="sub" translation="[84,40]" width="680" maxLines="1" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
-        <Label id="length" translation="[776,0]" width="104" height="72" horizAlign="right" vertAlign="center" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
+        <Label id="name" translation="[84,8]" width="650" maxLines="1" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
+        <Label id="sub" translation="[84,40]" width="650" maxLines="1" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
+        <Poster id="more" visible="false" translation="[856,24]" width="24" height="24" uri="pkg:/images/chevron.png" blendColor="0xBDBDBDFF" />
+        <Label id="length" translation="[740,0]" width="104" height="72" horizAlign="right" vertAlign="center" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
     </children>
 </component>

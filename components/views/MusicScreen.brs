@@ -2,7 +2,7 @@
 ' record in m.pages; Back returns to the one before. The focus is in one of three
 ' zones: the buttons at the top, the page's own buttons, and the rows.
 sub init()
-    for each id in ["glow", "head", "vinyl", "coverBg", "coverNote", "coverMask", "cover", "kind", "title", "line", "about", "rows", "top1", "chip", "chipBox", "chipMask", "chipArt", "chipName", "chipBy", "chipSign", "bar", "status", "find", "slide", "slideRows", "slideHead"]
+    for each id in ["glow", "glowTop", "head", "vinyl", "coverBg", "coverNote", "coverMask", "cover", "kind", "title", "line", "about", "rows", "top1", "chip", "chipBox", "chipMask", "chipArt", "chipName", "chipBy", "chipSign", "bar", "status", "find", "slide", "slideRows", "slideHead"]
         m[id] = m.top.findNode(id)
     end for
     Iptv_SetFont(m.kind, 21, true)
@@ -27,6 +27,7 @@ sub init()
         { id: "settings", b: Mui_Button(m.top1, "pkg:/images/ic_settings.png", L("Ajustes")) }
     ]
     m.musicPid = Str_Of(St_ActiveProfile().id)
+    m.cover.observeField("loadStatus", "onCover")
     m.topAt = 0
     m.barAt = 0
     m.bars = []
@@ -40,6 +41,7 @@ sub init()
         m.depth = 4
         m.limit = 200
         m.glow.visible = false
+        m.glowTop.visible = false
     end if
 end sub
 
@@ -353,10 +355,16 @@ sub MuS_Sizes()
         w = 272
         if row.look = "line" then h = 96
         if row.look = "top" then h = 176
-        if row.look <> "card" then w = 1720
+        if row.look <> "card" then w = 1704
         sizes.Push([w, h])
         if row.look = "card" then h = h + 14
-        if named then h = h + 62
+        if named and row.look = "card"
+            h = h + 62
+        else if named
+            h = h + 52
+        end if
+        ' Room above the next heading.
+        if named and i > 0 and heights[i - 1] < 200 then heights[i - 1] = heights[i - 1] + 18
         heights.Push(h)
         labels.Push(named)
     end for
@@ -440,13 +448,17 @@ sub MuS_Head()
     m.head.visible = h <> invalid
     if h = invalid
         m.glow.uri = ""
+        m.glowTop.uri = ""
     else
         pic = Str_Of(h.p)
         m.cover.uri = Mu_Sized(pic, 374)
-        if not App_Lite() then m.glow.uri = Mu_Sized(pic, 60)
+        if not App_Lite()
+            m.glow.uri = Mu_Sized(pic, 60)
+            m.glowTop.uri = m.glow.uri
+        end if
         m.vinyl.visible = page.kind = "home" or page.kind = "album"
-        m.coverBg.visible = not round
-        m.coverNote.visible = not round
+        m.roundCover = round
+        onCover()
         m.coverMask.maskUri = "pkg:/images/mask_square.png"
         if round then m.coverMask.maskUri = "pkg:/images/c/d220.png"
         Mask_Apply(m.coverMask, 374, 374)
@@ -690,6 +702,12 @@ sub onFind(event as object)
     MuS_Focus()
 end sub
 
+' Under the picture its corners would show.
+sub onCover()
+    m.coverBg.visible = not Bool_Of(m.roundCover, false) and m.cover.loadStatus <> "ready"
+    m.coverNote.visible = m.coverBg.visible
+end sub
+
 function MuS_Focused() as dynamic
     at = m.rows.rowItemFocused
     if type(at) <> "roArray" or at.Count() < 2 or m.rows.content = invalid then return invalid
@@ -698,6 +716,11 @@ function MuS_Focused() as dynamic
     card = row.getChild(at[1])
     if card = invalid then return invalid
     return card.mu
+end function
+
+function MuS_IsLine() as boolean
+    row = m.rows.content.getChild(m.rows.rowItemFocused[0])
+    return row <> invalid and row.look <> "card"
 end function
 
 sub onSelected()
@@ -820,8 +843,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         else if key = "left"
             MuS_Leave()
             return true
+        else if key = "right"
+            ' A song is the whole line. Roku keeps * for itself while music plays.
+            it = MuS_Focused()
+            if it <> invalid and it.kind = "song" and MuS_IsLine() then m.top.event = { action: "options", item: it }
+            return true
         end if
-        return key = "right" or key = "down"
+        return key = "down"
     end if
     if m.zone = "bar"
         if key = "left"

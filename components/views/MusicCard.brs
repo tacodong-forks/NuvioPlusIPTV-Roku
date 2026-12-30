@@ -1,7 +1,7 @@
-' One thing in Music: a card (272 x 356), a line of a list (1720 x 96) or the
-' first answer of a search (1720 x 176).
+' One thing in Music: a card (272 x 356), a line of a list (1704 x 96) or the
+' first answer of a search (1704 x 176).
 sub init()
-    for each id in ["lineBg", "lineRing", "number", "playing", "frame", "note", "mask", "art", "ring", "round", "name", "sub", "length"]
+    for each id in ["lineBg", "lineRing", "number", "playing", "frame", "note", "mask", "art", "ring", "round", "name", "sub", "length", "more"]
         m[id] = m.top.findNode(id)
     end for
     m.look = ""
@@ -46,14 +46,15 @@ sub MuC_Shape(look as string, artist as boolean)
         h = 96
         if look = "top" then h = 176
         for each p in [m.lineBg, m.lineRing]
-            p.width = 1720
+            p.width = 1704
             p.height = h
         end for
         m.number.translation = [8, 0]
         m.number.height = h
         m.number.font.size = 24
         m.playing.translation = [27, 31]
-        m.length.translation = [1550, 0]
+        m.length.translation = [1494, 0]
+        m.more.translation = [1654, Int(h / 2) - 14]
         m.length.height = h
         m.length.font.size = 24
         m.name.width = 1320
@@ -94,6 +95,7 @@ sub onContent()
     d = item.mu
     m.artist = d.kind = "artist"
     m.id = d.id
+    m.kind = d.kind
     MuC_Shape(item.look, m.artist)
     pic = Str_Of(d.p)
     size = m.size
@@ -133,6 +135,7 @@ sub onFocus()
     m.ring.visible = on and card and not m.artist
     m.round.visible = on and card and m.artist
     m.lineRing.visible = on and not card
+    m.more.visible = on and not card and m.kind = "song"
     m.ring.blendColor = accent
     m.round.blendColor = accent
     m.lineRing.blendColor = accent

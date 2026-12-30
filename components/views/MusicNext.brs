@@ -1,6 +1,6 @@
 ' A song that comes next: 896 x 72.
 sub init()
-    for each id in ["bg", "ring", "art", "name", "sub", "length"]
+    for each id in ["bg", "ring", "art", "name", "sub", "length", "more"]
         m[id] = m.top.findNode(id)
     end for
     m.name.font.size = 24
@@ -22,5 +22,6 @@ sub onFocus()
     on = m.top.itemHasFocus and m.top.listHasFocus
     m.bg.visible = on
     m.ring.visible = on
+    m.more.visible = on
     if m.global.hasField("accent") then m.ring.blendColor = m.global.accent
 end sub

@@ -222,6 +222,7 @@ sub MuP_Release()
         m.task = invalid
     end if
     m.waiting = ""
+    m.target = invalid
     m.pausedSeek = -1
     if m.loaded
         m.loaded = false
@@ -325,7 +326,7 @@ sub onAudio()
         m.slow.control = "stop"
         m.failures = 0
         if m.pendingSeek > 0
-            m.audio.seek = m.pendingSeek
+            MuP_Jump(m.pendingSeek)
             m.pendingSeek = 0
         end if
         if not m.wanted
@@ -382,7 +383,13 @@ end sub
 sub onPosition()
     m.global.setField("uiAct", "MusicPlayer.onPosition")
     if not m.loaded or m.seeking <> invalid or m.pendingSeek > 0 or m.pausedSeek >= 0 then return
-    m.top.at = ToInt(m.audio.position, 0)
+    at = ToInt(m.audio.position, 0)
+    if m.target <> invalid
+        ' Just jumped: for a moment it still tells the old place.
+        if Abs(at - m.target) > 6 and m.jumped.TotalSeconds() < 12 then return
+        m.target = invalid
+    end if
+    m.top.at = at
     if m.status <> "playing" or m.top.length <= 0 then return
     if m.top.length - m.top.at > 30 then return
     ' The next song is made ready, so that it starts at once.
@@ -414,7 +421,7 @@ sub MuP_Resume()
         at = m.pausedSeek
         m.pausedSeek = -1
         m.audio.control = "resume"
-        if at >= 0 then m.audio.seek = at
+        if at >= 0 then MuP_Jump(at)
     else if m.goOn
         MuP_Status("loading")
         MuP_More()
@@ -428,6 +435,12 @@ sub MuP_Resume()
     end if
 end sub
 
+sub MuP_Jump(at as integer)
+    m.target = at
+    m.jumped = CreateObject("roTimespan")
+    m.audio.seek = at
+end sub
+
 sub MuP_Seek(at as integer)
     m.seeking = invalid
     m.top.at = at
@@ -435,7 +448,7 @@ sub MuP_Seek(at as integer)
         ' Jumps once it plays again: a jump would start the sound.
         m.pausedSeek = at
     else if m.loaded
-        m.audio.seek = at
+        MuP_Jump(at)
     else
         m.startAt = at
     end if

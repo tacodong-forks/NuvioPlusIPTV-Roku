@@ -584,8 +584,9 @@ function Settings_Model() as object
     search = { id: "search", label: L("Buscar ajustes"), rows: [] }
     sections = [search, account, profilesSection, party, appearance, layout, content, playback]
     extras = { id: "live", label: L("TV en vivo y extras"), subtitle: L("Todas las funciones adicionales de Nuvio en un solo lugar"), rows: [] }
-    music = Set_Group("music", L("Música y NuTube"), NuTube_Section().rows)
+    music = Set_Group("music", L("Música y NuTube"), [])
     Music_Section(music.rows)
+    music.rows.Append(NuTube_Section().rows)
     extras.rows = [music]
     if Live_On() then extras.rows = Live_Sections(music).rows
     appearance.divider = true
