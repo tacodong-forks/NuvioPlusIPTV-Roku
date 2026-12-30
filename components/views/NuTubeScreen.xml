@@ -38,5 +38,6 @@
             vertFocusAnimationStyle="fixedFocus"
             drawFocusFeedback="false" />
         <Label id="status" translation="[300,520]" width="1320" horizAlign="center" wrap="true" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+        <NuTubeFind id="find" visible="false" />
     </children>
 </component>

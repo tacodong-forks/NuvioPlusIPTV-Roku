@@ -131,8 +131,6 @@ sub onNuTubeEvent()
         focusNav()
     else if ev.action = "toast"
         Toast_Show(ev.text)
-    else if ev.action = "search"
-        NuTube_SearchSheet(ev.text)
     else if ev.action = "account"
         if NuA_Get(m.nutubeFor) = invalid then NuTube_SignIn() else NuTube_AccountSheet()
     else if ev.action = "settings"
@@ -157,9 +155,7 @@ function NuTube_Keyboard(kind as string, text as string) as boolean
         if text.Trim() <> "" then NuTube_Do({ act: "newlist", id: Str_Of(m.nutubeVideo), title: text.Trim() }, m.nutubeListKey)
         return true
     end if
-    if kind <> "nutubeSearch" then return false
-    if text.Trim() <> "" and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "search", query: text.Trim() })
-    return true
+    return false
 end function
 
 sub NuTube_Follow(id as string, title as string, pic as string)
@@ -377,20 +373,6 @@ end function
 
 ' ---- Menus ----
 
-' The keyboard, or one of the last searches.
-sub NuTube_SearchSheet(text as string)
-    items = [{ id: "new", label: L("Buscar en YouTube") }]
-    for each q in NuSt_List("Searches")
-        if IsStr(q) then items.Push({ id: "q:" + q, label: q })
-    end for
-    if items.Count() = 1 or text <> ""
-        showKeyboard("nutubeSearch", L("Buscar en YouTube"), text, {})
-        return
-    end if
-    items.Push({ id: "clear", label: L("Borrar búsquedas recientes") })
-    Sheet_Open({ title: L("Buscar"), items: items }, "nutubeSearches", invalid)
-end sub
-
 function NuTube_FollowItem(id as string) as object
     if NuA_Get(m.nutubeFor) <> invalid
         if NuTube_Subscribed(id) then return { id: "unsubscribe", label: L("Cancelar suscripción") }
@@ -458,15 +440,6 @@ function NuTube_Sheet(handler as string, choice as string, data as dynamic) as b
         end if
     else if handler = "nutubeDelete"
         if choice = "yes" then NuTube_Do({ act: "deletelist", id: data.id, title: Str_Of(data.t) })
-    else if handler = "nutubeSearches"
-        if choice = "new"
-            showKeyboard("nutubeSearch", L("Buscar en YouTube"), "", {})
-            return true
-        else if choice = "clear"
-            NuSt_SaveList("Searches", [])
-        else if Left(choice, 2) = "q:"
-            NuTube_Keyboard("nutubeSearch", Mid(choice, 3))
-        end if
     else if handler = "nutubeAccount"
         if choice = "out" then NuTube_SignOut()
     else if handler = "nutubeBlocked"

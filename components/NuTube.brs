@@ -604,3 +604,14 @@ function Nu_ResumeAt(entry as dynamic) as integer
     if at < 20 or total <= 0 or at > total * 0.95 then return 0
     return at
 end function
+
+' What YouTube suggests for a search, eight at most.
+function Nu_Suggestions(body as string) as object
+    out = []
+    data = ParseJson(body)
+    if type(data) <> "roArray" or data.Count() < 2 or type(data[1]) <> "roArray" then return out
+    for each q in data[1]
+        if IsStr(q) and q.Trim() <> "" and out.Count() < 8 then out.Push(q.Trim())
+    end for
+    return out
+end function
