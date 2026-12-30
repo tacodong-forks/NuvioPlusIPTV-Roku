@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="NuTubeRelay" extends="Task">
+    <interface>
+        <!-- 0 while it starts, -1 when it couldn't. -->
+        <field id="port" type="integer" value="0" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/tasks/NuTubeRelay.brs" />
+</component>

@@ -418,10 +418,25 @@ function Nu_Height(line as string) as integer
     return h
 end function
 
+' YouTube lists each sound twice, the poor one (group 233) first, and the Roku
+' stays with that one. Every picture gets the good one (group 234) instead.
+function Nu_GoodSound(text as string) as string
+    q = Chr(34)
+    if Instr(1, text, "GROUP-ID=" + q + "234" + q) = 0 then return text
+    out = []
+    for each line in text.Split(Chr(10))
+        if Left(line, 13) <> "#EXT-X-MEDIA:" or Instr(1, line, "GROUP-ID=" + q + "233" + q) = 0
+            if Instr(1, line, "AUDIO=" + q + "233" + q) > 0 then line = line.Replace("AUDIO=" + q + "233" + q, "AUDIO=" + q + "234" + q).Replace("mp4a.40.5", "mp4a.40.2")
+            out.Push(line)
+        end if
+    end for
+    return out.Join(Chr(10))
+end function
+
 ' The list with only what's wanted: up to a height (0 is any), H.264 only or not,
 ' and the video's own sound as the default. Subtitles go, because NuTube draws its own.
 function Nu_Versions(text as string, top as integer, light as boolean) as object
-    lines = text.Replace(Chr(13), "").Split(Chr(10))
+    lines = Nu_GoodSound(text.Replace(Chr(13), "")).Split(Chr(10))
     best = {}
     lowest = 0
     fits = false

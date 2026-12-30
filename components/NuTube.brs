@@ -372,6 +372,21 @@ function Nu_Playback(reply as dynamic) as object
     return out
 end function
 
+' ---- The relay ----
+
+' The same list with its addresses going through the app.
+function Nu_RelayText(text as string, port as integer) as string
+    return text.Replace("https://", "http://127.0.0.1:" + port.ToStr() + "/")
+end function
+
+' The YouTube address the player asked the relay for, or nothing for any other.
+function Nu_RelayTarget(path as string) as string
+    host = path.Split("/")[1]
+    if Left(path, 1) <> "/" or not IsStr(host) then return ""
+    if not CreateObject("roRegex", "^[a-z0-9.-]+\.googlevideo\.com$", "i").IsMatch(host) then return ""
+    return "https:/" + path
+end function
+
 ' ---- The newest videos of a followed channel ----
 
 function Nu_Feed(xml as string, limit as integer) as object

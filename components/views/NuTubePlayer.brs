@@ -53,6 +53,8 @@ function NuP_Do(c as object) as dynamic
         m.watch.control = "stop"
         m.video.control = "stop"
         m.video.content = invalid
+        if m.relay <> invalid then m.relay.control = "STOP"
+        m.relay = invalid
     else if c.act = "where"
         if m.item <> invalid then return m.item.id
     else if c.act = "did"
@@ -113,8 +115,32 @@ sub NuP_Start(item as object, at = -1 as integer)
     if at < 0 then m.place = NuSt_ResumeAt(item.id)
     NuP_ShowBar()
     NuP_Focus()
-    NuP_Ask("play", { kind: "play", id: item.id, light: NuP_Light(), top: ToInt(NuSt_Prefs().quality, 0) })
+    NuP_Ask("play", NuP_How({ kind: "play", id: item.id, light: NuP_Light() }))
 end sub
+
+function NuP_How(params as object) as object
+    params.top = ToInt(NuSt_Prefs().quality, 0)
+    if NuP_Relayed()
+        if m.relay = invalid
+            m.relay = CreateObject("roSGNode", "NuTubeRelay")
+            m.relay.control = "RUN"
+        end if
+        params.relay = m.relay
+    end if
+    return params
+end function
+
+' YouTube refused the player here before. Tried without the relay again after a week.
+function NuP_Relayed() as boolean
+    since = CreateObject("roDateTime").AsSeconds() - ToInt(St_Get("nutubeRelay", 0), 0)
+    return since >= 0 and since < 604800
+end function
+
+' The Roku only says why in its details for developers.
+function NuP_Refused() as boolean
+    why = Str_Of(m.video.errorStr) + " " + FormatJson(m.video.errorInfo)
+    return m.video.state = "error" and Instr(1, why, "403") > 0
+end function
 
 ' The Roku can't show VP9, or only the H.264 versions worked before.
 function NuP_Light() as boolean
@@ -245,11 +271,16 @@ sub NuP_Shorter()
     if m.info = invalid then return
     if m.tried or m.over or m.info.url = "" then return
     m.tried = true
+    NuP_Again(true)
+end sub
+
+' The same video from another list, from where it was.
+sub NuP_Again(light as boolean)
     NuP_Message(L("Probando otra versión del video..."))
     m.watch.control = "stop"
     m.jump.control = "stop"
     m.target = -1
-    NuP_Ask("play", { kind: "h264", url: m.info.url, light: true, top: ToInt(NuSt_Prefs().quality, 0) })
+    NuP_Ask("play", NuP_How({ kind: "h264", url: m.info.url, light: light }))
     m.video.control = "stop"
 end sub
 
@@ -268,6 +299,12 @@ end sub
 sub NuP_Trouble()
     if m.info = invalid or m.over then return
     NuP_Save()
+    if not NuP_Relayed() and NuP_Refused()
+        Dbg_Log("nutube refused the player, now through the app")
+        St_Set("nutubeRelay", CreateObject("roDateTime").AsSeconds())
+        NuP_Again(NuP_Light())
+        return
+    end if
     if not m.tried
         Dbg_Log("nutube second try, state " + m.video.state + " error " + Str_Any(m.video.errorCode))
         NuP_Shorter()

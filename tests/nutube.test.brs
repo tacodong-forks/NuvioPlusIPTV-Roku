@@ -1,6 +1,18 @@
 ' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs
 sub Main()
     ok = true
+    ' The better sound for every picture
+    q = Chr(34)
+    text = "#EXTM3U|#EXT-X-MEDIA:URI='a',TYPE=AUDIO,GROUP-ID='233',NAME='Default'|#EXT-X-MEDIA:URI='b',TYPE=AUDIO,GROUP-ID='234',NAME='Default'|#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS='avc1.4D4015,mp4a.40.5',RESOLUTION=426x240,AUDIO='233'|low".Replace("'", q).Replace("|", Chr(10))
+    good = Nu_GoodSound(text)
+    ok = Check("good sound", (Instr(1, good, "233") = 0).ToStr() + (Instr(1, good, "mp4a.40.2") > 0).ToStr() + (Instr(1, good, "AUDIO=" + q + "234" + q) > 0).ToStr(), "truetruetrue") and ok
+    poor = text.Replace("234", "235")
+    ok = Check("only one sound", Nu_GoodSound(poor), poor) and ok
+    ' The relay
+    ok = Check("relay list", Nu_RelayText("URI=https://a.googlevideo.com/x", 8900), "URI=http://127.0.0.1:8900/a.googlevideo.com/x") and ok
+    ok = Check("relay target", Nu_RelayTarget("/a--b.googlevideo.com/x/y%3D"), "https://a--b.googlevideo.com/x/y%3D") and ok
+    ok = Check("relay others", Nu_RelayTarget("/evil.com/x.googlevideo.com") + Nu_RelayTarget("/") + Nu_RelayTarget("") + Nu_RelayTarget("/xgooglevideo.com/"), "") and ok
+
     ' Search suggestions, also from a broken answer
     tips = Nu_Suggestions(FormatJson(["gu", ["guitar", " ", 5, "guitar lessons "], []]))
     ok = Check("suggestions", tips.Join("|"), "guitar|guitar lessons") and ok

@@ -246,8 +246,7 @@ function NuT_Play(p as object) as object
         if r.error <> "" then return { error: r.error }
         out = Nu_Playback(r.json)
         if out.url <> ""
-            if p.light = true or ToInt(p.top, 0) > 0 or out.sounds > 1 then return NuT_Light(out, p)
-            return out
+            return NuT_Light(out, p)
         end if
         if not out.bot
             if out.error = "" then out.error = L("Este video no se puede ver aquí.")
@@ -263,7 +262,7 @@ end function
 ' The list of versions made ready before playing. The plain address stays as the
 ' way out when that isn't possible.
 function NuT_Light(out as object, p as object) as object
-    r = NuT_Shorter({ url: out.url, top: p.top, light: p.light })
+    r = NuT_Shorter({ url: out.url, top: p.top, light: p.light, relay: p.relay })
     if r.error = "" then out.play = r.url
     return out
 end function
@@ -274,6 +273,13 @@ function NuT_Shorter(p as object) as object
     if r.code <> 200 then return { error: NuT_Failed(r.code) }
     made = Nu_Versions(r.body, ToInt(p.top, 0), p.light = true)
     if made.count = 0 then return { error: L("Este video no se puede ver aquí.") }
+    if p.relay <> invalid
+        clock = CreateObject("roTimespan")
+        while p.relay.port = 0 and clock.TotalMilliseconds() < 4000
+            sleep(50)
+        end while
+        if p.relay.port > 0 then made.text = Nu_RelayText(made.text, p.relay.port)
+    end if
     ' Two names in turn, so that the player never reads a list that is being replaced.
     m.global.nutubeFile = 1 - m.global.nutubeFile
     path = "tmp:/nutube" + m.global.nutubeFile.ToStr() + ".m3u8"
