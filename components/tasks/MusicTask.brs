@@ -31,18 +31,12 @@ sub MuT_Run()
             q = Chr(34)
             r = MuT_Ask("next", Nu_Field("videoId", p.id) + "," + Nu_Field("playlistId", "RDAMVM" + p.id) + "," + q + "isAudioOnly" + q + ":true")
             out = { items: Mu_Radio(r.json), error: r.error }
-        else if p.kind = "lyrics"
-            out = MuT_Lyrics(p)
         else if p.kind = "sound"
             out = MuT_Sound(p)
         end if
     catch e
-        if p.kind = "lyrics"
-            out = { status: "failed" }
-        else
-            Dbg_Log("music " + Str_Of(p.kind) + " " + Str_Of(e.message))
-            out = { error: L("No se pudo leer la respuesta de YouTube.") }
-        end if
+        Dbg_Log("music " + Str_Of(p.kind) + " " + Str_Of(e.message))
+        out = { error: L("No se pudo leer la respuesta de YouTube.") }
     end try
     if out = invalid then out = { error: "" }
     if out.error = invalid then out.error = ""

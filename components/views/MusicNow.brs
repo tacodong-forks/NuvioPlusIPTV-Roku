@@ -257,7 +257,6 @@ function MuN_Focus(unused = invalid as dynamic) as dynamic
 end function
 
 function MuN_Leave(unused = invalid as dynamic) as dynamic
-    MuN_LyricsStop()
     m.top.player = invalid
     m.tick.control = "stop"
     return invalid

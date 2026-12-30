@@ -20,7 +20,6 @@ sub Main()
     result = MuL_Parse(lf + "はじめ" + lf + lf + "다음" + lf, false)
     ok = Check("plain stanza breaks", not result.timed and result.lines.Count() = 3 and result.lines[1].text = "") and ok
     ok = Check("invalid or empty", MuL_Parse("[00:99]Bad", true).status = "empty" and MuL_Parse("[ar:Test]", false).status = "empty") and ok
-    ok = Check("safe exact filename", MuL_FileStem("Ab_12-c") = "NuvioLyrics/Ab_12-c" and MuL_FileStem("../other") = "" and MuL_FileStem("abc" + lf) = "") and ok
     if ok then print "PASS music lyrics" else print "FAIL music lyrics"
 end sub
 

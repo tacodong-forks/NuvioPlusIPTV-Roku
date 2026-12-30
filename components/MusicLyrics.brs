@@ -1,10 +1,4 @@
-' Rules for user-supplied LRC and plain text. Nothing in here opens a file.
-function MuL_FileStem(id as string) as string
-    match = CreateObject("roRegex", "^[A-Za-z0-9_-]{1,64}$", "").Match(id)
-    if match.Count() = 0 or match[0] <> id then return ""
-    return "NuvioLyrics/" + id
-end function
-
+' Parsing and cue lookup for supplied LRC and plain text.
 function MuL_Parse(text as string, lrc as boolean) as object
     blank = { status: "empty", timed: false, lines: [] }
     if text.Len() > 65536 then return { status: "failed" }

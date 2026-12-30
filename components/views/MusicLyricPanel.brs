@@ -5,7 +5,6 @@ sub init()
     Iptv_SetFont(m.notice, 26, false)
     Iptv_SetFont(m.credit, 18, false)
     Iptv_SetFont(m.hint, 18, true)
-    Cjk_Text(m.credit, L("Letras del USB"))
     Cjk_Text(m.hint, L("Arriba / Abajo para leer"))
     m.pool = []
     m.rows = []
@@ -67,15 +66,15 @@ sub onLyricsData()
             m.rows.Append(result.lines)
         end if
         m.ready = true
-        m.credit.visible = true
+        Cjk_Text(m.credit, Str_Of(result.source))
+        m.credit.visible = m.credit.text <> ""
         m.lines.visible = true
         if m.timed then onLyricsPosition() else MuLP_Window(-1, false)
     else
         text = L("Reproduce una canción para ver su letra.")
         if status = "loading" then text = L("Cargando letras…")
-        if status = "empty" then text = L("No hay letras para esta canción. Añade un archivo LRC o TXT en un USB.")
-        if status = "failed" then text = L("No se pudieron leer las letras del USB.")
-        if status = "empty" and Str_Of(result.file) <> "" then text += Chr(10) + Chr(10) + result.file
+        if status = "empty" then text = L("No se encontraron letras para esta canción.")
+        if status = "unavailable" then text = L("Las letras no están disponibles en esta versión.")
         Cjk_Text(m.notice, text)
     end if
     onLyricsFocus()

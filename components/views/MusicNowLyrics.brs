@@ -8,15 +8,6 @@ sub MuN_LyricsInit()
     m.canvasButton.icon.visible = false
     Iptv_SetFont(m.canvasButton.label, 20, true)
     m.lyricExpanded = false
-    m.lyricId = ""
-    m.lyricCache = []
-end sub
-
-sub MuN_LyricsStop()
-    if m.lyricTask = invalid then return
-    m.lyricTask.unobserveFieldScoped("result")
-    m.lyricTask.control = "STOP"
-    m.lyricTask = invalid
 end sub
 
 sub MuN_LyricsTab()
@@ -24,60 +15,15 @@ sub MuN_LyricsTab()
     if not open and m.lyricExpanded then MuN_LyricsExpand(false)
     m.lyric.visible = open
     m.canvasButton.g.visible = open
-    if not open
-        MuN_LyricsStop()
-        m.lyricId = ""
-        return
-    end if
-    id = ""
-    if m.state.song <> invalid then id = Str_Of(m.state.song.id)
-    if id = ""
-        MuN_LyricsStop()
-        m.lyricId = ""
+    if not open then return
+    song = m.state.song
+    if song = invalid
         m.canvasTitle.text = ""
         m.lyric.result = { status: "idle" }
-        return
+    else
+        if m.lyricExpanded then Cjk_Text(m.canvasTitle, Str_Of(song.t))
+        m.lyric.result = { status: "unavailable" }
     end if
-    if id = m.lyricId then return
-    MuN_LyricsStop()
-    m.lyricId = id
-    m.lyric.result = { status: "loading" }
-    m.lyric.positionMs = m.top.player.at * 1000
-    if m.row = "lyricRead" then MuN_LyricsExitRead()
-    if m.lyricExpanded then Cjk_Text(m.canvasTitle, Str_Of(m.song.t))
-    for i = 0 to m.lyricCache.Count() - 1
-        entry = m.lyricCache[i]
-        if entry.id = id
-            m.lyricCache.Delete(i)
-            m.lyricCache.Push(entry)
-            m.lyric.result = entry.result
-            return
-        end if
-    end for
-    m.lyricTask = CreateObject("roSGNode", "MusicTask")
-    m.lyricTask.params = { kind: "lyrics", id: id }
-    m.lyricTask.observeFieldScoped("result", "onMuN_Lyrics")
-    m.lyricTask.control = "RUN"
-end sub
-
-sub onMuN_Lyrics(event as object)
-    if m.lyricTask = invalid or not event.getRoSGNode().isSameNode(m.lyricTask) then return
-    result = event.getData()
-    m.lyricTask.unobserveFieldScoped("result")
-    m.lyricTask = invalid
-    if not m.lyric.visible or m.top.player = invalid then return
-    song = m.top.player.state.song
-    if song = invalid or song.id <> m.lyricId then return
-    if result.status = "ready"
-        if m.lyricCache.Count() >= 4 then m.lyricCache.Shift()
-        m.lyricCache.Push({ id: m.lyricId, result: result })
-    else if result.status = "empty"
-        result.file = MuL_FileStem(m.lyricId)
-        if result.file <> "" then result.file += ".lrc / .txt"
-    end if
-    m.lyric.positionMs = m.top.player.at * 1000
-    m.lyric.result = result
-    if m.row = "lyricRead" and not m.lyric.canScroll then MuN_LyricsExitRead()
 end sub
 
 sub MuN_LyricsExpand(expanded as boolean)
