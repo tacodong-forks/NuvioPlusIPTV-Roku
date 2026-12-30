@@ -23,6 +23,12 @@ sub Main()
     ok = Check("no Shorts, no repeats", row.t + row.items.Count().ToStr(), "For you2") and ok
     v = row.items[0]
     ok = Check("video", [v.id, v.c, v.n, v.l].Join("|"), "v1|NASA|2M views  ·  1 day ago|3:07") and ok
+    gap = " " + Chr(160) + " "
+    told = NuA_Words({ lines: [{ lineRenderer: { items: [Piece("ESPN", ""), Piece(gap, ""), { lineItemRenderer: { icon: { iconType: "PLAY_ARROW_OUTLINED" } } }, Piece("4.6K", "4.6 thousand views"), Piece(gap, ""), Piece("1h ago", "1 hour ago")] } }] }, false)
+    ok = Check("empty pieces cut, views named", told.Join("|"), "ESPN|4.6K visualizaciones|1h ago") and ok
+    owner = { a: [{ videoOwnerRenderer: { navigationEndpoint: { browseEndpoint: { browseId: "UCx" } } } }] }
+    ok = Check("a video's channel", Nu_OwnerOf(ParseJson(FormatJson(owner).Replace("videoownerrenderer", "videoOwnerRenderer").Replace("navigationendpoint", "navigationEndpoint").Replace("browseendpoint", "browseEndpoint").Replace("browseid", "browseId"))) + Nu_OwnerOf(invalid), "UCx") and ok
+    ok = Check("few views", NuA_Views({ accessibility: { accessibilityData: { label: "1 view" } } }, "1", false), "1 view") and ok
     ok = Check("live", row.items[1].live and row.items[1].l = "", true) and ok
     ok = Check("playlist", r.items[0].kind + r.items[0].id, "playlistPL1") and ok
     ok = Check("next part", NuA_Next(page), "more") and ok
@@ -80,6 +86,10 @@ function Wrap(name as string, v as object) as object
     out.SetModeCaseSensitive()
     out[name] = v
     return out
+end function
+
+function Piece(text as string, said as string) as object
+    return { lineItemRenderer: { text: { simpleText: text, accessibility: { accessibilityData: { label: said } } } } }
 end function
 
 function Tile(id as string, kind as string, title as string, words as object, style as string, length as string) as object

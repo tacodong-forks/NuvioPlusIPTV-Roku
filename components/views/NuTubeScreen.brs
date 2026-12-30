@@ -380,14 +380,24 @@ sub NuS_TabMore(page as object, r as object)
     page.from = "browse"
     root = m.rows.content
     had = root.getChildCount()
+    count = saved.items.Count() + saved.shelves.Count()
     for each s in r.shelves
         saved.shelves.Push(s)
         NuS_HomeRow(root, s.t, s.items)
     end for
-    for each it in r.items
-        saved.items.Push(it)
+    ' A part can repeat what an earlier one had.
+    known = {}
+    for each it in saved.items
+        known[it.kind + it.id] = true
     end for
-    NuS_Grid(root, "", r.items)
+    fresh = []
+    for each it in r.items
+        if not known.DoesExist(it.kind + it.id)
+            saved.items.Push(it)
+            fresh.Push(it)
+        end if
+    end for
+    NuS_Grid(root, "", fresh)
     if saved.items.Count() > m.limit or saved.shelves.Count() > 40
         page.more = ""
         saved.more = ""
@@ -396,6 +406,9 @@ sub NuS_TabMore(page as object, r as object)
     page.message = ""
     if root.getChildCount() = 0 then page.message = L("No se encontró nada.")
     NuS_Status()
+    ' Cards that only fill the last row don't give the focus a new row to go to.
+    if root.getChildCount() > had then page.tries = 0
+    if saved.items.Count() + saved.shelves.Count() > count and page.tries > 0 then page.tries = page.tries - 1
     NuS_Fill(page, root.getChildCount() > had)
 end sub
 
@@ -406,7 +419,11 @@ sub NuS_Home()
     if page.zone <> invalid
         keep = page.focus
         page.zone = invalid
+        m.toTop = false
+    else if m.homeTab <> page.tab
+        m.toTop = true
     end if
+    m.homeTab = page.tab
     root = CreateObject("roSGNode", "ContentNode")
     signed = NuS_Acc().on
     saved = m.tabs[page.tab]
@@ -445,6 +462,12 @@ sub NuS_Home()
         page.from = "browse"
     end if
     NuS_Layout(true)
+    ' In a page of cards the focus moves along the row. In titled rows the row moves.
+    style = "fixedFocus"
+    if root.getChildCount() > 0
+        if root.getChild(0).hasField("grid") and root.getChild(0).title = "" then style = "floatingFocus"
+    end if
+    m.rows.rowFocusAnimationStyle = style
     m.rows.content = root
     NuS_Heights()
     if root.getChildCount() = 0 and page.message = "" and saved <> invalid
@@ -453,6 +476,9 @@ sub NuS_Home()
     if root.getChildCount() = 0
         m.zone = "chips"
     else
+        ' The list keeps its place when its rows change, so another tab is put at its top.
+        if m.toTop = true then keep = [0, 0]
+        m.toTop = false
         if type(keep) = "roArray" and keep.Count() > 1 and keep[0] >= 0 and keep[0] < root.getChildCount() then m.rows.jumpToRowItem = keep
     end if
     NuS_Chips()
@@ -460,13 +486,18 @@ sub NuS_Home()
     if m.top.isInFocusChain() then NuS_Focus()
 end sub
 
-' Cards four across. Only the first row has a title.
+' Cards four across, filling the last such row first. Only the first row has a title.
 sub NuS_Grid(root as object, title as string, items as object)
     row = invalid
+    if root.getChildCount() > 0
+        last = root.getChild(root.getChildCount() - 1)
+        if last.hasField("grid") then row = last
+    end if
     for each it in items
         if not NuS_Blocked(it)
             if row = invalid or row.getChildCount() >= 4
                 row = root.createChild("ContentNode")
+                row.addFields({ grid: true })
                 row.title = Str_Glyphs(title, true)
                 title = ""
             end if
