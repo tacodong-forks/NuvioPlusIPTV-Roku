@@ -271,7 +271,11 @@ end sub
 
 function NuK_CommentRow(c as object) as object
     words = [c.who, c.n]
-    if c.likes <> "" then words.Push(L("{n} me gusta").Replace("{n}", c.likes))
+    if c.likes = "1"
+        words.Push(L("1 me gusta"))
+    else if c.likes <> ""
+        words.Push(L("{n} me gusta").Replace("{n}", c.likes))
+    end if
     if c.count <> "" then words.Push(L("{n} respuestas").Replace("{n}", c.count))
     return { id: "comment", t: c.t, d: Nu_Join(words), lines: 6 }
 end function

@@ -86,7 +86,7 @@ sub SSync_Start()
         return
     end if
     s.task = CreateObject("roSGNode", "SetupSyncTask")
-    s.task.params = { address: who.address, uid: who.uid, pid: who.pid, all: all, base: state.base, gone: SSync_Gone(who.pid) }
+    s.task.params = { address: who.address, uid: who.uid, pid: who.pid, all: all, base: state.base, gone: SSync_Gone(who.pid), leagues: Iptv_Store("Sports").leagues, leagueBase: state.leagueBase }
     s.task.observeField("result", "onSSyncDone")
     s.task.observeField("state", "onSSyncStopped")
     s.task.control = "RUN"
@@ -138,6 +138,25 @@ sub SSync_Finish(r as object)
     if not merged.ok
         SSync_Show("unreadable")
         return
+    end if
+    ' The leagues were exchanged: note it before the playlists may ask for another round.
+    if SSL_Valid(r.leagues)
+        saved = Iptv_Store("Sports")
+        if FormatJson(saved.leagues) = FormatJson(r.sentLeagues)
+            state.leagueBase = r.leagues
+            if FormatJson(saved.leagues) <> FormatJson(r.leagues)
+                saved.leagues = r.leagues
+                Iptv_SaveStore("Sports", saved)
+                if m.page = "sports" then Sports_Load(true)
+            end if
+        else
+            ' A league was toggled during the request. Keep the on-screen edit
+            ' and retry against the choices read by this request.
+            state.leagueBase = r.sentLeagues
+            if not SSL_Valid(state.leagueBase) then state.leagueBase = Sp_DefaultLeagues(Sp_Region())
+            s.again = true
+        end if
+        SSync_SaveState(who.uid, who.pid, state)
     end if
     if merged.remoteChanged
         ' Playlists changed here while it was saving: combine and save again first.

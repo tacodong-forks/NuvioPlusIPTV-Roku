@@ -868,6 +868,7 @@
  "Watchlist de Trakt": "Trakt-watchlist",
  "Watchlist de MDBList": "MDBList-watchlist",
  "Comentarios": "Reacties",
+ "1 me gusta": "1 like",
  "{n} me gusta": "{n} likes",
  "Este comentario tiene spoilers. Presiona OK para leerlo.": "Deze reactie bevat spoilers. Druk op OK om hem te lezen.",
  "Traducir comentarios": "Reacties vertalen",
@@ -1834,5 +1835,10 @@
  "Los cambios se ven al momento": "Wijzigingen zie je meteen",
  "Listas fijadas": "Vastgemaakt",
  "Velocidad": "Snelheid",
- "YouTube no deja quitar este video.": "YouTube kan deze video niet weghalen."
+ "YouTube no deja quitar este video.": "YouTube kan deze video niet weghalen.",
+ "Sugerencias": "Suggesties",
+ "Sin sugerencias.": "Geen suggesties.",
+ "Escribe para ver sugerencias.": "Typ om suggesties te zien.",
+ "Los \u00faltimos a\u00f1adidos primero": "Laatst toegevoegd eerst",
+ "Los primeros a\u00f1adidos primero": "Eerst toegevoegd eerst"
 }

@@ -868,6 +868,7 @@
  "Watchlist de Trakt": "Trakt watchlist",
  "Watchlist de MDBList": "MDBList watchlist",
  "Comentarios": "Comments",
+ "1 me gusta": "1 like",
  "{n} me gusta": "{n} likes",
  "Este comentario tiene spoilers. Presiona OK para leerlo.": "This comment has spoilers. Press OK to read it.",
  "Traducir comentarios": "Translate comments",
@@ -1834,5 +1835,10 @@
  "Los cambios se ven al momento": "Changes show up right away",
  "Listas fijadas": "Pinned",
  "Velocidad": "Speed",
- "YouTube no deja quitar este video.": "YouTube can't remove this video."
+ "YouTube no deja quitar este video.": "YouTube can't remove this video.",
+ "Sugerencias": "Suggestions",
+ "Sin sugerencias.": "No suggestions.",
+ "Escribe para ver sugerencias.": "Type to see suggestions.",
+ "Los \u00faltimos a\u00f1adidos primero": "Last added first",
+ "Los primeros a\u00f1adidos primero": "First added first"
 }

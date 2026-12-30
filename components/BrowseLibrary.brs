@@ -2,8 +2,6 @@ sub BrowseLib_Init()
     m.libHeader = m.top.findNode("browseLibHeader")
     m.libBar = m.top.findNode("browseLibBar")
     m.libBar.observeField("event", "onBrowseLibEvent")
-    m.libPick = Cjk_List(m.top.findNode("browseLibPick"))
-    m.libPick.observeField("itemSelected", "onBrowseLibPick")
     m.libTitle = m.top.findNode("browseLibTitle")
     m.libTitle.text = L("Biblioteca")
 end sub
@@ -30,12 +28,29 @@ sub onBrowseLibData(event as object)
     data = event.getData()
     if m.page <> "library" or data.pid <> m.libPid then return
     m.libData = data
+    if Bool_Of(data.missing, false)
+        ' A sync already running may have passed the library: look again when it ends.
+        if m.accountTask = invalid and Str_Of(m.libAsked) <> data.pid
+            m.libAsked = data.pid
+            startQuietSync(true)
+        end if
+    else if data.waiting = true
+        if Str_Of(m.libAsked) <> data.pid
+            m.libAsked = data.pid
+            m.libRefresh = true
+            m.progressFails = 0
+            onProgressTimer()
+        end if
+    else
+        m.libAsked = ""
+    end if
     BrowseLib_Render(true)
 end sub
 
 sub BrowseLib_Render(update as boolean)
     onGrid = m.libraryRows.hasFocus()
     m.libOptions = {}
+    m.libNames = {}
     state = m.libState
     buttons = [{ id: "saved", label: L("Guardados"), on: state.mode = "saved", w: 228 }]
     serverRoot = CreateObject("roSGNode", "ContentNode")
@@ -64,7 +79,7 @@ sub BrowseLib_Render(update as boolean)
                 if Str_Of(row.key) = state.list and type(row.items) = "roArray" then items = row.items
             end for
         end if
-        if lists.Count() > 1 then BrowseLib_Selector(buttons, "list", L("Lista"), lists, 0, 62, 360)
+        if lists.Count() > 1 then BrowseLib_Selector(buttons, "list", L("Lista"), lists, 360)
         kinds = [{ id: "", label: L("Todos") }]
         seen = {}
         for each e in items
@@ -75,7 +90,7 @@ sub BrowseLib_Render(update as boolean)
             end if
         end for
         if BrowseLib_Label(kinds, state.kind) = "" then state.kind = ""
-        if kinds.Count() > 1 then BrowseLib_Selector(buttons, "kind", L("Tipo"), kinds, 376, 62, 320)
+        if kinds.Count() > 1 then BrowseLib_Selector(buttons, "kind", L("Tipo"), kinds, 320)
         if items.Count() > 1
             sorts = [{ id: "", label: L("Orden del proveedor") }, { id: "az", label: L("Título A-Z") }, { id: "za", label: L("Título Z-A") }]
             if m.libData.source = ""
@@ -83,11 +98,11 @@ sub BrowseLib_Render(update as boolean)
                 sorts.Push({ id: "old", label: L("Añadidos ↑") })
             end if
             if BrowseLib_Label(sorts, state.sort) = "" then state.sort = ""
-            BrowseLib_Selector(buttons, "sort", L("Orden"), sorts, 712, 62, 400)
+            BrowseLib_Selector(buttons, "sort", L("Orden"), sorts, 400)
         end if
         if items.Count() > 0
             watches = [{ id: "", label: L("Todos") }, { id: "yes", label: L("Visto") }, { id: "no", label: L("No visto") }]
-            BrowseLib_Selector(buttons, "watched", L("Visto"), watches, 0, 124, 360)
+            BrowseLib_Selector(buttons, "watched", L("Visto"), watches, 320)
         end if
         pattern = Poster_Pattern("library")
         filtered = BrowseLib_Filter(items, state.kind, state.watched, state.sort)
@@ -110,7 +125,7 @@ sub BrowseLib_Render(update as boolean)
     m.libBar.buttons = buttons
     at = m.libraryRows.rowItemFocused
     m.libraryRows.content = root
-    m.libraryRows.translation = [148, 300]
+    m.libraryRows.translation = [148, 238]
     m.libraryRows.itemSize = [1732, 410]
     m.libraryRows.rowItemSize = [[252, 378]]
     m.libraryRows.rowItemSpacing = [[24, 0]]
@@ -119,11 +134,21 @@ sub BrowseLib_Render(update as boolean)
     m.libraryRows.rowFocusAnimationStyle = "floatingFocus"
     m.libraryRows.visible = root.getChildCount() > 0
     m.libraryEmpty.visible = not m.libraryRows.visible
-    m.libraryEmpty.translation = [148, 332]
+    m.libraryEmpty.translation = [148, 270]
     m.libraryEmpty.text = L("Tu biblioteca está vacía. Abre cualquier título y elige Mi lista para guardarlo aquí.")
     if m.libData <> invalid and state.list <> "local" then m.libraryEmpty.text = L("No hay elementos para mostrar")
     if m.libData <> invalid and (state.kind <> "" or state.watched <> "") then m.libraryEmpty.text = L("No hay elementos para mostrar")
-    if m.libData = invalid then m.libraryEmpty.text = L("Cargando...")
+    wait = m.libData = invalid
+    ' The tracking service's list has not been fetched yet: that is not an empty one.
+    if not wait and m.libData.waiting = true and state.mode <> "servers"
+        wait = Bool_Of(m.libRefresh, false)
+        if not wait then m.libraryEmpty.text = L("No se pudo sincronizar")
+    end if
+    if not wait and Bool_Of(m.libData.missing, false) and state.mode <> "servers"
+        wait = m.accountTask <> invalid
+        if not wait then m.libraryEmpty.text = L("No se pudo sincronizar")
+    end if
+    if wait then m.libraryEmpty.text = L("Cargando...")
     if m.libraryRows.visible
         if not update or getRowItem(m.libraryRows, at) = invalid then at = [0, 0]
         m.libraryRows.jumpToRowItem = at
@@ -139,8 +164,14 @@ function BrowseLib_Label(options as object, id as string) as string
     return ""
 end function
 
-sub BrowseLib_Selector(buttons as object, id as string, title as string, options as object, x as integer, y as integer, w as integer)
+sub BrowseLib_Selector(buttons as object, id as string, title as string, options as object, w as integer)
     m.libOptions[id] = options
+    m.libNames[id] = title
+    ' All in one line, each after the one before.
+    x = 0
+    y = 62
+    last = buttons.Peek()
+    if last.y <> invalid then x = last.x + last.w + 16
     buttons.Push({ id: id, label: title + ": " + BrowseLib_Label(options, m.libState[id]), x: x, y: y, w: w })
 end sub
 
@@ -156,45 +187,29 @@ sub onBrowseLibEvent()
     else if id = "cloud"
         Cloud_Open()
     else if m.libOptions.DoesExist(id)
-        m.libChoosing = id
-        spec = m.libBar.buttons[m.libBar.cursor]
-        root = CreateObject("roSGNode", "ContentNode")
+        items = []
         at = 0
         for each opt in m.libOptions[id]
-            child = root.createChild("ContentNode")
-            child.title = opt.label
-            if opt.id = m.libState[id] then at = root.getChildCount() - 1
+            if opt.id = m.libState[id] then at = items.Count()
+            items.Push({ id: "o:" + opt.id, label: BrowseLib_Plain(opt.label), checked: opt.id = m.libState[id] })
         end for
-        m.libPick.translation = [spec.x, spec.y + 56]
-        m.libPick.content = root
-        n = root.getChildCount()
-        if n > 7 then n = 7
-        m.libPick.numRows = n
-        m.libPick.jumpToItem = at
-        m.libPick.visible = true
-        m.libPick.setFocus(true)
+        Sheet_Open({ title: m.libNames[id], items: items, focus: at, side: true }, "libraryPick", id)
     end if
 end sub
 
-sub onBrowseLibPick()
-    if not m.libPick.visible then return
-    id = m.libChoosing
-    opt = m.libOptions[id][m.libPick.itemSelected]
-    m.libState[id] = opt.id
-    if id = "list" then m.libState.kind = ""
-    m.libPick.visible = false
-    BrowseLib_Render(false)
-    m.libBar.setFocus(true)
-end sub
+function BrowseLib_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if handler <> "libraryPick" then return false
+    if Left(choice, 2) = "o:" and m.libOptions.DoesExist(data)
+        m.libState[data] = Mid(choice, 3)
+        if data = "list" then m.libState.kind = ""
+        BrowseLib_Render(false)
+    end if
+    focusCurrent()
+    return true
+end function
 
 function BrowseLib_Key(key as string) as boolean
-    if m.libPick.visible
-        if key = "back" or key = "left"
-            m.libPick.visible = false
-            m.libBar.setFocus(true)
-            return true
-        end if
-    else if m.libraryRows.hasFocus()
+    if m.libraryRows.hasFocus()
         at = m.libraryRows.rowItemFocused
         if key = "back" or (key = "up" and at[0] = 0)
             m.libWasGrid = false
@@ -203,4 +218,11 @@ function BrowseLib_Key(key as string) as boolean
         end if
     end if
     return false
+end function
+
+' The menu leaves arrows out, so the two orders would read the same.
+function BrowseLib_Plain(label as string) as string
+    if label = L("Añadidos ↓") then return L("Los últimos añadidos primero")
+    if label = L("Añadidos ↑") then return L("Los primeros añadidos primero")
+    return label
 end function

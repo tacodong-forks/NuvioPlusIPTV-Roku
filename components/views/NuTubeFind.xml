@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="NuTubeFind" extends="Group">
+    <interface>
+        <field id="event" type="assocarray" alwaysNotify="true" />
+        <function name="NuF_Do" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/NuTubeFind.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />
+        <Label id="title" translation="[160,48]" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Group id="holder" translation="[148,146]" />
+        <Group id="buttons" focusable="true" />
+        <NuTubePanel id="panel" />
+        <Timer id="wait" duration="0.25" repeat="false" />
+    </children>
+</component>

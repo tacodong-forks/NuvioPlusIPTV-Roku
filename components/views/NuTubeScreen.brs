@@ -19,6 +19,8 @@ sub init()
     m.zone = "chips"
     m.newest = { at: 0, ids: "", items: [] }
     m.logo = m.top.findNode("logo")
+    m.find = m.top.findNode("find")
+    m.find.observeField("event", "onFind")
     m.tabs = {}
     m.blocked = NuSt_List("Blocked")
     m.pages = []
@@ -724,7 +726,7 @@ sub NuS_ChipPressed()
     c = m.chipList[page.chip]
     kind = Left(c.id, 2)
     if c.id = "search"
-        m.top.event = { action: "search", text: Str_Of(page.query) }
+        m.find.callFunc("NuF_Do", { act: "open", query: Str_Of(page.query) })
     else if c.id = "account" or c.id = "settings"
         m.top.event = { action: c.id }
     else if c.id = "subscribe"
@@ -805,6 +807,10 @@ sub onFocused()
 end sub
 
 function NuS_Focus(unused = invalid as dynamic) as dynamic
+    if m.find.visible
+        m.find.callFunc("NuF_Do", { act: "focus" })
+        return invalid
+    end if
     has = m.rows.content <> invalid and m.rows.content.getChildCount() > 0
     if m.zone = "rows" and has
         m.rows.setFocus(true)
@@ -873,6 +879,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return true
 end function
+
+' The search closed, with something to look for or without.
+sub onFind(event as object)
+    m.global.setField("uiAct", "NuTubeScreen.onFind")
+    ev = event.getData()
+    if ev.act = "search" then NuS_Do({ act: "search", query: ev.query })
+    NuS_Focus()
+end sub
 
 sub NuS_Leave()
     m.top.event = { action: "nav" }

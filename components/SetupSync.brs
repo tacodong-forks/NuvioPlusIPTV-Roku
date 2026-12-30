@@ -1,8 +1,9 @@
 ' Setup Sync for playlists: the rules, without network or screens.
 '
 ' Our apps keep one saved Live TV setup per Nuvio account. It is Android's
-' preference export, { key: { t, v } }. This app only changes the "playlists"
-' entry, a JSON list stored as text. Everything else is cut out of the text that
+' preference export, { key: { t, v } }. This app changes "playlists" and
+' Sports league choices, which are stored as JSON strings. Everything else
+' is cut out of the text that
 ' came in and put back as it was, never parsed and written again: ParseJson and
 ' FormatJson can change key case, long numbers and some characters.
 '
@@ -723,6 +724,7 @@ function SSync_State(uid as string, pid as string) as object
     out = { on: false, base: [] }
     if type(v) <> "roAssociativeArray" then return out
     out.on = Bool_Of(v.on, false)
+    if type(v.leagueBase) = "roArray" then out.leagueBase = v.leagueBase
     if type(v.base) = "roArray"
         for each b in v.base
             if type(b) = "roAssociativeArray" and Str_Of(b.i) <> "" then out.base.Push({ i: Str_Of(b.i), h: Str_Of(b.h) })

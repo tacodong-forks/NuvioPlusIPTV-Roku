@@ -47,6 +47,7 @@
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SetupSyncLeagues.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
@@ -216,7 +217,6 @@
             <Group id="browseLibHeader" visible="false" translation="[148,42]">
                 <Label id="browseLibTitle" width="1732" height="60" font="font:LargeBoldSystemFont" />
                 <BrowseBar id="browseLibBar" translation="[0,70]" />
-                <LabelList id="browseLibPick" visible="false" itemSize="[410,56]" focusBitmapUri="pkg:/images/pill60.9.png" focusedColor="0x0D0D0DFF" />
             </Group>
         </Group>
         <Group id="browseVodPage" visible="false">

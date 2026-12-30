@@ -868,6 +868,7 @@
  "Watchlist de Trakt": "Watchlista Trakt",
  "Watchlist de MDBList": "Watchlista MDBList",
  "Comentarios": "Komentarze",
+ "1 me gusta": "1 polubienie",
  "{n} me gusta": "{n} polubie\u0144",
  "Este comentario tiene spoilers. Presiona OK para leerlo.": "Ten komentarz zawiera spoilery. Naci\u015bnij OK, aby przeczyta\u0107.",
  "Traducir comentarios": "T\u0142umacz komentarze",
@@ -1834,5 +1835,10 @@
  "Los cambios se ven al momento": "Zmiany wida\u0107 od razu",
  "Listas fijadas": "Przypi\u0119te",
  "Velocidad": "Pr\u0119dko\u015b\u0107",
- "YouTube no deja quitar este video.": "YouTube nie mo\u017ce usun\u0105\u0107 tego filmu."
+ "YouTube no deja quitar este video.": "YouTube nie mo\u017ce usun\u0105\u0107 tego filmu.",
+ "Sugerencias": "Podpowiedzi",
+ "Sin sugerencias.": "Brak podpowiedzi.",
+ "Escribe para ver sugerencias.": "Zacznij pisa\u0107, aby zobaczy\u0107 podpowiedzi.",
+ "Los \u00faltimos a\u00f1adidos primero": "Ostatnio dodane najpierw",
+ "Los primeros a\u00f1adidos primero": "Najdawniej dodane najpierw"
 }

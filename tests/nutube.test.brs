@@ -1,6 +1,10 @@
 ' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs
 sub Main()
     ok = true
+    ' Search suggestions, also from a broken answer
+    tips = Nu_Suggestions(FormatJson(["gu", ["guitar", " ", 5, "guitar lessons "], []]))
+    ok = Check("suggestions", tips.Join("|"), "guitar|guitar lessons") and ok
+    ok = Check("no suggestions", Nu_Suggestions("<html>").Count() + Nu_Suggestions("[1]").Count() + Nu_Suggestions("").Count(), 0) and ok
     ' Search: videos, channels and playlists, each once and in order.
     owner = { runs: [{ text: "NASA", navigationEndpoint: { browseEndpoint: { browseId: "UC1" } } }] }
     live = [{ metadataBadgeRenderer: { style: "BADGE_STYLE_TYPE_LIVE_NOW" } }]

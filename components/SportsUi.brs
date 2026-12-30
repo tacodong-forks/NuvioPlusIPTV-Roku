@@ -568,12 +568,15 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
                 saved = Iptv_Store("Sports")
                 keep = []
                 had = false
-                for each id in Sp_Picked(saved)
+                picks = saved.leagues
+                if not SSL_Valid(picks) then picks = Sp_Picked(saved)
+                for each id in picks
                     if id = choice then had = true else keep.Push(id)
                 end for
                 if not had then keep.Push(choice)
                 saved.leagues = keep
                 Iptv_SaveStore("Sports", saved)
+                if SSL_Primary(Iptv_Pid()) then SSync_Changed()
                 Sports_LeagueSheet(data.sport, i)
                 return true
             end if

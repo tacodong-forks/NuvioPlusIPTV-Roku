@@ -868,6 +868,7 @@
  "Watchlist de Trakt": "Trakt watchlist",
  "Watchlist de MDBList": "MDBList watchlist",
  "Comentarios": "Hozz\u00e1sz\u00f3l\u00e1sok",
+ "1 me gusta": "1 kedvel\u00e9s",
  "{n} me gusta": "{n} kedvel\u00e9s",
  "Este comentario tiene spoilers. Presiona OK para leerlo.": "Ez a hozz\u00e1sz\u00f3l\u00e1s spoilert tartalmaz. Nyomd meg az OK-t az olvas\u00e1shoz.",
  "Traducir comentarios": "Hozz\u00e1sz\u00f3l\u00e1sok ford\u00edt\u00e1sa",
@@ -1834,5 +1835,10 @@
  "Los cambios se ven al momento": "A v\u00e1ltoz\u00e1sok r\u00f6gt\u00f6n l\u00e1tszanak",
  "Listas fijadas": "Kit\u0171zve",
  "Velocidad": "Sebess\u00e9g",
- "YouTube no deja quitar este video.": "A YouTube ezt a vide\u00f3t nem tudja elt\u00e1vol\u00edtani."
+ "YouTube no deja quitar este video.": "A YouTube ezt a vide\u00f3t nem tudja elt\u00e1vol\u00edtani.",
+ "Sugerencias": "Javaslatok",
+ "Sin sugerencias.": "Nincs javaslat.",
+ "Escribe para ver sugerencias.": "Kezdj el g\u00e9pelni a javaslatokhoz.",
+ "Los \u00faltimos a\u00f1adidos primero": "Utolj\u00e1ra hozz\u00e1adottak el\u00f6l",
+ "Los primeros a\u00f1adidos primero": "Els\u0151k\u00e9nt hozz\u00e1adottak el\u00f6l"
 }

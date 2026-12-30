@@ -868,6 +868,7 @@
  "Watchlist de Trakt": "Trakt izleme listesi",
  "Watchlist de MDBList": "MDBList izleme listesi",
  "Comentarios": "Yorumlar",
+ "1 me gusta": "1 be\u011feni",
  "{n} me gusta": "{n} be\u011feni",
  "Este comentario tiene spoilers. Presiona OK para leerlo.": "Bu yorum spoiler i\u00e7eriyor. Okumak i\u00e7in OK'e bas.",
  "Traducir comentarios": "Yorumlar\u0131 \u00e7evir",
@@ -1834,5 +1835,10 @@
  "Los cambios se ven al momento": "De\u011fi\u015fiklikler hemen g\u00f6r\u00fcn\u00fcr",
  "Listas fijadas": "Sabitlenenler",
  "Velocidad": "H\u0131z",
- "YouTube no deja quitar este video.": "YouTube bu videoyu kald\u0131ram\u0131yor."
+ "YouTube no deja quitar este video.": "YouTube bu videoyu kald\u0131ram\u0131yor.",
+ "Sugerencias": "\u00d6neriler",
+ "Sin sugerencias.": "\u00d6neri yok.",
+ "Escribe para ver sugerencias.": "\u00d6nerileri g\u00f6rmek i\u00e7in yaz\u0131n.",
+ "Los \u00faltimos a\u00f1adidos primero": "Son eklenenler \u00f6nce",
+ "Los primeros a\u00f1adidos primero": "\u0130lk eklenenler \u00f6nce"
 }

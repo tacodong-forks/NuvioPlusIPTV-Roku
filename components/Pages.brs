@@ -9,7 +9,6 @@ sub showPage(name as string)
     m.discoverPage.visible = name = "discover"
     m.libraryPage.visible = name = "library" or name = "folder"
     m.libHeader.visible = name = "library"
-    m.libPick.visible = false
     if name <> "library" then m.libraryRows.translation = [152, 560]
     if name <> "library" then m.libraryRows.itemSize = [1760, 380]
     if name <> "library" then m.libraryRows.rowItemSpacing = [[26, 0]]
@@ -36,6 +35,7 @@ sub showPage(name as string)
             showHeroFor(getRowItem(m.homeRows, m.homeRows.rowItemFocused))
         end if
     else if name = "library"
+        m.libAsked = ""
         buildLibrary()
     else if name = "folder"
         m.libraryRows.visible = true

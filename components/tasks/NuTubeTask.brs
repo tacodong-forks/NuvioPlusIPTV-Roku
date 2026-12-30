@@ -10,6 +10,8 @@ sub execute()
     try
         if p.kind = "search"
             out = NuT_Search(p)
+        else if p.kind = "suggest"
+            out = NuT_Suggest(p)
         else if p.kind = "channel" or p.kind = "playlist"
             out = NuT_Browse(p)
         else if p.kind = "more"
@@ -135,6 +137,12 @@ function NuT_Search(p as object) as object
     out = NuT_List(NuT_Ask("search", fields, "web"))
     out.from = "search"
     return out
+end function
+
+function NuT_Suggest(p as object) as object
+    url = "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&ie=utf-8&oe=utf-8&hl=" + Nu_Lang() + "&q=" + p.query.EncodeUriComponent()
+    r = NuT_Fetch(url, { "User-Agent": Nu_Agent() }, "")
+    return { items: Nu_Suggestions(r.body) }
 end function
 
 function NuT_Browse(p as object) as object

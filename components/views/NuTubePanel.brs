@@ -16,6 +16,7 @@ sub init()
     m.items = []
     m.index = 0
     m.key = ""
+    m.quiet = false
 end sub
 
 ' c.act "open": title, subtitle, note, items, focus, wide, busy, empty, cards.
@@ -51,6 +52,10 @@ function NuL_Do(c as object) as dynamic
             NuL_Row(it)
         end for
         NuL_Paint()
+    else if c.act = "quiet"
+        ' Without a row in focus while the keys go elsewhere.
+        m.quiet = c.on
+        NuL_Paint()
     else if c.act = "where"
         return m.index
     else if c.act = "release"
@@ -63,6 +68,7 @@ sub NuL_Open(c as object)
     NuL_Release()
     m.w = 720
     if c.wide = true then m.w = 880
+    if c.w <> invalid then m.w = c.w
     m.cards = c.cards = true
     m.emptyText = Str_Of(c.empty)
     m.top.translation = [1920 - m.w, 0]
@@ -209,7 +215,7 @@ sub NuL_Paint()
     for i = 0 to m.nodes.Count() - 1
         n = m.nodes[i]
         n.g.visible = n.y + n.h > m.scroll - 20 and n.y < m.scroll + m.view
-        on = i = m.index
+        on = i = m.index and not m.quiet
         n.bg.visible = on or m.cards
         fill = "0x222222FF"
         if on then fill = Mui_Color("focus")
