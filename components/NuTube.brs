@@ -83,6 +83,13 @@ function Nu_Text(v as dynamic) as string
     return Str_Of(v.content)
 end function
 
+' The channel of the video a "next" reply is about.
+function Nu_OwnerOf(reply as dynamic) as string
+    id = Str_Of(Nu_At(Nu_Find(reply, "videoOwnerRenderer"), "navigationEndpoint.browseEndpoint.browseId"))
+    if Left(id, 2) = "UC" then return id
+    return ""
+end function
+
 ' Small enough for a card, to save memory: the address says the size.
 function Nu_Thumb(id as string) as string
     return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"

@@ -296,6 +296,12 @@ sub onNuTubeDo(event as object)
         Toast_Show(r.error)
         return
     end if
+    if r.act = "channelof"
+        ' Only while the page that asked is still in front.
+        if m.sheet.visible or m.settingsOpen or m.top.dialog <> invalid or m.nutubeAsked.where <> NuTube_Where() then return
+        if not overlayOpen() then NuTube_OpenChannel({ ci: r.ci, c: m.nutubeAsked.title })
+        return
+    end if
     if r.act = "lists"
         ' Only while the page or video that asked is still in front.
         if m.sheet.visible or m.settingsOpen or m.top.dialog <> invalid or m.nutubeAsked.where <> NuTube_Where() then return
@@ -362,7 +368,11 @@ sub NuTube_CardSheet(ev as object)
             items.Push({ id: "channel", label: L("Ver el canal") })
             items.Push(NuTube_FollowItem(it.ci))
         else if it.kind = "channel"
+            items.Push({ id: "channel", label: L("Ver el canal") })
             items.Push(NuTube_FollowItem(it.id))
+        else if it.kind = "video" and Str_Of(it.c) <> ""
+            ' The account's pages don't say which channel it is: YouTube is asked then.
+            items.Push({ id: "channel", label: L("Ver el canal") })
         end if
         if it.kind = "video" and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "lists", label: L("Guardar en una lista") })
         if it.kind = "video" and Str_Of(it.c) <> "" then items.Push({ id: "block", label: L("No mostrar este canal") })
@@ -533,7 +543,13 @@ function NuTube_Sheet(handler as string, choice as string, data as dynamic) as b
             NuSt_Watched(data, 0, 0)
             NuTube_Play(data, [])
         else if choice = "channel"
-            NuTube_OpenChannel(data)
+            if data.kind = "channel"
+                m.nutube.callFunc("NuS_Do", { act: "channel", id: data.id, title: Str_Of(data.t), pic: Str_Of(data.p) })
+            else if Str_Of(data.ci) <> ""
+                NuTube_OpenChannel(data)
+            else
+                NuTube_Do({ act: "channelof", id: data.id, title: Str_Of(data.c) })
+            end if
         else if choice = "follow"
             if data.kind = "channel" then NuTube_Follow(data.id, Str_Of(data.t), Str_Of(data.p)) else NuTube_Follow(data.ci, Str_Of(data.c), "")
         else if choice = "forget"

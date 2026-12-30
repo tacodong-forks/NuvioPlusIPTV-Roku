@@ -138,7 +138,7 @@ end function
 function NuT_Browse(p as object) as object
     ' The account's own playlists may be private, so the account asks for them.
     if p.kind = "playlist" and p.own = true
-        r = NuT_AskOwn(p.pid, "browse", Nu_Field("browseId", "VL" + p.id))
+        r = NuT_AskOwn(p, "browse", Nu_Field("browseId", "VL" + p.id))
         return { items: NuA_Tiles(r.json, 100), more: NuA_Next(r.json), from: "browse", error: r.error, signedOut: r.signedOut }
     end if
     tabs = { videos: "EgZ2aWRlb3PyBgQKAjoA", live: "EgdzdHJlYW1z8gYECgJ6AA==", playlists: "EglwbGF5bGlzdHPyBgQKAkIA" }
@@ -516,6 +516,12 @@ function NuT_Do(p as object) as object
     target = q + "target" + q + ":{" + Nu_Field("videoId", Str_Of(p.id)) + "}"
     channel = q + "channelIds" + q + ":[" + FormatJson(Str_Of(p.id)) + "]"
     videos = q + "videoIds" + q + ":[" + FormatJson(Str_Of(p.id)) + "]"
+    if p.act = "channelof"
+        r = NuT_Ask("next", Nu_Field("videoId", Str_Of(p.id)), "web")
+        ci = Nu_OwnerOf(r.json)
+        if r.error = "" and ci = "" then r.error = L("No se encontró nada.")
+        return { act: p.act, id: p.id, ci: ci, error: r.error, signedOut: false }
+    end if
     if p.act = "like" or p.act = "dislike" or p.act = "removelike"
         r = NuT_AskOwn(p, "like/" + p.act, target)
     else if p.act = "subscribe" or p.act = "unsubscribe"

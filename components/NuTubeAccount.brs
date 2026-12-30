@@ -83,28 +83,43 @@ end function
 
 ' ---- Its pages. YouTube sends a TV "tiles" instead of the web page's lists. ----
 
-' The words under a tile, cut where YouTube puts its dots.
-function NuA_Words(info as object) as object
+' The words under a tile, cut where YouTube puts a dot or an empty piece. A count of
+' views is only a number after a "play" picture, so it gets its word here.
+function NuA_Words(info as object, live as boolean) as object
     out = []
     if type(info.lines) <> "roArray" then return out
     for each line in info.lines
         part = ""
+        played = false
         items = Nu_At(line, "lineRenderer.items")
         if type(items) = "roArray"
             for each it in items
-                text = Nu_Text(Nu_At(it, "lineItemRenderer.text")).Trim()
-                if text = "•" or text = "·"
+                piece = Nu_At(it, "lineItemRenderer.text")
+                text = Nu_Text(piece).Replace(Chr(160), " ").Trim()
+                if Nu_Obj(piece) and (text = "" or text = "•" or text = "·")
                     if part <> "" then out.Push(part)
                     part = ""
                 else if text <> ""
+                    if played then text = NuA_Views(piece, text, live)
+                    played = false
                     if part <> "" then part = part + " "
                     part = part + text
+                else if Instr(1, Str_Of(Nu_At(it, "lineItemRenderer.icon.iconType")), "PLAY") > 0
+                    played = true
                 end if
             end for
         end if
         if part <> "" then out.Push(part)
     end for
     return out
+end function
+
+' "86K" as "86K views". Small numbers and live streams use YouTube's own words.
+function NuA_Views(piece as object, text as string, live as boolean) as string
+    said = Str_Of(Nu_At(piece, "accessibility.accessibilityData.label"))
+    if said <> "" and (live or text.ToInt().ToStr() = text) then return said
+    if live then return text
+    return text + " " + L("visualizaciones")
 end function
 
 ' invalid for Shorts, menus and what hasn't started yet.
@@ -124,7 +139,7 @@ function NuA_Tile(v as dynamic) as dynamic
             length = Nu_Text(s.text)
         end if
     end for
-    words = NuA_Words(info)
+    words = NuA_Words(info, Instr(1, style, "LIVE") > 0)
     pic = Nu_Picture(Nu_At(head, "thumbnail.thumbnails"), 320)
     kind = Str_Of(v.contentType)
     if kind = "TILE_CONTENT_TYPE_VIDEO"
