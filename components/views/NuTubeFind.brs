@@ -34,6 +34,8 @@ function NuF_Do(c as object) as dynamic
         m.top.visible = true
         NuF_Focus()
         if m.kb.text <> "" then onText()
+    else if c.act = "stop"
+        if m.top.visible then NuF_Close()
     else if c.act = "focus"
         NuF_Focus()
     end if
@@ -42,6 +44,7 @@ end function
 
 sub NuF_Close()
     m.wait.control = "stop"
+    if m.task <> invalid then m.task.control = "STOP"
     m.task = invalid
     m.panel.callFunc("NuL_Do", { act: "release" })
     m.top.visible = false

@@ -45,6 +45,7 @@ sub Nav_Build()
     if last > 1 and 258 + 22 + last * gap > 998 then gap = Int((998 - 258 - 22) / last)
     myGap = 104
     if items.Count() > 8 then myGap = 98
+    if last > 0 and last * myGap + 76 > 850 then myGap = Int((850 - 76) / last)
     my = 180 + Int((872 - (last * myGap + 76)) / 2)
     y = 258 - 42
     for i = 0 to last

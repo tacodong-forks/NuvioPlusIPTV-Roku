@@ -14,6 +14,10 @@ sub init()
     if m.global.hasField("musicTaken") then m.global.observeField("musicTaken", "onTaken")
     m.limit = 500
     if App_Lite() then m.limit = 200
+    m.musicPid = Str_Of(St_ActiveProfile().id)
+    m.waiting = ""
+    m.wanted = false
+    m.pausedSeek = -1
     m.queue = []
     m.index = 0
     m.repeat = "off"
@@ -218,6 +222,7 @@ sub MuP_Release()
         m.task = invalid
     end if
     m.waiting = ""
+    m.pausedSeek = -1
     if m.loaded
         m.loaded = false
         m.audio.control = "stop"
@@ -226,6 +231,7 @@ end sub
 
 sub MuP_Go(index as integer)
     MuP_Release()
+    m.goOn = false
     m.index = index
     m.startAt = 0
     m.freshAt = 0
@@ -296,6 +302,11 @@ end sub
 ' another down the whole queue.
 sub MuP_Failed(message as string)
     MuP_Release()
+    ' Paused meanwhile: nothing else starts by itself.
+    if not m.wanted
+        MuP_Status("error", message)
+        return
+    end if
     m.failures = m.failures + 1
     if m.failures < 3 and m.index + 1 < m.queue.Count()
         m.index = m.index + 1
@@ -341,6 +352,13 @@ end sub
 ' YouTube's addresses run out after some hours: a new one is asked for, but not
 ' over and over.
 sub MuP_Broken()
+    if not m.wanted
+        ' Its address may have run out while paused: a new one comes with Play.
+        MuP_Release()
+        m.ready = invalid
+        MuP_Status("paused")
+        return
+    end if
     Dbg_Log("music " + m.audio.state + " " + Str_Any(m.audio.errorCode) + " " + Str_Of(m.audio.errorMsg))
     now = CreateObject("roDateTime").AsSeconds()
     at = m.top.at
@@ -363,7 +381,7 @@ end sub
 
 sub onPosition()
     m.global.setField("uiAct", "MusicPlayer.onPosition")
-    if not m.loaded or m.seeking <> invalid or m.pendingSeek > 0 then return
+    if not m.loaded or m.seeking <> invalid or m.pendingSeek > 0 or m.pausedSeek >= 0 then return
     m.top.at = ToInt(m.audio.position, 0)
     if m.status <> "playing" or m.top.length <= 0 then return
     if m.top.length - m.top.at > 30 then return
@@ -393,8 +411,14 @@ sub MuP_Resume()
     m.wanted = true
     if m.loaded
         MuP_Status("loading")
+        at = m.pausedSeek
+        m.pausedSeek = -1
         m.audio.control = "resume"
-    else if m.waiting <> ""
+        if at >= 0 then m.audio.seek = at
+    else if m.goOn
+        MuP_Status("loading")
+        MuP_More()
+    else if m.waiting <> "" and m.task <> invalid
         MuP_Status("loading")
     else
         m.failures = 0
@@ -407,9 +431,11 @@ end sub
 sub MuP_Seek(at as integer)
     m.seeking = invalid
     m.top.at = at
-    if m.loaded
+    if m.loaded and m.status = "paused"
+        ' Jumps once it plays again: a jump would start the sound.
+        m.pausedSeek = at
+    else if m.loaded
         m.audio.seek = at
-        if m.status = "paused" then m.audio.control = "pause"
     else
         m.startAt = at
     end if
@@ -497,7 +523,18 @@ sub onMore(event as object)
     MuP_Tell()
     if m.goOn
         m.goOn = false
-        if m.index + 1 < m.queue.Count() then MuP_Go(m.index + 1) else MuP_Over()
+        if m.index + 1 >= m.queue.Count()
+            MuP_Over()
+        else if m.wanted
+            MuP_Go(m.index + 1)
+        else
+            ' Paused meanwhile: the next song waits.
+            m.index = m.index + 1
+            m.startAt = 0
+            m.top.at = 0
+            m.top.length = MuP_Seconds(MuP_Song())
+            MuP_Status("paused")
+        end if
     end if
     MuP_Keep()
     if m.rest <> "" then MuP_More()

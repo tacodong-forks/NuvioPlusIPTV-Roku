@@ -26,6 +26,7 @@ sub init()
         { id: "search", b: Mui_Button(m.top1, "pkg:/images/ic_search.png", L("Buscar")) }
         { id: "settings", b: Mui_Button(m.top1, "pkg:/images/ic_settings.png", L("Ajustes")) }
     ]
+    m.musicPid = Str_Of(St_ActiveProfile().id)
     m.topAt = 0
     m.barAt = 0
     m.bars = []
@@ -63,6 +64,9 @@ function MuS_Do(c as object) as dynamic
         page = MuS_Page()
         if page <> invalid and page.kind = it.kind and page.id = it.id then return invalid
         MuS_Push({ kind: it.kind, id: it.id, head: { t: it.t, a: "", ai: "", n: Str_Of(it.a).Replace(" • ", "  ·  "), p: Str_Of(it.p), about: "" } })
+    else if c.act = "stop"
+        MuS_StopTask()
+        m.find.callFunc("NuF_Do", { act: "stop" })
     else if c.act = "played"
         ' What was played last may be new on Home.
         if MuS_Page() <> invalid and MuS_Page().kind = "home" then MuS_Draw(true)
@@ -80,6 +84,7 @@ sub MuS_Push(page as object)
     page.barAt = 0
     if page.kind = "home" then page.zone = "top"
     MuS_Leaving()
+    MuS_StopTask()
     m.pages.Push(page)
     ' Forget the oldest ones, but not the start page.
     if m.pages.Count() > m.depth then m.pages.Delete(1)
@@ -103,7 +108,7 @@ end sub
 
 function MuS_Back() as boolean
     if m.pages.Count() < 2 then return false
-    m.task = invalid
+    MuS_StopTask()
     m.landing = ""
     m.pages.Pop()
     page = MuS_Page()
@@ -119,6 +124,21 @@ function MuS_Back() as boolean
     return true
 end function
 
+' Before another page or filter: an answer belongs to the page that asked.
+sub MuS_StopTask()
+    if m.task <> invalid
+        m.task.unobserveField("result")
+        m.task.control = "STOP"
+        m.task = invalid
+    end if
+    for each page in m.pages
+        if page.pending <> invalid
+            page.more = page.pending
+            page.pending = invalid
+        end if
+    end for
+end sub
+
 sub MuS_Ask(params as object)
     m.task = CreateObject("roSGNode", "MusicTask")
     m.task.params = params
@@ -132,6 +152,7 @@ sub MuS_Load()
         MuS_Home()
         return
     end if
+    MuS_StopTask()
     page.items = []
     page.shelves = []
     page.more = ""
@@ -144,6 +165,9 @@ end sub
 ' From memory for half an hour.
 sub MuS_Home()
     page = MuS_Page()
+    ' It's already on its way.
+    if m.task <> invalid and m.task.params.kind = "home" then return
+    MuS_StopTask()
     now = CreateObject("roDateTime").AsSeconds()
     page.message = ""
     if now - m.home.at < 1800
@@ -167,8 +191,10 @@ sub onResult(event as object)
     end if
     m.task = invalid
     if r.kind = "more"
-        if r.error <> "" or page.pending = invalid then return
+        ' After an error the same part can be asked for again.
+        if r.error <> "" then page.more = Str_Of(page.pending)
         page.pending = invalid
+        if r.error <> "" then return
         page.more = Str_Of(r.more)
         fresh = MuS_Fresh(page.items, r.items)
         if fresh.Count() = 0 or page.items.Count() >= m.limit
@@ -598,7 +624,11 @@ end function
 
 sub MuS_PlayPage(index as integer, shuffle = false as boolean)
     page = MuS_Page()
-    m.top.event = { action: "play", songs: MuS_Playable(page), index: index, shuffle: shuffle, more: page.more, from: MuS_AsItem(page) }
+    more = ""
+    ' The next part may be on its way for the page.
+    if page.kind = "playlist" or page.kind = "album" then more = Str_Of(page.pending)
+    if more = "" then more = page.more
+    m.top.event = { action: "play", songs: MuS_Playable(page), index: index, shuffle: shuffle, more: more, from: MuS_AsItem(page) }
 end sub
 
 ' One song, then others like it.

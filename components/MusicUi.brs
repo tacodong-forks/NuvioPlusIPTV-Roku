@@ -21,6 +21,7 @@ sub Music_Apply()
         m.global.musicSong = ""
     end if
     if m.music <> invalid
+        m.music.callFunc("MuS_Do", { act: "stop" })
         m.top.removeChild(m.music)
         m.music = invalid
         if m.page = "music" and on then Music_ShowPage(true)
@@ -57,6 +58,7 @@ sub Music_ShowPage(visible as boolean)
     if not visible
         Music_CloseNow()
         if m.music = invalid then return
+        m.music.callFunc("MuS_Do", { act: "stop" })
         m.music.visible = false
         if App_Lite()
             m.top.removeChild(m.music)
@@ -115,13 +117,19 @@ end sub
 
 ' The remote's play button, on any page: true when it was for the music.
 function Music_PlayKey() as boolean
-    if m.musicPlayer = invalid then return false
+    ' Live TV's small player has the sound there.
+    if m.musicPlayer = invalid or m.page = "live" then return false
     s = m.musicPlayer.state
     if s.song = invalid then return false
     playing = s.status = "playing" or s.status = "loading"
     ' Only music that was playing here: not a list from another day.
     if not playing and not Bool_Of(m.musicPaused, false) then return false
     m.musicPaused = playing
+    if not playing
+        ' A trailer that started on its own gives way.
+        hideExpanded()
+        m.hero.trailer = {}
+    end if
     Music_Tell("toggle")
     if playing then Toast_Show(L("Música en pausa")) else Toast_Show(Str_Of(s.song.t))
     return true

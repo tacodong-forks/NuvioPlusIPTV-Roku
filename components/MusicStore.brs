@@ -1,6 +1,9 @@
 ' Music's settings, queue and lists, kept on this Roku only, for each profile.
 
+' The player and the pages belong to the profile they were made for, also just
+' after another one was chosen (m.musicPid).
 function MuSt_Key(name as string) as string
+    if m.musicPid <> invalid then return "music" + name + "_" + m.musicPid
     return "music" + name + "_" + Str_Of(St_ActiveProfile().id)
 end function
 
