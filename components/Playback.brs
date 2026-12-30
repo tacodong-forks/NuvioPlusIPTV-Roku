@@ -1344,6 +1344,8 @@ sub showPlayer(index as integer)
     m.scrobbleState = ""
     m.list.visible = false
     NuTube_Close()
+    Music_CloseNow()
+    Sound_Take()
     m.player.visible = true
     m.player.active = true
     if m.sheet.visible or m.top.dialog <> invalid

@@ -372,6 +372,31 @@ function Nu_Playback(reply as dynamic) as object
     return out
 end function
 
+' ---- The lists of versions ----
+
+function Nu_Attr(line as string, name as string) as string
+    q = Chr(34)
+    hit = CreateObject("roRegex", "[:,]" + name + "=(" + q + "[^" + q + "]*" + q + "|[^,]*)", "").Match(line)
+    if hit.Count() < 2 then return ""
+    return hit[1].Replace(q, "").Trim()
+end function
+
+' How much a sound should be the one that plays: 0 is best. Dubbed videos have no
+' default and list the dubs first. YouTube marks the original in the track's id
+' ("en.4") and name; 2 describes the picture, 3 is a dub and 10 an automatic one.
+function Nu_SoundRank(line as string) as integer
+    kind = ""
+    parts = Nu_Attr(line, "YT-EXT-AUDIO-CONTENT-ID").Split(".")
+    if parts.Count() > 1 then kind = parts.Peek()
+    name = LCase(Nu_Attr(line, "NAME"))
+    if kind = "4" or Instr(1, name, "original") > 0 then return 0
+    if Nu_Attr(line, "DEFAULT") = "YES" then return 1
+    if kind = "2" or Instr(1, name, "descript") > 0 then return 5
+    if LCase(Left(Nu_Attr(line, "LANGUAGE"), 2)) <> "en" then return 4
+    if kind = "10" or Instr(1, name, "auto") > 0 then return 3
+    return 2
+end function
+
 ' ---- The relay ----
 
 ' The same list with its addresses going through the app.

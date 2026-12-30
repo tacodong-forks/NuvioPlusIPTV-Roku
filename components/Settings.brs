@@ -585,6 +585,7 @@ function Settings_Model() as object
     sections = [search, account, profilesSection, party, appearance, layout, content, playback]
     extras = { id: "live", label: L("TV en vivo y extras"), subtitle: L("Todas las funciones adicionales de Nuvio en un solo lugar"), rows: [] }
     music = Set_Group("music", L("Música y NuTube"), NuTube_Section().rows)
+    Music_Section(music.rows)
     extras.rows = [music]
     if Live_On() then extras.rows = Live_Sections(music).rows
     appearance.divider = true
@@ -679,6 +680,7 @@ sub onSettingsEvent()
     if Ol_Row(row) then return
     if Live_Row(row) then return
     if NuTube_Row(row) then return
+    if Music_Row(row) then return
     if Left(row, 4) = "mdb:"
         k = Mid(row, 5)
         integ.mdbShow[k] = not Bool_Of(integ.mdbShow[k], false)
@@ -1217,6 +1219,7 @@ sub Sync_Handle(task as object)
     m.metaCache = {}
     m.watchedCache = invalid
     NuTube_ProfileCheck()
+    Music_ProfileCheck()
     applyTheme()
     refreshSettings()
     if m.profiles.visible

@@ -17,6 +17,7 @@ Main test device: Roku Ultra. Cheaper Rokus should work too, so memory use is ch
 | 9 | **Sports extras:** following, alerts, Fix channel, videos and replays (built, needs a real Roku) | Fork | Yes |
 | 10 | **Calendar and original-language titles** (built, needs a real Roku) | Offer upstream | Yes |
 | 11 | **NuTube:** YouTube with your account's home page, subscriptions, history and playlists (built; signing in and account actions still need a try with a real account) | Fork | Yes |
+| 12 | **Music:** YouTube Music without an account: player, Home, search, albums, artists and playlists (built). Next: Explore, lyrics, and the account's library | Fork | Yes |
 
 Not planned: multiview, recording, downloads and VPN. Voice search languages aren't possible: Roku doesn't let an app choose the voice language.
 
@@ -37,5 +38,7 @@ Not planned: multiview, recording, downloads and VPN. Voice search languages are
 **Playlist sync.** Sign-in has to work first, which needs the Nuvio server address and keys in `local.properties`. It also needs `LIVETV_SYNC_URL`; without it the settings are hidden. The rules follow the Smart TV fork's Setup Sync, in `components/SetupSync.brs`. Everything in the saved setup except the playlists is kept as the text that came in. Each profile sends only its own playlists, and one that is missing here is only removed from the account if someone removed it.
 
 **NuTube.** Playback uses the ready-made HLS address of YouTube's VISIONOS client, and works on a Roku Ultra. Signing in uses YouTube's own TV sign-in with a code, and the app's id is read from YouTube's TV page each time, so nothing secret is in this repository. YouTube only sends a video to the address that asked for it. The app asks over IPv4 but the Roku's player prefers IPv6, so after a 403 `components/tasks/NuTubeRelay.brs` fetches the parts inside the app, and the choice is remembered for a week. The account is kept per profile on the Roku and is never synced or logged. `components/NuTubeAccount.brs` reads the account's pages. Differences from Android TV: no downloads, because Roku apps can't keep video files, no playback speed, and the player's options open with Up, because Roku keeps `*` for itself during a full-screen video.
+
+**Music.** `components/Music.brs` reads YouTube Music's pages and has the queue's rules. `components/views/MusicPlayer.brs` plays: an Audio node with only the sound's HLS list, always through `NuTubeRelay`, because YouTube refuses the Roku's own player in some homes. The next song's address is asked for 30 seconds before the end. Roku apps can't play in the background, so leaving the app stops the music. Trailers that start on their own wait while music plays. Differences from Android TV: no Discover, Explore, Library or files of your own yet, and no lyrics, likes, downloads, party, equalizer or moving covers.
 
 **Chinese text.** Roku's own font has no Chinese. `fonts/cjk.ttf` (Noto Sans SC, made smaller with `tools/cjk-font.py`) has the common characters, and `Cjk_Text` uses it only for text that needs it. Lite leaves it out to save space.

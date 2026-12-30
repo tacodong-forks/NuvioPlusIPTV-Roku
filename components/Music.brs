@@ -3,9 +3,9 @@
 ' doesn't recognise. Needs Util.brs and NuTube.brs.
 
 ' kind: song, album, artist or playlist. t title, a artist or second line, ai the
-' artist's id, al album, ali its id, l length, p picture.
+' artist's id, al album, ali its id, l length, p picture, v a video rather than a song of the catalogue.
 function Mu_Item(kind as string, id as string, title as string) as object
-    return { kind: kind, id: id, t: Left(title, 240), a: "", ai: "", al: "", ali: "", l: "", p: "" }
+    return { kind: kind, id: id, t: Left(title, 240), a: "", ai: "", al: "", ali: "", l: "", p: "", v: false }
 end function
 
 function Mu_KindOf(id as string) as string
@@ -87,6 +87,9 @@ function Mu_FromLine(v as object) as dynamic
     if id = "" then id = Str_Of(Nu_At(v, "overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint.watchEndpoint.videoId"))
     if id <> ""
         it = Mu_Item("song", id, title)
+        ' Songs of the catalogue are "ATV"; clips and uploads are something else.
+        what = Str_Of(Nu_At(v, "overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint.watchEndpoint.watchEndpointMusicSupportedConfigs.watchEndpointMusicConfig.musicVideoType"))
+        it.v = what <> "" and Right(what, 4) <> "_ATV"
         runs = []
         for i = 1 to cols.Count() - 1
             runs.Append(Mu_Runs(cols[i]))

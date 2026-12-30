@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MusicNext" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/MusicNext.brs" />
+    <children>
+        <Poster id="bg" visible="false" width="896" height="72" uri="pkg:/images/row.9.png" blendColor="0x4F4F4FFF" />
+        <Poster id="ring" visible="false" width="896" height="72" uri="pkg:/images/row_ring.9.png" />
+        <Poster id="art" translation="[10,8]" width="56" height="56" loadWidth="120" loadHeight="120" loadDisplayMode="scaleToZoom" />
+        <Label id="name" translation="[84,8]" width="680" maxLines="1" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
+        <Label id="sub" translation="[84,40]" width="680" maxLines="1" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
+        <Label id="length" translation="[776,0]" width="104" height="72" horizAlign="right" vertAlign="center" color="0x9A9AA6FF" font="font:SmallestSystemFont" />
+    </children>
+</component>

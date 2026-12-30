@@ -179,7 +179,7 @@ function MuP_Do(c as object) as dynamic
         if m.loaded then MuP_Keep()
         MuP_Release()
         MuP_StopMore()
-        if m.relay <> invalid then m.relay.control = "STOP"
+        if m.relay <> invalid then m.relay.quit = true
         m.relay = invalid
         MuP_Status("idle")
     end if

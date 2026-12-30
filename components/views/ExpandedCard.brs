@@ -140,7 +140,7 @@ end sub
 sub onTrailer()
     m.global.setField("uiAct", "ExpandedCard.onTrailer")
     t = m.top.trailer
-    if t = invalid or Str_Of(t.url) = "" or not m.top.visible
+    if t = invalid or Str_Of(t.url) = "" or not m.top.visible or Sound_Music()
         m.wantVideo = false
         m.video.control = "stop"
         m.video.visible = false

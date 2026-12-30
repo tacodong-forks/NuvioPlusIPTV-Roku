@@ -1,0 +1,252 @@
+' Music in the main scene: the side menu item, its pages, Now Playing, menus and
+' settings. The player stays while you look around the app.
+
+function Music_On() as boolean
+    return Bool_Of(MuSt_Prefs().on, false)
+end function
+
+' Called when a profile's settings are read.
+sub Music_Apply()
+    on = Music_On()
+    if m.nav.music <> on then m.nav.music = on
+    pid = Str_Of(St_ActiveProfile().id)
+    if on and m.musicFor = pid then return
+    m.musicFor = pid
+    Music_CloseNow()
+    if m.musicPlayer <> invalid
+        m.musicPlayer.unobserveField("state")
+        m.musicPlayer.callFunc("MuP_Do", { act: "stop" })
+        m.top.removeChild(m.musicPlayer)
+        m.musicPlayer = invalid
+        m.global.musicSong = ""
+    end if
+    if m.music <> invalid
+        m.top.removeChild(m.music)
+        m.music = invalid
+        if m.page = "music" and on then Music_ShowPage(true)
+    end if
+end sub
+
+' Another profile was chosen elsewhere: its music isn't this one's.
+sub Music_ProfileCheck()
+    if m.musicFor = invalid or m.musicFor = Str_Of(St_ActiveProfile().id) then return
+    if m.sheet.visible and Left(Str_Of(m.sheetHandler), 5) = "music" then Sheet_Close()
+    Music_Apply()
+    if m.page = "music" and not Music_On() then showPage("home")
+    if not overlayOpen() then focusPage()
+end sub
+
+sub Music_Player()
+    if m.musicPlayer <> invalid then return
+    m.musicPlayer = CreateObject("roSGNode", "MusicPlayer")
+    m.top.insertChild(m.musicPlayer, 0)
+    m.musicPlayer.observeField("state", "onMusicState")
+    onMusicState()
+end sub
+
+sub onMusicState()
+    m.lastAct = "onMusicState"
+    if m.musicPlayer = invalid then return
+    s = m.musicPlayer.state
+    id = ""
+    if s.song <> invalid then id = s.song.id
+    if m.global.musicSong <> id then m.global.musicSong = id
+end sub
+
+sub Music_ShowPage(visible as boolean)
+    if not visible
+        Music_CloseNow()
+        if m.music = invalid then return
+        m.music.visible = false
+        if App_Lite()
+            m.top.removeChild(m.music)
+            m.music = invalid
+        end if
+        return
+    end if
+    NuTube_Globals()
+    if not m.global.hasField("musicSong") then m.global.addFields({ musicSong: "", musicOn: false, musicTaken: 0 })
+    Music_Player()
+    if m.music = invalid
+        m.music = CreateObject("roSGNode", "MusicScreen")
+        NuTube_Insert(m.music, m.settings)
+        m.music.observeField("event", "onMusicEvent")
+        m.music.player = m.musicPlayer
+    end if
+    m.music.visible = true
+    m.music.callFunc("MuS_Do", { act: "home" })
+end sub
+
+sub Music_Focus()
+    if m.musicNow <> invalid
+        m.musicNow.callFunc("MuN_Focus", invalid)
+    else if m.music <> invalid
+        m.music.callFunc("MuS_Focus", invalid)
+    end if
+end sub
+
+sub Music_OpenNow()
+    if m.musicPlayer = invalid or m.musicPlayer.state.song = invalid then return
+    if m.musicNow = invalid
+        m.musicNow = CreateObject("roSGNode", "MusicNow")
+        NuTube_Insert(m.musicNow, m.trailerPlayer)
+        m.musicNow.observeField("event", "onMusicNow")
+        m.musicNow.player = m.musicPlayer
+    end if
+    Music_Focus()
+end sub
+
+sub Music_CloseNow()
+    if m.musicNow = invalid then return
+    m.musicNow.unobserveField("event")
+    m.top.removeChild(m.musicNow)
+    m.musicNow = invalid
+    if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "played" })
+end sub
+
+sub Music_Play(what as object)
+    Music_Player()
+    if m.musicPlayer.callFunc("MuP_Do", what) = true then Music_OpenNow()
+end sub
+
+sub Music_Tell(act as string)
+    if m.musicPlayer <> invalid then m.musicPlayer.callFunc("MuP_Do", { act: act })
+end sub
+
+' The remote's play button, on any page: true when it was for the music.
+function Music_PlayKey() as boolean
+    if m.musicPlayer = invalid then return false
+    s = m.musicPlayer.state
+    if s.song = invalid then return false
+    playing = s.status = "playing" or s.status = "loading"
+    ' Only music that was playing here: not a list from another day.
+    if not playing and not Bool_Of(m.musicPaused, false) then return false
+    m.musicPaused = playing
+    Music_Tell("toggle")
+    if playing then Toast_Show(L("Música en pausa")) else Toast_Show(Str_Of(s.song.t))
+    return true
+end function
+
+sub onMusicEvent()
+    m.lastAct = "onMusicEvent"
+    if m.music = invalid then return
+    ev = m.music.event
+    if ev = invalid then return
+    if ev.action = "nav"
+        focusNav()
+    else if ev.action = "settings"
+        openSettings()
+        if m.settings.hasField("section") then m.settings.section = "live"
+    else if ev.action = "play"
+        Music_Play({ act: "play", songs: ev.songs, index: ev.index, shuffle: ev.shuffle = true, more: Str_Of(ev.more), from: ev.from, radio: ev.radio = true })
+    else if ev.action = "now"
+        Music_OpenNow()
+    else if ev.action = "toggle"
+        Music_Tell("toggle")
+    else if ev.action = "fastforward"
+        Music_Tell("next")
+    else if ev.action = "rewind"
+        Music_Tell("previous")
+    else if ev.action = "options"
+        Music_Options(ev.item)
+    end if
+end sub
+
+sub onMusicNow()
+    m.lastAct = "onMusicNow"
+    if m.musicNow = invalid then return
+    ev = m.musicNow.event
+    if ev = invalid then return
+    if ev.action = "close"
+        Music_CloseNow()
+        if not overlayOpen() then focusPage()
+    else if ev.action = "open"
+        Music_Open(ev.item)
+    else if ev.action = "options"
+        Music_Options(ev.item)
+    end if
+end sub
+
+sub Music_Open(it as object)
+    Music_CloseNow()
+    if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "open", item: it })
+    focusCurrent()
+end sub
+
+' ---- Menus ----
+
+sub Music_Options(it as object)
+    items = []
+    if it.kind = "song"
+        items.Push({ id: "play", label: L("Reproducir") })
+        items.Push({ id: "after", label: L("Reproducir después de esta") })
+        items.Push({ id: "last", label: L("Agregar al final") })
+        if Str_Of(it.ai) <> "" then items.Push({ id: "artist", label: L("Ver el artista") })
+        if Str_Of(it.ali) <> "" then items.Push({ id: "album", label: L("Ver el álbum") })
+    else
+        items.Push({ id: "open", label: L("Abrir") })
+    end if
+    if Nu_IndexOf(MuSt_List("Recent"), it.id) >= 0 then items.Push({ id: "forget", label: L("Quitar de lo escuchado") })
+    items.Push({ id: "close", label: L("Cerrar") })
+    Sheet_Open({ title: Str_Of(it.t), subtitle: Str_Of(it.a), items: items }, "musicItem", it)
+end sub
+
+function Music_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if Left(handler, 5) <> "music" then return false
+    if choice = "play"
+        Music_Play({ act: "play", songs: [data], index: 0, radio: true })
+    else if choice = "after" or choice = "last"
+        Music_Player()
+        m.musicPlayer.callFunc("MuP_Do", { act: "add", item: data, after: choice = "after" })
+        Toast_Show(L("Agregada a la lista que suena."))
+    else if choice = "artist" or choice = "album" or choice = "open"
+        it = data
+        if choice = "artist" then it = Mu_Item("artist", data.ai, data.a)
+        if choice = "album"
+            it = Mu_Item("album", data.ali, data.al)
+            it.a = data.a
+            it.p = data.p
+        end if
+        Music_Open(it)
+        return true
+    else if choice = "forget"
+        MuSt_SaveList("Recent", Nu_Without(MuSt_List("Recent"), data.id))
+        if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "played" })
+    end if
+    focusCurrent()
+    return true
+end function
+
+' ---- Settings ----
+
+sub Music_Section(rows as object)
+    p = MuSt_Prefs()
+    on = Bool_Of(p.on, false)
+    rows.Push(Set_Header(L("Música")))
+    rows.Push(Set_Toggle("music:on", L("Mostrar Música en el menú"), L("YouTube Music sin cuenta. Sigue sonando mientras miras la app; un video, un canal o un tráiler la pausa."), on))
+    if not on then return
+    rows.Push(Set_Toggle("music:autoplay", L("Seguir con canciones parecidas"), L("Cuando la lista termina."), Bool_Of(p.autoplay, true)))
+    rows.Push(Set_Toggle("music:history", L("Guardar lo que escuchas"), L("Solo en este Roku y para este perfil. Aparece en el inicio de Música."), Bool_Of(p.history, true)))
+    rows.Push(Set_Row("music:clear", L("Borrar lo escuchado"), L("También borra las búsquedas recientes de Música."), MuSt_List("Recent").Count().ToStr()))
+end sub
+
+function Music_Row(row as string) as boolean
+    if Left(row, 6) <> "music:" then return false
+    name = Mid(row, 7)
+    if name = "clear"
+        MuSt_SaveList("Recent", [])
+        MuSt_SaveList("Searches", [])
+        Toast_Show(L("Se borró lo escuchado."))
+    else
+        p = MuSt_Prefs()
+        MuSt_SetPref(name, not Bool_Of(p[name], false))
+        if name = "on"
+            Music_Apply()
+            if not Music_On() and m.page = "music" then showPage("home")
+            m.nav.active = "settings"
+        end if
+    end if
+    if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "played" })
+    refreshSettings()
+    return true
+end function

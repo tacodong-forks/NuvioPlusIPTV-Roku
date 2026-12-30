@@ -19,6 +19,7 @@ sub showPage(name as string)
     if name <> "vod" then BrowseVod_Stop()
     if name <> "search" then m.searchEditing = false
     NuTube_ShowPage(name = "nutube")
+    Music_ShowPage(name = "music")
     m.hero.visible = false
     if name <> "folder" and Bool_Of(m.libraryGrid, false)
         m.libraryGrid = false
@@ -91,6 +92,8 @@ sub focusPage()
         m.calPage.setFocus(true)
     else if m.page = "nutube"
         NuTube_Focus()
+    else if m.page = "music"
+        Music_Focus()
     else if m.page = "library"
         if Bool_Of(m.libWasGrid, false) and m.libraryRows.visible then m.libraryRows.setFocus(true) else m.libBar.setFocus(true)
     else if m.page = "folder"

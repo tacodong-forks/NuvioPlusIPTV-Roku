@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="MusicScreen" extends="Group">
+    <interface>
+        <field id="event" type="assocarray" alwaysNotify="true" />
+        <field id="player" type="node" onChange="onPlayer" />
+        <function name="MuS_Focus" />
+        <function name="MuS_Do" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/MusicScreen.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
+        <Poster id="glow" width="1920" height="1080" opacity="0.16" loadWidth="60" loadHeight="60" loadDisplayMode="scaleToZoom" />
+        <Poster width="1920" height="1080" uri="pkg:/images/grad_bottom.png" blendColor="0x0D0D0DFF" />
+        <Group id="head" visible="false">
+            <Poster id="vinyl" translation="[330,152]" width="350" height="350" uri="pkg:/images/vinyl.png" />
+            <Poster id="coverBg" translation="[160,140]" width="374" height="374" uri="pkg:/images/card.9.png" blendColor="0x242424FF" />
+            <Poster id="coverNote" translation="[311,291]" width="72" height="72" uri="pkg:/images/ic_music.png" blendColor="0x6A6A74FF" />
+            <MaskGroup id="coverMask" translation="[160,140]" maskUri="pkg:/images/mask_square.png">
+                <Poster id="cover" width="374" height="374" loadWidth="374" loadHeight="374" loadDisplayMode="scaleToZoom" />
+            </MaskGroup>
+            <Label id="kind" height="30" vertAlign="center" />
+            <Label id="title" maxLines="1" color="0xFFFFFFFF" />
+            <Label id="line" maxLines="1" color="0xC9C9D2FF" />
+            <Label id="about" wrap="true" maxLines="3" lineSpacing="2" color="0x9A9AA6FF" />
+        </Group>
+        <RowList
+            id="rows"
+            translation="[152,560]"
+            itemComponentName="MusicCard"
+            numRows="3"
+            itemSize="[1720,424]"
+            itemSpacing="[0,8]"
+            rowItemSize="[[272,356]]"
+            rowItemSpacing="[[26,0]]"
+            showRowLabel="[false]"
+            rowLabelOffset="[[8,14]]"
+            focusXOffset="[8]"
+            rowLabelColor="0xF2F2F7FF"
+            rowFocusAnimationStyle="fixedFocus"
+            vertFocusAnimationStyle="fixedFocus"
+            drawFocusFeedback="false" />
+        <Rectangle id="cap" width="1920" height="122" color="0x0D0D0DFF" />
+        <Group id="top1" translation="[160,34]" />
+        <Group id="chip" visible="false">
+            <Group id="chipBox" />
+            <MaskGroup id="chipMask" translation="[8,8]" maskUri="pkg:/images/c/d60.png">
+                <Poster id="chipArt" width="46" height="46" loadWidth="120" loadHeight="120" loadDisplayMode="scaleToZoom" />
+            </MaskGroup>
+            <Label id="chipName" translation="[68,5]" maxLines="1" />
+            <Label id="chipBy" translation="[68,33]" maxLines="1" />
+            <Poster id="chipSign" width="28" height="28" uri="pkg:/images/ic_eq.png" />
+        </Group>
+        <Group id="bar" />
+        <Label id="status" translation="[300,520]" width="1320" horizAlign="center" wrap="true" color="0x9A9AA6FF" font="font:MediumSystemFont" />
+        <NuTubeFind id="find" visible="false" />
+        <Animation id="slide" duration="0.22" easeFunction="outQuad" optional="true">
+            <Vector2DFieldInterpolator id="slideRows" key="[0,1]" keyValue="[[152,560],[152,140]]" fieldToInterp="rows.translation" />
+            <FloatFieldInterpolator id="slideHead" key="[0,1]" keyValue="[1,0]" fieldToInterp="head.opacity" />
+        </Animation>
+    </children>
+</component>

@@ -13,6 +13,7 @@
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NuTubeFind.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />

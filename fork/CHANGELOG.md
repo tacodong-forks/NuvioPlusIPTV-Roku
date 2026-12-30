@@ -28,6 +28,7 @@ Not released yet.
   - The source list has cards with quality, format and size, a tab per add-on, and the source you're on marked while watching. **Reload** asks the add-ons again without leaving the video.
   - Audio and subtitles have their own menus. Subtitles are grouped by language, with the style settings beside them.
   - The app remembers the audio and subtitles you pick for a show, for its other episodes too.
+- **Music** (new, off until you turn it on in Settings): YouTube Music without an account. Home with new releases and charts, search with suggestions, and pages for albums, artists and playlists. Now Playing has the cover with its record, seeking, shuffle, repeat and what comes next, and similar songs follow when the list ends. It keeps playing while you look around the app: the remote's play button pauses it anywhere, and a video, a channel or a trailer pauses it too. It stops when you leave the app.
 - **NuTube** is now the whole thing: sign in with your YouTube account by scanning a code, for your own home page, subscriptions, history and playlists. You can like videos, subscribe, and save to playlists. Without an account there are pages for Live, Music, Gaming, News and Sports.
   - While watching, Up opens the options: subtitles, audio, quality, chapters, description, comments and more. Down shows related videos.
   - Each profile has its own YouTube account, which stays on that Roku.
