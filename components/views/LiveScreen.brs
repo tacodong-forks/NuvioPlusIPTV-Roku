@@ -403,6 +403,7 @@ sub onEpgDone_Run(event as object)
     m.guideAsked = {}
     m.guideMiss = {}
     if r <> invalid and type(r.failed) = "roArray" and r.failed.Count() > 0 and ToInt(r.count, 0) = 0 then m.top.event = { action: "toast", text: L("No se pudo cargar la guía. Si es un archivo .gz, usa la versión .xml.") }
+    if not m.top.active then return
     onClockTimer()
     Live_AskGuide()
     Live_Render()
@@ -526,7 +527,7 @@ function Live_Eid(c as object) as string
 end function
 
 sub Live_AskGuide()
-    if not m.loaded then return
+    if not m.top.active or not m.loaded then return
     if m.epgLoading and not m.epgReady then return
     now = Live_Now()
     if m.guideTask <> invalid
@@ -614,6 +615,7 @@ sub onGuide(event as object)
     end if
     m.guideIds = []
     Stalker_Missing(task.params)
+    if not m.top.active then return
     Live_Render()
     if m.mode = "watch"
         Watch_Paint()

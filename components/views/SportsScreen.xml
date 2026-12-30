@@ -23,14 +23,16 @@
     <script type="text/brightscript" uri="pkg:/components/views/SportsScreen.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
-        <Group id="toolbar" translation="[148,41]" />
-        <Group id="dates" translation="[148,145]" />
-        <Group id="rows" translation="[148,226]" />
-        <Group id="preview" translation="[1361,252]" />
-        <Group id="hero" translation="[148,151]" />
+        <Group id="toolbar" visible="false" translation="[148,41]" />
+        <Group id="dates" visible="false" translation="[148,145]" />
+        <Group id="rows" visible="false" translation="[148,226]" />
+        <Group id="preview" visible="false" translation="[1361,252]" />
+        <Group id="hero" visible="false" translation="[148,151]" />
         <Label id="foot" translation="[154,1038]" width="1100" height="30" vertAlign="center" />
         <SportsTables id="tables" translation="[148,126]" visible="false" />
         <SportsNetworks id="nets" translation="[148,146]" visible="false" />
+        <Label id="buildLabel" translation="[148,41]" width="1000" height="66" font="font:MediumSystemFont" />
+        <Timer id="buildTick" duration="0.02" repeat="false" />
         <Timer id="hold" duration="0.5" />
         <Timer id="settle" duration="0.45" />
         <Timer id="clockTick" duration="15" repeat="true" />
