@@ -8,6 +8,7 @@ Not released yet.
 
 - Fixed: with a very large playlist (about 16,000 channels), the screen froze and the Roku closed the app. Channels now appear without a freeze.
 - Fixed: channels didn't play with providers that send the raw stream instead of a playlist. The app now tries both and remembers which one works for each playlist. If your Roku can't decode a channel, it says so instead of retrying.
+- Fixed: when a channel took more than a few seconds to start, the information at the bottom stayed on screen until you pressed a button.
 - Based on Nuvio TV for Roku 0.2.2, IPTV edition.
 - Own name, icon and splash screen.
 - Looks for new versions in this repository.
