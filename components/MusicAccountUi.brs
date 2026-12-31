@@ -50,15 +50,9 @@ sub Music_Rate(it as object)
         NuTube_SignIn()
         return
     end if
-    rated = Music_Rating(it)
-    if rated = invalid
-        ' No write until the person chooses a direction after seeing the state.
-        Music_AccountDo("mine", it, "heart")
-    else if rated
-        Music_AccountDo("removelike", it, "")
-    else
-        Music_AccountDo("like", it, "")
-    end if
+    ' When it isn't known yet, the button says Like: liking a song twice does no harm.
+    if Music_Rating(it) = true then act = "removelike" else act = "like"
+    Music_AccountDo(act, it, "")
 end sub
 
 function Music_Where() as string
@@ -142,16 +136,10 @@ sub onMusicDo(event as object)
     end if
     Music_NowRating()
     if r.act = "like" or r.act = "removelike"
+        ' Now Playing's button shows it already.
+        if same and m.musicNow = invalid
+            if rated then Toast_Show(L("Agregada a Música que me gusta.")) else Toast_Show(L("Quitada de Música que me gusta."))
+        end if
         if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "rating", id: asked.it.id, rated: rated })
-    else if asked.purpose = "heart" and same and clear
-        Music_HeartSheet(asked.it, rated, key)
     end if
-end sub
-
-sub Music_HeartSheet(it as object, rated as dynamic, key as string)
-    items = []
-    if rated <> true then items.Push({ id: "like", icon: "pkg:/images/music_heart.png", label: L("Me gusta") })
-    if rated <> false then items.Push({ id: "removelike", icon: "pkg:/images/music_heart_fill.png", label: L("Quitar Me gusta") })
-    items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: it.t, items: items }, "musicRating", { it: it, key: key })
 end sub

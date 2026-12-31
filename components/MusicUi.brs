@@ -263,9 +263,7 @@ function Music_Sheet(handler as string, choice as string, data as dynamic) as bo
         end if
         data = data.it
     end if
-    if handler = "musicRating"
-        if choice = "like" or choice = "removelike" then Music_AccountDo(choice, data.it, "", { key: data.key })
-    else if handler = "musicLists"
+    if handler = "musicLists"
         if choice = "new"
             m.musicNewList = { id: data.id, key: data.key }
             showKeyboard("musicList", L("Nueva lista de reproducción"), "", {})

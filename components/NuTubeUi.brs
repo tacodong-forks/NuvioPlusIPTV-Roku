@@ -370,11 +370,11 @@ sub NuTube_Block(it as object)
 end sub
 
 sub NuTube_ListsSheet(r as object, handler = "nutubeLists" as string)
-    items = []
+    ' First, so that it's not below every playlist.
+    items = [{ id: "new", label: L("Nueva lista de reproducción") }]
     for each one in r.lists
         items.Push({ id: one.id, label: one.t, checked: one.has })
     end for
-    items.Push({ id: "new", label: L("Nueva lista de reproducción") })
     items.Push({ id: "close", label: L("Cerrar") })
     if handler = "nutubeLists"
         m.nutubeVideo = r.id
