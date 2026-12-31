@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: "Install guide / Guía de instalación"
-    url: https://github.com/Esmequiinn/NuvioTVSmart-Roku/blob/main/README.md#install
-    about: "How to install the channel on your Roku / Cómo instalar el canal en tu Roku"
+    url: https://github.com/tacodong-forks/NuvioPlusIPTV-Roku/blob/main/.github/README.md#install
+    about: "How to install the app on your Roku / Cómo instalar la app en tu Roku"

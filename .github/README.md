@@ -4,7 +4,7 @@
 >
 > **Built on [Nuvio TV for Roku](https://github.com/Esmequiinn/NuvioTVSmart-Roku)** by Esmequiinn and its contributors. Nearly everything here is their work, including the IPTV edition this starts from. Thank you.
 >
-> **Please report problems in this build here, not to them.** If the same problem happens in their app, report it there.
+> **Please [report problems in this build here](https://github.com/tacodong-forks/NuvioPlusIPTV-Roku/issues/new/choose), not to them.** If the same problem happens in their app, report it there.
 
 Upstream's own README is [here](../README.md). Its store and download links are for their app, not this one.
 

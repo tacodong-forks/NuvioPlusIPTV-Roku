@@ -10,6 +10,31 @@ body:
       placeholder: "Describe the problem / Describe el problema"
     validations:
       required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Where? / ¿Dónde?"
+      options:
+        - "Live TV and guide / TV en vivo y guía"
+        - "Catch-up / Programas pasados"
+        - "Sports / Deportes"
+        - "Movies and shows / Películas y series"
+        - "NuTube"
+        - "Music / Música"
+        - "Sign-in and sync / Inicio de sesión y sincronización"
+        - "Installing or updating / Instalar o actualizar"
+        - "Something else / Otra cosa"
+    validations:
+      required: true
+  - type: dropdown
+    id: playlist
+    attributes:
+      label: "Playlist type, for Live TV problems / Tipo de lista, si es de TV en vivo"
+      options:
+        - "Xtream"
+        - "M3U"
+        - "Stalker"
+        - "None / Ninguna"
   - type: textarea
     id: steps
     attributes:
@@ -27,8 +52,19 @@ body:
   - type: input
     id: version
     attributes:
-      label: "Channel version / Versión del canal"
-      placeholder: "0.0.3"
+      label: "App version / Versión de la app"
+      description: "Settings → About / Configuración → Acerca de"
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: zip
+    attributes:
+      label: "Which zip did you install? / ¿Qué zip instalaste?"
+      options:
+        - "Normal"
+        - "Lite"
+        - "I built it myself / Lo compilé yo"
     validations:
       required: true
   - type: input
@@ -43,4 +79,4 @@ body:
     id: extra
     attributes:
       label: "Screenshots, addon or extra info / Capturas, addon o información extra"
-      description: "Don't share passwords, API keys or private addon links / No compartas contraseñas, API keys ni links privados de addons"
+      description: "Issues are public. Don't share passwords, API keys, or addon and playlist links, also in screenshots / Los reportes son públicos. No compartas contraseñas, API keys ni links de addons o listas, tampoco en capturas"
