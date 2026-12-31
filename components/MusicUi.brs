@@ -317,7 +317,7 @@ sub Music_Section(rows as object)
     p = MuSt_Prefs()
     on = Bool_Of(p.on, false)
     rows.Push(Set_Header(L("Música")))
-    rows.Push(Set_Toggle("music:on", L("Mostrar Música en el menú"), L("YouTube Music sin cuenta. Sigue sonando mientras miras la app; un video, un canal o un tráiler la pausa."), on))
+    rows.Push(Set_Toggle("music:on", L("Mostrar Música en el menú"), L("YouTube Music. Con tu cuenta de NuTube, también tu biblioteca. Sigue sonando mientras miras la app; un video, un canal o un tráiler la pausa."), on))
     if not on then return
     rows.Push(Set_Toggle("music:autoplay", L("Seguir con canciones parecidas"), L("Cuando la lista termina."), Bool_Of(p.autoplay, true)))
     rows.Push(Set_Toggle("music:history", L("Guardar lo que escuchas"), L("Solo en este Roku y para este perfil. Aparece en el inicio de Música."), Bool_Of(p.history, true)))
