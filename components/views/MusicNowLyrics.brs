@@ -32,6 +32,7 @@ sub MuN_LyricsTab()
         have = m.lyricKept[song.id]
         if have <> invalid then MuN_LyricsShow(song.id, have) else MuN_LyricsAsk()
     end if
+    MuN_LyricsButton()
 end sub
 
 ' Only while the tab is open. The length makes sure of the right recording: it's
@@ -82,10 +83,14 @@ sub MuN_LyricsShow(id as string, r as object)
     m.lyricStatus = r.status
     m.lyric.result = r
     m.lyric.positionMs = m.top.player.at * 1000
-    ' To enlarge them, or to try again.
-    m.canvasButton.g.visible = r.status = "ready" or r.status = "failed" or m.lyricExpanded
+    MuN_LyricsButton()
     if not m.canvasButton.g.visible and (m.row = "lyricAction" or m.row = "lyricRead") then m.row = "tabs"
     if m.row = "lyricRead" and not m.lyric.canScroll then m.row = "lyricAction"
+end sub
+
+' To enlarge them, or to try again.
+sub MuN_LyricsButton()
+    m.canvasButton.g.visible = m.lyric.visible and (m.lyricStatus = "ready" or m.lyricStatus = "failed" or m.lyricExpanded)
 end sub
 
 function MuN_LyricsRetry() as boolean

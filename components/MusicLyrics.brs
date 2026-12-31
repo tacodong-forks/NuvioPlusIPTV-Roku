@@ -187,6 +187,8 @@ function MuL_Shown(lines as object, timed as boolean) as object
         else
             all++
             text = Str_Glyphs(row.text, true)
+            ' What was between them is gone.
+            if text <> row.text then text = CreateObject("roRegex", "\s*\(\s*\)", "").ReplaceAll(text, "")
             if Len(MuL_Bare(text)) * 2 < Len(MuL_Bare(row.text))
                 lost++
                 if timed then out.Push({ ms: row.ms, text: "" })

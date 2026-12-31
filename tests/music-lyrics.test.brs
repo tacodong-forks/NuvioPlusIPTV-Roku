@@ -33,6 +33,7 @@ sub Main()
     ok = Check("another artist's song", MuL_Pick(named, "Song", 200, "Band").text = "right" and MuL_SameArtist("周杰倫", "Jay Chou") and not MuL_SameArtist("Adele", "Sia")) and ok
     korean = [{ text: "(안녕하세요)" }, { text: "그대" }, { text: "Hey" }]
     mixed = [{ ms: 0, text: "Hello you" }, { ms: 5, text: "그대" }, { ms: 9, text: "Goodbye" }]
+    ok = Check("no empty brackets", MuL_Shown([{ text: "Hello again (그대)" }], false)[0].text = "Hello again") and ok
     ok = Check("unreadable lyrics", MuL_Shown(korean, false).Count() = 0 and MuL_Shown(mixed, true).Count() = 3 and MuL_Shown(mixed, true)[1].text = "" and MuL_Shown(mixed, false).Count() = 2 and MuL_Shown(mixed, true)[2].text = "Goodbye") and ok
     page = { tabs: [{ tabRenderer: { title: "Up next" } }, { tabRenderer: { endpoint: { browseEndpoint: { browseId: "MPLYt_x" } } } }] }
     ok = Check("lyrics page", MuL_PageId(page) = "MPLYt_x" and MuL_PageId(invalid) = "") and ok
