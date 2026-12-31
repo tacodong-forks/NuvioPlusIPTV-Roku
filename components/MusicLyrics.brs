@@ -173,3 +173,30 @@ function MuL_PageId(reply as dynamic) as string
     end for
     return ""
 end function
+
+' The lines this Roku has letters for: its font has no Korean or Japanese, and the
+' Lite version no Chinese. Nothing when most of the song would be missing.
+function MuL_Shown(lines as object) as object
+    out = []
+    all = 0
+    lost = 0
+    for each row in lines
+        if row.text = ""
+            out.Push(row)
+        else
+            all++
+            text = Str_Glyphs(row.text, true)
+            if Len(MuL_Bare(text)) * 2 < Len(MuL_Bare(row.text))
+                lost++
+                if row.ms <> invalid then out.Push({ ms: row.ms, text: "" })
+            else
+                kept = {}
+                kept.Append(row)
+                kept.text = text
+                out.Push(kept)
+            end if
+        end if
+    end for
+    if lost * 2 > all then return []
+    return out
+end function

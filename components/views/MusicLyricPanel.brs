@@ -57,14 +57,19 @@ sub onLyricsData()
     result = m.top.result
     status = "idle"
     if result <> invalid then status = result.status
+    lines = []
+    if status = "ready"
+        lines = MuL_Shown(result.lines)
+        if lines.Count() = 0 then status = "unreadable"
+    end if
     m.notice.visible = status <> "ready"
     if status = "ready"
         m.timed = result.timed
         if m.timed
-            m.rows = result.lines
+            m.rows = lines
         else
             m.rows = [{ ms: 0, text: L("Estas letras no están sincronizadas."), note: true }]
-            m.rows.Append(result.lines)
+            m.rows.Append(lines)
         end if
         m.ready = true
         Cjk_Text(m.credit, Str_Of(result.source))
@@ -75,6 +80,7 @@ sub onLyricsData()
         text = L("Reproduce una canción para ver su letra.")
         if status = "loading" then text = L("Cargando letras…")
         if status = "empty" then text = L("No se encontraron letras para esta canción.")
+        if status = "unreadable" then text = L("Esta letra tiene caracteres que este Roku no puede mostrar.")
         if status = "failed" then text = L("No se pudieron cargar las letras.")
         Cjk_Text(m.notice, text)
     end if
@@ -115,8 +121,6 @@ function MuLP_Row(idx as integer, slot as integer, current as integer) as intege
     if cell.size <> size or cell.active <> active or cell.text <> row.text or cell.w <> m.w
         Iptv_SetFont(label, size, active)
         label.width = m.w
-        ' Preserve the raw text: Str_Glyphs removes kana and Hangul. Cjk_Text
-        ' uses the bundled Han face where appropriate and the system face otherwise.
         Cjk_Text(label, row.text)
         cell.size = size
         cell.active = active
