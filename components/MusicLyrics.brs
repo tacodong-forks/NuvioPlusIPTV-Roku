@@ -176,19 +176,20 @@ end function
 
 ' The lines this Roku has letters for: its font has no Korean or Japanese, and the
 ' Lite version no Chinese. Nothing when most of the song would be missing.
-function MuL_Shown(lines as object) as object
+function MuL_Shown(lines as object, timed as boolean) as object
     out = []
     all = 0
     lost = 0
     for each row in lines
         if row.text = ""
-            out.Push(row)
+            ' Without times, one gap at most and none at the top.
+            if timed or (out.Count() > 0 and out.Peek().text <> "") then out.Push(row)
         else
             all++
             text = Str_Glyphs(row.text, true)
             if Len(MuL_Bare(text)) * 2 < Len(MuL_Bare(row.text))
                 lost++
-                if row.ms <> invalid then out.Push({ ms: row.ms, text: "" })
+                if timed then out.Push({ ms: row.ms, text: "" })
             else
                 kept = {}
                 kept.Append(row)

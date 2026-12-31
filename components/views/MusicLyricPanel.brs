@@ -59,7 +59,7 @@ sub onLyricsData()
     if result <> invalid then status = result.status
     lines = []
     if status = "ready"
-        lines = MuL_Shown(result.lines)
+        lines = MuL_Shown(result.lines, result.timed)
         if lines.Count() = 0 then status = "unreadable"
     end if
     m.notice.visible = status <> "ready"
