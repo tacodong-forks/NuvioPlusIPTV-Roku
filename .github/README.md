@@ -1,12 +1,39 @@
 # Nuvio + IPTV for Roku
 
-> **Work in progress, not released yet, and not an official Nuvio app.** This is a community build that adds [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) Live TV features to Roku.
+> **A beta, and not an official Nuvio app.** This is a community build that adds [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) Live TV features to Roku.
 >
 > **Built on [Nuvio TV for Roku](https://github.com/Esmequiinn/NuvioTVSmart-Roku)** by Esmequiinn and its contributors. Nearly everything here is their work, including the IPTV edition this starts from. Thank you.
 >
 > **Please report problems in this build here, not to them.** If the same problem happens in their app, report it there.
 
 Upstream's own README is [here](../README.md). Its store and download links are for their app, not this one.
+
+## Install
+
+1. Download a zip from [Releases](../../../releases) and don't unzip it. Take `NuvioPlusIPTV-Roku-<version>.zip`. If your Roku freezes or closes the app with a very big playlist, take the one ending in `-Lite` instead.
+2. Turn on Developer Mode with your Roku remote: `Home` three times, `Up` twice, then `Right`, `Left`, `Right`, `Left`, `Right`. Accept, choose a password, let the Roku restart, and write down the address it shows.
+3. On a computer or phone on the same Wi-Fi, open `http://` and that address in a browser. Sign in as `rokudev` with your password.
+4. Click **Upload**, pick the zip, then **Install with zip**.
+
+A Roku holds one app installed this way at a time, so this replaces any other one, including upstream's IPTV edition. To update, repeat steps 3 and 4; your settings stay. The app tells you when there's a new version.
+
+## What to expect from the beta
+
+It was tried on one Roku Ultra LT. Live TV, movies and shows, Sports, NuTube, Music and trailers work there.
+
+Not tried on a real Roku yet:
+
+- Playing past programs (catch-up), Stalker portals and backup servers
+- Sports alerts and replays
+- Making a new playlist from Music, and trailers that start by themselves
+- Trailers in Lite, and cheaper, slower Rokus
+
+Known limits:
+
+- Channels with a kind of sound the Roku can't decode don't play. The app says so.
+- Korean and Japanese text doesn't show, and in Lite neither does Chinese.
+- Trakt, Simkl and MDBList sign-in are off in our zips, because we have no app keys for them.
+- Roku doesn't offer apps installed this way for its Quick Access row.
 
 - [What we plan to add](../fork/ROADMAP.md)
 - [What has changed](../fork/CHANGELOG.md)
@@ -20,7 +47,7 @@ npm ci
 npm run build
 ```
 
-The zips are in `dist/`. Install one through your Roku's Developer Mode, as [upstream describes](../README.md#sideloading-developer-mode). A Roku holds one sideloaded app at a time, so this replaces any other one, including upstream's IPTV edition.
+The zips are in `dist/`. Install one as described above.
 
 Nuvio sign-in, Trakt, Simkl and MDBList need app keys, which aren't in the source. Copy `local.example.properties` to `local.properties` and add the ones you have. Without them those features stay off; add-ons, playlists and the guide don't need them.
 

@@ -4,7 +4,7 @@ Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## 0.1.0
 
-Not released yet.
+The first release, a beta. The [README](../.github/README.md) says how to install it and what hasn't been tried yet.
 
 - Fixed: with a very large playlist (about 16,000 channels), the screen froze and the Roku closed the app. Channels now appear without a freeze.
 - Fixed: channels didn't play with providers that send the raw stream instead of a playlist. The app now tries both and remembers which one works for each playlist. If your Roku can't decode a channel, it says so instead of retrying.
@@ -35,7 +35,7 @@ Not released yet.
   - Now Playing has the cover with its record, lyrics that follow the song (from LRCLIB or YouTube Music, also full screen), seeking, shuffle, repeat and what comes next. Similar songs follow when the list ends. Lyrics in Korean or Japanese can't be shown on a Roku, nor in Chinese on Lite.
   - It keeps playing while you look around the app: the remote's play button pauses it anywhere, and a video, a channel or a trailer pauses it too. Right on a song shows more choices, because Roku keeps `*` for itself while music plays. It stops when you leave the app or change profile.
 - **Trailers** play from YouTube, in up to 1080p, and music goes on where it was afterwards.
-- **NuTube** is now the whole thing: sign in with your YouTube account by scanning a code, for your own home page, subscriptions, history and playlists. You can like videos, subscribe, and save to playlists. Without an account there are pages for Live, Music, Gaming, News and Sports.
+- **NuTube**, YouTube inside the app, off until you turn it on in Settings: sign in with your YouTube account by scanning a code, for your own home page, subscriptions, history and playlists. You can like videos, subscribe, and save to playlists. Without an account there are pages for Live, Music, Gaming, News and Sports.
   - While watching, Up opens the options: subtitles, audio, quality, chapters, description, comments and more. Down shows related videos.
   - Each profile has its own YouTube account, which stays on that Roku.
   - Fixed: videos stopped loading ("no valid bitrates") in homes with both IPv4 and IPv6, because YouTube refused the Roku's player.
@@ -83,6 +83,5 @@ Not released yet.
 - **Calendar**: upcoming episodes and movies from your library and the shows you watch.
 - **Original-language titles**, for all languages or the ones you pick. Off until you turn it on. Languages the Roku can't draw keep their titles in your own language.
 - **Speak to search** with the Roku remote's microphone. Roku decides the language.
-- **NuTube** (experimental, off until you turn it on in Settings): YouTube search, channels, playlists and playback without signing in.
 - **Fixed:** playlist changes made at the same time from the phone page, the TV and playlist sync no longer overwrite each other.
 - **Fixed:** changing playlists twice in a row no longer makes an M3U playlist fail to load.
