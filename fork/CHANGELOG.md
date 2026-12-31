@@ -29,7 +29,12 @@ Not released yet.
   - The source list has cards with quality, format and size, a tab per add-on, and the source you're on marked while watching. **Reload** asks the add-ons again without leaving the video.
   - Audio and subtitles have their own menus. Subtitles are grouped by language, with the style settings beside them.
   - The app remembers the audio and subtitles you pick for a show, for its other episodes too.
-- **Music** (new, off until you turn it on in Settings): YouTube Music without an account. Home with new releases and charts, search with suggestions, and pages for albums, artists and playlists. Now Playing has the cover with its record, seeking, shuffle, repeat and what comes next, and similar songs follow when the list ends. It keeps playing while you look around the app: the remote's play button pauses it anywhere, and a video, a channel or a trailer pauses it too. Right on a song shows more choices, because Roku keeps `*` for itself while music plays. It stops when you leave the app.
+- **Music** (new, off until you turn it on in Settings): YouTube Music, with or without an account.
+  - Home, Explore (moods, genres, new releases and charts), search with suggestions, and pages for albums, artists and playlists.
+  - Signed in to NuTube, your Library has your playlists, Liked Music, songs, albums and artists. You can like songs and save them to playlists.
+  - Now Playing has the cover with its record, lyrics that follow the song (from LRCLIB or YouTube Music, also full screen), seeking, shuffle, repeat and what comes next. Similar songs follow when the list ends. Lyrics in Korean or Japanese can't be shown on a Roku, nor in Chinese on Lite.
+  - It keeps playing while you look around the app: the remote's play button pauses it anywhere, and a video, a channel or a trailer pauses it too. Right on a song shows more choices, because Roku keeps `*` for itself while music plays. It stops when you leave the app or change profile.
+- **Trailers** play from YouTube, in up to 1080p, and music goes on where it was afterwards.
 - **NuTube** is now the whole thing: sign in with your YouTube account by scanning a code, for your own home page, subscriptions, history and playlists. You can like videos, subscribe, and save to playlists. Without an account there are pages for Live, Music, Gaming, News and Sports.
   - While watching, Up opens the options: subtitles, audio, quality, chapters, description, comments and more. Down shows related videos.
   - Each profile has its own YouTube account, which stays on that Roku.
@@ -38,6 +43,11 @@ Not released yet.
 - **Chinese text** shows in titles, descriptions, episodes, channels and NuTube. Not in Lite.
 - **Sync now** in Settings no longer covers the screen while it works.
 - **On Demand** is in the menu as soon as the app opens, so the menu no longer moves while channels load.
+- Your **Library** shows all its titles. Before, it stopped at 40.
+- Lite: a title with only Chinese letters no longer shows as an empty name.
+- Fixed: a title added to or removed from the library while the last change was being saved could be undone.
+- Fixed: a channel whose preview failed opened as a blank screen. It's now tried again, with its backups, and says what's wrong.
+- Fixed: numbers above 2 billion from a web service were garbled on a real Roku.
   - Fixed: an add-on's copy could be chosen instead of the subtitles you prefer, and some names showed as codes or empty boxes.
   - The file's own subtitles use a readable font and no longer sit on top of the player's buttons.
   - Continue Watching keeps your last source even when the Roku clears files to free up space.
