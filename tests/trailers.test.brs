@@ -18,7 +18,7 @@ sub Main()
     passed = Check("suffix", Trailer_RelayRange(request + "Range: bytes=-42" + nl), "bytes=-42") and passed
     passed = Check("no range", Trailer_RelayRange(request), "") and passed
     passed = Check("ignore multipart", Trailer_RelayRange(request + "Range: bytes=0-5,8-10" + nl), "") and passed
-    if passed then print "PASS trailers" else print "FAIL trailers"
+    if passed then print "ALL PASSED" else print "FAIL trailers"
 end sub
 
 function Check(name as string, got as dynamic, want as dynamic) as boolean

@@ -36,7 +36,7 @@ sub Main()
     ok = Check("unreadable lyrics", MuL_Shown(korean, false).Count() = 0 and MuL_Shown(mixed, true).Count() = 3 and MuL_Shown(mixed, true)[1].text = "" and MuL_Shown(mixed, false).Count() = 2 and MuL_Shown(mixed, true)[2].text = "Goodbye") and ok
     page = { tabs: [{ tabRenderer: { title: "Up next" } }, { tabRenderer: { endpoint: { browseEndpoint: { browseId: "MPLYt_x" } } } }] }
     ok = Check("lyrics page", MuL_PageId(page) = "MPLYt_x" and MuL_PageId(invalid) = "") and ok
-    if ok then print "PASS music lyrics" else print "FAIL music lyrics"
+    if ok then print "ALL PASSED" else print "FAIL music lyrics"
 end sub
 
 function Check(label as string, ok as boolean) as boolean
