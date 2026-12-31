@@ -52,16 +52,22 @@ sub onLiveEvent()
     else if action = "toast"
         Toast_Show(Str_Of(ev.text))
     else if action = "vod" or action = "vodRead"
+        if ev.pid <> Str_Of(St_ActiveProfile().id) then return
+        BrowseVod_Profile()
         if action = "vodRead"
+            m.vodPending = false
             if ev.found = 0 then BrowseVod_None()
+            if ev.found > 0 then BrowseVod_ReadGroups()
+            if ev.found < 0 and m.page = "vod" and m.vodGroups.Count() = 0 then BrowseVod_Request(0)
             ' Home may have looked before it was read, and an unchanged list isn't announced.
-            if ev.found = 0 or m.needsReload or (m.vodGroups <> invalid and m.vodGroups.Count() > 0) then return
+            if ev.found <= 0 or m.needsReload or (m.vodGroups <> invalid and m.vodGroups.Count() > 0) then return
+        else
+            BrowseVod_ReadGroups()
         end if
         if m.page = "home" and not Bool_Of(m.detailsOpen, false) and not Bool_Of(m.settingsOpen, false) and not Bool_Of(m.liveWatchOn, false)
             loadHome()
         else
             m.needsReload = true
-            if m.page = "vod" then BrowseVod_Request(0)
         end if
     else if action = "channels"
         Live_HomeRefresh()

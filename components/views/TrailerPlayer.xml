@@ -7,6 +7,7 @@
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/TrailerPlayback.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/TrailerPlayer.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x000000FF" />

@@ -1,6 +1,6 @@
 function Content_Item(row as object, data as object) as object
     item = row.CreateChild("ContentNode")
-    item.title = Str_Glyphs(Str_Of(data.title), true)
+    item.title = Cjk_Title(data.title)
     item.HDPosterUrl = Str_Of(data.poster)
     item.description = Str_Of(data.description)
     progress = 0.0
@@ -29,6 +29,7 @@ function Content_Item(row as object, data as object) as object
 end function
 
 function Content_Watched(data as object) as boolean
+    if IsBool(data.watched) then return data.watched
     kind = LCase(Str_Of(data.kind))
     if kind <> "movie" and kind <> "series" and kind <> "tv" then return false
     if Str_Of(data.badge) <> "" then return false

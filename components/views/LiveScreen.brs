@@ -306,36 +306,41 @@ sub Live_Load(force as boolean)
     m.loadTask = CreateObject("roSGNode", "IptvTask")
     m.loadTask.mode = "load"
     ' Handed over, because the task could read them while they're being saved.
-    m.loadTask.params = { force: force, gen: gen, lists: Iptv_Lists(), vodFirst: Bool_Of(m.vodRestoring, false) }
+    m.loadTask.params = { force: force, gen: gen, pid: m.loadedPid, lists: Iptv_Lists(), vodFirst: Bool_Of(m.vodRestoring, false) }
     m.loadTask.observeField("channels", "onChannels")
     m.loadTask.observeField("result", "onEpgDone")
     m.loadTask.observeField("progress", "onEpgProgress")
+    m.vodLoadTask = m.loadTask
     m.loadTask.observeField("vod", "onVodReady")
     m.loadTask.control = "RUN"
 end sub
 
 sub onVodReady(event as object)
     m.global.setField("uiAct", "LiveScreen.onVodReady")
+    task = event.getRoSGNode()
+    if m.vodLoadTask = invalid or not task.isSameNode(m.vodLoadTask) then return
+    pid = Str_Of(task.params.pid)
     state = event.getData()
     if state = invalid or not Bool_Of(state.ended, false)
         m.vodRestoring = false
-        m.top.event = { action: "vod" }
+        m.top.event = { action: "vod", pid: pid }
         return
     end if
+    m.vodLoadTask = invalid
     m.vodBusy = false
     if Bool_Of(m.vodWanted, false)
         Live_Restore()
     else if Bool_Of(m.vodRestoring, false)
         m.vodRestoring = false
-        m.top.event = { action: "vod" }
+        m.top.event = { action: "vod", pid: pid }
     end if
-    if ToInt(state.found, -1) >= 0 then m.top.event = { action: "vodRead", found: state.found }
+    m.top.event = { action: "vodRead", pid: pid, found: ToInt(state.found, -1) }
 end sub
 
 ' Reads what's still saved and fetches the rest again. Two loads at once would
 ' write the same files, so it waits for one that's running.
 sub Live_Restore()
-    m.vodWanted = Bool_Of(m.vodBusy, false)
+    m.vodWanted = Bool_Of(m.vodBusy, false) and m.loadedPid = Str_Of(St_ActiveProfile().id)
     if m.vodWanted then return
     m.vodRestoring = true
     Live_Load(false)

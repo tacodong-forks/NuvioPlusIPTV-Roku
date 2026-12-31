@@ -12,6 +12,7 @@ sub init()
     m.slow.observeField("fire", "onSlow")
     m.seekTimer.observeField("fire", "onSeekTimer")
     if m.global.hasField("musicTaken") then m.global.observeField("musicTaken", "onTaken")
+    if m.global.hasField("musicReturned") then m.global.observeField("musicReturned", "onReturned")
     m.limit = 500
     if App_Lite() then m.limit = 200
     m.musicPid = Str_Of(St_ActiveProfile().id)
@@ -60,6 +61,10 @@ end function
 
 ' A hundred songs at most, with the one that's on among them.
 sub MuP_Keep()
+    if m.account <> invalid then return
+    for each it in m.queue
+        if it.own = true then return
+    end for
     if m.queue.Count() = 0
         MuSt_SaveList("Queue", [])
         return
@@ -101,6 +106,7 @@ sub MuP_Status(status as string, message = "" as string)
 end sub
 
 function MuP_Do(c as object) as dynamic
+    if c.act = "toggle" or c.act = "pause" or c.act = "resume" or c.act = "next" or c.act = "previous" or c.act = "jump" or c.act = "stop" then m.resumeTaken = invalid
     if c.act = "queue"
         out = []
         for i = m.index + 1 to m.queue.Count() - 1
@@ -116,12 +122,20 @@ function MuP_Do(c as object) as dynamic
             songs = Mu_Shuffled(songs, index)
             index = 0
         end if
+        if c.account <> invalid and (c.account.pid <> m.musicPid or c.account.key = "" or c.account.key <> NuA_KeyOf(m.musicPid)) then return false
+        m.account = c.account
         m.queue = songs
         m.failures = 0
         m.rest = Str_Of(c.more)
         m.goOn = false
         MuP_StopMore()
-        if Nu_Obj(c.from) then MuSt_Heard(c.from) else MuSt_Heard(songs[index])
+        if m.account = invalid
+            if Nu_Obj(c.from)
+                MuSt_Heard(c.from)
+            else if songs[index].own <> true
+                MuSt_Heard(songs[index])
+            end if
+        end if
         MuP_Go(index)
         if m.rest <> ""
             MuP_More()
@@ -164,7 +178,11 @@ function MuP_Do(c as object) as dynamic
     else if c.act = "add"
         ' Next, or at the end.
         if m.queue.Count() = 0
-            return MuP_Do({ act: "play", songs: [c.item], index: 0 })
+            return MuP_Do({ act: "play", songs: [c.item], index: 0, account: c.account })
+        end if
+        if c.account <> invalid
+            if c.account.key = "" or c.account.key <> NuA_KeyOf(m.musicPid) then return false
+            if m.account = invalid then m.account = c.account
         end if
         if c.after = true
             list = []
@@ -179,6 +197,15 @@ function MuP_Do(c as object) as dynamic
         m.ready = invalid
         MuP_Keep()
         MuP_Tell()
+    else if c.act = "account"
+        if m.account <> invalid and m.account.key <> c.key
+            MuP_Do({ act: "stop" })
+            m.queue = []
+            m.account = invalid
+            m.rest = ""
+            m.index = 0
+            MuP_Tell()
+        end if
     else if c.act = "stop"
         if m.loaded then MuP_Keep()
         MuP_Release()
@@ -393,6 +420,7 @@ sub onPosition()
     if m.status <> "playing" or m.top.length <= 0 then return
     if m.top.length - m.top.at > 30 then return
     ' The next song is made ready, so that it starts at once.
+    if m.rest <> "" and m.account <> invalid and m.index >= m.queue.Count() - 12 then MuP_More()
     nextAt = Mu_NextIndex(m.index, m.queue.Count(), m.repeat, false)
     if nextAt < 0
         if Bool_Of(MuSt_Prefs().autoplay, true) then MuP_More()
@@ -465,7 +493,7 @@ sub MuP_Next(byHand as boolean)
         MuP_Go(at)
         return
     end if
-    if Bool_Of(MuSt_Prefs().autoplay, true) and m.queue.Count() > 0
+    if (m.rest <> "" or Bool_Of(MuSt_Prefs().autoplay, true)) and m.queue.Count() > 0
         ' Goes on with the first of the similar songs once they're here.
         m.goOn = true
         MuP_Release()
@@ -500,7 +528,19 @@ end sub
 sub MuP_More()
     if m.moreTask <> invalid or m.queue.Count() = 0 then return
     m.moreTask = CreateObject("roSGNode", "MusicTask")
-    if m.rest <> ""
+    if m.rest <> "" and m.account <> invalid and Str_Of(m.account.expected) <> ""
+        if m.account.key <> NuA_KeyOf(m.musicPid)
+            m.moreTask = invalid
+            m.rest = ""
+            if m.goOn then MuP_Over()
+            return
+        end if
+        p = {}
+        p.Append(m.account)
+        p.kind = "ownmore"
+        p.token = m.rest
+        m.moreTask.params = p
+    else if m.rest <> ""
         m.moreTask.params = { kind: "more", from: "browse", token: m.rest }
     else
         m.moreTask.params = { kind: "radio", id: m.queue.Peek().id }
@@ -514,9 +554,15 @@ sub onMore(event as object)
     if m.moreTask = invalid or not event.getRoSGNode().isSameNode(m.moreTask) then return
     m.moreTask = invalid
     r = event.getData()
+    if m.account <> invalid and (m.musicPid <> Str_Of(St_ActiveProfile().id) or m.account.key <> NuA_KeyOf(m.musicPid))
+        MuP_Do({ act: "account", key: NuA_KeyOf(m.musicPid) })
+        return
+    end if
+    previous = m.rest
     fresh = Mu_NewSongs(m.queue, Mu_SongsOf(r.items))
-    if r.kind = "more"
+    if r.kind = "more" or r.kind = "ownmore"
         m.rest = Str_Of(r.more)
+        if m.rest = previous then m.rest = ""
         if m.shuffle then fresh = Mu_Shuffled(fresh, -1)
     end if
     ' Long evenings: what was played goes first.
@@ -532,9 +578,11 @@ sub onMore(event as object)
     for each it in fresh
         if m.queue.Count() < m.limit then m.queue.Push(it)
     end for
-    if m.queue.Count() >= m.limit or fresh.Count() = 0 then m.rest = ""
+    if m.queue.Count() >= m.limit or (fresh.Count() = 0 and r.kind <> "ownmore") then m.rest = ""
     MuP_Tell()
-    if m.goOn
+    ' A page with nothing new, and more after it: the next one decides.
+    wait = m.goOn and m.rest <> "" and m.index + 1 >= m.queue.Count()
+    if m.goOn and not wait
         m.goOn = false
         if m.index + 1 >= m.queue.Count()
             MuP_Over()
@@ -550,12 +598,14 @@ sub onMore(event as object)
         end if
     end if
     MuP_Keep()
-    if m.rest <> "" then MuP_More()
+    if m.rest <> "" and (m.account = invalid or fresh.Count() = 0 or m.index >= m.queue.Count() - 12) then MuP_More()
 end sub
 
 ' A film, a channel or a trailer started. Music keeps its place.
 sub onTaken()
     m.global.setField("uiAct", "MusicPlayer.onTaken")
+    m.resumeTaken = invalid
+    if m.status = "playing" or m.status = "loading" then m.resumeTaken = m.global.musicTaken
     if m.status = "idle" then return
     if m.status <> "playing" and m.status <> "loading" and not m.loaded then return
     m.startAt = m.top.at
@@ -564,4 +614,12 @@ sub onTaken()
     m.wanted = false
     if m.status <> "error" then MuP_Status("paused")
     MuP_Keep()
+end sub
+
+' Resume only the song that was interrupted by this trailer, not a manual pause.
+sub onReturned()
+    if m.resumeTaken = invalid or m.status <> "paused" then return
+    if m.global.musicReturned <> m.resumeTaken or m.global.musicTaken <> m.resumeTaken then return
+    m.resumeTaken = invalid
+    MuP_Resume()
 end sub

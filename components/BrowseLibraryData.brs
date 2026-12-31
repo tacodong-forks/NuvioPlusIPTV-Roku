@@ -12,3 +12,10 @@ function BrowseLib_Filter(items as object, kind as string, watched as string, or
     if order = "old" then result.Reverse()
     return result
 end function
+
+' Append 4 rows at a time, one row before focus reaches the end.
+function BrowseLib_Target(focusedRow as integer, count as integer) as integer
+    target = ((focusedRow + 1) \ 4 + 1) * 24
+    if target > count then return count
+    return target
+end function

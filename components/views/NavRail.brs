@@ -120,7 +120,12 @@ end sub
 
 sub onDiscover()
     m.global.setField("uiAct", "NavRail.onDiscover")
-    Nav_Build()
+    ' Keep the visible order stable while someone is navigating the rail.
+    if m.top.hasFocus()
+        m.rebuild = true
+    else
+        Nav_Build()
+    end if
 end sub
 
 sub onFocusChanged()
@@ -129,6 +134,10 @@ sub onFocusChanged()
         for i = 0 to m.defs.Count() - 1
             if m.defs[i].id = m.top.active then m.index = i
         end for
+    else if m.rebuild = true
+        m.rebuild = false
+        Nav_Build()
+        return
     end if
     paint()
 end sub

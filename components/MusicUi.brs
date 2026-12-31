@@ -12,6 +12,23 @@ sub Music_Apply()
     pid = Str_Of(St_ActiveProfile().id)
     if on and m.musicFor = pid then return
     m.musicFor = pid
+    m.musicPaused = false
+    if m.sheet.visible and Left(Str_Of(m.sheetHandler), 5) = "music"
+        m.sheet.visible = false
+        m.sheet.setFocus(false)
+        m.sheetHandler = ""
+        m.sheetData = invalid
+    end if
+    m.musicRatingKey = NuA_KeyOf(pid)
+    m.musicRatings = {}
+    m.musicCheckedId = ""
+    m.musicNewList = invalid
+    if m.musicDo <> invalid
+        m.musicDo.unobserveField("result")
+        m.musicDo.control = "STOP"
+        m.musicDo = invalid
+        m.musicAsked = invalid
+    end if
     Music_CloseNow()
     if m.musicPlayer <> invalid
         m.musicPlayer.unobserveField("state")
@@ -21,6 +38,7 @@ sub Music_Apply()
         m.global.musicSong = ""
     end if
     if m.music <> invalid
+        m.music.unobserveField("event")
         m.music.callFunc("MuS_Do", { act: "stop" })
         m.top.removeChild(m.music)
         m.music = invalid
@@ -28,10 +46,14 @@ sub Music_Apply()
     end if
 end sub
 
+function Music_IsCurrent() as boolean
+    return m.musicFor = Str_Of(St_ActiveProfile().id)
+end function
+
 ' Another profile was chosen elsewhere: its music isn't this one's.
 sub Music_ProfileCheck()
-    if m.musicFor = invalid or m.musicFor = Str_Of(St_ActiveProfile().id) then return
-    if m.sheet.visible and Left(Str_Of(m.sheetHandler), 5) = "music" then Sheet_Close()
+    if m.musicFor = invalid or Music_IsCurrent() then return
+    if m.top.dialog <> invalid and Str_Of(m.kbKind) = "musicList" then m.top.dialog.close = true
     Music_Apply()
     if m.page = "music" and not Music_On() then showPage("home")
     if not overlayOpen() then focusPage()
@@ -52,6 +74,7 @@ sub onMusicState()
     id = ""
     if s.song <> invalid then id = s.song.id
     if m.global.musicSong <> id then m.global.musicSong = id
+    Music_NowRating()
 end sub
 
 sub Music_ShowPage(visible as boolean)
@@ -67,7 +90,7 @@ sub Music_ShowPage(visible as boolean)
         return
     end if
     NuTube_Globals()
-    if not m.global.hasField("musicSong") then m.global.addFields({ musicSong: "", musicOn: false, musicTaken: 0 })
+    if not m.global.hasField("musicSong") then m.global.addFields({ musicSong: "", musicOn: false, musicTaken: 0, musicReturned: 0 })
     Music_Player()
     if m.music = invalid
         m.music = CreateObject("roSGNode", "MusicScreen")
@@ -95,12 +118,15 @@ sub Music_OpenNow()
         m.musicNow.observeField("event", "onMusicNow")
         m.musicNow.player = m.musicPlayer
     end if
+    Music_NowRating()
     Music_Focus()
 end sub
 
 sub Music_CloseNow()
     if m.musicNow = invalid then return
+    m.musicCheckedId = ""
     m.musicNow.unobserveField("event")
+    m.musicNow.callFunc("MuN_Leave", invalid)
     m.top.removeChild(m.musicNow)
     m.musicNow = invalid
     if m.music <> invalid then m.music.callFunc("MuS_Do", { act: "played" })
@@ -125,7 +151,7 @@ end function
 ' The remote's play button, on any page: true when it was for the music.
 function Music_PlayKey() as boolean
     ' Live TV's small player has the sound there.
-    if m.musicPlayer = invalid or m.page = "live" then return false
+    if m.musicPlayer = invalid or m.page = "live" or not Music_IsCurrent() then return false
     s = m.musicPlayer.state
     if s.song = invalid then return false
     playing = s.status = "playing" or s.status = "loading"
@@ -142,10 +168,11 @@ function Music_PlayKey() as boolean
     return true
 end function
 
-sub onMusicEvent()
+sub onMusicEvent(event as object)
     m.lastAct = "onMusicEvent"
-    if m.music = invalid then return
-    ev = m.music.event
+    if m.music = invalid or not Music_IsCurrent() then return
+    if not event.getRoSGNode().isSameNode(m.music) then return
+    ev = event.getData()
     if ev = invalid then return
     if ev.action = "nav"
         focusNav()
@@ -153,7 +180,7 @@ sub onMusicEvent()
         openSettings()
         if m.settings.hasField("section") then m.settings.section = "live"
     else if ev.action = "play"
-        Music_Play({ act: "play", songs: ev.songs, index: ev.index, shuffle: ev.shuffle = true, more: Str_Of(ev.more), from: ev.from, radio: ev.radio = true })
+        Music_Play({ act: "play", songs: ev.songs, index: ev.index, shuffle: ev.shuffle = true, more: Str_Of(ev.more), from: ev.from, account: ev.account, radio: ev.radio = true })
     else if ev.action = "now"
         Music_OpenNow()
     else if ev.action = "toggle"
@@ -164,13 +191,20 @@ sub onMusicEvent()
         Music_Tell("previous")
     else if ev.action = "options"
         Music_Options(ev.item)
+    else if ev.action = "signin"
+        NuTube_SignIn()
+    else if ev.action = "message"
+        Toast_Show(ev.text)
+    else if ev.action = "accountEnded"
+        NuTube_AccountChanged()
     end if
 end sub
 
-sub onMusicNow()
+sub onMusicNow(event as object)
     m.lastAct = "onMusicNow"
-    if m.musicNow = invalid then return
-    ev = m.musicNow.event
+    if m.musicNow = invalid or not Music_IsCurrent() then return
+    if not event.getRoSGNode().isSameNode(m.musicNow) then return
+    ev = event.getData()
     if ev = invalid then return
     if ev.action = "close"
         Music_CloseNow()
@@ -179,6 +213,8 @@ sub onMusicNow()
         Music_Open(ev.item)
     else if ev.action = "options"
         Music_Options(ev.item)
+    else if ev.action = "heart"
+        Music_Rate(ev.item)
     end if
 end sub
 
@@ -193,6 +229,14 @@ end sub
 sub Music_Options(it as object)
     items = []
     if it.kind = "song"
+        heart = { id: "heart", label: L("Me gusta"), icon: "pkg:/images/music_heart.png" }
+        rated = Music_Rating(it)
+        if rated = true
+            heart.label = L("Quitar Me gusta")
+            heart.icon = "pkg:/images/music_heart_fill.png"
+        end if
+        items.Push(heart)
+        items.Push({ id: "lists", label: L("Guardar en una lista") })
         items.Push({ id: "play", label: L("Reproducir") })
         items.Push({ id: "after", label: L("Reproducir después de esta") })
         items.Push({ id: "last", label: L("Agregar al final") })
@@ -203,17 +247,52 @@ sub Music_Options(it as object)
     end if
     if Nu_IndexOf(MuSt_List("Recent"), it.id) >= 0 then items.Push({ id: "forget", label: L("Quitar de lo escuchado") })
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Str_Of(it.t), subtitle: Str_Of(it.a), items: items }, "musicItem", it)
+    Sheet_Open({ title: Str_Of(it.t), subtitle: Str_Of(it.a), items: items }, "musicItem", { it: it, key: NuA_KeyOf(Str_Of(m.musicFor)) })
 end sub
 
 function Music_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 5) <> "music" then return false
-    if choice = "play"
-        Music_Play({ act: "play", songs: [data], index: 0, radio: true })
+    if not Music_IsCurrent()
+        Music_ProfileCheck()
+        return true
+    end if
+    if handler = "musicItem"
+        if (data.it.own = true or choice = "heart" or choice = "lists") and data.key <> NuA_KeyOf(Str_Of(m.musicFor))
+            focusCurrent()
+            return true
+        end if
+        data = data.it
+    end if
+    if handler = "musicRating"
+        if choice = "like" or choice = "removelike" then Music_AccountDo(choice, data.it, "", { key: data.key })
+    else if handler = "musicLists"
+        if choice = "new"
+            m.musicNewList = { id: data.id, key: data.key }
+            showKeyboard("musicList", L("Nueva lista de reproducción"), "", {})
+            return true
+        end if
+        for each one in data.lists
+            if one.id = choice
+                act = "add"
+                if one.has then act = "remove"
+                Music_AccountDo(act, { id: data.id }, "", { key: data.key, list: one.id })
+                exit for
+            end if
+        end for
+    else if choice = "heart"
+        focusCurrent()
+        Music_Rate(data)
+        return true
+    else if choice = "lists"
+        focusCurrent()
+        Music_AccountDo("lists", data, "picker")
+        return true
+    else if choice = "play"
+        Music_Play({ act: "play", songs: [data], index: 0, radio: true, account: Music_ItemAccount(data) })
     else if choice = "after" or choice = "last"
         Music_Player()
-        m.musicPlayer.callFunc("MuP_Do", { act: "add", item: data, after: choice = "after" })
-        Toast_Show(L("Agregada a la lista que suena."))
+        added = m.musicPlayer.callFunc("MuP_Do", { act: "add", item: data, after: choice = "after", account: Music_ItemAccount(data) })
+        if added = true then Toast_Show(L("Agregada a la lista que suena."))
     else if choice = "artist" or choice = "album" or choice = "open"
         it = data
         if choice = "artist" then it = Mu_Item("artist", data.ai, data.a)
@@ -238,7 +317,7 @@ sub Music_Section(rows as object)
     p = MuSt_Prefs()
     on = Bool_Of(p.on, false)
     rows.Push(Set_Header(L("Música")))
-    rows.Push(Set_Toggle("music:on", L("Mostrar Música en el menú"), L("YouTube Music sin cuenta. Sigue sonando mientras miras la app; un video, un canal o un tráiler la pausa."), on))
+    rows.Push(Set_Toggle("music:on", L("Mostrar Música en el menú"), L("YouTube Music. Con tu cuenta de NuTube, también tu biblioteca. Sigue sonando mientras miras la app; un video, un canal o un tráiler la pausa."), on))
     if not on then return
     rows.Push(Set_Toggle("music:autoplay", L("Seguir con canciones parecidas"), L("Cuando la lista termina."), Bool_Of(p.autoplay, true)))
     rows.Push(Set_Toggle("music:history", L("Guardar lo que escuchas"), L("Solo en este Roku y para este perfil. Aparece en el inicio de Música."), Bool_Of(p.history, true)))

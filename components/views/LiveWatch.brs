@@ -205,7 +205,9 @@ sub Watch_Start()
     m.watchMsg.text = ""
     Screen_Apply(m.video, Screen_Mode("live"), false)
     m.barAt = invalid
-    if c.k <> m.playingKey or m.video.content = invalid
+    ' A preview that failed is tried again here, where backups and the message show.
+    failed = Bool_Of(m.hadError, false) or m.previewHint.visible
+    if c.k <> m.playingKey or m.video.content = invalid or failed
         Live_PlayChannel(c, false)
     else if m.video.hasField("mute")
         m.video.mute = false

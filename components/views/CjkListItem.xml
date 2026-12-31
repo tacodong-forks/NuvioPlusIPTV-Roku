@@ -9,6 +9,7 @@
         <field id="itemHasFocus" type="boolean" onChange="paint" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/CjkListItem.brs" />
     <children>
         <Label id="label" translation="[20,0]" vertAlign="center" maxLines="1" font="font:MediumSystemFont" />

@@ -3,6 +3,11 @@ sub init()
 end sub
 
 sub readPage()
+    if m.top.groupsProfile <> ""
+        m.vodTaskPid = m.top.groupsProfile
+        m.top.result = { pid: m.vodTaskPid, groups: Vod_Catalogs({}) }
+        return
+    end if
     limit = BrowseVod_Limit()
     if m.top.query = ""
         group = Vod_Group(m.top.gid)

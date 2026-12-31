@@ -156,6 +156,14 @@ sub onNuTubeEvent()
 end sub
 
 function NuTube_Keyboard(kind as string, text as string) as boolean
+    if kind = "musicList"
+        if m.musicNewList <> invalid and text.Trim() <> ""
+            data = m.musicNewList
+            Music_AccountDo("newlist", { id: data.id }, "", { key: data.key, title: text.Trim() })
+        end if
+        m.musicNewList = invalid
+        return true
+    end if
     if kind = "nutubeList"
         if text.Trim() <> "" then NuTube_Do({ act: "newlist", id: Str_Of(m.nutubeVideo), title: text.Trim() }, m.nutubeListKey)
         return true
@@ -224,6 +232,7 @@ end sub
 sub NuTube_AccountChanged()
     if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "account" })
     NuTube_LoadSubs()
+    Music_AccountChanged()
     refreshSettings()
 end sub
 
@@ -360,16 +369,18 @@ sub NuTube_Block(it as object)
     if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
 end sub
 
-sub NuTube_ListsSheet(r as object)
+sub NuTube_ListsSheet(r as object, handler = "nutubeLists" as string)
     items = []
     for each one in r.lists
         items.Push({ id: one.id, label: one.t, checked: one.has })
     end for
     items.Push({ id: "new", label: L("Nueva lista de reproducción") })
     items.Push({ id: "close", label: L("Cerrar") })
-    m.nutubeVideo = r.id
-    m.nutubeListKey = m.nutubeAsked.key
-    Sheet_Open({ title: L("Guardar en una lista"), items: items }, "nutubeLists", r)
+    if handler = "nutubeLists"
+        m.nutubeVideo = r.id
+        m.nutubeListKey = m.nutubeAsked.key
+    end if
+    Sheet_Open({ title: L("Guardar en una lista"), items: items }, handler, r)
 end sub
 
 function NuTube_Subscribed(id as string) as boolean

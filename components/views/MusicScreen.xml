@@ -15,8 +15,10 @@
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/MusicBrowseUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/MusicScreen.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
@@ -65,6 +67,7 @@
             <Poster id="chipSign" width="28" height="28" uri="pkg:/images/ic_eq.png" />
         </Group>
         <Group id="bar" />
+        <Label id="sectionTitle" visible="false" translation="[160,118]" width="1620" maxLines="1" color="0xFFFFFFFF" />
         <Label id="status" translation="[300,520]" width="1320" horizAlign="center" wrap="true" color="0x9A9AA6FF" font="font:MediumSystemFont" />
         <NuTubeFind id="find" visible="false" />
         <Animation id="slide" duration="0.22" easeFunction="outQuad" optional="true">

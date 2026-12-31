@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/TrailerPlayback.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/ExpandedCard.brs" />
     <children>
         <MaskGroup id="mask" maskUri="pkg:/images/mask_expanded.png" maskSize="[532,300]">

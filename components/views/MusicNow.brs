@@ -1,5 +1,5 @@
 ' Now Playing: the cover with its record, the song's links, shuffle and repeat, the
-' time, the playing buttons, and under them what comes next or the song's details.
+' time, the transport, and the lyrics, queue and details tabs.
 sub init()
     for each id in ["glow", "heading", "clock", "vinyl", "coverBg", "coverNote", "coverMask", "cover", "from", "title", "links", "modes", "seek", "seekBg", "seekBar", "seekGlow", "seekDot", "now", "total", "keys", "message", "tabs", "next", "empty", "info", "spin", "tick"]
         m[id] = m.top.findNode(id)
@@ -23,13 +23,15 @@ sub init()
     m.modeList = [
         { id: "shuffle", b: Mui_Button(m.modes, "pkg:/images/ic_shuffle.png", L("Aleatorio"), 58) }
         { id: "repeat", b: Mui_Button(m.modes, "pkg:/images/ic_repeat.png", L("Repetir"), 58) }
+        { id: "heart", b: Mui_Button(m.modes, "pkg:/images/music_heart.png", L("Me gusta"), 58) }
     ]
     m.keyList = [
         { id: "previous", b: Mui_Button(m.keys, "pkg:/images/ic_prev.png", "", 76) }
         { id: "toggle", b: Mui_Button(m.keys, "pkg:/images/ic_pause.png", "", 96) }
         { id: "next", b: Mui_Button(m.keys, "pkg:/images/ic_next.png", "", 76) }
     ]
-    m.tabList = [{ id: "next", t: L("A continuación") }, { id: "info", t: L("Información") }]
+    MuN_LyricsInit()
+    m.tabList = [{ id: "lyrics", t: L("Letras") }, { id: "next", t: L("A continuación") }, { id: "info", t: L("Información") }]
     for each t in m.tabList
         t.b = Mui_Button(m.tabs, "", "", 52)
         t.b.s = 0
@@ -38,7 +40,7 @@ sub init()
         L_Label(t.b.label, t.t)
         t.b.tw = Int(t.b.label.boundingRect().width)
     end for
-    m.tab = "next"
+    m.tab = "lyrics"
     m.row = "keys"
     m.at = { links: 0, modes: 0, keys: 1, tabs: 0 }
     m.linkList = []
@@ -72,6 +74,12 @@ end sub
 
 sub onPlayer()
     p = m.top.player
+    if m.observedPlayer <> invalid
+        for each field in ["state", "at", "length"]
+            m.observedPlayer.unobserveFieldScoped(field)
+        end for
+    end if
+    m.observedPlayer = p
     if p = invalid then return
     p.observeFieldScoped("state", "onState")
     p.observeFieldScoped("at", "onAt")
@@ -81,9 +89,11 @@ sub onPlayer()
 end sub
 
 sub onState()
+    if m.top.player = invalid then return
     m.global.setField("uiAct", "MusicNow.onState")
     s = m.top.player.state
     m.state = s
+    if s.song = invalid then m.song = invalid
     if s.song <> invalid and (m.song = invalid or m.song.id <> s.song.id or m.song.p <> s.song.p) then MuN_Song(s.song)
     icon = "pkg:/images/ic_pause.png"
     if s.status <> "playing" and s.status <> "loading" then icon = "pkg:/images/ic_play.png"
@@ -157,6 +167,7 @@ sub onAt()
     if w < 8 then m.seekBar.width = 8
     m.seekDot.translation = [w - 11, -7]
     m.seekGlow.translation = [w - 20, -16]
+    if m.lyric.visible then m.lyric.positionMs = at * 1000
 end sub
 
 ' ---- What comes next, and the details ----
@@ -189,6 +200,8 @@ sub MuN_Tab()
     Cjk_Text(m.empty, Str_Glyphs(text, true))
     m.info.visible = m.tab = "info"
     if m.tab = "info" then MuN_Info()
+    MuN_LyricsTab()
+    if not m.tabs.visible and (m.row = "tabs" or m.row = "lyricAction" or m.row = "lyricRead") then m.row = "keys"
 end sub
 
 sub MuN_Info()
@@ -227,6 +240,8 @@ function MuN_Open(row as string) as boolean
         end for
         return false
     end if
+    if row = "lyricAction" then return m.lyric.visible and m.canvasButton.g.visible
+    if row = "lyricRead" then return m.lyric.visible and m.lyric.canScroll
     if row = "list" then return m.tab = "next" and m.count > 0
     return true
 end function
@@ -240,6 +255,13 @@ function MuN_Focus(unused = invalid as dynamic) as dynamic
         m.top.setFocus(true)
     end if
     MuN_Paint()
+    return invalid
+end function
+
+function MuN_Leave(unused = invalid as dynamic) as dynamic
+    MuN_LyricsStop()
+    m.top.player = invalid
+    m.tick.control = "stop"
     return invalid
 end function
 
@@ -271,8 +293,14 @@ sub MuN_Paint()
                 d.b.tw = Int(d.b.label.boundingRect().width)
             end if
         end if
+        if d.id = "heart"
+            active = m.top.rating = "liked"
+            pic = "pkg:/images/music_heart.png"
+            if active then pic = "pkg:/images/music_heart_fill.png"
+            d.b.icon.uri = pic
+        end if
         d.b.g.translation = [x, 0]
-        x = x + Mui_PaintButton(d.b, active, here and m.row = "modes" and i = m.at.modes, true) + 16
+        x = x + Mui_PaintButton(d.b, active, here and m.row = "modes" and i = m.at.modes, d.id <> "heart") + 16
     end for
     x = 0
     for i = 0 to 2
@@ -318,6 +346,7 @@ sub MuN_Paint()
     end for
     focused = here and m.row = "seek"
     m.seekGlow.visible = focused
+    MuN_LyricsPaint(here)
 end sub
 
 sub onNext()
@@ -330,7 +359,8 @@ sub onNext()
 end sub
 
 function MuN_Order() as object
-    return ["links", "modes", "seek", "keys", "tabs", "list"]
+    if m.lyricExpanded then return ["lyricAction", "lyricRead"]
+    return ["links", "modes", "seek", "keys", "tabs", "list", "lyricAction", "lyricRead"]
 end function
 
 sub MuN_Move(by as integer)
@@ -358,7 +388,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return true
     if m.global.hasField("activity") then m.global.activity = true
     if key = "back"
-        m.top.event = { action: "close" }
+        if m.lyricExpanded
+            MuN_LyricsExpand(false)
+        else if m.row = "lyricRead"
+            MuN_LyricsExitRead()
+        else
+            m.top.event = { action: "close" }
+        end if
     else if key = "options" or (key = "right" and m.row = "list")
         it = m.song
         if m.row = "list" and m.next.itemFocused >= 0 and m.next.content.getChild(m.next.itemFocused) <> invalid then it = m.next.content.getChild(m.next.itemFocused).mu
@@ -371,17 +407,26 @@ function onKeyEvent(key as string, press as boolean) as boolean
         MuN_Tell("previous")
     else if key = "replay"
         m.top.player.callFunc("MuP_Do", { act: "seekBy", by: -10 })
-    else if key = "up"
-        MuN_Move(-1)
-    else if key = "down"
-        MuN_Move(1)
+    else if key = "up" or key = "down"
+        by = 1
+        if key = "up" then by = -1
+        if m.row = "lyricRead"
+            if not m.lyric.callFunc("MuLP_Step", by) then MuN_LyricsExitRead()
+        else
+            MuN_Move(by)
+        end if
     else if key = "left" or key = "right"
         by = 1
         if key = "left" then by = -1
         if m.row = "seek"
             m.top.player.callFunc("MuP_Do", { act: "seekBy", by: by * 10 })
-        else if m.row <> "list"
-            counts = { links: m.linkList.Count(), modes: 2, keys: 3, tabs: 2 }
+        else if m.row = "lyricAction"
+            if by < 0 and not m.lyricExpanded
+                m.row = "tabs"
+                MuN_Paint()
+            end if
+        else if m.row <> "list" and m.row <> "lyricRead"
+            counts = { links: m.linkList.Count(), modes: m.modeList.Count(), keys: 3, tabs: m.tabList.Count() }
             at = m.at[m.row] + by
             if at >= 0 and at < counts[m.row] then m.at[m.row] = at
             if m.row = "links" and m.linkList[m.at.links].open = "" then m.at.links = m.at.links - by
@@ -402,10 +447,17 @@ sub MuN_Tell(act as string)
 end sub
 
 sub MuN_Press()
-    if m.row = "keys"
+    if m.row = "lyricAction"
+        if not MuN_LyricsRetry() then MuN_LyricsExpand(not m.lyricExpanded)
+    else if m.row = "keys"
         MuN_Tell(m.keyList[m.at.keys].id)
     else if m.row = "modes"
-        MuN_Tell(m.modeList[m.at.modes].id)
+        act = m.modeList[m.at.modes].id
+        if act = "heart" and m.song <> invalid
+            m.top.event = { action: "heart", item: m.song }
+        else
+            MuN_Tell(act)
+        end if
     else if m.row = "seek"
         MuN_Tell("toggle")
     else if m.row = "links"
