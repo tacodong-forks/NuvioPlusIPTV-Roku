@@ -31,7 +31,7 @@ Not released yet.
   - The app remembers the audio and subtitles you pick for a show, for its other episodes too.
 - **Music** (new, off until you turn it on in Settings): YouTube Music, with or without an account.
   - Home, Explore (moods, genres, new releases and charts), search with suggestions, and pages for albums, artists and playlists.
-  - Signed in to NuTube, your Library has your playlists, Liked Music, songs, albums and artists. You can like songs and save them to playlists. One press on Like is enough, and a message confirms it. New playlist is the first choice when saving.
+  - Signed in to NuTube, your Library has your playlists, Liked Music, songs, albums and artists. You can like songs and save them to playlists. One press on Like is enough, and a message confirms it. New playlist is the first choice when saving, and playlists that have the song already show a check mark, also right after you save it.
   - Now Playing has the cover with its record, lyrics that follow the song (from LRCLIB or YouTube Music, also full screen), seeking, shuffle, repeat and what comes next. Similar songs follow when the list ends. Lyrics in Korean or Japanese can't be shown on a Roku, nor in Chinese on Lite.
   - It keeps playing while you look around the app: the remote's play button pauses it anywhere, and a video, a channel or a trailer pauses it too. Right on a song shows more choices, because Roku keeps `*` for itself while music plays. It stops when you leave the app or change profile.
 - **Trailers** play from YouTube, in up to 1080p, and music goes on where it was afterwards.

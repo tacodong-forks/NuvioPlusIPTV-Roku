@@ -560,6 +560,10 @@ function NuT_OwnMore(p as object) as object
     return out
 end function
 
+sub NuT_Saved(p as object, list as string, has as boolean)
+    if list <> "" then m.global.nutubeSaved = NuA_Remember(m.global.nutubeSaved, Str_Of(p.key), list, Str_Of(p.id), has, NuT_Now())
+end sub
+
 ' What the account can do with a video, channel or playlist.
 function NuT_Do(p as object) as object
     q = Chr(34)
@@ -591,7 +595,7 @@ function NuT_Do(p as object) as object
         if r.error = "" then NuT_Subs(Str_Of(p.key), NuA_Channels(r.json))
     else if p.act = "lists"
         r = NuT_AskOwn(p, "playlist/get_add_to_playlist", videos)
-        return { act: p.act, id: p.id, lists: NuA_Lists(r.json), error: r.error, signedOut: r.signedOut }
+        return { act: p.act, id: p.id, lists: NuA_Corrected(NuA_Lists(r.json), m.global.nutubeSaved, Str_Of(p.key), Str_Of(p.id), NuT_Now()), error: r.error, signedOut: r.signedOut }
     else if p.act = "notinterested"
         r = NuT_AskOwn(p, "get_panel", Nu_Field("panelId", "PAcontext_menu") + "," + Nu_Field("params", Str_Of(p.token)))
         if r.error = ""
@@ -602,9 +606,12 @@ function NuT_Do(p as object) as object
         r = NuT_AskOwn(p, "playlist/delete", Nu_Field("playlistId", Str_Of(p.id)))
     else if p.act = "newlist"
         r = NuT_AskOwn(p, "playlist/create", Nu_Field("title", p.title) + "," + videos)
+        if r.error = "" then NuT_Saved(p, Str_Of(Nu_At(r.json, "playlistId")), true)
     else
-        if p.act = "add" then act = Nu_Field("action", "ACTION_ADD_VIDEO") + "," + Nu_Field("addedVideoId", p.id) else act = Nu_Field("action", "ACTION_REMOVE_VIDEO_BY_VIDEO_ID") + "," + Nu_Field("removedVideoId", p.id)
+        ' Skip: a video that's there already isn't added twice.
+        if p.act = "add" then act = Nu_Field("action", "ACTION_ADD_VIDEO") + "," + Nu_Field("addedVideoId", p.id) + "," + Nu_Field("dedupeOption", "DEDUPE_OPTION_SKIP") else act = Nu_Field("action", "ACTION_REMOVE_VIDEO_BY_VIDEO_ID") + "," + Nu_Field("removedVideoId", p.id)
         r = NuT_AskOwn(p, "browse/edit_playlist", Nu_Field("playlistId", p.list) + "," + q + "actions" + q + ":[{" + act + "}]")
+        if r.error = "" then NuT_Saved(p, Str_Of(p.list), p.act = "add")
     end if
     return { act: p.act, id: p.id, error: r.error, signedOut: r.signedOut }
 end function
