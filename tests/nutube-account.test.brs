@@ -41,6 +41,13 @@ sub Main()
     ok = Check("channels", ch.Count().ToStr() + ch[0].t + Left(ch[0].id, 5), "2BUCbbb") and ok
     lists = NuA_Lists([Wrap("playlistAddToOptionRenderer", { playlistId: "PL1", title: { simpleText: "Mix" }, containsSelectedVideos: "ALL" }), Wrap("playlistAddToOptionRenderer", { playlistId: "WL", title: { simpleText: "Later" }, containsSelectedVideos: "NONE" })])
     ok = Check("lists", lists[0].has and not lists[1].has, true) and ok
+    saved = NuA_Remember("", "k", "WL", "v", true, 1798697607&)
+    saved = NuA_Remember(saved, "k", "PL1", "v", true, 1798697608&)
+    saved = NuA_Remember(saved, "k", "PL1", "v", false, 1798697609&)
+    fixed = NuA_Corrected(lists, saved, "k", "v", 1798697700&)
+    ok = Check("own changes count for more", not fixed[0].has and fixed[1].has, true) and ok
+    lists = [{ id: "PL1", has: true }]
+    ok = Check("not another video's or account's, nor old ones", NuA_Corrected(lists, saved, "k", "w", 1798697700&)[0].has and NuA_Corrected(lists, saved, "j", "v", 1798697700&)[0].has and NuA_Corrected(lists, saved, "k", "v", 1798698300&)[0].has, true) and ok
     ok = Check("name", NuA_Name([Wrap("accountItem", { accountName: { simpleText: "A" } }), Wrap("accountItem", { isSelected: true, accountName: { simpleText: "Me" } })]).name, "Me") and ok
 
     ok = Check("subscriptions of this sign-in", NuA_Subscribed("k|UC1|UC2|", "k", "UC1") and not NuA_Subscribed("k|UC1|", "k", "UC2"), true) and ok

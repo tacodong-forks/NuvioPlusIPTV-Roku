@@ -60,7 +60,7 @@ end sub
 
 ' What NuTube and Music share while the app is open.
 sub NuTube_Globals()
-    if not m.global.hasField("nutubeVisitor") then m.global.addFields({ nutubeVisitor: "", nutubePause: 0, nutubeFile: 0, nutubeLight: false, nutubeSubs: "", nutubeLang: Lang_UiCode() })
+    if not m.global.hasField("nutubeVisitor") then m.global.addFields({ nutubeVisitor: "", nutubePause: 0, nutubeFile: 0, nutubeLight: false, nutubeSaved: "", nutubeSubs: "", nutubeLang: Lang_UiCode() })
 end sub
 
 ' Puts a new screen just below another one.

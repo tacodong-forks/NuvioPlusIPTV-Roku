@@ -305,6 +305,36 @@ function NuA_Lists(reply as dynamic) as object
     return out
 end function
 
+' For some seconds after a change YouTube still answers with the old lists. So this
+' app's own changes of the last ten minutes, kept as text, count for more: [{ k: account, l: list, i: video, h: has, at }].
+function NuA_Remember(saved as dynamic, key as string, list as string, id as string, has as boolean, now as longinteger) as string
+    out = [{ k: key, l: list, i: id, h: has, at: now }]
+    for each one in NuA_Remembered(saved, now)
+        if out.Count() < 30 and not (one.k = key and one.l = list and one.i = id) then out.Push(one)
+    end for
+    return FormatJson(out)
+end function
+
+function NuA_Remembered(saved as dynamic, now as longinteger) as object
+    out = []
+    if Str_Of(saved) = "" then return out
+    for each one in ParseJson(saved)
+        if now - one.at < 600 then out.Push(one)
+    end for
+    return out
+end function
+
+function NuA_Corrected(lists as object, saved as dynamic, key as string, id as string, now as longinteger) as object
+    for each one in NuA_Remembered(saved, now)
+        if one.k = key and one.i = id
+            for each list in lists
+                if list.id = one.l then list.has = one.h
+            end for
+        end if
+    end for
+    return lists
+end function
+
 function NuA_Name(reply as dynamic) as object
     found = invalid
     for each it in Nu_All(reply, "accountItem", [])
