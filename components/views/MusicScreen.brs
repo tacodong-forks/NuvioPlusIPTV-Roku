@@ -503,6 +503,9 @@ sub MuS_Draw(keep as boolean)
     m.rows.numRows = 3
     if page.kind = "album" or page.kind = "playlist" or page.kind = "search" then m.rows.numRows = 9
     if page.kind = "artist" or page.kind = "explore" or page.kind = "library" or page.kind = "mood" then m.rows.numRows = 7
+    ' A grid that fits stays still while the focus moves across it.
+    m.rows.rowFocusAnimationStyle = "fixedFocus"
+    if page.kind = "library" or page.kind = "explore" then m.rows.rowFocusAnimationStyle = "floatingFocus"
     m.rows.content = root
     MuS_Sizes()
     m.has = root.getChildCount() > 0
