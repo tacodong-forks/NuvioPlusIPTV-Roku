@@ -105,6 +105,7 @@ sub onSportsResult(event as object)
         d.waiting = false
         d.found = r.found
         d.matched = true
+        d.noGuide = not Bool_Of(r.guide, true)
         d.matchAt = CreateObject("roDateTime").AsSeconds()
         ' The guide wasn't in yet: search again soon, now with its programs.
         if not Bool_Of(r.guide, true) then d.matchAt = d.matchAt - 570
@@ -212,6 +213,8 @@ sub Sports_View()
     message = Sf_Message(message, events)
     note = ""
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
+    ' Without the guide few channels are found: say that more may come.
+    if note = "" and Bool_Of(d.noGuide, false) and Str_Of(m.guideDone) <> Str_Of(d.pid) then note = L("Cargando guía...")
     m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, followedLeagues: followedLeagues, mine: mine, sports: sports, leagues: Sports_LeagueList(saved, follow), dayStart: today, dayEnd: tomorrow }
     Sports_GameView()
 end sub

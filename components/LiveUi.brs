@@ -75,6 +75,7 @@ sub onLiveEvent()
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.loaded, false) then Progress_Soon()
     else if action = "epg"
+        m.guideDone = Iptv_Pid()
         if Bool_Of(ev.fresh, false) then Sports_GuideIn()
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.done, false) then Progress_Soon()
