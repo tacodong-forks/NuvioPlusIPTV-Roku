@@ -1,71 +1,27 @@
-function Trakt_Headers(integ as object, withAuth as boolean) as object
-    h = { "trakt-api-version": "2", "trakt-api-key": Key_TraktId(integ) }
-    if withAuth and integ.traktToken <> "" then h["Authorization"] = "Bearer " + integ.traktToken
-    return h
-end function
-
 function Trakt_Code() as object
     integ = St_Integrations()
-    if Key_TraktId(integ) = "" or Key_TraktSecret(integ) = "" then return { ok: false, error: L("Trakt no está disponible en esta versión del canal.") }
-    r = Http_Request("POST", "https://api.trakt.tv/oauth/device/code", Trakt_Headers(integ, false), { client_id: Key_TraktId(integ) }, 15000)
+    if Key_TraktId(integ) = "" then return { ok: false, error: L("Trakt no está disponible en esta versión del canal.") }
+    r = Http_Request("POST", "https://auth.trakt.tv/oauth/device/code", Trakt_Headers(integ, false), { client_id: Key_TraktId(integ) }, 15000)
     if r.code <> 200 or type(r.json) <> "roAssociativeArray" then return { ok: false, error: L("Trakt respondió con error ") + r.code.ToStr() + "." }
     return { ok: true, userCode: Str_Of(r.json.user_code), deviceCode: Str_Of(r.json.device_code), url: Str_Of(r.json.verification_url), interval: ToInt(r.json.interval, 5), expires: ToInt(r.json.expires_in, 600) }
 end function
 
 function Trakt_Poll(deviceCode as string) as object
     integ = St_Integrations()
-    body = { code: deviceCode, client_id: Key_TraktId(integ), client_secret: Key_TraktSecret(integ) }
-    r = Http_Request("POST", "https://api.trakt.tv/oauth/device/token", Trakt_Headers(integ, false), body, 15000)
-    if r.code = 200 and type(r.json) = "roAssociativeArray"
-        integ.traktToken = Str_Of(r.json.access_token)
-        integ.traktRefresh = Str_Of(r.json.refresh_token)
-        St_SaveIntegrations(integ)
+    pid = St_ActiveProfile().id
+    body = Trakt_Body(integ, { code: deviceCode })
+    r = Http_Request("POST", "https://auth.trakt.tv/oauth/device/token", Trakt_Headers(integ, false), body, 15000)
+    state = Trakt_PollState(r.code)
+    if state = "approved" and type(r.json) = "roAssociativeArray" and Str_Of(r.json.access_token) <> ""
+        Tok_Put(pid, integ, Trakt_Keep(r.json, ""))
         me = Http_Request("GET", "https://api.trakt.tv/users/settings", Trakt_Headers(integ, true), invalid, 10000)
         if type(me.json) = "roAssociativeArray" and type(me.json.user) = "roAssociativeArray"
-            integ.traktUser = Str_Of(me.json.user.username)
-            St_SaveIntegrations(integ)
+            Tok_Put(pid, integ, { traktUser: Str_Of(me.json.user.username) })
         end if
         return { ok: true, status: "approved" }
     end if
-    if r.code = 400 then return { ok: true, status: "pending" }
-    if r.code = 429 then return { ok: true, status: "slow" }
+    if state = "pending" or state = "slow" then return { ok: true, status: state }
     return { ok: false, status: "failed", error: L("El código expiró o fue rechazado.") }
-end function
-
-function Simkl_Url(path as string, integ as object) as string
-    sep = "?"
-    if Instr(1, path, "?") > 0 then sep = "&"
-    return "https://api.simkl.com" + path + sep + "client_id=" + Key_SimklId(integ) + "&app-name=nuviotv-roku&app-version=2.1"
-end function
-
-function Simkl_Pin() as object
-    integ = St_Integrations()
-    if Key_SimklId(integ) = "" then return { ok: false, error: L("Simkl no está disponible en esta versión del canal.") }
-    r = Http_Request("GET", Simkl_Url("/oauth/pin", integ), {}, invalid, 15000)
-    if r.code <> 200 or type(r.json) <> "roAssociativeArray" then return { ok: false, error: L("Simkl respondió con error ") + r.code.ToStr() + "." }
-    url = Str_Of(r.json.verification_url)
-    if url = "" then url = Str_Of(r.json.verification_uri)
-    return { ok: true, userCode: Str_Of(r.json.user_code), url: url, interval: ToInt(r.json.interval, 5), expires: ToInt(r.json.expires_in, 900) }
-end function
-
-function Simkl_Poll(userCode as string) as object
-    integ = St_Integrations()
-    r = Http_Request("GET", Simkl_Url("/oauth/pin/" + userCode, integ), {}, invalid, 15000)
-    if type(r.json) = "roAssociativeArray"
-        token = Str_Of(r.json.access_token)
-        if token <> ""
-            integ.simklToken = token
-            St_SaveIntegrations(integ)
-            me = Http_Request("POST", Simkl_Url("/users/settings", integ), { Authorization: "Bearer " + token }, {}, 10000)
-            if type(me.json) = "roAssociativeArray" and type(me.json.user) = "roAssociativeArray"
-                integ.simklUser = Str_Of(me.json.user.name)
-                St_SaveIntegrations(integ)
-            end if
-            return { ok: true, status: "approved" }
-        end if
-        return { ok: true, status: "pending" }
-    end if
-    return { ok: true, status: "pending" }
 end function
 
 sub Scrobble_Send(action as string, p as object)
@@ -86,10 +42,10 @@ sub Scrobble_Send(action as string, p as object)
         body.movie = { ids: { imdb: imdb } }
     end if
     if integ.traktToken <> ""
-        Http_Request("POST", "https://api.trakt.tv/scrobble/" + action, Trakt_Headers(integ, true), body, 10000)
+        Trakt_Send("POST", "/scrobble/" + action, integ, body)
     end if
     if integ.simklToken <> ""
-        Http_Request("POST", Simkl_Url("/scrobble/" + action, integ), { Authorization: "Bearer " + integ.simklToken }, body, 10000)
+        Simkl_Send("POST", "/scrobble/" + action + "?min_progress=" + Track_Threshold(integ.simklWatched).ToStr(), integ, body)
     end if
     if Str_Of(integ.mdbAccess) <> "" or Str_Of(integ.mdbRefresh) <> ""
         token = Mdb_Token(integ)
@@ -100,7 +56,7 @@ sub Scrobble_Send(action as string, p as object)
             else
                 mdb.movie = { ids: { imdb: imdb } }
             end if
-            Http_Request("POST", "https://api.mdblist.com/scrobble/" + action, { Authorization: "Bearer " + token }, mdb, 10000)
+            Http_Request("POST", "https://api.mdblist.com/v2/scrobble/" + action + "?min_progress=" + Track_Threshold(integ.mdbWatched).ToStr(), { Authorization: "Bearer " + token }, mdb, 10000)
         end if
     end if
 end sub

@@ -16,9 +16,9 @@ sub execute()
     else if mode = "mdbPoll"
         result = Mdb_Poll(Str_Of(p.deviceCode))
     else if mode = "simklPin"
-        result = Simkl_Pin()
+        result = Simkl_Code()
     else if mode = "simklPoll"
-        result = Simkl_Poll(Str_Of(p.userCode))
+        result = Simkl_Poll(Str_Of(p.deviceCode))
     else if mode = "rateLoad"
         result = Rate_Load(Bool_Of(p.force, false))
     else if mode = "rateSend"
@@ -40,7 +40,11 @@ sub execute()
         result = { ok: false }
         if St_Integrations().nuvioAccess <> "" then result = Nuvio_ProgressRefresh()
         tracked = Track_Refresh()
+        if type(St_ReadFile("trackops_" + St_ActiveProfile().id)) = "roArray" then Watch_Push()
         if Bool_Of(tracked.ok, false) then result = { ok: true }
+    else if mode = "trackSync"
+        Watch_Push()
+        result = Track_Refresh(true)
     else if mode = "debTbStart"
         result = Deb_TorboxStart()
     else if mode = "debTbPoll"

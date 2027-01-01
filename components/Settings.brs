@@ -514,32 +514,7 @@ function Settings_Model() as object
     trailers.rows.Push(Set_Row("trailerDelay", L("Espera del tráiler"), "", Set_Seconds(ToInt(Set_Pref(prefs, defaults, "trailerDelay"), 7))))
 
     tracking = { id: "tracking", label: L("Seguimiento"), subtitle: L("Conecta proveedores de seguimiento para registrar lo que ves"), rows: [] }
-    traktValue = L("Conectar")
-    if integ.traktToken <> ""
-        traktValue = integ.traktUser
-        if traktValue = "" then traktValue = L("Conectado")
-    end if
-    tracking.rows.Push(Set_Row("trakt", "Trakt", L("Vincula tu cuenta de Trakt con un código."), traktValue))
-    simklValue = L("Conectar")
-    if integ.simklToken <> ""
-        simklValue = integ.simklUser
-        if simklValue = "" then simklValue = L("Conectado")
-    end if
-    tracking.rows.Push(Set_Row("simkl", "Simkl", L("Vincula tu cuenta de Simkl con un código."), simklValue))
-    accDesc = L("Conecta tu cuenta con un código QR, como en Nuvio. Con la cuenta no hace falta la clave.")
-    if Str_Of(integ.mdbLast) <> "" then accDesc = accDesc + chr(10) + L("Última respuesta de MDBList: ") + integ.mdbLast
-    tracking.rows.Push(Set_Row("mdbAccount", "MDBList", accDesc, mdbAccount))
-    tracking.rows.Push(Set_Toggle("scrobble", L("Registrar lo que veo"), L("Envía inicio, pausa y fin de cada título."), integ.scrobble))
-    tracking.rows.Push(Set_Header(L("Fuentes")))
-    tracking.rows.Push(Set_Row("cwSource", L("Seguir viendo desde"), L("De dónde sale la fila Seguir viendo. Trakt, MDBList y Simkl aparecen cuando conectas su cuenta."), Track_SourceName(Track_Pick(integ, "cw"))))
-    tracking.rows.Push(Set_Row("libSource", L("Biblioteca desde"), L("De dónde salen las listas de la biblioteca. Con Trakt o MDBList, agregar a Mi lista guarda en su watchlist."), Track_SourceName(Track_Pick(integ, "lib"))))
-    tracking.rows.Push(Set_Row("rateSource", L("Calificaciones"), L("Dónde se guardan y de dónde se muestran tus calificaciones. Califica desde la ficha de cada título."), Rate_Name(Rate_Source(integ))))
-    moreNames = { tmdb: "TMDB", trakt: "Trakt", simkl: "Simkl" }
-    moreName = moreNames[Str_Of(St_Pref("moreSource"))]
-    if moreName = invalid then moreName = "TMDB"
-    tracking.rows.Push(Set_Row("moreSource", L("Fuente de Más como esto"), L("De dónde salen las recomendaciones en la ficha y al terminar de ver algo."), moreName))
-    tracking.rows.Push(Set_Toggle("traktComments", L("Comentarios de Trakt"), L("Muestra comentarios de Trakt en la ficha."), Bool_Of(integ.traktComments, true)))
-    tracking.rows.Push(Set_Toggle("traktTranslate", L("Traducir comentarios"), L("Traduce al idioma del canal los comentarios que están en otro idioma."), Bool_Of(integ.traktTranslate, true)))
+    TrackSet_Rows(tracking, integ, mdbAccount)
 
     advanced = { id: "advanced", label: L("Avanzado"), subtitle: L("Rendimiento, navegación, caché y diagnósticos"), rows: [] }
     cornerNames = { auto: L("Automático"), full: L("Normal"), hd: L("Pantalla HD"), off: L("Tapar esquinas") }
@@ -835,7 +810,9 @@ sub onSettingsEvent()
         m.metaCache = {}
         refreshSettings()
     else if row = "mdbAccount"
-        if (Str_Of(integ.mdbRefresh) <> "" or Str_Of(integ.mdbAccess) <> "")
+        if Tracking_Missing("mdblist", integ)
+            return
+        else if (Str_Of(integ.mdbRefresh) <> "" or Str_Of(integ.mdbAccess) <> "")
             Tracking_Connected("mdblist", Str_Of(integ.mdbUser))
         else
             startLogin("mdblist")
@@ -932,13 +909,17 @@ sub onSettingsEvent()
     else if row = "customPoster"
         showKeyboard("customPoster", L("Patrón del póster (vacío para quitarlo)"), Str_Of(St_Pref("customPoster")), {})
     else if row = "trakt"
-        if integ.traktToken <> ""
+        if Tracking_Missing("trakt", integ)
+            return
+        else if integ.traktToken <> ""
             Tracking_Connected("trakt", Str_Of(integ.traktUser))
         else
             startLogin("trakt")
         end if
     else if row = "simkl"
-        if integ.simklToken <> ""
+        if Tracking_Missing("simkl", integ)
+            return
+        else if integ.simklToken <> ""
             Tracking_Connected("simkl", Str_Of(integ.simklUser))
         else
             startLogin("simkl")
@@ -982,6 +963,8 @@ sub onSettingsEvent()
         if cur = "" then cur = "tmdb"
         items = [{ id: "tmdb", label: "TMDB", desc: L("Recomendaciones de TMDB. Necesita tu clave de TMDB."), checked: cur = "tmdb" }, { id: "trakt", label: "Trakt", desc: L("Títulos relacionados de Trakt."), checked: cur = "trakt" }, { id: "simkl", label: "Simkl", desc: L("Recomendaciones de la comunidad de Simkl."), checked: cur = "simkl" }]
         Sheet_Open({ title: L("Fuente de Más como esto"), items: items }, "moreSource", invalid)
+    else if row = "traktWindow" or row = "simklWatched" or row = "mdbWatched" or row = "mdbLists"
+        TrackSet_Open(row, integ)
     else if row = "traktTranslate"
         integ["traktTranslate"] = not Bool_Of(integ.traktTranslate, true)
         St_SaveIntegrations(integ)
@@ -1008,6 +991,7 @@ sub startLogin(service as string)
     if service = "trakt" or service = "simkl" or service = "mdblist" or service = "torbox" or service = "plex"
         names = { trakt: "Trakt", simkl: "Simkl", mdblist: "MDBList", torbox: "TorBox", plex: "Plex" }
         m.login.dialog = true
+        m.trackAuth.retry = false
         m.trackAuth.info = { service: service }
         m.trackAuth.status = L("Iniciando la conexión con {p}...").Replace("{p}", names[service])
         m.trackAuth.visible = true
@@ -1032,6 +1016,7 @@ sub onLoginStarted(event as object)
     if Bool_Of(m.login.dialog, false)
         if not Bool_Of(r.ok, false)
             m.trackAuth.status = Str_Of(r.error)
+            m.trackAuth.retry = true
             return
         end if
     else if not Bool_Of(r.ok, false)
@@ -1117,6 +1102,7 @@ sub onLoginPolled(event as object)
     end if
     if status = "failed" and Bool_Of(m.login.dialog, false)
         m.trackAuth.status = Str_Of(r.error)
+        m.trackAuth.retry = true
         m.loginTimer.control = "stop"
         return
     end if
@@ -1245,46 +1231,16 @@ sub onTrackAuthEvent()
         focusCurrent()
         return
     end if
+    service = ""
+    if m.login <> invalid then service = Str_Of(m.login.service)
     TrackAuth_Hide()
     m.loginTask = invalid
     cancelLogin()
+    if Str_Of(ev.type) = "retry" and service <> ""
+        startLogin(service)
+        return
+    end if
     focusCurrent()
-end sub
-
-sub Tracking_Connected(service as string, user as string)
-    names = { trakt: "Trakt", simkl: "Simkl", mdblist: "MDBList" }
-    if user = "" then user = names[service]
-    text = L("Conectado como {u}").Replace("{u}", user) + chr(10)
-    if service = "mdblist"
-        text = text + L("Las calificaciones y las listas de MDBList usan tu cuenta.")
-    else if service = "trakt"
-        text = text + L("Sincroniza tu lista de seguimiento, progreso, seguir viendo, scrobbles y listas personales con Trakt.")
-    else
-        text = text + L("Conecta Simkl para sincronizar listas, historial, progreso de reproducción y scrobbles.")
-    end if
-    items = [{ id: service, label: L("Desconectar"), danger: true }, { id: "close", label: L("Cerrar") }]
-    Sheet_Open({ title: names[service], subtitle: text, items: items, focus: 1 }, "tracking", invalid)
-end sub
-
-sub Tracking_Disconnect(service as string)
-    integ = St_Integrations()
-    if service = "trakt"
-        integ.traktToken = ""
-        integ.traktRefresh = ""
-        integ.traktUser = ""
-    else if service = "simkl"
-        integ.simklToken = ""
-        integ.simklUser = ""
-    else if service = "mdblist"
-        integ["mdbAccess"] = ""
-        integ["mdbRefresh"] = ""
-        integ["mdbExpires"] = 0
-        integ["mdbUser"] = ""
-        if integ.mdbKey = "" then integ["mdbEnabled"] = false
-        m.metaCache = {}
-    end if
-    St_SaveIntegrations(integ)
-    refreshSettings()
 end sub
 
 sub UiLang_Apply(choice as string)
@@ -1317,7 +1273,7 @@ function Track_Options(integ as object, which as string) as object
     if which = "lib" then out = ["local"]
     if Str_Of(integ.traktToken) <> "" then out.Push("trakt")
     if Str_Of(integ.mdbAccess) <> "" or Str_Of(integ.mdbRefresh) <> "" then out.Push("mdblist")
-    if which = "cw" and Str_Of(integ.simklToken) <> "" then out.Push("simkl")
+    if Str_Of(integ.simklToken) <> "" then out.Push("simkl")
     return out
 end function
 

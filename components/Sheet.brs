@@ -66,8 +66,7 @@ sub onSheetChosen()
     else if handler = "rate"
         Rate_Choose(choice, data)
     else if handler = "tracking"
-        if choice = "trakt" or choice = "simkl" or choice = "mdblist" then Tracking_Disconnect(choice)
-        focusCurrent()
+        Tracking_Chosen(choice, data)
     else if handler = "langPick"
         if choice <> "" and data <> invalid
             St_SetPref(data.pref, choice)

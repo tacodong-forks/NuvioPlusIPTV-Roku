@@ -17,7 +17,10 @@ const KEYS = {
   Config_MdbClientId: "MDBLIST_CLIENT_ID"
 };
 // Ours, in components/ForkConfig.brs.
-export const FORK_KEYS = { Config_SetupSyncUrl: "LIVETV_SYNC_URL" };
+export const FORK_KEYS = { Config_SetupSyncUrl: "LIVETV_SYNC_URL", Config_TraktRedirect: "TRAKT_REDIRECT_URI" };
+
+// Not needed: a Trakt app registered for apps like ours has no secret.
+const OPTIONAL = ["TRAKT_CLIENT_SECRET", "TRAKT_REDIRECT_URI"];
 
 export function mergeManifest(text, values) {
   const left = { ...values };
@@ -83,6 +86,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     execFileSync("zip", ["-qrX", zip, "."], { cwd: folder });
     console.log(zip);
   }
-  const missing = Object.values({ ...KEYS, ...FORK_KEYS }).filter((key) => !properties[key]);
+  const missing = Object.values({ ...KEYS, ...FORK_KEYS }).filter((key) => !properties[key] && !OPTIONAL.includes(key));
   if (missing.length) console.log(`Built without: ${missing.join(", ")}`);
 }

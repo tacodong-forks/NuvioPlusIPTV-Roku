@@ -1,31 +1,3 @@
-function Trakt_Get(path as string, integ as object) as object
-    url = "https://api.trakt.tv" + path
-    r = Http_Request("GET", url, Trakt_Headers(integ, true), invalid, 20000)
-    if r.code = 401 and Trakt_Renew(integ) then r = Http_Request("GET", url, Trakt_Headers(integ, true), invalid, 20000)
-    return r
-end function
-
-function Trakt_Send(method as string, path as string, integ as object, body as dynamic) as object
-    url = "https://api.trakt.tv" + path
-    r = Http_Request(method, url, Trakt_Headers(integ, true), body, 15000)
-    if r.code = 401 and Trakt_Renew(integ) then r = Http_Request(method, url, Trakt_Headers(integ, true), body, 15000)
-    return r
-end function
-
-function Trakt_Renew(integ as object) as boolean
-    if Str_Of(integ.traktRefresh) = "" or Key_TraktSecret(integ) = "" then return false
-    body = { refresh_token: integ.traktRefresh, client_id: Key_TraktId(integ), client_secret: Key_TraktSecret(integ), redirect_uri: "urn:ietf:wg:oauth:2.0:oob", grant_type: "refresh_token" }
-    r = Http_Request("POST", "https://api.trakt.tv/oauth/token", Trakt_Headers(integ, false), body, 15000)
-    if r.code <> 200 or type(r.json) <> "roAssociativeArray" or Str_Of(r.json.access_token) = "" then return false
-    fresh = St_Integrations()
-    for each target in [integ, fresh]
-        target["traktToken"] = Str_Of(r.json.access_token)
-        if Str_Of(r.json.refresh_token) <> "" then target["traktRefresh"] = Str_Of(r.json.refresh_token)
-    end for
-    St_SaveIntegrations(fresh)
-    return true
-end function
-
 function Mdb_Send(method as string, path as string, integ as object, body as dynamic) as object
     url = "https://api.mdblist.com" + path
     token = Mdb_Token(integ)
@@ -44,10 +16,6 @@ function Mdb_Read(path as string, integ as object) as object
         if r.code <> 401 then return r
     end if
     return Mdb_Get(path, integ, 20000)
-end function
-
-function Simkl_Get(path as string, integ as object) as object
-    return Http_Request("GET", Simkl_Url(path, integ), { Authorization: "Bearer " + Str_Of(integ.simklToken) }, invalid, 20000)
 end function
 
 function Track_Time(text as string) as integer
@@ -215,6 +183,7 @@ end sub
 
 function Track_LibraryRows(source as string, integ as object) as dynamic
     rows = []
+    if source = "simkl" then return Simkl_LibraryRows(integ)
     if source = "trakt"
         r = Trakt_Get("/sync/watchlist?extended=full,images&sort_by=added&sort_how=desc", integ)
         if type(r.json) <> "roArray" then return invalid
@@ -241,9 +210,20 @@ function Track_LibraryRows(source as string, integ as object) as dynamic
         found = lists.json
         if type(found) = "roAssociativeArray" and type(found.lists) = "roArray" then found = found.lists
         if type(found) = "roArray"
+            names = []
+            for each lst in found
+                if type(lst) = "roAssociativeArray" and Str_Any(lst.id) <> "" then names.Push({ id: Str_Any(lst.id), name: Str_Of(lst.name) })
+            end for
+            St_WriteFile("mdblists_" + St_ActiveProfile().id, names)
+            hidden = {}
+            if type(integ.mdbHidden) = "roArray"
+                for each id in integ.mdbHidden
+                    hidden[Str_Of(id)] = true
+                end for
+            end if
             for each lst in found
                 if rows.Count() >= 7 then exit for
-                if type(lst) = "roAssociativeArray" and Str_Any(lst.id) <> ""
+                if type(lst) = "roAssociativeArray" and Str_Any(lst.id) <> "" and not hidden.DoesExist(Str_Any(lst.id))
                     got = Mdb_Read("/lists/" + Str_Any(lst.id) + "/items?limit=200&unified=true", integ)
                     li = Track_MdbItems(got.json)
                     if li <> invalid then rows.Push({ key: "list:" + Str_Any(lst.id), title: Str_Of(lst.name), items: li })
@@ -357,7 +337,9 @@ sub Track_ApplyOps(source as string, integ as object, pid as string)
                 done = true
             else if Str_Of(op.op) = "add" or Str_Of(op.op) = "remove"
                 body = {}
-                body[t.bucket] = [{ ids: t.ids }]
+                item = { ids: t.ids }
+                if source = "simkl" and op.op = "add" then item["to"] = "plantowatch"
+                body[t.bucket] = [item]
                 path = "/sync/watchlist"
                 if source = "mdblist" then path = "/watchlist/items"
                 if op.op = "add"
@@ -365,7 +347,10 @@ sub Track_ApplyOps(source as string, integ as object, pid as string)
                 else
                     path = path + "/remove"
                 end if
+                if source = "simkl" and op.op = "add" then path = "/sync/add-to-list"
+                if source = "simkl" and op.op = "remove" then path = "/sync/history/remove"
                 r = invalid
+                if source = "simkl" then r = Simkl_Send("POST", path, integ, body)
                 if source = "trakt" then r = Trakt_Send("POST", path, integ, body)
                 if source = "mdblist" then r = Mdb_Send("POST", path, integ, body)
                 if r = invalid then r = { code: 400 }
@@ -379,7 +364,7 @@ sub Track_ApplyOps(source as string, integ as object, pid as string)
                     r = invalid
                     if source = "trakt" then r = Trakt_Send("DELETE", "/sync/playback/" + rid, integ, invalid)
                     if source = "mdblist" then r = Mdb_Send("DELETE", "/sync/playback/" + rid, integ, invalid)
-                    if source = "simkl" then r = Http_Request("DELETE", Simkl_Url("/sync/playback/" + rid, integ), { Authorization: "Bearer " + Str_Of(integ.simklToken) }, invalid, 15000)
+                    if source = "simkl" then r = Simkl_Send("DELETE", "/sync/playback/" + rid, integ, invalid)
                     if r = invalid then r = { code: 404 }
                     done = (r.code >= 200 and r.code < 300) or r.code = 404
                 end if
@@ -392,7 +377,7 @@ sub Track_ApplyOps(source as string, integ as object, pid as string)
     St_WriteFile("tops_" + pid, pending)
 end sub
 
-function Track_Refresh() as object
+function Track_Refresh(force = false as boolean) as object
     integ = St_Integrations()
     p = St_ActiveProfile()
     if p = invalid then return { ok: false }
@@ -403,22 +388,31 @@ function Track_Refresh() as object
     if cw <> "" then Track_ApplyOps(cw, integ, pid)
     if lib <> "" and lib <> cw then Track_ApplyOps(lib, integ, pid)
     changed = false
+    ' Simkl asks apps to look at most every 15 minutes.
+    if not force
+        if cw = "simkl" and Track_Recent("tprogress_" + pid, "simkl") then cw = ""
+        if lib = "simkl" and Track_Recent("tlib_" + pid, "simkl") then lib = ""
+    end if
     if cw <> ""
         list = Track_Playback(cw, integ)
         if list <> invalid
             drops = St_ReadFile("tdrop_" + pid)
             if type(drops) <> "roAssociativeArray" then drops = {}
             kept = []
+            cutoff = 0
+            if cw = "trakt" then cutoff = Track_Cutoff(integ.traktWindow, St_Now())
             busy = {}
             for each e in list
-                if not drops.DoesExist(e.metaId) or ToInt(drops[e.metaId], 0) < ToInt(e.updated, 0)
+                if ToInt(e.updated, 0) < cutoff
+                    busy[e.metaId] = true
+                else if not drops.DoesExist(e.metaId) or ToInt(drops[e.metaId], 0) < ToInt(e.updated, 0)
                     kept.Push(e)
                     busy[e.metaId] = true
                 end if
             end for
             history = Track_History(cw, integ)
             for each nu in NextUp_Fresh(history, busy)
-                if not drops.DoesExist(nu.metaId) or ToInt(drops[nu.metaId], 0) < ToInt(nu.updated, 0) then kept.Push(nu)
+                if ToInt(nu.updated, 0) >= cutoff and (not drops.DoesExist(nu.metaId) or ToInt(drops[nu.metaId], 0) < ToInt(nu.updated, 0)) then kept.Push(nu)
             end for
             kept.SortBy("updated", "r")
             while kept.Count() > 20
@@ -436,4 +430,59 @@ function Track_Refresh() as object
         end if
     end if
     return { ok: changed }
+end function
+
+function Track_Recent(name as string, source as string) as boolean
+    cache = St_ReadFile(name)
+    if type(cache) <> "roAssociativeArray" or Str_Of(cache.source) <> source then return false
+    age = St_Now() - ToInt(cache.at, 0)
+    return age >= 0 and age < 900
+end function
+
+' Simkl's lists, in Android TV's order. "Plan to watch" is the one My List adds to.
+function Simkl_Rows(answers as object) as object
+    names = [["plantowatch", L("Por ver")], ["watching", L("Viendo")], ["hold", L("En espera (Simkl)")], ["completed", L("Completados")], ["dropped", L("Abandonados")]]
+    byStatus = {}
+    for each n in names
+        byStatus[n[0]] = []
+    end for
+    for each bucket in ["movies", "shows", "anime"]
+        j = answers[bucket]
+        if type(j) = "roAssociativeArray" and type(j[bucket]) = "roArray"
+            for each row in j[bucket]
+                if type(row) = "roAssociativeArray"
+                    it = row.show
+                    if type(it) <> "roAssociativeArray" then it = row.movie
+                    list = byStatus[LCase(Str_Of(row.status))]
+                    if list <> invalid and list.Count() < 100 and type(it) = "roAssociativeArray"
+                        id = Track_Id(it.ids)
+                        kind = "series"
+                        if bucket = "movies" then kind = "movie"
+                        poster = ""
+                        if Str_Of(it.poster) <> "" then poster = "https://wsrv.nl/?url=https://simkl.in/posters/" + it.poster + "_m.webp&output=jpg&q=90"
+                        if Left(id, 2) = "tt" then poster = ""
+                        if id <> "" then list.Push({ id: id, kind: kind, name: Str_Of(it.title), poster: Track_Poster(id, poster) })
+                    end if
+                end if
+            end for
+        end if
+    end for
+    rows = []
+    for each n in names
+        key = "simkl:" + n[0]
+        if n[0] = "plantowatch" then key = "watchlist"
+        if key = "watchlist" or byStatus[n[0]].Count() > 0 then rows.Push({ key: key, title: n[1], items: byStatus[n[0]] })
+    end for
+    return rows
+end function
+
+function Simkl_LibraryRows(integ as object) as dynamic
+    answers = {}
+    for each bucket in ["movies", "shows", "anime"]
+        r = Simkl_Get("/sync/all-items/" + bucket, integ)
+        ' Half a library must not replace a whole one.
+        if r.code < 200 or r.code >= 300 then return invalid
+        answers[bucket] = r.json
+    end for
+    return Simkl_Rows(answers)
 end function

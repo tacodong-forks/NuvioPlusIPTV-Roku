@@ -861,10 +861,17 @@ function St_IntegDefaults() as object
         traktSecret: ""
         traktToken: ""
         traktRefresh: ""
+        traktExpires: 0
+        traktWindow: 60
         traktUser: ""
         simklClientId: ""
         simklToken: ""
         simklUser: ""
+        simklRefresh: ""
+        simklExpires: 0
+        simklWatched: 80
+        mdbWatched: 80
+        mdbHidden: []
         scrobble: true
         cwSource: "nuvio"
         libSource: "local"
@@ -890,7 +897,7 @@ function St_IntegDefaults() as object
 end function
 
 function St_IntegProfileKeys() as object
-    keys = ["mdbKey","mdbEnabled","mdbAccess","mdbRefresh","mdbExpires","mdbUser","mdbLast","mdbShow","mdbFrom","mdbDiag","traktToken","traktRefresh","traktUser","simklToken","simklUser","scrobble","cwSource","libSource","traktComments","traktTranslate","rateSource"]
+    keys = ["mdbKey","mdbEnabled","mdbAccess","mdbRefresh","mdbExpires","mdbUser","mdbLast","mdbShow","mdbFrom","mdbDiag","traktToken","traktRefresh","traktExpires","traktWindow","traktUser","simklToken","simklRefresh","simklExpires","simklWatched","mdbWatched","mdbHidden","simklUser","scrobble","cwSource","libSource","traktComments","traktTranslate","rateSource"]
     keys.Append(St_IntegCopyKeys())
     return keys
 end function
@@ -1575,6 +1582,7 @@ function Track_LibSource(integ as object) as string
     v = LCase(Str_Of(integ.libSource))
     if v = "trakt" and Str_Of(integ.traktToken) <> "" then return "trakt"
     if v = "mdblist" and (Str_Of(integ.mdbAccess) <> "" or Str_Of(integ.mdbRefresh) <> "") then return "mdblist"
+    if v = "simkl" and Str_Of(integ.simklToken) <> "" then return "simkl"
     return ""
 end function
 
@@ -1668,6 +1676,7 @@ function Track_ToggleWatchlist(source as string, entry as object) as boolean
         row = { key: "watchlist", title: "Watchlist", items: [] }
         if source = "trakt" then row.title = L("Watchlist de Trakt")
         if source = "mdblist" then row.title = L("Watchlist de MDBList")
+        if source = "simkl" then row.title = L("Por ver")
         cache.rows.Unshift(row)
     end if
     if type(row.items) <> "roArray" then row.items = []

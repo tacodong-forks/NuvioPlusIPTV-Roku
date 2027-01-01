@@ -689,7 +689,11 @@ function Folder_TraktGet(req as object, auth as boolean) as object
     for each k in req.headers
         headers[k] = req.headers[k]
     end for
-    if auth then headers["Authorization"] = "Bearer " + St_Integrations().traktToken
+    if auth
+        integ = St_Integrations()
+        if Tok_Due(integ.traktExpires, Tok_Now()) then Trakt_Renew(integ)
+        headers["Authorization"] = "Bearer " + Str_Of(integ.traktToken)
+    end if
     return Http_Request("GET", req.url, headers, invalid, 20000)
 end function
 
