@@ -44,6 +44,14 @@ sub openDetails(item as object)
     renderDetailButtons()
     m.details.focusIndex = 0
     m.details.setFocus(true)
+    Details_LoadMeta()
+    Rate_Refresh(false)
+end sub
+
+sub Details_LoadMeta()
+    if m.metaTask <> invalid then return
+    m.ctx.metaReady = false
+    m.details.status = L("Cargando información...")
     m.metaTask = CreateObject("roSGNode", "MetaTask")
     m.metaTask.manifests = m.manifests
     m.metaTask.kind = m.ctx.kind
@@ -52,7 +60,6 @@ sub openDetails(item as object)
     m.metaTask.observeField("meta", "onDetailsMeta")
     m.metaTask.observeField("comments", "onDetailsComments")
     m.metaTask.control = "RUN"
-    Rate_Refresh(false)
 end sub
 
 function Details_Poster(item as object) as string
@@ -100,7 +107,8 @@ sub onDetailsMeta(event as object)
     m.commentTask = task
     meta = task.meta
     if meta = invalid then meta = {}
-    cacheMeta(m.ctx.metaId, meta)
+    m.ctx.detailLoadFailed = meta.detailLoadFailed = true
+    if not m.ctx.detailLoadFailed then cacheMeta(m.ctx.metaId, meta)
     m.ctx.meta = meta
     m.ctx.metaReady = true
     if Str_Of(meta.imdb) <> "" then m.ctx.imdb = meta.imdb
@@ -155,6 +163,7 @@ sub onDetailsMeta(event as object)
         ratings: meta.ratings
     }
     m.details.status = ""
+    if m.ctx.detailLoadFailed then m.details.status = L("No se pudo conectar")
     renderDetailButtons()
     Details_Extra()
     if m.ctx.pending <> ""
@@ -295,6 +304,8 @@ sub renderDetailButtons()
     else
         buttons.Push({ id: "library", icon: "pkg:/images/ic_add.png", label: L("Mi lista") })
     end if
+    if Personal_Available() and (Left(m.ctx.metaId, 2) = "tt" or Left(m.ctx.metaId, 5) = "tmdb:") then buttons.Push({ id: "manageLists", icon: "pkg:/images/ic_add.png", label: L("Administrar listas") })
+    if m.ctx.detailLoadFailed = true then buttons.Push({ id: "retryMeta", icon: "pkg:/images/ic_replay.png", label: L("Reintentar") })
     Ol_Button(buttons)
     m.details.buttons = buttons
 end sub
@@ -306,6 +317,14 @@ sub onDetailsSelected()
 end sub
 
 sub runDetailAction(action as string)
+    if action = "manageLists"
+        Personal_Open(m.ctx.metaId, m.ctx.kind)
+        return
+    end if
+    if action = "retryMeta"
+        Details_LoadMeta()
+        return
+    end if
     if Left(action, 6) = "epact:"
         EpAct_Run(action)
         return

@@ -360,6 +360,7 @@ function Settings_Model() as object
     cols = St_ReadFile("collections_" + profile.id)
     content.rows.Push(Set_Header(L("Colecciones")))
     content.rows.Push(Set_Row("collectionsEdit", L("Crear y editar colecciones"), "", ""))
+    content.rows.Push(Set_Row("collectionsPhone", L("Configurar desde el celular"), "", ""))
     if type(cols) = "roArray" and cols.Count() > 0
         hiddenRows = prefs.hidden
         for each col in cols
@@ -671,7 +672,7 @@ sub onSettingsEvent()
     end if
     if row = "nuvioLogin"
         Auth_Open("settings")
-    else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone"
+    else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone" or row = "collectionsPhone"
         openMenu("phone", {})
     else if row = "nuvioSync"
         ' Every profile is read, which can take a minute: not in front of the screen.

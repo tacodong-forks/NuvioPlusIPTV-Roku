@@ -38,6 +38,6 @@ function ColTv_AddSource(folder as object, source as object) as boolean
     folder.sources = active
     if type(legacy) <> "roArray" then legacy = []
     folder.catalogSources = legacy
-    legacy.Push({ addonId: source.addonId, type: source["type"], catalogId: source.catalogId, genre: source.genre })
+    legacy.Push({ "addonId": source.addonId, "type": source["type"], "catalogId": source.catalogId, "genre": source.genre })
     return true
 end function

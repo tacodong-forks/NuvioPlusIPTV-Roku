@@ -114,6 +114,7 @@ function searchKey(key as string) as boolean
             q = m.keyboard.text.Trim()
             if Len(q) >= 2 and q <> m.lastQuery then runSearch(q)
             BrowseSearch_Below()
+            if key = "down" then SearchSuggest_Show()
         end if
         return true
     end if
