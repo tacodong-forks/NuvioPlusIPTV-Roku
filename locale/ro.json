@@ -2211,5 +2211,12 @@
  "Todas las fuentes": "Toate sursele",
  "Solo addons instalados": "Doar extensiile instalate",
  "Fuentes de reproducción automática": "Surse pentru redarea automată",
- "Mejor calidad primero": "Cea mai bună calitate prima"
+ "Mejor calidad primero": "Cea mai bună calitate prima",
+ "Favoritos y grupos": "Favorite și grupuri",
+ "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Primește canalele favorite și grupurile personalizate. Modificările făcute pe acest Roku nu sunt trimise.",
+ "Recibe títulos seguidos y ocultos. Los cambios que hagas en este Roku no se envían.": "Primește titlurile urmărite și ascunse. Modificările făcute pe acest Roku nu sunt trimise.",
+ "Ocultar de Calendario": "Ascunde din calendar",
+ "Selecciones de Calendario": "Selecții din calendar",
+ "Mostrar en Calendario": "Arată în calendar",
+ "No hay selecciones de Calendario": "Nicio selecție în calendar"
 }

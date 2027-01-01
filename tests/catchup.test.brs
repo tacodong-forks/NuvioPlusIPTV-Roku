@@ -56,6 +56,8 @@ sub Main()
     ok = Check("days of guide to keep", pack.past["a"], 4) and ok
     pack = Iptv_Pack({ ok: true, errors: [], channels: Iptv_Merge([{ k: "1", n: "A", t: "a", e: "a", u: "http://h/one", g: "", l: "" }]) })
     ok = Check("other channels take no more room", pack.rows.Split(Chr(9)).Count(), 7) and ok
+    f = Iptv_Pack({ ok: true, errors: [], channels: [{ k: "1", n: "A", t: "", e: "guessed", u: "http://h/one", g: "", l: "" }] }).rows.Split(Chr(9))
+    ok = Check("a guessed guide ID is told apart", f.Count().ToStr() + f[7] + f[8] + f[9], "10A") and ok
 
     ' The provider's clock
     ok = Check("offset", Catch_Offset({ server_info: { timestamp_now: a, time_now: "2026-07-07 06:15:04" } }), -14400) and ok

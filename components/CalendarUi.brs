@@ -54,6 +54,8 @@ sub onCalendarEvent()
     if ev = invalid then return
     if ev.action = "nav"
         focusNav()
+    else if ev.action = "options"
+        Cal_SelectionMenu(ev.item)
     else if ev.action = "refresh"
         Cal_Load(true)
     else if ev.action = "open"

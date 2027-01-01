@@ -195,7 +195,9 @@ sub Live_FavToggle(key as string)
         m.favs[key] = true
         m.favOrder.Push(key)
     end if
-    St_Set("iptvFavs_" + St_ActiveProfile().id, m.favOrder)
+    pid = Str_Of(St_ActiveProfile().id)
+    SCR_LocalMembership(pid, "favs", m.favOrder)
+    St_Set("iptvFavs_" + pid, m.favOrder)
 end sub
 
 function Live_ProfileChanged() as boolean
@@ -1521,6 +1523,12 @@ sub onCommand()
         Live_ApplyGroup(false)
     else if action = "membershipPage"
         LiveMembership_Page(cmd)
+    else if action = "receivedMembership"
+        if m.loadedPid <> Str_Of(St_ActiveProfile().id) then return
+        Live_FavLoad()
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
+        m.top.event = { action: "channels" }
     else if action = "customChanged" or action = "bulkFavorites"
         if action = "bulkFavorites"
             Order_SaveFavs(LiveMembership_Checked(m.favOrder, cmd.edits))

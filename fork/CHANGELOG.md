@@ -27,7 +27,7 @@ Not released yet.
 - **On Demand**: sort and hide categories, hide titles that aren't in English, play straight from your provider, and lock adult categories and titles with the PIN.
 - **Sports**: choose the order of My Sports and your region.
 - **Profiles**: set a PIN, avatar and background, copy playback and layout settings from another profile, and choose the order of the side menu. A short setup guide after the first start.
-- **Syncing**: a profile change that can't be saved no longer stops everything else from syncing, and changes made on another device at the same time are kept. Setup Sync has separate switches for playlists and sports. An add-on can be switched off without removing it.
+- **Syncing**: a profile change that can't be saved no longer stops everything else from syncing, and changes made on another device at the same time are kept. Setup Sync has separate switches for playlists and sports. An add-on can be switched off without removing it. Live TV favorites, your own groups, and the shows you follow or hide in Calendar now come from your other devices. Changes you make to those on the Roku stay on the Roku.
 - **NuTube**: several YouTube accounts per profile, a player for Shorts, going back in live videos, likes on comments and replies, your choice of tabs and videos per row, and a filter by words. Silent previews, and clearer titles and thumbnails from DeArrow, are off until you turn them on.
 - **Music**: daily mixes, new releases, radio, a sleep timer, history, sorting, high or low sound quality, and playlists kept on the Roku.
 - **Settings**: a pure black background, clearing only temporary files, and looking for a new version yourself.

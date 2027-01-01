@@ -22,7 +22,8 @@ sub execute()
     end if
     library = St_Library()
     if Track_LibSource(integ) <> "" then library = Track_Watchlist()
-    targets = Cal_Targets(library, St_ProgressView(), watched, now, maxShows, maxShows / 2)
+    m.selections = Cal_Selections(pid)
+    targets = Cal_SelectionTargets(Cal_Targets(library, St_ProgressView(), watched, now, maxShows, maxShows / 2), m.selections)
     m.key = ""
     if integ.tmdbEnabled then m.key = Key_Tmdb(integ)
     m.lang = Tmdb_Lang()
@@ -92,7 +93,7 @@ sub execute()
 end sub
 
 sub Cal_Send(targets as object, saved as object, watched as object, now as integer, left as integer, failed = 0 as integer)
-    entries = Cal_Entries(targets, saved.titles, saved.trakt, watched, now, m.limit)
+    entries = Cal_Entries(targets, saved.titles, Cal_SelectionVisible(saved.trakt, m.selections.hidden), watched, now, m.limit)
     m.top.result = { entries: Str_CleanDeep(entries, true), left: left, failed: failed, titles: targets.Count(), today: Cal_LocalDay(now) }
 end sub
 

@@ -57,6 +57,7 @@ sub onSheetChosen()
     if Conn_Sheet(handler, choice, data) then return
     if Live_Sheet(handler, choice, data) then return
     if SSync_Sheet(handler, choice, data) then return
+    if Cal_SelectionSheet(handler, choice, data) then return
     if Prof_ParitySheet(handler, choice, data) then return
     if NuTube_Sheet(handler, choice, data) then return
     if Music_Sheet(handler, choice, data) then return

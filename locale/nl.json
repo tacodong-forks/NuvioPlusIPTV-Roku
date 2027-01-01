@@ -2211,5 +2211,12 @@
  "Todas las fuentes": "Alle bronnen",
  "Solo addons instalados": "Alleen geïnstalleerde add-ons",
  "Fuentes de reproducción automática": "Bronnen voor automatisch afspelen",
- "Mejor calidad primero": "Beste kwaliteit eerst"
+ "Mejor calidad primero": "Beste kwaliteit eerst",
+ "Favoritos y grupos": "Favorieten en groepen",
+ "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Ontvang favoriete zenders en aangepaste groepen. Wijzigingen op deze Roku worden niet verzonden.",
+ "Recibe títulos seguidos y ocultos. Los cambios que hagas en este Roku no se envían.": "Ontvang gevolgde en verborgen titels. Wijzigingen op deze Roku worden niet verzonden.",
+ "Ocultar de Calendario": "Verbergen in agenda",
+ "Selecciones de Calendario": "Agendaselecties",
+ "Mostrar en Calendario": "Tonen in agenda",
+ "No hay selecciones de Calendario": "Geen agendaselecties"
 }

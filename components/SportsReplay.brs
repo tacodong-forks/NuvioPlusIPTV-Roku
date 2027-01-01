@@ -16,7 +16,7 @@ function Sreplay_Candidates(game as object, p as object, list as object, now as 
         n++
         Task_Yield(n, 200)
         f = line.Split(Chr(9))
-        if f.Count() < 8 or not Sfix_Shown(f, p) then continue for
+        if f.Count() < 8 or f[7] = "" or not Sfix_Shown(f, p) then continue for
         if p.blocked.DoesExist(f[0]) then continue for
         info = Catch_Unpack(f[7], f[4])
         if not Catch_Can(info, game.a, now) then continue for

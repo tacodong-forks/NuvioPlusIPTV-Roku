@@ -43,6 +43,7 @@ sub LiveMembership_Save(data as object, id as string, name as string)
 end sub
 
 sub Order_SaveCustom(groups as object)
+    SCR_LocalMembership(Iptv_Pid(), "groups", groups)
     Iptv_SaveStore("CustomGroups", groups)
     if m.livePage <> invalid then m.livePage.command = { action: "customChanged" }
 end sub

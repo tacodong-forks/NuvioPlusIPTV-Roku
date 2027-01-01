@@ -2211,5 +2211,12 @@
  "Todas las fuentes": "Alle Quellen",
  "Solo addons instalados": "Nur installierte Add-ons",
  "Fuentes de reproducción automática": "Quellen für automatische Wiedergabe",
- "Mejor calidad primero": "Beste Qualität zuerst"
+ "Mejor calidad primero": "Beste Qualität zuerst",
+ "Favoritos y grupos": "Favoriten und Gruppen",
+ "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Empfängt Lieblingssender und eigene Gruppen. Änderungen auf diesem Roku werden nicht gesendet.",
+ "Recibe títulos seguidos y ocultos. Los cambios que hagas en este Roku no se envían.": "Empfängt gefolgte und ausgeblendete Titel. Änderungen auf diesem Roku werden nicht gesendet.",
+ "Ocultar de Calendario": "Im Kalender ausblenden",
+ "Selecciones de Calendario": "Kalenderauswahl",
+ "Mostrar en Calendario": "Im Kalender anzeigen",
+ "No hay selecciones de Calendario": "Keine Kalenderauswahl"
 }
