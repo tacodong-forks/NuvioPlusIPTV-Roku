@@ -42,9 +42,11 @@ sub execute()
     if Left(id, 2) = "tt" then urls.Push(Addon_ResourceUrl("https://v3-cinemeta.strem.io", "meta", kind, id))
     results = Http_FetchJsonAll(urls, 15000)
     merged = { id: id, kind: kind }
+    loaded = false
     for each data in results
         if type(data) = "roAssociativeArray" and type(data.meta) = "roAssociativeArray"
             Meta_Merge(merged, data.meta)
+            if data.meta.Count() > 0 then loaded = true
         end if
     end for
     imdb = Addon_ImdbId(merged.raw)
@@ -53,7 +55,7 @@ sub execute()
     merged.Delete("raw")
     integ = St_Integrations()
     if integ.tmdbEnabled and Key_Tmdb(integ) <> ""
-        Tmdb_Enrich(merged, integ, kind, origId)
+        if Tmdb_Enrich(merged, integ, kind, origId) then loaded = true
     end if
     if Str_Of(merged.logo) = "" then merged.logo = Img_Logo(merged.imdb)
     if Str_Of(merged.background) = "" then merged.background = Img_Background(merged.imdb)
@@ -74,6 +76,7 @@ sub execute()
         merged.iptv = iptvRef
         Vod_Link(iptvRef, [Str_Of(merged.imdb), origId])
     end if
+    merged.detailLoadFailed = not loaded
     merged = Str_CleanDeep(merged, true)
     m.top.meta = merged
     if m.top.withComments and Bool_Of(integ.traktComments, true) and Key_TraktId(integ) <> "" and Str_Of(merged.imdb) <> ""
