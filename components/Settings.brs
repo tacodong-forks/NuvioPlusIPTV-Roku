@@ -273,11 +273,13 @@ function Settings_Model() as object
     if not langs.DoesExist(uiLang) then uiLang = "auto"
     appearance.rows.Push(Set_Row("uiLang", L("Idioma de la aplicación"), L("El idioma del canal. Automático usa el idioma de tu Roku."), langs[uiLang]))
 
+    Prof_ParityBlack(appearance.rows)
+
     appearance.rows.Push(Set_Header(L("Modo ambiente")))
     ambientOn = Bool_Of(Set_Pref(prefs, defaults, "ambientOn"), false)
     appearance.rows.Push(Set_Toggle("ambientOn", L("Modo ambiente"), L("Si no tocas el control por un rato, muestra fondos de tus catálogos en pantalla completa. Cualquier botón lo cierra."), ambientOn))
     if ambientOn then appearance.rows.Push(Set_Row("ambientMinutes", L("Empezar después de"), L("El protector de pantalla de tu Roku puede aparecer antes si su tiempo es menor."), Set_Minutes(ToInt(Set_Pref(prefs, defaults, "ambientMinutes"), 5))))
-    Prof_ParityAppearance(appearance.rows, ambientOn)
+    Prof_ParityAmbient(appearance.rows, ambientOn)
 
     layout = { id: "layout", label: L("Diseño"), subtitle: L("Estructura de inicio y estilos de pósteres"), rows: [] }
     layout.rows.Push(Set_Header(L("Diseño de inicio")))

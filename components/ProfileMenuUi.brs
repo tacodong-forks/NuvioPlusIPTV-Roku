@@ -40,7 +40,13 @@ sub Prof_MenuOpen(selected = "" as string)
     items = []
     labels = Prof_MenuLabels()
     for each id in Prof_MenuSorted(p.menuOrder)
-        items.Push({ id: id, label: labels[id], checked: hidden[id] <> true })
+        item = { id: id, label: labels[id], checked: hidden[id] <> true }
+        ' Discover has its own setting, in Layout.
+        if id = "discover" and m.nav.discover <> true
+            item.checked = false
+            item.badge = L("En Buscar")
+        end if
+        items.Push(item)
     end for
     items.Push({ id: "reset", label: L("Restaurar el orden habitual") })
     focus = Prof_MenuIndex(Prof_MenuSorted(p.menuOrder), selected)

@@ -1341,7 +1341,10 @@ function St_ReadFile(name as string) as dynamic
                 end if
                 if text <> ""
                     found = ParseJson(text)
-                    if found <> invalid then St_FileIndexSet(name, path)
+                    if found <> invalid
+                        St_FileRestore(name, path, text)
+                        St_FileIndexSet(name, path)
+                    end if
                 end if
             end if
         end for
@@ -1398,6 +1401,19 @@ sub St_WriteHistory(name as string, value as object)
     end for
 end sub
 
+' The Roku empties cachefs:/ while the app runs when something large needs the room,
+' such as a TV guide. My List, the progress and the changes still to be sent would go
+' with it. So there's a second copy in tmp:/, which lasts until the app closes.
+function St_FileTwice(text as string) as boolean
+    return Len(text) <= 400000
+end function
+
+' The first copy is gone: write it again, so it's there when the app opens next.
+sub St_FileRestore(name as string, path as string, text as string)
+    first = St_FilePaths(name)[0]
+    if path <> first then WriteAsciiFile(first, text)
+end sub
+
 sub St_WriteFileRun(name as string, value as dynamic)
     text = FormatJson(value)
     fs = St_Fs()
@@ -1409,8 +1425,12 @@ sub St_WriteFileRun(name as string, value as dynamic)
                 done = true
                 saved = path
             end if
-        else if fs <> invalid and fs.Exists(path)
-            fs.Delete(path)
+        else if done and St_FileTwice(text) and WriteAsciiFile(path, text)
+            ' The second copy.
+        else if fs <> invalid
+            if fs.Exists(path) then fs.Delete(path)
+        else if done
+            WriteAsciiFile(path, "") ' An old second copy must not come back.
         end if
     end for
     if Left(name, 12) <> "musicRecent_" then St_KeepWrite(name, value)

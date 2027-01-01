@@ -1,6 +1,9 @@
-sub Prof_ParityAppearance(rows as object, ambient as boolean)
+sub Prof_ParityBlack(rows as object)
     rows.Push(Set_Toggle("amoled", L("Modo AMOLED"), L("Usa un fondo negro puro."), Bool_Of(St_Pref("amoled"), false)))
     if Bool_Of(St_Pref("amoled"), false) then rows.Push(Set_Toggle("blackSurfaces", L("Panel de ajustes negro puro"), "", Bool_Of(St_Pref("blackSurfaces"), false)))
+end sub
+
+sub Prof_ParityAmbient(rows as object, ambient as boolean)
     if ambient and type(m.catalogs) = "roArray" and m.catalogs.Count() > 0
         rows.Push(Set_Row("ambientCatalogs", L("Catálogos del modo ambiente"), L("Elige hasta tres catálogos para los fondos."), ""))
     end if
