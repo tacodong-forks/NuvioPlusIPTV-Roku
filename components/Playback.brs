@@ -507,6 +507,10 @@ sub Related_Open(action as string)
     index = ToInt(Mid(action, 6), -1)
     if type(list) <> "roArray" or index < 0 or index >= list.Count() then return
     r = list[index]
+    Related_Title(r)
+end sub
+
+sub Related_Title(r as object)
     item = CreateObject("roSGNode", "ContentNode")
     item.title = Str_Of(r.name)
     item.HDPosterUrl = Str_Of(r.poster)
@@ -521,12 +525,11 @@ sub Cast_Open(index as integer)
     person = meta.cast[index]
     name = Str_Of(person.name)
     if name = "" then return
-    if Str_Of(person.id) = "" and Key_Tmdb(St_Integrations()) = ""
+    if Key_Tmdb(St_Integrations()) = ""
         showMessage(name, L("Para ver sus películas y series necesitas TMDB activado."))
         return
     end if
-    closeDetails(false)
-    Folder_Load(name, { title: name, sources: [{ provider: "tmdb", tmdbSourceType: "PERSON", tmdbId: Str_Any(person.id), personName: name, title: L("Películas y series") }] })
+    Person_Load(person)
 end sub
 
 sub openEpisodes()
@@ -636,6 +639,7 @@ sub pickEpisodeVideo(season as object, v as object)
 end sub
 
 function nextEpisode() as dynamic
+    if Shuffle_Active() then return Shuffle_Next()
     found = false
     if type(m.ctx.seasons) <> "roArray" then return invalid
     for each season in m.ctx.seasons
@@ -656,6 +660,8 @@ sub setVideo(primary as string, ids as object)
         all.Push(id)
     end for
     m.ctx.videoId = primary
+    m.ctx.shuffleFinished = ""
+    m.ctx.shuffleNext = invalid
     m.ctx.videoIds = Addon_UniqueIds(all)
 end sub
 
@@ -781,6 +787,7 @@ sub fetchStreams()
     ' From a Reload that hadn't finished: another episode's sources.
     m.ctx.oldPool = invalid
     m.ctx.streams = []
+    m.ctx.autoStreams = []
     m.ctx.loading = true
     m.ctx.decided = false
     m.ctx.reused = invalid
@@ -938,6 +945,8 @@ sub syncStreams()
     else
         m.ctx.streams = Streams_AudioOrder(m.ctx.pool)
     end if
+    m.ctx.autoStreams = m.ctx.streams
+    if St_Pref("sourceSort") = "quality" then m.ctx.streams = Streams_QualityOrder(m.ctx.streams)
     playing = Str_Of(m.ctx.playingUrl)
     if playing <> ""
         for i = 0 to m.ctx.streams.Count() - 1
@@ -1004,7 +1013,18 @@ function noStreamsText() as string
 end function
 
 sub tryAutoPick(final as boolean)
-    index = Autoplay_Pick(m.ctx.streams, m.ctx.auto)
+    order = m.ctx.autoStreams
+    if type(order) <> "roArray" then order = m.ctx.streams
+    pick = Autoplay_Pick(order, m.ctx.auto)
+    index = -1
+    if pick >= 0
+        for i = 0 to m.ctx.streams.Count() - 1
+            if m.ctx.streams[i].url = order[pick].url
+                index = i
+                exit for
+            end if
+        end for
+    end if
     if index >= 0
         Load_Status(L("Eligiendo fuente..."))
         m.ctx.decided = true
@@ -1762,6 +1782,7 @@ sub Player_Event()
     else if kind = "finished"
         St_RemoveProgress(m.ctx.metaId)
         Watched_Finish()
+        Shuffle_Finished()
         NextUp_Save()
         scrobble("stop")
         m.scrobbleState = ""
@@ -1953,6 +1974,11 @@ sub Next_Prefetch()
 end sub
 
 sub playNext(nxt as object)
+    if Shuffle_Active()
+        shuffleState = Shuffle_Run()
+        shuffleState.video = nxt.video.id
+        St_Set(Shuffle_Key(), shuffleState)
+    end if
     m.ctx.bingePrefer = ""
     if m.ctx.playingStream <> invalid then m.ctx.bingePrefer = Str_Of(m.ctx.playingStream.binge)
     m.ctx.nextAuto = true
@@ -2078,6 +2104,7 @@ end sub
 
 function NextUp_Pick() as dynamic
     nxt = nextEpisode()
+    if Shuffle_Active() then return nxt
     if not Bool_Of(St_Pref("cwFurthest"), true) then return nxt
     bs = ToInt(m.ctx.epSeason, -1)
     be = ToInt(m.ctx.epEpisode, -1)
@@ -2507,6 +2534,8 @@ function Failover_Pick(streams as object, tried as object) as integer
     if type(opts) <> "roAssociativeArray" then opts = {}
     pick = -1
     if Str_Of(opts.mode) = "regex" then pick = Autoplay_Pick(pool, { mode: "regex", regex: opts.regex, addons: opts.addons, scope: "", file: "", binge: "" })
+    if Str_Of(opts.mode) = "quality" then pick = Autoplay_Pick(pool, { mode: "quality", addons: opts.addons, scope: opts.scope })
+    if pick < 0 and (opts.mode = "regex" or opts.mode = "quality") then return -1
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", addons: opts.addons, scope: "", file: "", binge: "" })
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", scope: "", file: "", binge: "" })
     if pick < 0 then return -1

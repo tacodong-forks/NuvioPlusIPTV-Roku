@@ -16,6 +16,7 @@
     <script type="text/brightscript" uri="pkg:/components/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeBuild.brs" />
     <script type="text/brightscript" uri="pkg:/components/CollectionTv.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionTvData.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeTitleVisibility.brs" />
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
@@ -30,6 +31,7 @@
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/Discover.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PersonPage.brs" />
     <script type="text/brightscript" uri="pkg:/components/Playback.brs" />
     <script type="text/brightscript" uri="pkg:/components/PlaybackOptions.brs" />
     <script type="text/brightscript" uri="pkg:/components/PlaybackSettings.brs" />

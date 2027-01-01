@@ -42,7 +42,7 @@ function ColTv_Run(pid as string, req as object) as object
     raw = Coll_Raw(pid)
     op = Str_Of(req.op)
     ci = Coll_Find(raw, Str_Of(req.col))
-    if op = "tvField" or op = "tvSource"
+    if op = "tvField" or op = "tvSource" or op = "tvSourceEdit"
         if ci < 0
             result.error = L("No se encontró esa colección.")
             return result
@@ -58,10 +58,13 @@ function ColTv_Run(pid as string, req as object) as object
         ok = false
         if op = "tvField" then ok = ColTv_Patch(col, folder, req)
         if op = "tvSource" and folder <> invalid then ok = ColTv_AddSource(folder, req.source)
+        if op = "tvSourceEdit" and folder <> invalid then ok = ColTv_EditSource(folder, req)
         if ok
             Coll_Save(pid, raw)
             St_MarkDirty("collections")
             result.saved = true
+        else if op = "tvSourceEdit"
+            result.error = L("No se encontró esa fuente.")
         else if op = "tvSource"
             result.error = L("Ese catálogo ya está en la carpeta.")
         else

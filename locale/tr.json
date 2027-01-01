@@ -2075,5 +2075,12 @@
  "Conecta Plex, Jellyfin o Emby.": "Plex, Jellyfin veya Emby hizmetini bağla.",
  "Videos de YouTube en Nuvio.": "Nuvio’da YouTube videoları.",
  "Canciones, álbumes y listas.": "Şarkılar, albümler ve oynatma listeleri.",
- "Configurado": "Kuruldu"
+ "Configurado": "Kuruldu",
+ "Reseña": "İnceleme",
+ "Este comentario contiene spoilers.": "Bu yorum spoiler içeriyor.",
+ "Mostrar spoiler": "Spoileri göster",
+ "Ver más": "Daha fazla göster",
+ "Mejor resolución": "En iyi çözünürlük",
+ "Orden de fuentes": "Kaynak sırası",
+ "Director": "Yönetmen"
 }

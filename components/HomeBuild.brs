@@ -62,7 +62,7 @@ sub Collections_Rows(root as object, prefs as object)
                             episodeLabel: ""
                             progress: 0.0
                         })
-                        item.addFields({ gif: Img_Fix(Str_Of(folder.gif)), heroVideo: Str_Of(folder.video), colTitle: Str_Glyphs(Str_Of(col.title), true).Trim(), hideTitle: Bool_Of(folder.hideTitle, false), folder: { title: Str_Of(folder.title), sources: folder.sources, backdrop: Str_Of(folder.backdrop) } })
+                        item.addFields({ folderEmoji: Str_Of(folder.emoji), gif: Img_Fix(Str_Of(folder.gif)), heroVideo: Str_Of(folder.video), colTitle: Str_Glyphs(Str_Of(col.title), true).Trim(), hideTitle: Bool_Of(folder.hideTitle, false), folder: { title: Str_Of(folder.title), sources: folder.sources, backdrop: Str_Of(folder.backdrop) } })
                     end if
                 end for
             end if

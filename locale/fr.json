@@ -2075,5 +2075,12 @@
  "Conecta Plex, Jellyfin o Emby.": "Connectez Plex, Jellyfin ou Emby.",
  "Videos de YouTube en Nuvio.": "Vidéos YouTube dans Nuvio.",
  "Canciones, álbumes y listas.": "Titres, albums et listes de lecture.",
- "Configurado": "Configuré"
+ "Configurado": "Configuré",
+ "Reseña": "Critique",
+ "Este comentario contiene spoilers.": "Ce commentaire contient des révélations.",
+ "Mostrar spoiler": "Afficher la révélation",
+ "Ver más": "Voir plus",
+ "Mejor resolución": "Meilleure résolution",
+ "Orden de fuentes": "Ordre des sources",
+ "Director": "Réalisation"
 }

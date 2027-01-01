@@ -60,6 +60,18 @@ sub ColTv_Show(cid as string, fid as string)
             items.Push({ id: "shape", label: L("Forma") + ": " + ColTv_Shape(folder.tileShape) })
             if fi > 0 then items.Push({ id: "up", label: L("Subir") })
             if fi < col.folders.Count() - 1 then items.Push({ id: "down", label: L("Bajar") })
+            sources = ColTv_Sources(folder)
+            for i = 0 to sources.Count() - 1
+                src = sources[i]
+                if type(src) = "roAssociativeArray"
+                    label = Str_Of(src.title)
+                    if label = "" then label = Str_Of(src.catalogName)
+                    if label = "" then label = Str_Of(src.catalogId)
+                    if label = "" then label = UCase(Str_Of(src.provider))
+                    items.Push({ id: "src:" + i.ToStr(), label: label, badge: Str_Of(src.genre), chevron: true })
+                end if
+            end for
+            if Key_Tmdb(St_Integrations()) <> "" then items.Push({ id: "addTmdb", label: "TMDB" })
             if m.catalogs.Count() > 0 then items.Push({ id: "addSource", label: L("Añadir catálogo") })
         end if
         items.Push({ id: "delete", label: L("Eliminar"), danger: true })
@@ -107,17 +119,69 @@ function ColTv_Choose(handler as string, choice as string, data as dynamic) as b
             if folder <> invalid then op = "delFolder"
             ColTv_Task({ col: cid, folder: fid, op: op })
         end if
-    else if handler = "colTvSource"
-        if Left(choice, 2) = "c:"
-            idx = Mid(choice, 3).ToInt()
-            if idx >= 0 and idx < m.catalogs.Count()
-                cat = m.catalogs[idx]
-                parts = cat.key.Split("|")
-                if parts.Count() >= 3
-                    source = { "provider": "addon", "addonId": parts[0], "addonBaseUrl": cat.base, "type": cat.kind, "catalogId": cat.id, "catalogName": cat.name }
-                    ColTv_Task({ col: cid, folder: fid, op: "tvSource", source: source })
-                end if
+    else if handler = "colTvSource" and Left(choice, 2) = "c:"
+        idx = Mid(choice, 3).ToInt()
+        if idx >= 0 and idx < m.catalogs.Count()
+            cat = m.catalogs[idx]
+            data.cat = idx
+            items = []
+            if cat.needsExtra <> true then items.Push({ id: "g:0", label: L("Todos") })
+            if type(cat.genres) = "roArray" and Str_Of(cat.filter) = "genre"
+                for i = 0 to cat.genres.Count() - 1
+                    items.Push({ id: "g:" + (i + 1).ToStr(), label: cat.genres[i] })
+                end for
             end if
+            items.Push({ id: "no", label: L("Volver") })
+            Sheet_Open({ title: cat.name, items: items, side: true }, "colTvGenre", data)
+        end if
+    else if handler = "colTvGenre" and Left(choice, 2) = "g:"
+        cat = m.catalogs[data.cat]
+        genre = ""
+        g = Mid(choice, 3).ToInt()
+        if g > 0 then genre = cat.genres[g - 1]
+        parts = cat.key.Split("|")
+        if parts.Count() >= 3
+            source = { "provider": "addon", "addonId": parts[0], "addonBaseUrl": cat.base, "type": cat.kind, "catalogId": cat.id, "catalogName": cat.name, "genre": genre }
+            ColTv_Task({ col: cid, folder: fid, op: "tvSource", source: source })
+        end if
+    else if handler = "colTvTmdb"
+        data.sourceType = choice
+        showKeyboard("colTv", "TMDB ID", "", data)
+    else if handler = "colTvSourceDelete"
+        if choice = "yes" then ColTv_SourceEdit(data, "remove")
+    else if handler = "colTvSourceEdit"
+        if choice = "rename"
+            data.field = "sourceTitle"
+            showKeyboard("colTv", L("Cambiar nombre"), data.title, data)
+        else if choice = "delete"
+            Sheet_Open({ title: data.title, items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar"), danger: true }], side: true }, "colTvSourceDelete", data)
+        else if choice = "up" or choice = "down"
+            data.delta = 1
+            if choice = "up" then data.delta = -1
+            ColTv_SourceEdit(data, "move")
+        end if
+    else if choice = "addTmdb"
+        items = []
+        for each mode in [["LIST", L("Lista")], ["COLLECTION", L("Colecciones")], ["PERSON", L("Reparto")], ["DIRECTOR", L("Director")], ["NETWORK", L("Series")], ["COMPANY", TypePlural("movie")]]
+            items.Push({ id: mode[0], label: mode[1] })
+        end for
+        items.Push({ id: "no", label: L("Volver") })
+        data.field = "tmdbId"
+        Sheet_Open({ title: "TMDB", items: items, side: true }, "colTvTmdb", data)
+    else if Left(choice, 4) = "src:" and folder <> invalid
+        sources = ColTv_Sources(folder)
+        at = Mid(choice, 5).ToInt()
+        if at >= 0 and at < sources.Count()
+            src = sources[at]
+            data.index = at
+            data.key = ColTv_SourceKey(src)
+            data.title = Str_Of(src.title)
+            items = [{ id: "rename", label: L("Cambiar nombre") }]
+            if at > 0 then items.Push({ id: "up", label: L("Subir") })
+            if at < sources.Count() - 1 then items.Push({ id: "down", label: L("Bajar") })
+            items.Push({ id: "delete", label: L("Eliminar"), danger: true })
+            items.Push({ id: "no", label: L("Volver") })
+            Sheet_Open({ title: L("Fuentes"), items: items, side: true }, "colTvSourceEdit", data)
         end if
     else if Left(choice, 4) = "col:"
         ColTv_Show(Mid(choice, 5), "")
@@ -131,7 +195,7 @@ function ColTv_Choose(handler as string, choice as string, data as dynamic) as b
         items = []
         for i = 0 to m.catalogs.Count() - 1
             c = m.catalogs[i]
-            if c.needsExtra <> true then items.Push({ id: "c:" + i.ToStr(), label: c.name + "  ·  " + c.addon })
+            if c.needsExtra <> true or (Str_Of(c.filter) = "genre" and type(c.genres) = "roArray" and c.genres.Count() > 0) then items.Push({ id: "c:" + i.ToStr(), label: c.name + "  ·  " + c.addon })
         end for
         items.Push({ id: "no", label: L("Volver") })
         Sheet_Open({ title: L("Catálogos"), items: items, side: true }, "colTvSource", data)
@@ -177,6 +241,23 @@ function ColTv_Choose(handler as string, choice as string, data as dynamic) as b
 end function
 
 sub ColTv_Keyboard(text as string, data as object)
+    if data.field = "sourceTitle"
+        data.value = text
+        ColTv_SourceEdit(data, "title")
+        return
+    else if data.field = "tmdbId"
+        id = text.Trim().ToInt()
+        if id > 0 and id.ToStr() = text.Trim()
+            media = "MOVIE"
+            if data.sourceType = "NETWORK" then media = "TV"
+            source = { "provider": "tmdb", "tmdbSourceType": data.sourceType, "tmdbId": id.ToStr(), "mediaType": media, "title": "TMDB " + data.sourceType + " " + id.ToStr() }
+            ColTv_Task({ col: data.col, folder: data.folder, op: "tvSource", source: source })
+        else
+            ColTv_Show(data.col, data.folder)
+            Toast_Show(L("No se encontró esa fuente."))
+        end if
+        return
+    end if
     op = "tvField"
     if data.field = "addCol" or data.field = "addFolder" then op = data.field
     ColTv_Task({ col: data.col, folder: data.folder, op: op, field: data.field, title: text.Trim(), value: text.Trim() })
@@ -189,3 +270,13 @@ function ColTv_Find(list as dynamic, id as string) as integer
     end for
     return -1
 end function
+
+function ColTv_Sources(folder as object) as object
+    if type(folder.sources) = "roArray" and folder.sources.Count() > 0 then return folder.sources
+    if type(folder.catalogSources) = "roArray" then return folder.catalogSources
+    return []
+end function
+
+sub ColTv_SourceEdit(data as object, action as string)
+    ColTv_Task({ col: data.col, folder: data.folder, op: "tvSourceEdit", action: action, index: data.index, key: data.key, value: data.value, delta: data.delta })
+end sub

@@ -469,10 +469,13 @@ function Settings_Model() as object
     Set_PlaybackExtraRows(playback, prefs)
     sources = playback
     sources.rows.Push(Set_Header(L("Reproducción automática")))
-    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex") }
+    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex"), quality: L("Mejor resolución") }
     mode = Str_Of(Set_Pref(prefs, defaults, "autoplayMode"))
     if not modes.DoesExist(mode) then mode = "manual"
     sources.rows.Push(Set_Row("autoplayMode", L("Selección automática"), L("Manual siempre muestra la lista de fuentes."), modes[mode]))
+    sortLabel = L("Predeterminado")
+    if Set_Pref(prefs, defaults, "sourceSort") = "quality" then sortLabel = L("Mejor resolución")
+    sources.rows.Push(Set_Row("sourceSort", L("Orden de fuentes"), "", sortLabel))
     regex = Str_Of(Set_Pref(prefs, defaults, "autoplayRegex"))
     regexValue = L("Sin patrón")
     if regex <> "" then regexValue = Set_Short(regex, 26)
@@ -852,7 +855,10 @@ sub onSettingsEvent()
         applyTheme()
         refreshSettings()
     else if row = "autoplayMode"
-        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex"], Str_Of(St_Pref("autoplayMode"))))
+        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex", "quality"], Str_Of(St_Pref("autoplayMode"))))
+        refreshSettings()
+    else if row = "sourceSort"
+        if St_Pref("sourceSort") = "quality" then St_SetPref("sourceSort", "default") else St_SetPref("sourceSort", "quality")
         refreshSettings()
     else if row = "autoplayRegex"
         showKeyboard("regex", L("Patrón regex (vacío para quitarlo)"), Str_Of(St_Pref("autoplayRegex")), {})
@@ -906,16 +912,16 @@ sub onSettingsEvent()
         Set_SaveCaptionStyle(row, Set_Cycle(Opt_PercentValues(5), current))
         refreshSettings()
     else if row = "sourceStartupTimeout"
-        St_SetPref(row, Set_Cycle([5, 10, 15, 20, 25, 30, 35, 40, 45], ToInt(St_Pref(row), 0)))
+        St_SetPref(row, Set_Cycle([5, 10, 15, 20, 25, 30, 35, 40, 45], Opt_StartupTimeout(St_Pref(row), true)))
         refreshSettings()
     else if row = "subOffset"
         St_SetPref("subOffset", Set_Cycle([0, 1, 2, 3, 4, 5, 6, 8, 10], ToInt(St_Pref("subOffset"), 0)))
         refreshSettings()
     else if row = "failoverCount"
-        St_SetPref("failoverCount", Set_Cycle([1, 2, 3, 4, 5], ToInt(St_Pref("failoverCount"), 2)))
+        St_SetPref("failoverCount", Set_Cycle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ToInt(St_Pref("failoverCount"), 2)))
         refreshSettings()
     else if row = "reuseHours"
-        St_SetPref("reuseHours", Set_Cycle([1, 3, 6, 12, 24, 48, 72, 168], ToInt(St_Pref("reuseHours"), 24)))
+        St_SetPref("reuseHours", Set_Cycle([1, 2, 3, 6, 12, 24, 48, 72, 168], ToInt(St_Pref("reuseHours"), 24)))
         refreshSettings()
     else if row = "trailerTarget"
         if St_Pref("trailerTarget") = "card" then St_SetPref("trailerTarget", "hero") else St_SetPref("trailerTarget", "card")

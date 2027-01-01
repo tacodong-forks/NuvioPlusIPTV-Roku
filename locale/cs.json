@@ -2075,5 +2075,12 @@
  "Conecta Plex, Jellyfin o Emby.": "Připojte Plex, Jellyfin nebo Emby.",
  "Videos de YouTube en Nuvio.": "Videa z YouTube v Nuviu.",
  "Canciones, álbumes y listas.": "Skladby, alba a seznamy skladeb.",
- "Configurado": "Nastaveno"
+ "Configurado": "Nastaveno",
+ "Reseña": "Recenze",
+ "Este comentario contiene spoilers.": "Tento komentář obsahuje spoiler.",
+ "Mostrar spoiler": "Zobrazit spoiler",
+ "Ver más": "Zobrazit více",
+ "Mejor resolución": "Nejlepší rozlišení",
+ "Orden de fuentes": "Pořadí zdrojů",
+ "Director": "Režisér"
 }

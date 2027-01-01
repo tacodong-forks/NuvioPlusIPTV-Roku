@@ -155,6 +155,7 @@ function Http_Request(method as string, url as string, headers as object, body a
     if not started then return result
     msg = wait(timeoutMs, port)
     if type(msg) = "roUrlEvent"
+        result.headers = msg.GetResponseHeaders()
         result.code = msg.GetResponseCode()
         result.body = msg.GetString()
         if result.body <> "" then result.json = Json_Parse(result.body)

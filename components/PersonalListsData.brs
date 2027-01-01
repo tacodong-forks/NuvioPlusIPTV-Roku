@@ -76,27 +76,74 @@ function Personal_Run(pid as string, req as object) as object
     if rows = invalid or response.code < 200 or response.code >= 300 then return result
     result.rows = rows
     if type(req.entry) = "roAssociativeArray"
+        clock = CreateObject("roTimespan")
         for each row in rows
+            if clock.TotalMilliseconds() >= 25000 or St_ActiveProfile().id <> pid then exit for
             key = row.id.ToStr()
-            if source = "trakt"
-                response = Trakt_Get("/users/me/lists/" + key + "/items?extended=full&limit=100", integ)
-                entries = invalid
-                if type(response.json) = "roArray" then entries = Track_TraktItems(response.json)
-            else
-                response = Mdb_Read("/lists/" + key + "/items?limit=100&unified=true", integ)
-                entries = Track_MdbItems(response.json)
-            end if
-            if entries <> invalid and response.code >= 200 and response.code < 300
-                result.memberships[key] = false
-                for each item in entries
-                    if item.id = req.entry.id then result.memberships[key] = true
-                end for
-                ' A full first page cannot establish that an unseen title is absent.
-                if entries.Count() >= 100 and result.memberships[key] = false then result.memberships.Delete(key)
-            end if
+            value = Personal_Membership(source, key, req.entry, integ, clock)
+            if value <> invalid then result.memberships[key] = value
         end for
         if req.action = "member" then result.memberships[Str_Any(req.id)] = req.add = true
     end if
     result.ok = true
     return result
+end function
+
+function Personal_Membership(source as string, key as string, entry as object, integ as object, clock as object) as dynamic
+    cursor = ""
+    offset = 0
+    visited = {}
+    for page = 1 to 5
+        if clock.TotalMilliseconds() >= 25000 then return invalid
+        if source = "trakt"
+            response = Trakt_Get("/users/me/lists/" + key + "/items?extended=full&limit=100&page=" + page.ToStr(), integ)
+            raw = response.json
+            if type(raw) <> "roArray" then return invalid
+            rows = Track_TraktItems(raw)
+        else
+            response = Mdb_Read("/lists/" + key + "/items?limit=100&unified=true" + Personal_MdbQuery(cursor, offset), integ)
+            raw = response.json
+            rows = Track_MdbItems(raw)
+        end if
+        if rows = invalid or response.code < 200 or response.code >= 300 then return invalid
+        for each item in rows
+            if item.id = entry.id and item.kind = entry.kind then return true
+        end for
+        if source = "trakt"
+            total = -1
+            header = Personal_Header(response, "X-Pagination-Page-Count")
+            if header <> "" then total = header.ToInt()
+            if total >= 0 and page >= total then return false
+            if total < 0 and raw.Count() < 100 then return false
+        else
+            cursor = Personal_Header(response, "X-Next-Cursor")
+            offset = 0
+            if type(raw) = "roAssociativeArray"
+                if cursor = "" then cursor = Str_Of(raw.next_cursor)
+                offset = ToInt(raw.next_offset, 0)
+            end if
+            q = Personal_MdbQuery(cursor, offset)
+            if q = ""
+                if LCase(Personal_Header(response, "X-Has-More")) = "true" or rows.Count() >= 100 then return invalid
+                return false
+            end if
+            if visited.DoesExist(q) then return invalid
+            visited[q] = true
+        end if
+    end for
+    return invalid
+end function
+
+function Personal_Header(response as object, name as string) as string
+    if type(response.headers) <> "roAssociativeArray" then return ""
+    for each k in response.headers
+        if LCase(k) = LCase(name) then return Str_Of(response.headers[k])
+    end for
+    return ""
+end function
+
+function Personal_MdbQuery(cursor as string, offset as integer) as string
+    if cursor <> "" then return "&cursor=" + cursor.EncodeUriComponent()
+    if offset > 0 then return "&offset=" + offset.ToStr()
+    return ""
 end function

@@ -2075,5 +2075,12 @@
  "Conecta Plex, Jellyfin o Emby.": "Csatlakoztassa a Plex, Jellyfin vagy Emby szolgáltatást.",
  "Videos de YouTube en Nuvio.": "YouTube-videók a Nuvióban.",
  "Canciones, álbumes y listas.": "Dalok, albumok és lejátszási listák.",
- "Configurado": "Beállítva"
+ "Configurado": "Beállítva",
+ "Reseña": "Kritika",
+ "Este comentario contiene spoilers.": "Ez a hozzászólás spoilert tartalmaz.",
+ "Mostrar spoiler": "Spoiler megjelenítése",
+ "Ver más": "Továbbiak",
+ "Mejor resolución": "Legjobb felbontás",
+ "Orden de fuentes": "Források sorrendje",
+ "Director": "Rendező"
 }

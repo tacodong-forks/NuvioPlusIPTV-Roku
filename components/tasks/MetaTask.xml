@@ -2,6 +2,8 @@
 <component name="MetaTask" extends="Task">
     <interface>
         <field id="manifests" type="array" />
+        <field id="person" type="assocarray" />
+        <field id="personResult" type="assocarray" />
         <field id="kind" type="string" />
         <field id="metaId" type="string" />
         <field id="meta" type="assocarray" />
@@ -24,5 +26,6 @@
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLangData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PersonData.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/MetaTask.brs" />
 </component>

@@ -122,6 +122,7 @@ sub Disc_Chips()
         if g = "" then g = L("Predeterminado")
         chips.Push({ id: "genre", label: Disc_FilterLabel(cat), value: Str_Glyphs(g, true) })
     end if
+    if m.disc.failed = true then chips.Push({ id: "retryPage", label: L("Reintentar") })
     m.discoverBar.chips = chips
 end sub
 
@@ -137,6 +138,8 @@ sub Disc_Load(reset as boolean)
         Cjk_Text(m.discoverStatus, L("Cargando..."))
         m.discoverStatus.visible = true
     end if
+    m.disc.failed = false
+    Disc_Chips()
     if m.discTask <> invalid then m.discTask.unobserveField("result")
     task = CreateObject("roSGNode", "DiscoverTask")
     task.base = cat.base
@@ -160,6 +163,16 @@ sub onDiscoverResult(event as object)
     m.disc.loading = false
     r = task.result
     if type(r) <> "roAssociativeArray" then r = { items: [], count: 0, error: "" }
+    if r.failed = true
+        m.disc.failed = true
+        Disc_Chips()
+        Toast_Show(L("No se pudo conectar"))
+        if m.disc.items.Count() = 0
+            Cjk_Text(m.discoverStatus, L("No se pudo conectar"))
+            m.discoverStatus.visible = true
+        end if
+        return
+    end if
     seen = {}
     for each it in m.disc.items
         seen[Str_Of(it.kind) + ":" + Str_Of(it.metaId)] = true
@@ -222,7 +235,7 @@ sub onDiscoverFocused()
     focus = m.discoverRows.rowItemFocused
     root = m.discoverRows.content
     if type(focus) <> "roArray" or root = invalid then return
-    if focus[0] >= root.getChildCount() - 2 and m.disc.more and not m.disc.loading then Disc_Load(false)
+    if focus[0] >= root.getChildCount() - 2 and m.disc.more and m.disc.failed <> true and not m.disc.loading then Disc_Load(false)
 end sub
 
 sub onDiscoverBar()
@@ -242,6 +255,10 @@ sub onDiscoverBar()
 end sub
 
 sub Disc_Pick(chip as string)
+    if chip = "retryPage"
+        if m.disc.failed = true and not m.disc.loading then Disc_Load(false)
+        return
+    end if
     items = []
     focus = 0
     title = ""

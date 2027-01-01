@@ -9,6 +9,8 @@ sub Sheet_Open(cfg as object, handler as string, data as dynamic)
 end sub
 
 sub Sheet_Close()
+    if m.sheetHandler = "person" then Person_Cancel()
+    if m.sheetHandler = "personalLoading" then Personal_Cancel()
     m.sheet.visible = false
     m.sheet.setFocus(false)
     m.sheetHandler = ""
@@ -19,8 +21,9 @@ sub onSheetClosed()
     m.lastAct = "onSheetClosed"
     if not m.sheet.visible then return
     if m.sheetHandler = "message" and Bool_Of(m.exitAfterDialog, false) then m.top.exitApp = true
-    if m.sheetHandler = "commentRead" and m.sheetData.parent <> invalid
-        EpisodeComments_List(m.sheetData.parent)
+    if m.sheetHandler = "commentRead" or m.sheetHandler = "episodeComments" then EpisodeComments_Cancel()
+    if m.sheetHandler = "commentRead" and ToInt(m.sheetData.episode, 0) > 0
+        EpisodeComments_List(m.sheetData)
         return
     end if
     if m.sheetHandler = "shufflePreview"
@@ -47,6 +50,7 @@ sub onSheetChosen()
     if BrowseVod_Sheet(handler, choice) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
+    if Person_Choose(handler, choice, data) then return
     if Personal_Choose(handler, choice, data) then return
     if SearchSuggest_Choose(handler, choice, data) then return
     if ColTv_Choose(handler, choice, data) then return

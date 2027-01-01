@@ -10,5 +10,14 @@ sub Main()
     if not ColTv_AddSource(f, fresh) then stop
     if f.sources.Count() <> 2 or not f.sources[0].future.keep or f.catalogSources.Count() <> 2 or not f.catalogSources[0].future.keep then stop
     if ColTv_AddSource(f, fresh) then stop
+    tmdb = { "provider": "tmdb", "tmdbSourceType": "PERSON", "tmdbId": "1", "mediaType": "MOVIE" }
+    if not ColTv_AddSource(f, tmdb) or f.catalogSources.Count() <> 2 then stop
+    if not ColTv_EditSource(f, { action: "move", index: 2, key: ColTv_SourceKey(tmdb), delta: -1 }) then stop
+    if f.sources[1].provider <> "tmdb" or not f.sources[0].future.keep then stop
+    if not ColTv_EditSource(f, { action: "remove", index: 0, key: ColTv_SourceKey(old) }) then stop
+    if f.catalogSources.Count() <> 1 or f.sources.Count() <> 2 then stop
+    if ColTv_EditSource(f, { action: "remove", index: 0, key: ColTv_SourceKey(old) }) then stop
+    if not ColTv_EditSource(f, { action: "title", index: 0, key: ColTv_SourceKey(tmdb), value: "Credits" }) then stop
+    if f.sources[0].title <> "Credits" then stop
     print "ALL PASSED"
 end sub
