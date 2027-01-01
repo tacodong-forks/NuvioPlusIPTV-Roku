@@ -1922,5 +1922,19 @@
  "Todos los episodios": "All episodes",
  "Episodios no vistos": "Unwatched episodes",
  "Volver a elegir al azar": "Shuffle again",
- "Marcar temporadas anteriores como vistas": "Mark previous seasons as watched"
+ "Marcar temporadas anteriores como vistas": "Mark previous seasons as watched",
+ "Nueva colección": "New collection",
+ "Fijar sobre los catálogos": "Pin above catalogs",
+ "Imagen de fondo": "Backdrop image",
+ "Nueva carpeta": "New folder",
+ "Ocultar título": "Hide title",
+ "Animar al enfocar": "Animate on focus",
+ "Añadir catálogo": "Add catalog",
+ "Imagen de portada": "Cover image",
+ "Emoji de portada": "Cover emoji",
+ "GIF al enfocar": "Focus GIF",
+ "Video de fondo": "Background video",
+ "Logo del título": "Title logo",
+ "Vertical": "Portrait",
+ "Cuadrado": "Square"
 }

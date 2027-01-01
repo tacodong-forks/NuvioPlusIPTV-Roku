@@ -358,7 +358,7 @@ function Settings_Model() as object
     content.rows.Push(Set_Row("reload", L("Recargar catálogos"), "", ""))
     cols = St_ReadFile("collections_" + profile.id)
     content.rows.Push(Set_Header(L("Colecciones")))
-    content.rows.Push(Set_Row("collectionsEdit", L("Crear y editar colecciones"), L("Desde la página del celular, en la pestaña Colecciones. Si iniciaste sesión, se guardan en tu cuenta de Nuvio."), ""))
+    content.rows.Push(Set_Row("collectionsEdit", L("Crear y editar colecciones"), "", ""))
     if type(cols) = "roArray" and cols.Count() > 0
         hiddenRows = prefs.hidden
         for each col in cols
@@ -806,7 +806,7 @@ sub onSettingsEvent()
     else if row = "addons"
         openMenu("addons", {})
     else if row = "collectionsEdit"
-        openMenu("phone", {})
+        ColTv_Task({ op: "read" })
     else if row = "catalogs"
         openMenu("catalogs", {})
     else if row = "collection"
