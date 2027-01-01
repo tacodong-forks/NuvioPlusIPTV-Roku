@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/Iptv.brs components/IptvPrefs.brs components/LiveMarks.brs components/LiveSearch.brs
+' uses: components/Util.brs components/I18n.brs components/Iptv.brs components/IptvPrefs.brs components/LiveMarks.brs components/LiveSearch.brs components/LiveAccess.brs
 sub Main()
     ok = true
     ok = Check("no accents or punctuation", LiveSearch_Norm("  Télé-Québec  HD!"), "tele quebec hd") and ok

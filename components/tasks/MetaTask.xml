@@ -17,6 +17,7 @@
     <script type="text/brightscript" uri="pkg:/components/Mdb.brs" />
     <script type="text/brightscript" uri="pkg:/components/Names.brs" />
     <script type="text/brightscript" uri="pkg:/components/Addon.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLangData.brs" />

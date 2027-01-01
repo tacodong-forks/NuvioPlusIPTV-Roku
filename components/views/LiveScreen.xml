@@ -27,6 +27,7 @@
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveTabs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveGroups.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LivePlaylists.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveWatch.brs" />

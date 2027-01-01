@@ -39,7 +39,7 @@ function Plist_Parts() as object
     list = m.gLists
     if now <> invalid then list = [now]
     out = []
-    if now = invalid and list.Count() < 2
+    if list.Count() = 0
         part = { id: "", from: 0, to: m.all.Count() - 1 - Source_ExtraCount(), counts: {} }
         part.counts.Append(m.gCounts)
         out.Push(part)

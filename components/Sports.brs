@@ -43,7 +43,10 @@ function Sp_DefaultLeagues(region as string) as object
 end function
 
 function Sp_Picked(saved as dynamic) as object
-    if type(saved) <> "roAssociativeArray" or type(saved.leagues) <> "roArray" then return Sp_DefaultLeagues(Sp_Region())
+    if type(saved) <> "roAssociativeArray" then return Sp_DefaultLeagues(Sp_Region())
+    region = Str_Of(saved.region)
+    if region <> "" then return Sp_DefaultLeagues(region)
+    if type(saved.leagues) <> "roArray" then return Sp_DefaultLeagues(Sp_Region())
     out = []
     for each id in saved.leagues
         if Sp_League(Str_Of(id)) <> invalid then out.Push(Str_Of(id))

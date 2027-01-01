@@ -22,6 +22,7 @@
     <script type="text/brightscript" uri="pkg:/components/CatchData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/StalkerData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodBuild.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sports.brs" />

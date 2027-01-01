@@ -440,12 +440,25 @@ sub Sports_OptionsSheet(id = "" as string)
     saved = Iptv_Store("Sports")
     items = [{ id: "leagues", label: L("Elegir ligas") }]
     items.Append(Sf_Options(id))
+    items.Push({ id: "region", label: L("Ligas de") })
     items.Push({ id: "mine", label: L("Solo los que están en mis canales"), checked: Bool_Of(saved.mine, false) })
     items.Push({ id: "hide", label: L("Ocultar marcadores"), checked: Bool_Of(saved.hide, false) })
     items.Push({ id: "probe", label: L("Comprobar si los canales funcionan"), checked: Bool_Of(saved.probe, false) })
     items.Push({ id: "refresh", label: L("Actualizar") })
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: L("Deportes"), items: items }, "sportsOpts", {})
+end sub
+
+sub Sports_RegionSheet()
+    names = { US: L("Estados Unidos"), UK: L("Reino Unido"), IE: L("Irlanda"), CA: L("Canadá"), AU: L("Australia y Nueva Zelanda"), OTHER: L("Otra región") }
+    current = UCase(Str_Of(Iptv_Store("Sports").region))
+    items = [{ id: "r:", label: L("Automático") + "  ·  " + names[Sp_Region()], checked: current = "" }]
+    focus = 0
+    for each code in ["US", "UK", "IE", "CA", "AU", "OTHER"]
+        if code = current then focus = items.Count()
+        items.Push({ id: "r:" + code, label: names[code], checked: code = current })
+    end for
+    Sheet_Open({ title: L("Ligas de"), items: items, focus: focus }, "sportsRegion", {})
 end sub
 
 function Sports_SportName(sport as string) as string
@@ -546,7 +559,10 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
             Sports_Load(false)
         end if
     else if handler = "sportsOpts"
-        if choice = "leagues"
+        if choice = "region"
+            Sports_RegionSheet()
+            return true
+        else if choice = "leagues"
             Sports_SportsSheet(0)
             return true
         else if choice = "hide" or choice = "mine"
@@ -557,6 +573,15 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
         else if choice = "refresh"
             Sports_Load(true)
         end if
+    else if handler = "sportsRegion"
+        if Left(choice, 2) = "r:"
+            saved = Iptv_Store("Sports")
+            saved.region = Mid(choice, 3)
+            Iptv_SaveStore("Sports", saved)
+            Sports_Load(true)
+        end if
+        Sports_OptionsSheet()
+        return true
     else if handler = "sportsPick"
         if choice = "__back__"
             Sports_OptionsSheet()
@@ -581,12 +606,14 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
                 keep = []
                 had = false
                 picks = saved.leagues
+                if Str_Of(saved.region) <> "" then picks = Sp_Picked(saved)
                 if not SSL_Valid(picks) then picks = Sp_Picked(saved)
                 for each id in picks
                     if id = choice then had = true else keep.Push(id)
                 end for
                 if not had then keep.Push(choice)
                 saved.leagues = keep
+                saved.region = ""
                 Iptv_SaveStore("Sports", saved)
                 if SSL_Primary(Iptv_Pid()) then SSync_Changed()
                 Sports_LeagueSheet(data.sport, i)

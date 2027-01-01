@@ -457,7 +457,9 @@ sub Live_ClockText()
         m.epgText = ""
         m.top.event = { action: "toast", text: L("La guía tardó demasiado en cargar. Revisa el enlace en Ajustes → TV en vivo.") }
     end if
-    if m.epgLoading and m.epgText <> ""
+    if not Bool_Of(m.prefs.updateBanners, true)
+        Cjk_Text(m.topStatus, "")
+    else if m.epgLoading and m.epgText <> ""
         Cjk_Text(m.topStatus, m.epgText)
     else if m.epgLoading
         Cjk_Text(m.topStatus, L("Cargando guía..."))
@@ -1114,7 +1116,7 @@ sub onPreviewTimer()
     for each k in Live_Recent()
         if Key_Has(k) and not m.hidden.DoesExist(k)
             c = Live_Rec(Key_At(k))
-            if c <> invalid and not (m.locks.DoesExist(Str_Of(c.g)) and not m.unlocked.DoesExist(Str_Of(c.g)))
+            if c <> invalid and Groups_VisibleKey(k)
                 Live_PlayChannel(c, true)
                 Live_Render()
                 return
@@ -1363,6 +1365,7 @@ sub Live_PlayKey(key as string)
     Source_AddExtra(key)
     if not Key_Has(key) then return
     idx = Key_At(key)
+    if not Groups_VisibleKey(key) then return
     vp = -1
     for i = 0 to m.view.Count() - 1
         if m.view[i] = idx then vp = i
@@ -1453,7 +1456,9 @@ sub onCommand()
         if m.mode = "watch" then Watch_Paint()
     else if action = "prefs"
         old = Str_Of(m.prefs.epgShift)
+        oldPin = Str_Of(m.prefs.pin)
         Live_PrefsLoad()
+        if oldPin <> Str_Of(m.prefs.pin) then m.unlocked = {}
         Live_Layout()
         if old <> Str_Of(m.prefs.epgShift)
             m.guide = {}
@@ -1502,8 +1507,8 @@ sub onCommand()
     else if action = "previous"
         if m.mode = "watch" then Watch_Previous()
     else if action = "unlock"
-        m.unlocked[Str_Of(cmd.group)] = true
-        Groups_Pick(Groups_FindLabel(Str_Of(cmd.group)))
+        m.unlocked[LiveAccess_Key(Str_Of(cmd.src), Str_Of(cmd.group))] = true
+        Groups_Pick(Groups_FindLabel(Str_Of(cmd.group), Str_Of(cmd.src)))
     end if
 end sub
 
@@ -1514,10 +1519,10 @@ function Live_HomeData(arg = invalid as dynamic) as object
     if not m.loaded or m.keyIndex = invalid then return out
     now = Live_Now()
     for each k in Live_Recent()
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
+        if Groups_VisibleKey(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     for each k in m.favOrder
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
+        if Groups_VisibleKey(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     return out
 end function

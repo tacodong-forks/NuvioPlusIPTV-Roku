@@ -57,6 +57,10 @@ function Source_SportsOnly(lst as object) as boolean
     return Bool_Of(lst.sportsonly, false)
 end function
 
+function Source_ImportVod(lst as object) as boolean
+    return not Source_SportsOnly(lst) and Bool_Of(lst.importVod, true)
+end function
+
 function Source_LineupUrl(lst as object) as string
     if not Source_IsXtream(lst) then return ""
     return Str_Of(lst.lineup).Trim()
@@ -66,6 +70,7 @@ end function
 function Source_Sig(lst as object) as string
     out = ""
     if Source_SportsOnly(lst) then out = "|sports"
+    if not Bool_Of(lst.importVod, true) then out = out + "|novod"
     if Str_Of(lst.type) = "addon" then out = out + "|" + Str_Of(lst.addontype) + "|" + Str_Of(lst.addoncat)
     if Source_LineupUrl(lst) <> "" then out = out + "|" + Source_LineupUrl(lst)
     return out

@@ -155,7 +155,7 @@ end function
 sub Iptv_VodAgain(lists as object)
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
-        if lst.on <> false and Str_Of(lst.type) = "xtream" and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
+        if lst.on <> false and Str_Of(lst.type) = "xtream" and Source_ImportVod(lst) then Vod_QueueXtream(lst)
     end for
 end sub
 
@@ -358,7 +358,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
                     extra = []
                 end if
                 if App_Lite() then Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + " short=" + short.ToStr() + Dbg_Mem()) else Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + Dbg_Mem())
-                if n >= 0 and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
+                if n >= 0 and Source_ImportVod(lst) then Vod_QueueXtream(lst)
             else if Str_Of(lst.type) = "addon"
                 n = Source_Addon(lst, channels)
             else

@@ -123,7 +123,14 @@ function LiveSearch_Tier(clean as string, typed as string) as integer
 end function
 
 function LiveSearch_Allowed(p as object, key as string, group as string) as boolean
-    return not (p.hidden.DoesExist(key) or p.hiddenGroups.DoesExist(group) or p.locks.DoesExist(group))
+    if p.hidden.DoesExist(key) then return false
+    if p.scoped <> true then return not (p.hiddenGroups.DoesExist(group) or p.locks.DoesExist(group))
+    cut = Instr(1, key, ":")
+    src = ""
+    if cut > 0 then src = Left(key, cut - 1)
+    if LiveAccess_GroupFlag(p.hiddenGroups, src, group) then return false
+    if not Bool_Of(p.pin, false) then return true
+    return not (LiveAccess_GroupFlag(p.locks, src, group) or (Bool_Of(p.auto, false) and LiveAccess_Adult(group)))
 end function
 
 ' Channels whose name matches, best first.
