@@ -2166,5 +2166,8 @@
  "Borrar archivos temporales": "Usuń pliki tymczasowe",
  "Conserva el historial y los ajustes.": "Zachowuje historię i ustawienia.",
  "Archivos temporales borrados.": "Pliki tymczasowe usunięte.",
- "No se pudieron borrar todos los archivos temporales.": "Nie udało się usunąć wszystkich plików tymczasowych."
+ "No se pudieron borrar todos los archivos temporales.": "Nie udało się usunąć wszystkich plików tymczasowych.",
+ "Mantener la lista abierta al cambiar de canal": "Zostaw listę otwartą przy zmianie kanału",
+ "Ocultar canales sin programación en Inicio": "Ukryj kanały bez programu na stronie głównej",
+ "Pantalla de carga al iniciar": "Ekran ładowania przy uruchamianiu"
 }

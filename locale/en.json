@@ -2166,5 +2166,8 @@
  "Borrar archivos temporales": "Clear temporary files",
  "Conserva el historial y los ajustes.": "Keeps your history and settings.",
  "Archivos temporales borrados.": "Temporary files cleared.",
- "No se pudieron borrar todos los archivos temporales.": "Could not clear all temporary files."
+ "No se pudieron borrar todos los archivos temporales.": "Could not clear all temporary files.",
+ "Mantener la lista abierta al cambiar de canal": "Keep list open when changing channels",
+ "Ocultar canales sin programación en Inicio": "Hide channels without listings on Home",
+ "Pantalla de carga al iniciar": "Startup loading screen"
 }

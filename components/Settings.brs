@@ -539,6 +539,7 @@ function Settings_Model() as object
     if App_LiteZip() then perfValue = perfNames.light
     advanced.rows.Push(Set_Row("perfMode", L("Modo de rendimiento"), L("Ligero descarga menos cosas a la vez y prepara menos pósters por adelantado, para Roku más lentos. No cambia la calidad de imagen ni de video. Automático lo activa solo si tu Roku se traba seguido."), perfValue))
     advanced.rows.Push(Set_Toggle("playerStats", L("Datos técnicos en el reproductor"), L("Muestra resolución, códec, audio y bitrate mientras ves algo."), Bool_Of(Set_Pref(prefs, defaults, "playerStats"), false)))
+    advanced.rows.Push(Set_Toggle("startupSplash", L("Pantalla de carga al iniciar"), "", Bool_Of(prefs.startupSplash, true)))
     advanced.rows.Push(Set_Row("clearTemporaryCache", L("Borrar archivos temporales"), L("Conserva el historial y los ajustes."), ""))
     advanced.rows.Push(Set_Row("clearHistory", L("Borrar historial de Seguir viendo"), L("Solo de este perfil."), ""))
 

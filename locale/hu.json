@@ -2166,5 +2166,8 @@
  "Borrar archivos temporales": "Ideiglenes fájlok törlése",
  "Conserva el historial y los ajustes.": "Az előzmények és a beállítások megmaradnak.",
  "Archivos temporales borrados.": "Az ideiglenes fájlok törölve.",
- "No se pudieron borrar todos los archivos temporales.": "Nem sikerült minden ideiglenes fájlt törölni."
+ "No se pudieron borrar todos los archivos temporales.": "Nem sikerült minden ideiglenes fájlt törölni.",
+ "Mantener la lista abierta al cambiar de canal": "Csatornaváltáskor maradjon nyitva a lista",
+ "Ocultar canales sin programación en Inicio": "Műsor nélküli csatornák elrejtése a kezdőlapon",
+ "Pantalla de carga al iniciar": "Betöltőképernyő indításkor"
 }

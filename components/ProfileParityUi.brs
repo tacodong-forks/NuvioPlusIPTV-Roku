@@ -33,6 +33,9 @@ function Prof_ParityRow(row as string) as boolean
         Toast_Show(L("Actualizando addons..."))
     else if row = "privacyPolicy"
         Sheet_Open({ title: L("Política de privacidad"), subtitle: "github.com/tacodong-forks/NuvioPlusIPTV-Roku" + Chr(10) + "PRIVACY.md", items: [{ id: "ok", label: L("Cerrar") }], side: true }, "profOverview", {})
+    else if row = "startupSplash"
+        St_SetPref(row, not Bool_Of(St_Pref(row), true))
+        refreshSettings()
     else if row = "clearTemporaryCache"
         if m.tempCacheTask = invalid then Sheet_Open({ title: L("Borrar archivos temporales"), subtitle: L("Conserva el historial y los ajustes."), focus: 0, side: true, items: [{ id: "cancel", label: L("Cancelar") }, { id: "yes", label: L("Borrar"), danger: true }] }, "profClearTemporaryCache", {})
     else if row = "clearHistory"

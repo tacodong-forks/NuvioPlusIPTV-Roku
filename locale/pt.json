@@ -2166,5 +2166,8 @@
  "Borrar archivos temporales": "Limpar arquivos temporários",
  "Conserva el historial y los ajustes.": "Mantém o histórico e as configurações.",
  "Archivos temporales borrados.": "Arquivos temporários limpos.",
- "No se pudieron borrar todos los archivos temporales.": "Não foi possível limpar todos os arquivos temporários."
+ "No se pudieron borrar todos los archivos temporales.": "Não foi possível limpar todos os arquivos temporários.",
+ "Mantener la lista abierta al cambiar de canal": "Manter a lista aberta ao mudar de canal",
+ "Ocultar canales sin programación en Inicio": "Ocultar canais sem programação na tela inicial",
+ "Pantalla de carga al iniciar": "Tela de carregamento ao iniciar"
 }

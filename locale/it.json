@@ -2166,5 +2166,8 @@
  "Borrar archivos temporales": "Elimina file temporanei",
  "Conserva el historial y los ajustes.": "Conserva la cronologia e le impostazioni.",
  "Archivos temporales borrados.": "File temporanei eliminati.",
- "No se pudieron borrar todos los archivos temporales.": "Impossibile eliminare tutti i file temporanei."
+ "No se pudieron borrar todos los archivos temporales.": "Impossibile eliminare tutti i file temporanei.",
+ "Mantener la lista abierta al cambiar de canal": "Mantieni aperto l’elenco al cambio di canale",
+ "Ocultar canales sin programación en Inicio": "Nascondi dalla Home i canali senza programma",
+ "Pantalla de carga al iniciar": "Schermata di caricamento all’avvio"
 }

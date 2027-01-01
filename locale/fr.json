@@ -2166,5 +2166,8 @@
  "Borrar archivos temporales": "Effacer les fichiers temporaires",
  "Conserva el historial y los ajustes.": "Conserve votre historique et vos réglages.",
  "Archivos temporales borrados.": "Fichiers temporaires effacés.",
- "No se pudieron borrar todos los archivos temporales.": "Certains fichiers temporaires n’ont pas pu être effacés."
+ "No se pudieron borrar todos los archivos temporales.": "Certains fichiers temporaires n’ont pas pu être effacés.",
+ "Mantener la lista abierta al cambiar de canal": "Garder la liste ouverte en changeant de chaîne",
+ "Ocultar canales sin programación en Inicio": "Masquer les chaînes sans programme sur l’accueil",
+ "Pantalla de carga al iniciar": "Écran de chargement au démarrage"
 }
