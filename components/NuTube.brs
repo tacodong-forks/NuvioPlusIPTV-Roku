@@ -713,3 +713,32 @@ function Nu_CanPreview(it as dynamic) as boolean
     if not Nu_Obj(it) then return false
     return it.kind = "video" and Str_Of(it.id) <> "" and it.live <> true and it.short <> true
 end function
+
+function Nu_Branding(id as string, data as dynamic) as object
+    out = { title: "", thumb: "" }
+    if not Nu_Obj(data) or not Nu_BrandingId(id) then return out
+    if type(data.titles) = "roArray"
+        for each entry in data.titles
+            if Nu_Obj(entry) and entry.original <> true and Str_Of(entry.title).Trim() <> ""
+                out.title = Left(entry.title.Replace(">", "").Trim(), 180)
+                exit for
+            end if
+        end for
+    end if
+    if type(data.thumbnails) = "roArray"
+        num = CreateObject("roRegex", "^[0-9]+([.][0-9]+)?$", "")
+        for each entry in data.thumbnails
+            if not Nu_Obj(entry) or entry.original = true then continue for
+            stamp = FormatJson(entry.timestamp)
+            if Len(stamp) <= 20 and num.IsMatch(stamp)
+                out.thumb = "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=" + id + "&time=" + stamp
+                exit for
+            end if
+        end for
+    end if
+    return out
+end function
+
+function Nu_BrandingId(id as string) as boolean
+    return CreateObject("roRegex", "^[A-Za-z0-9_-]{11}$", "").IsMatch(id)
+end function

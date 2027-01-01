@@ -3,6 +3,7 @@ sub init()
     for each id in ["previewDelay", "previewLimit", "body", "frame", "mask", "art", "round", "face", "badgeBg", "badge", "track", "bar", "ring", "cue", "name", "sub"]
         m[id] = m.top.findNode(id)
     end for
+    m.art.observeField("loadStatus", "NuCard_ArtStatus")
     m.previewDelay.observeField("fire", "NuCard_PreviewStart")
     m.previewLimit.observeField("fire", "NuCard_PreviewEnd")
     m.name.font.size = 26
@@ -17,9 +18,13 @@ sub onContent()
     if item = invalid or not item.hasField("nu") then return
     if m.previewContent = invalid or not item.isSameNode(m.previewContent)
         NuCard_PreviewStop()
-        if m.previewContent <> invalid then m.previewContent.unobserveField("previewEnabled")
+        if m.previewContent <> invalid
+            m.previewContent.unobserveField("previewEnabled")
+            m.previewContent.unobserveField("branding")
+        end if
         m.previewContent = item
         if item.hasField("previewEnabled") then item.observeField("previewEnabled", "onFocus")
+        if item.hasField("branding") then item.observeField("branding", "NuCard_Branding")
     end if
     d = item.nu
     channel = d.kind = "channel"
@@ -32,11 +37,10 @@ sub onContent()
         m.name.horizAlign = "center"
     else
         m.face.uri = ""
-        m.art.uri = Str_Of(d.p)
         m.name.horizAlign = "left"
     end if
     m.sub.horizAlign = m.name.horizAlign
-    Cjk_Text(m.name, Str_Glyphs(Str_Of(d.t), true))
+    NuCard_Branding()
     ' The channel's name can be long: views and age stay on the same line after it.
     about = Str_Of(d.c)
     if about <> "" and Str_Of(d.n) <> "" then about = about + "  ·  "
@@ -166,4 +170,24 @@ sub NuCard_PreviewStop()
         m.body.removeChild(m.video)
         m.video = invalid
     end if
+end sub
+
+sub NuCard_Branding()
+    node = m.top.itemContent
+    if node = invalid or not node.hasField("nu") then return
+    it = node.nu
+    title = Str_Of(it.t)
+    art = Str_Of(it.p)
+    if node.hasField("branding") and node.branding <> invalid
+        brand = node.branding
+        if Str_Of(brand.title) <> "" then title = brand.title
+        if Str_Of(brand.thumb) <> "" then art = brand.thumb
+    end if
+    Cjk_Text(m.name, Str_Glyphs(title, true))
+    m.artFallback = Str_Of(it.p)
+    if it.kind <> "channel" and m.art.uri <> art then m.art.uri = art
+end sub
+
+sub NuCard_ArtStatus()
+    if m.art.loadStatus = "failed" and m.art.uri <> m.artFallback then m.art.uri = m.artFallback
 end sub

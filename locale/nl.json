@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Verborgen trefwoorden",
  "Añadir palabra": "Trefwoord toevoegen",
  "Oculta videos por título o canal.": "Verbergt video's op basis van titel of kanaal.",
- "Vistas previas en silencio": "Gedempte voorvertoningen"
+ "Vistas previas en silencio": "Gedempte voorvertoningen",
+ "Títulos de DeArrow": "DeArrow-titels",
+ "Miniaturas de DeArrow": "DeArrow-miniaturen",
+ "Envía solo el ID del video a DeArrow.": "Stuurt alleen de video-ID naar DeArrow."
 }

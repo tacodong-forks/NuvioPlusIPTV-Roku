@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Ausgeblendete Wörter",
  "Añadir palabra": "Wort hinzufügen",
  "Oculta videos por título o canal.": "Blendet Videos nach Titel oder Kanal aus.",
- "Vistas previas en silencio": "Stumme Vorschauen"
+ "Vistas previas en silencio": "Stumme Vorschauen",
+ "Títulos de DeArrow": "DeArrow-Titel",
+ "Miniaturas de DeArrow": "DeArrow-Vorschaubilder",
+ "Envía solo el ID del video a DeArrow.": "Sendet nur die Video-ID an DeArrow."
 }

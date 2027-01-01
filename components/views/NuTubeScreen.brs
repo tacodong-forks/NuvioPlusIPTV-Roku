@@ -1,7 +1,7 @@
 ' NuTube's pages: the tabs of the start page, search, channel and playlist. Each
 ' page is a small record in m.pages; Back returns to the one before.
 sub init()
-    for each id in ["backdrop", "title", "note", "clip", "chips", "actions", "lower", "pinned", "extra", "rows", "rail", "busy", "status", "avatar", "avatarMask", "clock", "clockTick"]
+    for each id in ["backdrop", "title", "note", "clip", "chips", "actions", "lower", "pinned", "extra", "rows", "rail", "busy", "status", "avatar", "avatarMask", "clock", "clockTick", "brandingDelay"]
         m[id] = m.top.findNode(id)
     end for
     m.backdrop.color = Mui_Color("bg")
@@ -11,6 +11,9 @@ sub init()
     m.pinned.font.size = 25
     m.status.color = "0xB3B3B3FF"
     Mask_Apply(m.avatarMask, 64, 64)
+    m.brandingCache = {}
+    m.brandingDelay.observeField("fire", "NuS_BrandingStart")
+    m.top.observeField("focusedChild", "NuS_BrandingFocus")
     m.clockTick.observeField("fire", "onNuClock")
     m.top.observeField("visible", "onNuClockVisible")
     m.rail.observeField("itemSelected", "onRail")
@@ -53,7 +56,10 @@ end function
 
 ' The commands of the main scene.
 function NuS_Do(c as object) as dynamic
-    if c.act = "shorts"
+    if c.act = "dispose"
+        NuS_BrandingStop()
+        NuS_StopTask()
+    else if c.act = "shorts"
         list = []
         if m.rows.content <> invalid
             for each row in m.rows.content.getChildren(m.rows.content.getChildCount(), 0)
@@ -87,6 +93,7 @@ function NuS_Do(c as object) as dynamic
         if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Tab(true)
     else if c.act = "played" or c.act = "changed"
         ' History or followed channels may be different now.
+        NuS_BrandingStop()
         m.previews = Bool_Of(NuSt_Prefs().previews, false)
         m.keywords = NuSt_Prefs().keywords
         m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
@@ -387,7 +394,7 @@ end sub
 
 sub NuS_Card(row as object, it as object)
     c = row.createChild("ContentNode")
-    c.addFields({ nu: it, previewEnabled: m.previews and Nu_CanPreview(it) })
+    c.addFields({ nu: it, branding: NuS_BrandingOf(it), previewEnabled: m.previews and Nu_CanPreview(it) })
 end sub
 
 function NuS_Blocked(it as object) as boolean
@@ -982,6 +989,7 @@ sub onSelected()
     if row = invalid then return
     card = row.getChild(at[1])
     if card = invalid then return
+    NuS_BrandingStop()
     card.previewEnabled = false
     it = card.nu
     if it.kind <> "video"
@@ -994,6 +1002,7 @@ sub onSelected()
 end sub
 
 sub onFocused()
+    NuS_BrandingFocus()
     at = m.rows.rowItemFocused
     if m.rows.content <> invalid and type(at) = "roArray" and at.Count() >= 2 and at[0] >= 0 and at[1] >= 0
         row = m.rows.content.getChild(at[0])
@@ -1027,6 +1036,7 @@ function NuS_Focus(unused = invalid as dynamic) as dynamic
     end if
     NuS_RailWidth()
     NuS_PaintChips()
+    NuS_BrandingFocus()
     return invalid
 end function
 
@@ -1151,6 +1161,7 @@ sub NuS_WatchedPrefs()
 end sub
 
 sub onNuClockVisible()
+    if not m.top.visible then NuS_BrandingStop()
     m.clock.visible = m.top.visible and Bool_Of(NuSt_Prefs().clock, true)
     m.clockTick.control = "stop"
     if m.clock.visible
@@ -1163,4 +1174,71 @@ sub onNuClock()
     dt = CreateObject("roDateTime")
     dt.ToLocalTime()
     m.clock.text = Fmt_Clock(dt)
+end sub
+
+function NuS_BrandingOf(it as object) as object
+    out = { title: "", thumb: "" }
+    if it.kind <> "video" or m.brandingCache[it.id] = invalid then return out
+    p = NuSt_Prefs()
+    found = m.brandingCache[it.id]
+    if p.brandTitles = true then out.title = Str_Of(found.title)
+    if p.brandThumbs = true then out.thumb = Str_Of(found.thumb)
+    return out
+end function
+
+function NuS_BrandingCard() as dynamic
+    if not m.top.visible or not m.rows.isInFocusChain() or m.rows.content = invalid then return invalid
+    at = m.rows.rowItemFocused
+    if type(at) <> "roArray" or at.Count() < 2 or at[0] < 0 or at[1] < 0 then return invalid
+    row = m.rows.content.getChild(at[0])
+    if row = invalid then return invalid
+    return row.getChild(at[1])
+end function
+
+sub NuS_BrandingFocus()
+    if m.brandingDelay = invalid then return
+    card = NuS_BrandingCard()
+    if card <> invalid and m.brandingCard <> invalid and card.isSameNode(m.brandingCard) then return
+    NuS_BrandingStop()
+    if card = invalid then return
+    p = NuSt_Prefs()
+    if p.brandTitles <> true and p.brandThumbs <> true then return
+    it = card.nu
+    if it.kind <> "video" or not Nu_BrandingId(it.id) then return
+    if m.brandingCache[it.id] <> invalid
+        card.branding = NuS_BrandingOf(it)
+        return
+    end if
+    m.brandingCard = card
+    m.brandingDelay.control = "start"
+end sub
+
+sub NuS_BrandingStart()
+    card = NuS_BrandingCard()
+    if card = invalid or m.brandingCard = invalid or not card.isSameNode(m.brandingCard) then return
+    m.brandingTask = CreateObject("roSGNode", "NuTubeTask")
+    m.brandingTask.params = { kind: "branding", id: card.nu.id }
+    m.brandingTask.observeField("result", "NuS_BrandingReady")
+    m.brandingTask.control = "RUN"
+end sub
+
+sub NuS_BrandingReady(event as object)
+    if m.brandingTask = invalid or not event.getRoSGNode().isSameNode(m.brandingTask) then return
+    m.brandingTask.unobserveField("result")
+    m.brandingTask = invalid
+    card = NuS_BrandingCard()
+    if card = invalid or m.brandingCard = invalid or not card.isSameNode(m.brandingCard) then return
+    if m.brandingCache.Count() >= 120 then m.brandingCache = {}
+    m.brandingCache[card.nu.id] = event.getData()
+    card.branding = NuS_BrandingOf(card.nu)
+end sub
+
+sub NuS_BrandingStop()
+    m.brandingDelay.control = "stop"
+    m.brandingCard = invalid
+    if m.brandingTask <> invalid
+        m.brandingTask.unobserveField("result")
+        m.brandingTask.control = "STOP"
+        m.brandingTask = invalid
+    end if
 end sub

@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Cuvinte ascunse",
  "Añadir palabra": "Adaugă cuvânt",
  "Oculta videos por título o canal.": "Ascunde videoclipurile după titlu sau canal.",
- "Vistas previas en silencio": "Previzualizări fără sunet"
+ "Vistas previas en silencio": "Previzualizări fără sunet",
+ "Títulos de DeArrow": "Titluri DeArrow",
+ "Miniaturas de DeArrow": "Miniaturi DeArrow",
+ "Envía solo el ID del video a DeArrow.": "Trimite către DeArrow doar ID-ul videoclipului."
 }

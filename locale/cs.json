@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Skrytá slova",
  "Añadir palabra": "Přidat slovo",
  "Oculta videos por título o canal.": "Skryje videa podle názvu nebo kanálu.",
- "Vistas previas en silencio": "Ztlumené náhledy"
+ "Vistas previas en silencio": "Ztlumené náhledy",
+ "Títulos de DeArrow": "Názvy DeArrow",
+ "Miniaturas de DeArrow": "Náhledy DeArrow",
+ "Envía solo el ID del video a DeArrow.": "Do DeArrow se odesílá jen ID videa."
 }

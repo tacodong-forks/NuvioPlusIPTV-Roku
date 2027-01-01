@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Gizlenen kelimeler",
  "Añadir palabra": "Kelime ekle",
  "Oculta videos por título o canal.": "Videoları başlığa veya kanala göre gizler.",
- "Vistas previas en silencio": "Sessiz önizlemeler"
+ "Vistas previas en silencio": "Sessiz önizlemeler",
+ "Títulos de DeArrow": "DeArrow başlıkları",
+ "Miniaturas de DeArrow": "DeArrow küçük resimleri",
+ "Envía solo el ID del video a DeArrow.": "DeArrow’a yalnızca video kimliğini gönderir."
 }

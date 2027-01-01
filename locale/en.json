@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Hidden keywords",
  "Añadir palabra": "Add keyword",
  "Oculta videos por título o canal.": "Hides videos by title or channel.",
- "Vistas previas en silencio": "Muted previews"
+ "Vistas previas en silencio": "Muted previews",
+ "Títulos de DeArrow": "DeArrow titles",
+ "Miniaturas de DeArrow": "DeArrow thumbnails",
+ "Envía solo el ID del video a DeArrow.": "Sends only the video ID to DeArrow."
 }

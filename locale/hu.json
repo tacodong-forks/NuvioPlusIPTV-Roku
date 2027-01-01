@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Rejtett kulcsszavak",
  "Añadir palabra": "Kulcsszó hozzáadása",
  "Oculta videos por título o canal.": "Videók elrejtése cím vagy csatorna alapján.",
- "Vistas previas en silencio": "Néma előnézetek"
+ "Vistas previas en silencio": "Néma előnézetek",
+ "Títulos de DeArrow": "DeArrow-címek",
+ "Miniaturas de DeArrow": "DeArrow-bélyegképek",
+ "Envía solo el ID del video a DeArrow.": "Csak a videóazonosítót küldi el a DeArrow-nak."
 }

@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Parole nascoste",
  "Añadir palabra": "Aggiungi parola",
  "Oculta videos por título o canal.": "Nasconde i video per titolo o canale.",
- "Vistas previas en silencio": "Anteprime senza audio"
+ "Vistas previas en silencio": "Anteprime senza audio",
+ "Títulos de DeArrow": "Titoli DeArrow",
+ "Miniaturas de DeArrow": "Miniature DeArrow",
+ "Envía solo el ID del video a DeArrow.": "Invia a DeArrow solo l’ID del video."
 }

@@ -1966,5 +1966,8 @@
  "Palabras ocultas": "Ukryte słowa kluczowe",
  "Añadir palabra": "Dodaj słowo kluczowe",
  "Oculta videos por título o canal.": "Ukrywa filmy według tytułu lub kanału.",
- "Vistas previas en silencio": "Podglądy bez dźwięku"
+ "Vistas previas en silencio": "Podglądy bez dźwięku",
+ "Títulos de DeArrow": "Tytuły DeArrow",
+ "Miniaturas de DeArrow": "Miniatury DeArrow",
+ "Envía solo el ID del video a DeArrow.": "Wysyła do DeArrow tylko identyfikator filmu."
 }
