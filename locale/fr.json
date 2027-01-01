@@ -1916,5 +1916,16 @@
  "Abrir canal": "Ouvrir la chaîne",
  "Añadir a la lista de reproducción": "Ajouter à la playlist",
  "Ocultar este canal": "Masquer cette chaîne",
- "A continuación y sugerencias": "À suivre et suggestions"
+ "A continuación y sugerencias": "À suivre et suggestions",
+ "Velocidad de reproducción": "Vitesse de lecture",
+ "Opciones de video": "Options vidéo",
+ "Reproducir de nuevo": "Rejouer la vidéo",
+ "Recargar video": "Recharger la vidéo",
+ "Información de la transmisión": "Informations sur le flux",
+ "Recargar transmisión": "Recharger le flux",
+ "Opacidad del texto": "Opacité du texte",
+ "Opacidad del fondo": "Opacité de l’arrière-plan",
+ "Contorno": "Contour",
+ "Restablecer el estilo de subtítulos": "Réinitialiser le style des sous-titres",
+ "Tiempo para iniciar una fuente": "Délai de démarrage de la source"
 }

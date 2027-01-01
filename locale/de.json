@@ -1916,5 +1916,16 @@
  "Abrir canal": "Kanal öffnen",
  "Añadir a la lista de reproducción": "Zur Playlist hinzufügen",
  "Ocultar este canal": "Diesen Kanal ausblenden",
- "A continuación y sugerencias": "Als Nächstes und Vorschläge"
+ "A continuación y sugerencias": "Als Nächstes und Vorschläge",
+ "Velocidad de reproducción": "Wiedergabegeschwindigkeit",
+ "Opciones de video": "Videooptionen",
+ "Reproducir de nuevo": "Video erneut abspielen",
+ "Recargar video": "Video neu laden",
+ "Información de la transmisión": "Streaminformationen",
+ "Recargar transmisión": "Stream neu laden",
+ "Opacidad del texto": "Textdeckkraft",
+ "Opacidad del fondo": "Hintergrunddeckkraft",
+ "Contorno": "Kontur",
+ "Restablecer el estilo de subtítulos": "Untertitelstil zurücksetzen",
+ "Tiempo para iniciar una fuente": "Zeitlimit für den Quellenstart"
 }

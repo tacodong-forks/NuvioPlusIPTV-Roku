@@ -1916,5 +1916,16 @@
  "Abrir canal": "Apri canale",
  "Añadir a la lista de reproducción": "Aggiungi alla playlist",
  "Ocultar este canal": "Nascondi questo canale",
- "A continuación y sugerencias": "Prossimi video e suggerimenti"
+ "A continuación y sugerencias": "Prossimi video e suggerimenti",
+ "Velocidad de reproducción": "Velocità di riproduzione",
+ "Opciones de video": "Opzioni video",
+ "Reproducir de nuevo": "Riproduci di nuovo il video",
+ "Recargar video": "Ricarica il video",
+ "Información de la transmisión": "Informazioni sul flusso",
+ "Recargar transmisión": "Ricarica il flusso",
+ "Opacidad del texto": "Opacità del testo",
+ "Opacidad del fondo": "Opacità dello sfondo",
+ "Contorno": "Contorno",
+ "Restablecer el estilo de subtítulos": "Ripristina lo stile dei sottotitoli",
+ "Tiempo para iniciar una fuente": "Tempo limite di avvio della fonte"
 }

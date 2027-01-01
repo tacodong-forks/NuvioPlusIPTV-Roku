@@ -1494,7 +1494,9 @@ sub onCommand()
         Live_Render()
         if m.mode = "watch" and m.bar.visible then Watch_ShowBar()
     else if action = "alt"
-        Bar_Backup(ToInt(cmd.idx, 0))
+        if Str_Of(cmd.key) = "" or Str_Of(cmd.key) = m.playingKey then Bar_Backup(ToInt(cmd.idx, 0))
+    else if action = "reloadStream"
+        if Str_Of(cmd.key) = m.playingKey then Bar_Backup(ToInt(m.altIdx, 0))
     else if action = "stop"
         m.previewTimer.control = "stop"
         Watch_Leave()
@@ -1572,7 +1574,13 @@ function Live_Options() as object
             end for
         end if
     end if
-    return Order_Options({ action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
+    feeds = []
+    stream = invalid
+    if m.mode = "watch"
+        feeds = Live_FeedRows(c)
+        stream = Live_StreamDetails()
+    end if
+    return Order_Options({ action: "options", feeds: feeds, feedIndex: ToInt(m.altIdx, 0), stream: stream, key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
 end function
 
 function Live_CatchInfo(c as object) as dynamic

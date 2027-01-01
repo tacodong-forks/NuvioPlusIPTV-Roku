@@ -75,6 +75,12 @@ sub onSheetChosen()
             refreshSettings()
         end if
         focusCurrent()
+    else if handler = "subStyleReset"
+        if choice = "reset"
+            Set_ResetCaptionStyle()
+            refreshSettings()
+        end if
+        focusCurrent()
     else if handler = "heroCats"
         HeroCats_Toggle(choice)
     else if handler = "accentPick"

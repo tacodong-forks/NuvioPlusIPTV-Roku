@@ -1916,5 +1916,16 @@
  "Abrir canal": "Otwórz kanał",
  "Añadir a la lista de reproducción": "Dodaj do playlisty",
  "Ocultar este canal": "Ukryj ten kanał",
- "A continuación y sugerencias": "Następne i polecane"
+ "A continuación y sugerencias": "Następne i polecane",
+ "Velocidad de reproducción": "Szybkość odtwarzania",
+ "Opciones de video": "Opcje wideo",
+ "Reproducir de nuevo": "Odtwórz film ponownie",
+ "Recargar video": "Wczytaj film ponownie",
+ "Información de la transmisión": "Informacje o strumieniu",
+ "Recargar transmisión": "Wczytaj strumień ponownie",
+ "Opacidad del texto": "Krycie tekstu",
+ "Opacidad del fondo": "Krycie tła",
+ "Contorno": "Obrys",
+ "Restablecer el estilo de subtítulos": "Przywróć styl napisów",
+ "Tiempo para iniciar una fuente": "Limit czasu uruchamiania źródła"
 }

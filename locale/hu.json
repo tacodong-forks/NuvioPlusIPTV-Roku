@@ -1916,5 +1916,16 @@
  "Abrir canal": "Csatorna megnyitása",
  "Añadir a la lista de reproducción": "Hozzáadás lejátszási listához",
  "Ocultar este canal": "Csatorna elrejtése",
- "A continuación y sugerencias": "Következik és ajánlott"
+ "A continuación y sugerencias": "Következik és ajánlott",
+ "Velocidad de reproducción": "Lejátszási sebesség",
+ "Opciones de video": "Videóbeállítások",
+ "Reproducir de nuevo": "Videó újrajátszása",
+ "Recargar video": "Videó újratöltése",
+ "Información de la transmisión": "Streaminformációk",
+ "Recargar transmisión": "Stream újratöltése",
+ "Opacidad del texto": "Szöveg átlátszatlansága",
+ "Opacidad del fondo": "Háttér átlátszatlansága",
+ "Contorno": "Körvonal",
+ "Restablecer el estilo de subtítulos": "Feliratstílus visszaállítása",
+ "Tiempo para iniciar una fuente": "A forrás indítási időkorlátja"
 }

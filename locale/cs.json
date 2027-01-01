@@ -1916,5 +1916,16 @@
  "Abrir canal": "Otevřít kanál",
  "Añadir a la lista de reproducción": "Přidat do seznamu videí",
  "Ocultar este canal": "Skrýt tento kanál",
- "A continuación y sugerencias": "Další videa a doporučení"
+ "A continuación y sugerencias": "Další videa a doporučení",
+ "Velocidad de reproducción": "Rychlost přehrávání",
+ "Opciones de video": "Možnosti videa",
+ "Reproducir de nuevo": "Přehrát video znovu",
+ "Recargar video": "Znovu načíst video",
+ "Información de la transmisión": "Informace o streamu",
+ "Recargar transmisión": "Znovu načíst stream",
+ "Opacidad del texto": "Neprůhlednost textu",
+ "Opacidad del fondo": "Neprůhlednost pozadí",
+ "Contorno": "Obrys",
+ "Restablecer el estilo de subtítulos": "Obnovit styl titulků",
+ "Tiempo para iniciar una fuente": "Časový limit pro spuštění zdroje"
 }

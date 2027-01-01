@@ -1916,5 +1916,16 @@
  "Abrir canal": "Kanaal openen",
  "Añadir a la lista de reproducción": "Toevoegen aan afspeellijst",
  "Ocultar este canal": "Dit kanaal verbergen",
- "A continuación y sugerencias": "Hierna en suggesties"
+ "A continuación y sugerencias": "Hierna en suggesties",
+ "Velocidad de reproducción": "Afspeelsnelheid",
+ "Opciones de video": "Video-opties",
+ "Reproducir de nuevo": "Video opnieuw afspelen",
+ "Recargar video": "Video opnieuw laden",
+ "Información de la transmisión": "Streaminformatie",
+ "Recargar transmisión": "Stream opnieuw laden",
+ "Opacidad del texto": "Tekstdekking",
+ "Opacidad del fondo": "Achtergronddekking",
+ "Contorno": "Omtrek",
+ "Restablecer el estilo de subtítulos": "Ondertitelstijl herstellen",
+ "Tiempo para iniciar una fuente": "Time-out voor het starten van de bron"
 }
