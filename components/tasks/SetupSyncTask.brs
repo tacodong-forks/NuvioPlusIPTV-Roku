@@ -7,6 +7,11 @@ end sub
 
 sub execute()
     p = m.top.params
+    if p.operation = "delete"
+        r = SSync_Call("DELETE", p, "")
+        m.top.result = { ok: r.code = 200 and r.why = "", code: r.code }
+        return
+    end if
     result = { ok: false, code: 0, why: "" }
     for attempt = 1 to 2
         result = SSync_Once(p)
@@ -30,11 +35,11 @@ function SSync_Once(p as object) as object
         r.json = invalid
         if not reply.ok then return { ok: false, code: 200, why: "unreadable" }
         list = SSync_ReadPlaylists(reply.data)
-        if not list.ok then return { ok: false, code: 200, why: "unreadable" }
+        if not list.ok and Bool_Of(p.playlists, true) then return { ok: false, code: 200, why: "unreadable" }
         revision = reply.revision
         data = reply.data
         guides = SSync_ReadGuides(data)
-        follows = SSync_ReadFollows(data, Str_Of(p.pid))
+        if Bool_Of(p.sports, true) then follows = SSync_ReadFollows(data, Str_Of(p.pid))
         WriteAsciiFile("cachefs:/iptv_picks_" + Str_Of(p.pid) + ".json", FormatJson(guides.picks))
         Dbg_Log("setup sync guides=" + guides.list.Count().ToStr() + " picked by hand=" + guides.picks.Count().ToStr())
     else if r.code <> 404
@@ -42,15 +47,18 @@ function SSync_Once(p as object) as object
     end if
     ' No saved playlist list (never saved, or deleted): start over, remove nothing here.
     if not list.found then base = []
-    merged = SSync_Merge(base, p.all, p.pid, list.text, p.gone)
-    if not merged.ok then return { ok: false, code: 200, why: "unreadable" }
+    merged = { text: invalid, remoteChanged: false }
+    if Bool_Of(p.playlists, true)
+        merged = SSync_Merge(base, p.all, p.pid, list.text, p.gone)
+        if not merged.ok then return { ok: false, code: 200, why: "unreadable" }
+    end if
     updated = data
     if merged.remoteChanged
         updated = SSync_WithPlaylists(data, merged.text)
         if updated = invalid then return { ok: false, code: 200, why: "unreadable" }
     end if
     leagues = invalid
-    if SSL_Primary(Str_Of(p.pid))
+    if Bool_Of(p.sports, true) and SSL_Primary(Str_Of(p.pid))
         region = Sp_Region()
         prefs = SSL_Merge(updated, p.leagues, p.leagueBase, Sp_Data().leagues, region)
         updated = prefs.data

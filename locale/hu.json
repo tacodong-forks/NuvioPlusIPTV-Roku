@@ -1961,5 +1961,13 @@
  "Plugins": "Bővítmények",
  "Vistos": "Megnézett",
  "Se creó el perfil, pero no se copiaron los ajustes.": "A profil létrejött, de a beállítások nem lettek átmásolva.",
- "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Csak a kompatibilis lejátszási és elrendezési beállítások másolódnak. A kulcsok és IPTV-listák nem másolódnak."
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Csak a kompatibilis lejátszási és elrendezési beállítások másolódnak. A kulcsok és IPTV-listák nem másolódnak.",
+ "Sincronizar configuración": "Beállítások szinkronizálása",
+ "Listas e inicios de sesión": "Lejátszási listák és bejelentkezések",
+ "Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal.": "Letölti a követett csapatokat, és szinkronizálja a fő profil ligaválasztását.",
+ "Desactivar la sincronización de configuración": "Beállításszinkronizálás kikapcsolása",
+ "La copia guardada se conserva.": "A mentett másolat megmarad.",
+ "Eliminar configuración guardada": "Mentett beállítás törlése",
+ "Elimina la copia de toda la cuenta. Tus datos locales se conservan.": "A teljes fiók másolatát törli. A helyi adatok megmaradnak.",
+ "Se eliminó la configuración guardada.": "A mentett beállítás törölve."
 }

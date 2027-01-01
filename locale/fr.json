@@ -1961,5 +1961,13 @@
  "Plugins": "Plug-ins",
  "Vistos": "Visionnés",
  "Se creó el perfil, pero no se copiaron los ajustes.": "Le profil a été créé, mais les réglages n’ont pas été copiés.",
- "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Seuls les réglages compatibles de lecture et de disposition sont copiés. Les clés et listes IPTV ne sont pas copiées."
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Seuls les réglages compatibles de lecture et de disposition sont copiés. Les clés et listes IPTV ne sont pas copiées.",
+ "Sincronizar configuración": "Synchronisation de la configuration",
+ "Listas e inicios de sesión": "Listes et identifiants",
+ "Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal.": "Récupère les équipes suivies et synchronise le choix des ligues du profil principal.",
+ "Desactivar la sincronización de configuración": "Désactiver la synchronisation de la configuration",
+ "La copia guardada se conserva.": "La copie enregistrée est conservée.",
+ "Eliminar configuración guardada": "Supprimer la configuration enregistrée",
+ "Elimina la copia de toda la cuenta. Tus datos locales se conservan.": "Supprime la copie pour tout le compte. Vos données locales sont conservées.",
+ "Se eliminó la configuración guardada.": "Configuration enregistrée supprimée."
 }

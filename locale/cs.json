@@ -1961,5 +1961,13 @@
  "Plugins": "Zásuvné moduly",
  "Vistos": "Zhlédnuté",
  "Se creó el perfil, pero no se copiaron los ajustes.": "Profil byl vytvořen, ale nastavení se nezkopírovala.",
- "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Kopírují se jen kompatibilní nastavení přehrávání a rozvržení. Klíče ani seznamy IPTV se nekopírují."
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Kopírují se jen kompatibilní nastavení přehrávání a rozvržení. Klíče ani seznamy IPTV se nekopírují.",
+ "Sincronizar configuración": "Synchronizace nastavení",
+ "Listas e inicios de sesión": "Seznamy a přihlášení",
+ "Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal.": "Načítá sledované týmy a synchronizuje výběr lig hlavního profilu.",
+ "Desactivar la sincronización de configuración": "Vypnout synchronizaci nastavení",
+ "La copia guardada se conserva.": "Uložená kopie zůstane zachována.",
+ "Eliminar configuración guardada": "Smazat uložené nastavení",
+ "Elimina la copia de toda la cuenta. Tus datos locales se conservan.": "Smaže kopii pro celý účet. Místní data zůstanou.",
+ "Se eliminó la configuración guardada.": "Uložené nastavení bylo smazáno."
 }

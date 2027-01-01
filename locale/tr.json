@@ -1961,5 +1961,13 @@
  "Plugins": "Eklentiler",
  "Vistos": "İzlenenler",
  "Se creó el perfil, pero no se copiaron los ajustes.": "Profil oluşturuldu ancak ayarlar kopyalanmadı.",
- "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Yalnızca uyumlu oynatma ve yerleşim ayarları kopyalanır. Anahtarlar ve IPTV listeleri kopyalanmaz."
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Yalnızca uyumlu oynatma ve yerleşim ayarları kopyalanır. Anahtarlar ve IPTV listeleri kopyalanmaz.",
+ "Sincronizar configuración": "Kurulum eşitleme",
+ "Listas e inicios de sesión": "Listeler ve giriş bilgileri",
+ "Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal.": "Takip edilen takımları alır ve ana profilin lig seçimini eşitler.",
+ "Desactivar la sincronización de configuración": "Kurulum eşitlemeyi kapat",
+ "La copia guardada se conserva.": "Kaydedilen kopya korunur.",
+ "Eliminar configuración guardada": "Kayıtlı kurulumu sil",
+ "Elimina la copia de toda la cuenta. Tus datos locales se conservan.": "Tüm hesabın kopyasını siler. Yerel verileriniz korunur.",
+ "Se eliminó la configuración guardada.": "Kayıtlı kurulum silindi."
 }

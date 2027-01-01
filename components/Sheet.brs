@@ -33,6 +33,7 @@ sub onSheetChosen()
     m.sheetHandler = ""
     if Conn_Sheet(handler, choice, data) then return
     if Live_Sheet(handler, choice, data) then return
+    if SSync_Sheet(handler, choice, data) then return
     if NuTube_Sheet(handler, choice, data) then return
     if Music_Sheet(handler, choice, data) then return
     if VodUi_Sheet(handler, choice, data) then return

@@ -1961,5 +1961,13 @@
  "Plugins": "Module de extensie",
  "Vistos": "Vizionate",
  "Se creó el perfil, pero no se copiaron los ajustes.": "Profilul a fost creat, dar setările nu au fost copiate.",
- "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Se copiază doar setările compatibile de redare și aspect. Cheile și listele IPTV nu se copiază."
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Se copiază doar setările compatibile de redare și aspect. Cheile și listele IPTV nu se copiază.",
+ "Sincronizar configuración": "Sincronizarea configurării",
+ "Listas e inicios de sesión": "Liste și autentificări",
+ "Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal.": "Primește echipele urmărite și sincronizează ligile alese în profilul principal.",
+ "Desactivar la sincronización de configuración": "Oprește sincronizarea configurării",
+ "La copia guardada se conserva.": "Copia salvată se păstrează.",
+ "Eliminar configuración guardada": "Șterge configurarea salvată",
+ "Elimina la copia de toda la cuenta. Tus datos locales se conservan.": "Șterge copia pentru întregul cont. Datele locale se păstrează.",
+ "Se eliminó la configuración guardada.": "Configurarea salvată a fost ștearsă."
 }

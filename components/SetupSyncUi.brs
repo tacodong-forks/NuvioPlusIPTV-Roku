@@ -80,13 +80,14 @@ sub SSync_Start()
     s.again = false
     s.who = who
     s.clock = CreateObject("roTimespan")
-    all = SSync_Local()
+    all = []
+    if state.playlists then all = SSync_Local()
     if all = invalid
         SSync_Show("unreadableHere")
         return
     end if
     s.task = CreateObject("roSGNode", "SetupSyncTask")
-    s.task.params = { address: who.address, uid: who.uid, pid: who.pid, all: all, base: state.base, gone: SSync_Gone(who.pid), leagues: Iptv_Store("Sports").leagues, leagueBase: state.leagueBase }
+    s.task.params = { address: who.address, uid: who.uid, pid: who.pid, all: all, base: state.base, gone: SSync_Gone(who.pid), leagues: Iptv_Store("Sports").leagues, leagueBase: state.leagueBase, playlists: state.playlists, sports: state.sports }
     s.task.observeField("result", "onSSyncDone")
     s.task.observeField("state", "onSSyncStopped")
     s.task.control = "RUN"
@@ -108,7 +109,11 @@ sub onSSyncDone(event as object)
     task = event.getRoSGNode()
     if s.task = invalid or not task.isSameNode(s.task) then return
     s.task = invalid
-    SSync_Finish(task.result)
+    if task.params.operation = "delete"
+        SSync_DeleteDone(task.result, s.who)
+    else
+        SSync_Finish(task.result)
+    end if
     if s.again then SSync_Soon(2)
 end sub
 
@@ -129,18 +134,21 @@ sub SSync_Finish(r as object)
         SSync_Show(why)
         return
     end if
-    all = SSync_Local()
-    if all = invalid
-        SSync_Show("unreadableHere")
-        return
-    end if
-    merged = SSync_Merge(r.base, all, who.pid, r.text, SSync_Gone(who.pid))
-    if not merged.ok
-        SSync_Show("unreadable")
-        return
+    merged = { remoteChanged: false, localChanged: false }
+    if state.playlists and IsStr(r.text)
+        all = SSync_Local()
+        if all = invalid
+            SSync_Show("unreadableHere")
+            return
+        end if
+        merged = SSync_Merge(r.base, all, who.pid, r.text, SSync_Gone(who.pid))
+        if not merged.ok
+            SSync_Show("unreadable")
+            return
+        end if
     end if
     ' The leagues were exchanged: note it before the playlists may ask for another round.
-    if SSL_Valid(r.leagues)
+    if state.sports and SSL_Valid(r.leagues)
         saved = Iptv_Store("Sports")
         if FormatJson(saved.leagues) = FormatJson(r.sentLeagues)
             state.leagueBase = r.leagues
@@ -185,7 +193,7 @@ sub SSync_Finish(r as object)
             if m.livePage <> invalid then m.livePage.reload = true
         end if
     end if
-    if type(r.follows) = "roAssociativeArray"
+    if state.sports and type(r.follows) = "roAssociativeArray"
         old = Sf_Get()
         ' Per account: what another account doesn't follow was not removed here.
         was = St_Get("iptvFollowBase_" + who.pid, invalid)
@@ -198,9 +206,11 @@ sub SSync_Finish(r as object)
             if m.page = "sports" then Sports_Load(false)
         end if
     end if
-    state.base = merged.base
-    SSync_SaveState(who.uid, who.pid, state)
-    if FormatJson(merged.gone) <> FormatJson(SSync_Gone(who.pid)) then St_Set("syncgone_" + who.pid, merged.gone)
+    if state.playlists and IsStr(r.text)
+        state.base = merged.base
+        SSync_SaveState(who.uid, who.pid, state)
+        if FormatJson(merged.gone) <> FormatJson(SSync_Gone(who.pid)) then St_Set("syncgone_" + who.pid, merged.gone)
+    end if
     now = CreateObject("roDateTime")
     now.ToLocalTime()
     s.at = Fmt_Clock(now)
@@ -215,6 +225,7 @@ end sub
 function SSync_Status(who as object) as string
     s = m.ssync
     if s = invalid or not SSync_Is(s.who, who) or s.state = "" then return L("Todavía no se ha sincronizado.")
+    if s.state = "deleted" then return L("Se eliminó la configuración guardada.")
     if s.state = "syncing" then return L("Sincronizando...")
     if s.state = "ok" then return L("Última sincronización: {h}").Replace("{h}", s.at)
     if s.state = "401" then return L("Vuelve a iniciar sesión en Nuvio para sincronizar.")
@@ -233,23 +244,81 @@ end function
 sub SSync_Rows(rows as object)
     who = SSync_Now()
     if who = invalid then return
-    on = SSync_State(who.uid, who.pid).on
-    rows.Push(Set_Header(L("Sincronizar listas")))
-    rows.Push(Set_Toggle("ssyncOn", L("Sincronizar con tu cuenta de Nuvio"), L("Guarda en línea las listas y contraseñas de este perfil. Lo que agregues o quites cambia en todos tus dispositivos."), on))
-    if on then rows.Push(Set_Row("ssyncNow", L("Sincronizar ahora"), SSync_Status(who), ""))
+    state = SSync_State(who.uid, who.pid)
+    rows.Push(Set_Header(L("Sincronizar configuración")))
+    if not state.on
+        rows.Push(Set_Row("ssyncOn", L("Activar"), L("Sincronizar con tu cuenta de Nuvio"), ""))
+        return
+    end if
+    rows.Push(Set_Info("ssyncAccount", L("Cuenta"), St_Integrations().nuvioEmail, ""))
+    rows.Push(Set_Toggle("ssyncPlaylists", L("Listas e inicios de sesión"), L("Guarda en línea las listas y contraseñas de este perfil. Lo que agregues o quites cambia en todos tus dispositivos."), state.playlists))
+    rows.Push(Set_Toggle("ssyncSports", L("Deportes"), L("Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal."), state.sports))
+    rows.Push(Set_Row("ssyncNow", L("Sincronizar ahora"), SSync_Status(who), ""))
+    rows.Push(Set_Row("ssyncOff", L("Desactivar la sincronización de configuración"), L("La copia guardada se conserva."), ""))
+    rows.Push(Set_Row("ssyncDelete", L("Eliminar configuración guardada"), "", ""))
 end sub
 
 function SSync_Row(row as string) as boolean
-    if row <> "ssyncOn" and row <> "ssyncNow" then return false
+    if row = "ssyncDelete"
+        who = SSync_Now()
+        if who <> invalid
+            Sheet_Open({ title: L("Eliminar configuración guardada"), subtitle: L("Elimina la copia de toda la cuenta. Tus datos locales se conservan."), focus: 0, side: true, items: [{ id: "cancel", label: L("Cancelar") }, { id: "delete", label: L("Eliminar"), danger: true }] }, "ssyncDelete", who)
+        end if
+        return true
+    end if
+    if row <> "ssyncOn" and row <> "ssyncNow" and row <> "ssyncOff" and row <> "ssyncPlaylists" and row <> "ssyncSports" then return false
     who = SSync_Now()
     if who <> invalid
-        if row = "ssyncOn"
-            state = SSync_State(who.uid, who.pid)
-            state.on = not state.on
-            SSync_SaveState(who.uid, who.pid, state)
-        end if
+        state = SSync_State(who.uid, who.pid)
+        if row = "ssyncOn" then state.on = true
+        if row = "ssyncOff" then state.on = false
+        if row = "ssyncPlaylists" then state.playlists = not state.playlists
+        if row = "ssyncSports" then state.sports = not state.sports
+        SSync_SaveState(who.uid, who.pid, state)
         SSync_Start()
     end if
     refreshSettings()
     return true
 end function
+
+function SSync_Sheet(handler as string, choice as string, who as dynamic) as boolean
+    if handler <> "ssyncDelete" then return false
+    if choice = "delete" and SSync_Is(SSync_Now(), who)
+        SSync_Setup()
+        if m.ssync.task <> invalid
+            Toast_Show(L("Espera a que termine la sincronización."))
+        else
+            m.ssync.who = who
+            m.ssync.again = false
+            m.ssync.task = CreateObject("roSGNode", "SetupSyncTask")
+            m.ssync.task.params = { operation: "delete", uid: who.uid, address: who.address }
+            m.ssync.task.observeField("result", "onSSyncDone")
+            m.ssync.task.observeField("state", "onSSyncStopped")
+            m.ssync.task.control = "RUN"
+            SSync_Show("syncing")
+        end if
+    end if
+    focusCurrent()
+    return true
+end function
+
+sub SSync_DeleteDone(result as object, who as object)
+    current = SSync_Now()
+    if result.ok = true
+        ' The endpoint removes the account-wide copy, not just this profile.
+        for each p in St_Profiles()
+            state = SSync_State(who.uid, p.id)
+            state.on = false
+            state.base = []
+            state.Delete("leagueBase")
+            SSync_SaveState(who.uid, p.id, state)
+        end for
+        if SSync_Is(current, who)
+            SSync_Show("deleted")
+            Toast_Show(L("Se eliminó la configuración guardada."))
+        end if
+    else if SSync_Is(current, who)
+        SSync_Show(ToInt(result.code, 0).ToStr())
+        Toast_Show(SSync_Status(who))
+    end if
+end sub
