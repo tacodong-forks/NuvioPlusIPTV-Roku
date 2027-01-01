@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "Não existe uma nova versão.",
  "Actualizar addons": "Atualizar extras",
  "Actualizando addons...": "A atualizar extras…",
- "Panel de ajustes negro puro": "Painel de definições preto puro"
+ "Panel de ajustes negro puro": "Painel de definições preto puro",
+ "Activar addon": "Ativar complemento",
+ "Desactivar addon": "Desativar complemento",
+ "Seguir el orden de los addons": "Seguir a ordem dos complementos",
+ "Borrar archivos temporales": "Limpar arquivos temporários",
+ "Conserva el historial y los ajustes.": "Mantém o histórico e as configurações.",
+ "Archivos temporales borrados.": "Arquivos temporários limpos.",
+ "No se pudieron borrar todos los archivos temporales.": "Não foi possível limpar todos os arquivos temporários.",
+ "Mantener la lista abierta al cambiar de canal": "Manter a lista aberta ao mudar de canal",
+ "Ocultar canales sin programación en Inicio": "Ocultar canais sem programação na tela inicial",
+ "Pantalla de carga al iniciar": "Tela de carregamento ao iniciar"
 }

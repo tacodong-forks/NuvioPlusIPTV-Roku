@@ -193,7 +193,7 @@ end function
 ' Every channel list the installed addons offer, to pick from.
 function Source_AddonChoices() as object
     out = []
-    bases = St_Addons()
+    bases = St_Addons(true)
     urls = []
     for each base in bases
         urls.Push(Addon_Url(base, "/manifest.json"))

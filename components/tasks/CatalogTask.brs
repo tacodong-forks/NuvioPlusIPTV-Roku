@@ -7,7 +7,7 @@ sub execute()
         Folder_Execute()
         return
     end if
-    addons = St_Addons()
+    addons = St_Addons(true)
     prefs = St_Prefs()
     m.prefs = prefs
     m.cachePath = "cachefs:/home_" + St_ActiveProfile().id + ".json"
@@ -89,7 +89,8 @@ sub execute()
     hiddenKeys = prefs.hidden
     if type(hiddenKeys) <> "roAssociativeArray" then hiddenKeys = {}
     all.Append(Vod_Catalogs(hiddenKeys))
-    ordered = St_ApplyOrder(all, prefs.order)
+    ordered = all
+    if not Bool_Of(prefs.followAddonOrder, false) then ordered = St_ApplyOrder(all, prefs.order)
     visible = []
     urls = []
     vodShown = 0
@@ -284,7 +285,7 @@ sub Home_Early(stalled as boolean)
 end sub
 
 function Home_Signature(addons as object) as string
-    return addons.Join("|") + "#" + ToInt(St_Prefs().rowSize, 0).ToStr() + "#" + Str_Of(St_Pref("customPoster"))
+    return addons.Join("|") + "#" + ToInt(St_Prefs().rowSize, 0).ToStr() + "#" + Str_Of(St_Pref("customPoster")) + "#" + FormatJson(Bool_Of(St_Pref("followAddonOrder"), false))
 end function
 
 function Home_ReadCache(addons as object) as dynamic

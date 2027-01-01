@@ -356,6 +356,7 @@ function Settings_Model() as object
     content = { id: "content", label: L("Contenido y descubrimiento"), subtitle: L("Addons, catálogos y colecciones"), rows: [] }
     content.rows.Push(Set_Row("addons", "Addons", L("Agrega, ordena o elimina addons."), St_Addons().Count().ToStr()))
     content.rows.Push(Set_Row("refreshAddons", L("Actualizar addons"), "", ""))
+    content.rows.Push(Set_Toggle("followAddonOrder", L("Seguir el orden de los addons"), "", Bool_Of(prefs.followAddonOrder, false)))
     content.rows.Push(Set_Row("catalogs", L("Catálogos"), L("Muestra, oculta y reordena las filas del inicio."), m.catalogs.Count().ToStr()))
     content.rows.Push(Set_Row("collection", L("Importar colección"), L("Dirección de un .json con una lista de addons."), ""))
     content.rows.Push(Set_Row("reload", L("Recargar catálogos"), "", ""))
@@ -538,6 +539,8 @@ function Settings_Model() as object
     if App_LiteZip() then perfValue = perfNames.light
     advanced.rows.Push(Set_Row("perfMode", L("Modo de rendimiento"), L("Ligero descarga menos cosas a la vez y prepara menos pósters por adelantado, para Roku más lentos. No cambia la calidad de imagen ni de video. Automático lo activa solo si tu Roku se traba seguido."), perfValue))
     advanced.rows.Push(Set_Toggle("playerStats", L("Datos técnicos en el reproductor"), L("Muestra resolución, códec, audio y bitrate mientras ves algo."), Bool_Of(Set_Pref(prefs, defaults, "playerStats"), false)))
+    advanced.rows.Push(Set_Toggle("startupSplash", L("Pantalla de carga al iniciar"), "", Bool_Of(prefs.startupSplash, true)))
+    advanced.rows.Push(Set_Row("clearTemporaryCache", L("Borrar archivos temporales"), L("Conserva el historial y los ajustes."), ""))
     advanced.rows.Push(Set_Row("clearHistory", L("Borrar historial de Seguir viendo"), L("Solo de este perfil."), ""))
 
     about = { id: "about", label: L("Acerca de"), subtitle: L("Información de la app, actualizaciones y enlaces legales"), rows: [] }
@@ -794,6 +797,10 @@ sub onSettingsEvent()
     else if row = "rowSize"
         St_SetRowSize(Set_Cycle(St_RowSizes(), m.prefs.rowSize))
         applyTheme()
+        m.needsReload = true
+        refreshSettings()
+    else if row = "followAddonOrder"
+        St_SetPref(row, not Bool_Of(St_Pref(row), false))
         m.needsReload = true
         refreshSettings()
     else if row = "addons"

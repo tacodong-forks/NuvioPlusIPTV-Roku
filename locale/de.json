@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "Keine neue Version verfügbar.",
  "Actualizar addons": "Add-ons aktualisieren",
  "Actualizando addons...": "Add-ons werden aktualisiert…",
- "Panel de ajustes negro puro": "Tiefschwarzer Einstellungsbereich"
+ "Panel de ajustes negro puro": "Tiefschwarzer Einstellungsbereich",
+ "Activar addon": "Add-on aktivieren",
+ "Desactivar addon": "Add-on deaktivieren",
+ "Seguir el orden de los addons": "Add-on-Reihenfolge übernehmen",
+ "Borrar archivos temporales": "Temporäre Dateien löschen",
+ "Conserva el historial y los ajustes.": "Verlauf und Einstellungen bleiben erhalten.",
+ "Archivos temporales borrados.": "Temporäre Dateien gelöscht.",
+ "No se pudieron borrar todos los archivos temporales.": "Nicht alle temporären Dateien konnten gelöscht werden.",
+ "Mantener la lista abierta al cambiar de canal": "Liste beim Senderwechsel offen lassen",
+ "Ocultar canales sin programación en Inicio": "Sender ohne Programm auf der Startseite ausblenden",
+ "Pantalla de carga al iniciar": "Ladebildschirm beim Start"
 }

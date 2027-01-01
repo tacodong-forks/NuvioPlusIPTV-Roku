@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "Nu există o versiune nouă.",
  "Actualizar addons": "Reîmprospătează suplimentele",
  "Actualizando addons...": "Se reîmprospătează suplimentele…",
- "Panel de ajustes negro puro": "Panou de setări negru pur"
+ "Panel de ajustes negro puro": "Panou de setări negru pur",
+ "Activar addon": "Activează extensia",
+ "Desactivar addon": "Dezactivează extensia",
+ "Seguir el orden de los addons": "Urmează ordinea extensiilor",
+ "Borrar archivos temporales": "Șterge fișierele temporare",
+ "Conserva el historial y los ajustes.": "Păstrează istoricul și setările.",
+ "Archivos temporales borrados.": "Fișiere temporare șterse.",
+ "No se pudieron borrar todos los archivos temporales.": "Nu s-au putut șterge toate fișierele temporare.",
+ "Mantener la lista abierta al cambiar de canal": "Păstrează lista deschisă la schimbarea canalului",
+ "Ocultar canales sin programación en Inicio": "Ascunde canalele fără program pe pagina principală",
+ "Pantalla de carga al iniciar": "Ecran de încărcare la pornire"
 }

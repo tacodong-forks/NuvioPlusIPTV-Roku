@@ -748,6 +748,7 @@ function Live_Row(row as string) as boolean
         else
             Iptv_SetPref(name, not Bool_Of(pr[name], Bool_Of(Iptv_PrefDefaults()[name], false)))
         end if
+        if name = "watchHomeListings" then m.needsReload = true
         if name = "vod_hide_non_english" and m.livePage <> invalid then m.livePage.command = { action: "refresh" }
         if name = "lockAdult" or name = "vodMerge" or name = "on_demand_addon_posters"
             if name = "lockAdult" then m.global.vodUnlocked = ""
@@ -938,8 +939,11 @@ function Live_HomeRows() as object
     if m.livePage = invalid or App_Lite() then return out
     data = m.livePage.callFunc("Live_HomeData", invalid)
     if type(data) <> "roAssociativeArray" then return out
-    if type(data.favs) = "roArray" and data.favs.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales favoritos"), data.favs))
-    if type(data.recent) = "roArray" and data.recent.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales recientes"), data.recent))
+    onlyListings = Bool_Of(Iptv_Prefs().watchHomeListings, false)
+    favs = Prof_HomeListings(data.favs, onlyListings)
+    recent = Prof_HomeListings(data.recent, onlyListings)
+    if favs.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales favoritos"), favs))
+    if recent.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales recientes"), recent))
     return out
 end function
 

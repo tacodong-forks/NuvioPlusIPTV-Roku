@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "Yeni sürüm yok.",
  "Actualizar addons": "Eklentileri yenile",
  "Actualizando addons...": "Eklentiler yenileniyor…",
- "Panel de ajustes negro puro": "Saf siyah ayarlar paneli"
+ "Panel de ajustes negro puro": "Saf siyah ayarlar paneli",
+ "Activar addon": "Eklentiyi etkinleştir",
+ "Desactivar addon": "Eklentiyi devre dışı bırak",
+ "Seguir el orden de los addons": "Eklenti sırasını izle",
+ "Borrar archivos temporales": "Geçici dosyaları temizle",
+ "Conserva el historial y los ajustes.": "Geçmişiniz ve ayarlarınız korunur.",
+ "Archivos temporales borrados.": "Geçici dosyalar temizlendi.",
+ "No se pudieron borrar todos los archivos temporales.": "Tüm geçici dosyalar temizlenemedi.",
+ "Mantener la lista abierta al cambiar de canal": "Kanal değiştirirken listeyi açık tut",
+ "Ocultar canales sin programación en Inicio": "Ana ekranda yayın akışı olmayan kanalları gizle",
+ "Pantalla de carga al iniciar": "Başlangıç yükleme ekranı"
 }

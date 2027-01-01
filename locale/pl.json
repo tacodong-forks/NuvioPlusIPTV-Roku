@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "Brak nowej wersji.",
  "Actualizar addons": "Odśwież dodatki",
  "Actualizando addons...": "Odświeżanie dodatków…",
- "Panel de ajustes negro puro": "Czysto czarny panel ustawień"
+ "Panel de ajustes negro puro": "Czysto czarny panel ustawień",
+ "Activar addon": "Włącz dodatek",
+ "Desactivar addon": "Wyłącz dodatek",
+ "Seguir el orden de los addons": "Zachowaj kolejność dodatków",
+ "Borrar archivos temporales": "Usuń pliki tymczasowe",
+ "Conserva el historial y los ajustes.": "Zachowuje historię i ustawienia.",
+ "Archivos temporales borrados.": "Pliki tymczasowe usunięte.",
+ "No se pudieron borrar todos los archivos temporales.": "Nie udało się usunąć wszystkich plików tymczasowych.",
+ "Mantener la lista abierta al cambiar de canal": "Zostaw listę otwartą przy zmianie kanału",
+ "Ocultar canales sin programación en Inicio": "Ukryj kanały bez programu na stronie głównej",
+ "Pantalla de carga al iniciar": "Ekran ładowania przy uruchamianiu"
 }

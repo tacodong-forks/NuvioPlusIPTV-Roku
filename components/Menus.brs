@@ -162,8 +162,11 @@ function menuAddons() as object
     scope = L("Compartidos entre todos los perfiles")
     if not St_Settings().shared then scope = L("Solo para el perfil ") + St_ActiveProfile().name
     menu = menuOf("Addons", addons.Count().ToStr() + L(" instalados  ·  ") + scope)
-    for i = 0 to addons.Count() - 1
-        addEntry(menu, (i + 1).ToStr() + ".  " + addonName(addons[i]), addons[i], { go: "addon", index: i })
+    entries = St_AddonEntries()
+    for i = 0 to entries.Count() - 1
+        label = (i + 1).ToStr() + ".  " + addonName(addons[i])
+        if not entries[i].enabled then label += "  ·  " + L("Desactivado")
+        addEntry(menu, label, addons[i], { go: "addon", index: i })
     end for
     addEntry(menu, L("+  Agregar addon con el teclado"), L("Escribe la dirección del addon (con o sin /manifest.json)."), { act: "kbAddon" })
     addEntry(menu, L("+  Agregar desde el celular"), L("Más cómodo: pega la dirección desde tu celular."), { go: "phone" })
@@ -175,6 +178,12 @@ function menuAddon(data as object) as object
     index = ToInt(data.index, -1)
     if index < 0 or index >= addons.Count() then return goneMenu()
     menu = menuOf(addonName(addons[index]), addons[index])
+    if not Bool_Of(St_ActiveProfile().primaryAddons, false)
+        entries = St_AddonEntries()
+        label = L("Activar addon")
+        if entries[index].enabled then label = L("Desactivar addon")
+        addEntry(menu, label, "", { act: "addonToggle" })
+    end if
     addEntry(menu, L("Subir"), L("Los addons de arriba aparecen primero."), { act: "addonMove", delta: -1 })
     addEntry(menu, L("Bajar"), "", { act: "addonMove", delta: 1 })
     addEntry(menu, L("Eliminar"), L("Quita este addon y sus catálogos."), { act: "addonRemove" })
@@ -378,6 +387,9 @@ sub runAction(a as object)
         profiles = St_Profiles()
         idx = St_ProfileIndex(profiles, Str_Of(data.id))
         if idx >= 0 then showKeyboard("renameProfile", L("Nuevo nombre"), profiles[idx].name, { id: data.id })
+    else if act = "addonToggle"
+        if not Bool_Of(St_ActiveProfile().primaryAddons, false) and St_ToggleAddon(ToInt(data.index, -1)) then m.needsReload = true
+        refreshMenu()
     else if act = "addonMove"
         data.index = St_MoveAddon(ToInt(data.index, -1), ToInt(a.delta, 0))
         m.needsReload = true

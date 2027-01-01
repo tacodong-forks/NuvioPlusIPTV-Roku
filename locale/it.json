@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "Nessuna nuova versione disponibile.",
  "Actualizar addons": "Aggiorna componenti aggiuntivi",
  "Actualizando addons...": "Aggiornamento dei componenti aggiuntivi…",
- "Panel de ajustes negro puro": "Pannello impostazioni nero puro"
+ "Panel de ajustes negro puro": "Pannello impostazioni nero puro",
+ "Activar addon": "Attiva componente aggiuntivo",
+ "Desactivar addon": "Disattiva componente aggiuntivo",
+ "Seguir el orden de los addons": "Segui l’ordine dei componenti aggiuntivi",
+ "Borrar archivos temporales": "Elimina file temporanei",
+ "Conserva el historial y los ajustes.": "Conserva la cronologia e le impostazioni.",
+ "Archivos temporales borrados.": "File temporanei eliminati.",
+ "No se pudieron borrar todos los archivos temporales.": "Impossibile eliminare tutti i file temporanei.",
+ "Mantener la lista abierta al cambiar de canal": "Mantieni aperto l’elenco al cambio di canale",
+ "Ocultar canales sin programación en Inicio": "Nascondi dalla Home i canali senza programma",
+ "Pantalla de carga al iniciar": "Schermata di caricamento all’avvio"
 }

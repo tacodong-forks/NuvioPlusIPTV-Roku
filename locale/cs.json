@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "Nová verze není k dispozici.",
  "Actualizar addons": "Obnovit doplňky",
  "Actualizando addons...": "Obnovují se doplňky…",
- "Panel de ajustes negro puro": "Čistě černý panel nastavení"
+ "Panel de ajustes negro puro": "Čistě černý panel nastavení",
+ "Activar addon": "Zapnout doplněk",
+ "Desactivar addon": "Vypnout doplněk",
+ "Seguir el orden de los addons": "Použít pořadí doplňků",
+ "Borrar archivos temporales": "Smazat dočasné soubory",
+ "Conserva el historial y los ajustes.": "Historie a nastavení zůstanou zachovány.",
+ "Archivos temporales borrados.": "Dočasné soubory smazány.",
+ "No se pudieron borrar todos los archivos temporales.": "Některé dočasné soubory se nepodařilo smazat.",
+ "Mantener la lista abierta al cambiar de canal": "Při přepnutí kanálu nechat seznam otevřený",
+ "Ocultar canales sin programación en Inicio": "Skrýt kanály bez programu na domovské stránce",
+ "Pantalla de carga al iniciar": "Úvodní obrazovka při spuštění"
 }

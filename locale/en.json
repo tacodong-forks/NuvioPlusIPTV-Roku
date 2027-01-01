@@ -2159,5 +2159,15 @@
  "No hay una versión nueva.": "No new version is available.",
  "Actualizar addons": "Refresh add-ons",
  "Actualizando addons...": "Refreshing add-ons…",
- "Panel de ajustes negro puro": "Pure black settings panel"
+ "Panel de ajustes negro puro": "Pure black settings panel",
+ "Activar addon": "Enable add-on",
+ "Desactivar addon": "Disable add-on",
+ "Seguir el orden de los addons": "Follow add-ons order",
+ "Borrar archivos temporales": "Clear temporary files",
+ "Conserva el historial y los ajustes.": "Keeps your history and settings.",
+ "Archivos temporales borrados.": "Temporary files cleared.",
+ "No se pudieron borrar todos los archivos temporales.": "Could not clear all temporary files.",
+ "Mantener la lista abierta al cambiar de canal": "Keep list open when changing channels",
+ "Ocultar canales sin programación en Inicio": "Hide channels without listings on Home",
+ "Pantalla de carga al iniciar": "Startup loading screen"
 }

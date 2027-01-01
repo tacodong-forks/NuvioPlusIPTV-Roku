@@ -174,8 +174,12 @@ function Overlay_Key(key as string) as boolean
             Live_AddRecent(c.k)
             Live_AskGuide()
         end if
-        Overlay_Hide()
-        Watch_ShowBar()
+        if c <> invalid and Bool_Of(m.prefs.watchKeepLists, false)
+            Overlay_Render()
+        else
+            Overlay_Hide()
+            Watch_ShowBar()
+        end if
     else if key = "left"
         Groups_Open()
     else if key = "right"

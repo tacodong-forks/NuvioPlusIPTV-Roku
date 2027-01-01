@@ -525,7 +525,8 @@ end sub
 
 sub loadHome()
     applyTheme()
-    if not Bool_Of(m.homeLoaded, false) then Progress_Soon()
+    startup = not Bool_Of(m.homeLoaded, false)
+    if startup then Progress_Soon()
     m.homeLoaded = true
     m.needsReload = false
     m.emptyState.visible = false
@@ -534,7 +535,7 @@ sub loadHome()
     if not hasRows
         m.homeRows.visible = false
         m.hero.visible = false
-        m.skeleton.visible = m.page = "home"
+        m.skeleton.visible = m.page = "home" and (not startup or Bool_Of(St_Pref("startupSplash"), true))
     end if
     if m.catalogTask <> invalid
         m.catalogTask.unobserveField("content")
