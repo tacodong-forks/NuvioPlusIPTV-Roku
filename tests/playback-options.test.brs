@@ -32,7 +32,7 @@ sub Main()
             ok = false
         end if
     end for
-    if ok then print "PASS: "; cases.Count(); " playback options cases" else stop
+    if ok then print "ALL PASSED: "; cases.Count(); " cases" else print "FAILED"
 end sub
 
 function Live_Alts(c as object) as object

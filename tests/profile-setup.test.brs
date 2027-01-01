@@ -67,7 +67,7 @@ sub Main()
     pass = TestValue("only new deletion remains", pending.gone.Count() = 1 and pending.gone[0] = 4, true) and pass
     pending = Prof_Reconcile(snapshot, snapshot, latest)
     pass = TestValue("failed upload does not restore removed edits or erase new ones", pending.edits["1"].avatar_id = "sent-avatar" and pending.edits["1"].name = "Phone rename" and not pending.edits.DoesExist("4") and pending.gone.Count() = 2, true) and pass
-    if pass then print "PASS profile setup" else print "FAIL profile setup"
+    if pass then print "ALL PASSED" else print "FAILED"
 end sub
 
 function WireRow(idx as integer, name as string) as object

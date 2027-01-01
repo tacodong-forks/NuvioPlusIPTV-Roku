@@ -11,8 +11,9 @@ sub Main()
     CheckProfile(dst.player_settings.skip_intro_enabled["value"] = true and dst.player_settings.api_key = "target" and dst.Count() = 1, "only selected allowed settings")
     CheckProfile(not Prof_SelectFeatures(from, dst, ["playback"]), "identical copy does not write")
     CheckProfile(Prof_SelectFeatures(from, dst, ["layout"]) and dst.layout_settings.use_episode_thumbnails_in_cw = true, "copy to a missing group")
+    if m.failed = invalid then print "ALL PASSED"
 end sub
 
 sub CheckProfile(pass as boolean, name as string)
-    if pass then print "PASS "; name else print "FAILED "; name
+    if pass then print "PASS "; name else m.failed = true: print "FAILED "; name
 end sub
