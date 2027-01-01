@@ -1900,5 +1900,17 @@
  "Aún no hay nada en esta sección.": "Nothing in this section yet.",
  "Esta letra tiene caracteres que este Roku no puede mostrar.": "These lyrics use characters this Roku can't show.",
  "Agregada a Música que me gusta.": "Added to Liked Music.",
- "Quitada de Música que me gusta.": "Removed from Liked Music."
+ "Quitada de Música que me gusta.": "Removed from Liked Music.",
+ "Categorías": "Categories",
+ "Administrar listas": "Manage playlists",
+ "Todas las listas": "All playlists",
+ "Mostrar canales de": "Show from",
+ "Mostrar títulos de": "Show from",
+ "De la A a la Z": "A to Z",
+ "Más nuevas primero": "Newest first",
+ "Orden de la lista": "Playlist's order",
+ "Cambiar de lista": "Switch playlist",
+ "Activando {p}...": "Turning on {p}...",
+ "Todavía no hay nada que mostrar": "Nothing to show yet",
+ "Aquí aparecen las películas y series que traen tus listas.": "The movies and series in your playlists appear here."
 }

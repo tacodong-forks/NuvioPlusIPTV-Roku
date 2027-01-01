@@ -89,6 +89,7 @@ sub Live_PrefsLoad()
     m.locks = Iptv_Store("Locks")
     m.trackMemory = Iptv_Store("Tracks")
     m.remind = Iptv_ReminderMap()
+    Plist_Load()
     Order_Load()
 end sub
 
@@ -240,7 +241,7 @@ end function
 
 function Live_Number(vp as integer) as string
     if vp < 0 or vp >= m.view.Count() then return ""
-    return (m.view[vp] + 1).ToStr()
+    return Plist_Num(m.view[vp]).ToStr()
 end function
 
 sub onActive()
@@ -482,6 +483,8 @@ sub Live_Unpack(r as dynamic)
     m.allGroups = Str_Of(r.groups).Split(Chr(10))
     if type(r.order) = "roArray" then m.gOrder = r.order
     if type(r.counts) = "roAssociativeArray" then m.gCounts = r.counts
+    if type(r.lists) = "roArray" then m.gLists = r.lists
+    Plist_Names()
     m.keyIndex = r.index
 end sub
 
@@ -491,6 +494,7 @@ sub Live_ClearAll()
     m.allGroups = []
     m.gOrder = []
     m.gCounts = {}
+    m.gLists = []
     m.gIndex = invalid
     m.recCache = {}
     m.recCount = 0
@@ -1393,6 +1397,10 @@ sub onCommand()
         m.srcRow = cmd.row
         Sprobe_Keep(cmd)
         Live_PlayKey(key)
+    else if action = "playlists"
+        m.top.event = Plist_Ask()
+    else if action = "playlist"
+        Plist_Set(key)
     else if action = "search"
         LiveSearch_Open()
     else if action = "find"

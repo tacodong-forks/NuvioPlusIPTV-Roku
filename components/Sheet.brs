@@ -36,6 +36,7 @@ sub onSheetChosen()
     if NuTube_Sheet(handler, choice, data) then return
     if Music_Sheet(handler, choice, data) then return
     if VodUi_Sheet(handler, choice, data) then return
+    if BrowseVod_Sheet(handler, choice) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
     if Profile_Chosen(handler, choice, data) then return

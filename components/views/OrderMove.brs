@@ -271,11 +271,12 @@ sub Order_Finish()
         prev = m.groups[m.gpSel - 1]
         if prev <> invalid and prev.id = "g" and Bool_Of(prev.star, false) = star then before = prev.label
         after = m.groups[m.gpSel + 1]
-        if after <> invalid then nxt = after.label
+        if after <> invalid and after.id = "g" then nxt = after.label
+        src = Str_Of(m.groups[m.gpSel].src)
         m.groupOrder = { list: Order_Drop(m.gOrder, m.groupOrder["list"], o.key, before, nxt) }
         Order_Save("GroupOrder", m.groupOrder)
         Live_BuildGroups()
-        m.gpSel = Groups_FindLabel(o.key)
+        m.gpSel = Groups_FindLabel(o.key, src)
         if m.gpSel < 0 then m.gpSel = 0
         Groups_Render()
         return

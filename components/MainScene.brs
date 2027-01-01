@@ -1622,7 +1622,8 @@ function activeRows() as dynamic
     if m.page = "library" or m.page = "folder" then return m.libraryRows
     if m.page = "search" then return m.searchRows
     if m.page = "discover" then return m.discoverRows
-    if m.page = "vod" then return m.vodRows
+    if m.page = "vod" and m.vodCat <> invalid then return m.vodGrid
+    if m.page = "vod" then return m.vodHome
     return invalid
 end function
 
@@ -1630,7 +1631,7 @@ sub onFocusCard()
     m.lastAct = "onFocusCard"
     if Bool_Of(m.immersiveOn, false) then return
     hideExpanded()
-    if m.ui = invalid or m.page = "library" or m.page = "search" or m.page = "discover" or m.page = "vod" then return
+    if m.ui = invalid or m.page = "library" or m.page = "search" or m.page = "discover" or (m.page = "vod" and m.vodCat <> invalid) then return
     if not m.ui.expandOn and not m.ui.expandTrailer then return
     m.expandTimer.duration = m.ui.expandDelay
     m.expandTimer.control = "start"
@@ -1666,7 +1667,7 @@ sub onExpandTimer()
     item = card.itemContent
     if item = invalid then return
     if item.hasField("heroCard") then return
-    if item.itemType = "folder" or item.itemType = "seeall" or m.page = "library" or m.page = "search" or m.page = "discover" or m.page = "vod" then return
+    if item.itemType = "folder" or item.itemType = "seeall" or m.page = "library" or m.page = "search" or m.page = "discover" or (m.page = "vod" and m.vodCat <> invalid) then return
     focus = rows.rowItemFocused
     if type(focus) = "roArray" and focus.Count() > 0 and rows.content <> invalid
         row = rows.content.getChild(focus[0])

@@ -90,26 +90,38 @@ end sub
 
 sub Live_BuildGroups()
     Order_Stop()
-    counts = {}
-    for each g in m.gOrder
-        counts[g] = m.gCounts[g]
+    parts = Plist_Parts()
+    total = 0
+    for each p in parts
+        p.total = p.to - p.from + 1
     end for
-    total = m.all.Count() - Source_ExtraCount()
     for each k in m.hidden
-        if Key_Has(k)
-            g = m.allGroups[Key_At(k)]
+        at = Key_At(k)
+        p = invalid
+        if at >= 0 then p = Plist_PartOf(parts, at)
+        if p <> invalid
+            g = m.allGroups[at]
             if g = invalid then g = ""
-            if g = "" or not m.hiddenGroups.DoesExist(g) then total = total - 1
-            if g <> "" and counts.DoesExist(g) then counts[g] = counts[g] - 1
+            if g = "" or not m.hiddenGroups.DoesExist(g) then p.total = p.total - 1
+            if g <> "" and p.counts.DoesExist(g) then p.counts[g] = p.counts[g] - 1
         end if
     end for
+    counts = {}
     order = []
     for each g in Order_Groups(m.gOrder)
-        if m.hiddenGroups.DoesExist(g)
-            total = total - counts[g]
-        else if counts[g] > 0
+        n = 0
+        for each p in parts
+            here = ToInt(p.counts[g], 0)
+            n = n + here
+            if m.hiddenGroups.DoesExist(g) then p.total = p.total - here
+        end for
+        if n > 0 and not m.hiddenGroups.DoesExist(g)
+            counts[g] = n
             order.Push(g)
         end if
+    end for
+    for each p in parts
+        total = total + p.total
     end for
     favCount = 0
     for each k in m.favOrder
@@ -124,12 +136,23 @@ sub Live_BuildGroups()
     for each g in order
         if m.favGroups.DoesExist(g) then m.groups.Push({ id: "g", label: g, count: counts[g], star: true, locked: m.locks.DoesExist(g) })
     end for
-    for each g in order
-        if not m.favGroups.DoesExist(g) then m.groups.Push({ id: "g", label: g, count: counts[g], star: false, locked: m.locks.DoesExist(g) })
+    for each p in parts
+        shut = false
+        src = ""
+        if parts.Count() > 1
+            src = p.id
+            shut = m.plShut.DoesExist(src)
+            m.groups.Push({ id: "list", src: src, label: Plist_Name(src), count: p.total, shut: shut })
+        end if
+        for each g in order
+            ' The group on screen stays in a closed playlist.
+            show = not shut or (g = Str_Of(m.groupLabel) and src = Str_Of(m.groupSrc))
+            if show and ToInt(p.counts[g], 0) > 0 and not m.favGroups.DoesExist(g) then m.groups.Push({ id: "g", src: src, label: g, count: p.counts[g], star: false, locked: m.locks.DoesExist(g) })
+        end for
     end for
     if m.groupLabel <> invalid
-        idx = Groups_FindLabel(m.groupLabel)
-        if idx >= 0 then m.groupIdx = idx
+        m.groupIdx = Groups_FindLabel(m.groupLabel, Str_Of(m.groupSrc))
+        if m.groupIdx < 0 then m.groupIdx = Groups_Find("all")
     end if
     if m.groupIdx >= m.groups.Count() then m.groupIdx = Groups_Find("all")
 end sub
@@ -141,18 +164,24 @@ function Groups_Find(id as string) as integer
     return 0
 end function
 
-function Groups_FindLabel(label as string) as integer
+' Two playlists can have a group with the same name.
+function Groups_FindLabel(label as string, src = "" as string) as integer
+    first = -1
     for i = 0 to m.groups.Count() - 1
-        if m.groups[i].label = label then return i
+        grp = m.groups[i]
+        if grp.label = label and grp.id <> "list"
+            if Str_Of(grp.src) = src then return i
+            if first < 0 then first = i
+        end if
     end for
-    return -1
+    return first
 end function
 
 function Groups_Initial() as integer
     if Bool_Of(m.prefs.lastGroup, true)
         last = Str_Of(St_Get("iptvLastGroup_" + St_ActiveProfile().id, ""))
         if last <> ""
-            idx = Groups_FindLabel(last)
+            idx = Groups_FindLabel(last, Str_Of(St_Get("iptvLastSrc_" + St_ActiveProfile().id, "")))
             if idx >= 0 and not Bool_Of(m.groups[idx].locked, false) and m.groups[idx].count > 0 then return idx
         end if
     end if
@@ -167,6 +196,7 @@ sub Live_ApplyGroup(resetSel as boolean)
     if m.groupIdx >= m.groups.Count() then m.groupIdx = Groups_Find("all")
     grp = m.groups[m.groupIdx]
     m.groupLabel = grp.label
+    m.groupSrc = Str_Of(grp.src)
     if grp.id = "fav"
         for each k in m.favOrder
             if Key_Has(k) and not m.hidden.DoesExist(k) then m.view.Push(Key_At(k))
@@ -181,7 +211,14 @@ sub Live_ApplyGroup(resetSel as boolean)
         groups = m.allGroups
         if grp.id = "all"
             plain = not hasHidden and m.hiddenGroups.Count() = 0 and m.locks.Count() = 0
-            for i = 0 to m.all.Count() - 1 - Source_ExtraCount()
+            first = 0
+            last = m.all.Count() - 1 - Source_ExtraCount()
+            now = Plist_Now()
+            if now <> invalid
+                first = now.from
+                last = now.to
+            end if
+            for i = first to last
                 if plain
                     m.view.Push(i)
                 else if not (hasHidden and m.hidden.DoesExist(keys[i]))
@@ -205,7 +242,9 @@ sub Live_ApplyGroup(resetSel as boolean)
             end if
             list = m.gIndex[grp.label]
             if list <> invalid
-                for each i in Order_Channels(grp.label, list)
+                src = Str_Of(grp.src)
+                if Plist_Now() <> invalid then src = m.plist
+                for each i in Order_Channels(grp.label, Plist_Only(list, src))
                     if not (hasHidden and m.hidden.DoesExist(keys[i])) then m.view.Push(i)
                 end for
             end if
@@ -298,6 +337,8 @@ sub Groups_Render()
             grp = m.groups[i]
             node.g.visible = true
             groupLabel = Str_Group(Str_Of(grp.label))
+            head = grp.id = "list"
+            if head then groupLabel = UCase(groupLabel)
             node.cnt.text = ToInt(grp.count, 0).ToStr()
             icon = ""
             if grp.id = "search"
@@ -309,6 +350,10 @@ sub Groups_Render()
             if grp.id = "fav" or Bool_Of(grp.star, false) then icon = "pkg:/images/ic_star.png"
             if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label) then icon = "pkg:/images/ic_lock.png"
             if grp.id = "recent" then icon = "pkg:/images/ic_replay.png"
+            if head
+                icon = "pkg:/images/chev_down.png"
+                if grp.shut then icon = "pkg:/images/chevron.png"
+            end if
             node.icon.uri = icon
             node.icon.visible = icon <> ""
             focused = i = m.gpSel and m.zone = "groups"
@@ -321,6 +366,10 @@ sub Groups_Render()
             if icon = "pkg:/images/ic_star.png" then node.icon.blendColor = Mui_Color("star")
             if focused
                 node.bg.blendColor = Mui_Color("focus")
+            else if head
+                node.bg.blendColor = "0x00000000"
+                node.lb.color = Mui_Color("dim")
+                node.icon.blendColor = Mui_Color("dim")
             else if i = m.groupIdx
                 node.bg.blendColor = Mui_Mix(Mui_Color("card"), m.accent, 0.2)
             else
@@ -375,12 +424,17 @@ sub Groups_Pick(idx as integer)
         LiveSearch_Open()
         return
     end if
+    if grp.id = "list"
+        Plist_Toggle(grp)
+        return
+    end if
     if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label)
         m.top.event = { action: "pin", group: grp.label }
         return
     end if
     m.groupIdx = idx
     St_Set("iptvLastGroup_" + St_ActiveProfile().id, grp.label)
+    St_Set("iptvLastSrc_" + St_ActiveProfile().id, Str_Of(grp.src))
     Groups_Close()
     Live_ApplyGroup(true)
     if m.mode = "watch"
@@ -417,13 +471,15 @@ sub Groups_Command(cmd as object)
         m.locks = st
     end if
     keep = m.groupLabel
+    from = m.gpSel
     Live_BuildGroups()
-    idx = Groups_FindLabel(keep)
+    idx = Groups_FindLabel(keep, Str_Of(m.groupSrc))
     if idx < 0 or (Bool_Of(m.groups[idx].locked, false) and not m.unlocked.DoesExist(keep)) then idx = Groups_Find("all")
     m.groupIdx = idx
     Live_ApplyGroup(false)
     if m.zone = "groups"
-        m.gpSel = Groups_FindLabel(label)
+        grp = m.groups[from]
+        if grp <> invalid and grp.label = label then m.gpSel = from else m.gpSel = Groups_FindLabel(label)
         if m.gpSel < 0 then m.gpSel = m.groupIdx
         Groups_Render()
     end if

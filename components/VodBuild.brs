@@ -19,7 +19,7 @@ sub Vod_Begin(sig as string)
     dir = root + "_a_"
     if current = dir then dir = root + "_b_"
     Vod_Clear(dir)
-    m.vod = { dir: dir, sig: sig + "|2", groups: [], gidOf: {}, bufs: {}, sizes: {}, counts: {}, shows: {}, idx: [], idxSize: 0, total: 0, tmdb: 0, xtream: [] }
+    m.vod = { dir: dir, sig: sig + "|3", groups: [], gidOf: {}, bufs: {}, sizes: {}, counts: {}, shows: {}, idx: [], idxSize: 0, total: 0, tmdb: 0, xtream: [] }
 end sub
 
 sub Vod_Clear(prefix as string)
@@ -34,11 +34,21 @@ function Vod_Building() as boolean
     return m.vod <> invalid
 end function
 
+' The playlist the next titles come from.
+sub Vod_From(id as string)
+    if m.vod <> invalid then m.vod.lst = id
+end sub
+
+' Each playlist has its own groups. "twin": another playlist has one with this name.
 function Vod_GroupId(name as string, kind as string, src as string, x as dynamic) as integer
-    gk = kind + "|" + name
+    lid = Str_Of(m.vod.lst)
+    gk = lid + "|" + kind + "|" + name
     if m.vod.gidOf.DoesExist(gk) then return m.vod.gidOf[gk]
     gid = m.vod.groups.Count()
-    g = { id: gid, name: name, kind: kind, src: src, n: 0, ub: invalid, lb: invalid }
+    g = { id: gid, name: name, kind: kind, src: src, lst: lid, n: 0, ub: invalid, lb: invalid }
+    if m.vod.named = invalid then m.vod.named = {}
+    if m.vod.named.DoesExist(kind + "|" + name) then g.twin = true
+    m.vod.named[kind + "|" + name] = true
     if x <> invalid then g.x = x
     m.vod.groups.Push(g)
     m.vod.gidOf[gk] = gid
@@ -263,6 +273,7 @@ function Vod_Finish() as boolean
     v = m.vod
     if v = invalid then return false
     for each lst in v.xtream
+        Vod_From(Str_Of(lst.id))
         Vod_Xtream(lst)
     end for
     for each gs in v.bufs
@@ -276,7 +287,7 @@ function Vod_Finish() as boolean
             if g.ub = invalid then g.ub = ""
             if g.lb = invalid then g.lb = ""
             kept.Push(g)
-            names.Push(g.kind + "|" + g.name)
+            names.Push(Str_Of(g.lst) + "|" + g.kind + "|" + g.name)
         end if
     end for
     m.vodFound = kept.Count()
@@ -326,6 +337,6 @@ end function
 function Vod_Fresh(sig as string) as boolean
     info = Vod_Info()
     if info = invalid then return false
-    if Str_Of(info.sig) <> sig + "|2" then return false
+    if Str_Of(info.sig) <> sig + "|3" then return false
     return Abs(CreateObject("roDateTime").AsSeconds() - ToInt(info.at, 0)) < Iptv_Prefs().listHours * 3600
 end function

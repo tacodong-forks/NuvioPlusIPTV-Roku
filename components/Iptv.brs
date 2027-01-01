@@ -311,8 +311,8 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
             raw = ""
             vodOk = false
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
-            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 3 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
-                pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
+            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 5 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
+                pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, lists: j.lists, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
                 own = ""
                 if ToInt(j.own, 0) > 0 then own = Iptv_RowsText("_s")
                 ' The Sports only channels are gone from the saved files: load again.
@@ -344,6 +344,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
         if lst.on <> false
+            Vod_From(Str_Of(lst.id))
             extra = []
             n = 0
             short = false
@@ -412,7 +413,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     ' Kept to show, but tried again at the next start if a playlist failed.
     savedAt = CreateObject("roDateTime").AsSeconds()
     if errors.Count() > 0 then savedAt = 0
-    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    WriteAsciiFile(cache, FormatJson({ fmt: 5, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, lists: pack.lists, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
@@ -427,6 +428,9 @@ function Iptv_Pack(r as object) as object
     groups = []
     order = []
     counts = {}
+    ' Where each playlist's channels are, and how many each of its groups has.
+    lists = []
+    part = invalid
     wanted = {}
     past = {}
     list = r.channels
@@ -450,6 +454,11 @@ function Iptv_Pack(r as object) as object
         lines.Push(k + sep + Iptv_Clean(Str_Of(c.n)) + sep + g + sep + Iptv_Clean(Str_Of(c.l)) + sep + Iptv_Clean(Str_Of(c.u)) + sep + Iptv_Clean(Str_Of(c.e)) + sep + alts)
         keys.Push(k)
         groups.Push(g)
+        if part = invalid or part.id <> Str_Of(c.s)
+            part = { id: Str_Of(c.s), from: i - 1, to: i - 1, counts: {} }
+            lists.Push(part)
+        end if
+        part.to = i - 1
         e = Str_Of(c.e)
         if e = "" then e = Str_Of(c.n)
         if e <> "" then wanted[LCase(e)] = true
@@ -463,9 +472,10 @@ function Iptv_Pack(r as object) as object
                 order.Push(g)
             end if
             counts[g] = counts[g] + 1
+            part.counts[g] = ToInt(part.counts[g], 0) + 1
         end if
     end for
-    return { ok: r.ok, errors: r.errors, count: lines.Count(), rows: lines.Join(Chr(10)), keys: keys.Join(Chr(10)), groups: groups.Join(Chr(10)), order: order, counts: counts, wanted: wanted, past: past }
+    return { ok: r.ok, errors: r.errors, count: lines.Count(), rows: lines.Join(Chr(10)), keys: keys.Join(Chr(10)), groups: groups.Join(Chr(10)), order: order, counts: counts, lists: lists, wanted: wanted, past: past }
 end function
 
 function Iptv_Clean(s as string) as string
@@ -489,22 +499,50 @@ function Iptv_RawUrl(url as string) as string
     return u
 end function
 
+' The same channel twice in a playlist is one channel with a backup. Each playlist
+' keeps its own copy, so it can be shown by itself, with the others' as backups.
 function Iptv_Merge(channels as object) as object
     merged = []
     byId = {}
+    twins = {}
+    several = false
+    if channels.Count() > 1 then several = Str_Of(channels[0].s) <> Str_Of(channels[channels.Count() - 1].s)
     i = 0
     for each c in channels
         i = i + 1
         Task_Yield(i, 300)
         gid = LCase(Str_Of(c.t).Trim())
-        if gid <> "" and byId.DoesExist(gid)
-            merged[byId[gid]].a.Push({ u: c.u, n: c.n })
-            if Str_Of(c.cu) <> "" and Str_Of(merged[byId[gid]].cu) = "" then merged[byId[gid]].cu = Str_Of(c.cu) + c.u
+        at = invalid
+        if gid <> "" then at = byId[gid]
+        if at <> invalid and several and Str_Of(merged[at].s) <> Str_Of(c.s)
+            if not twins.DoesExist(gid) then twins[gid] = [at]
+            twins[gid].Push(merged.Count())
+            at = invalid
+        end if
+        if at <> invalid
+            merged[at].a.Push({ u: c.u, n: c.n })
+            if Str_Of(c.cu) <> "" and Str_Of(merged[at].cu) = "" then merged[at].cu = Str_Of(c.cu) + c.u
         else
             c.a = [{ u: c.u, n: c.n }]
             if gid <> "" then byId[gid] = merged.Count()
             merged.Push(c)
         end if
+    end for
+    for each gid in twins
+        i = i + 1
+        Task_Yield(i, 300)
+        own = []
+        for each at in twins[gid]
+            own.Push(merged[at].a)
+        end for
+        for x = 0 to own.Count() - 1
+            joined = []
+            joined.Append(own[x])
+            for y = 0 to own.Count() - 1
+                if y <> x and joined.Count() < 8 then joined.Append(own[y])
+            end for
+            merged[twins[gid][x]].a = joined
+        end for
     end for
     return merged
 end function

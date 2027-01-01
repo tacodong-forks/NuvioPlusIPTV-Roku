@@ -250,7 +250,7 @@ sub Watch_Paint()
     m.watchGrad.height = 600 - y
 
     name = Live_Name(c)
-    if Bool_Of(m.prefs.nums, true) and Key_Has(c.k) then name = (Key_At(c.k) + 1).ToStr() + "   " + name
+    if Bool_Of(m.prefs.nums, true) and Key_Has(c.k) then name = Plist_Num(Key_At(c.k)).ToStr() + "   " + name
     m.barName.width = 0
     Cjk_Text(m.barName, name)
     w = Int(m.barName.boundingRect().width)
