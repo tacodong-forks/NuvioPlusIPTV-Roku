@@ -430,12 +430,11 @@ end function
 sub Chans_WatchPlaying()
     if not Key_Has(m.playingKey) then return
     idx = Key_At(m.playingKey)
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = idx
-            m.sel = i
-            Watch_Start()
-            return
-        end if
-    end for
+    viewAt = LiveView_Pos(idx)
+    if viewAt >= 0
+        m.sel = viewAt
+        Watch_Start()
+        return
+    end if
     Live_PlayKey(m.playingKey)
 end sub

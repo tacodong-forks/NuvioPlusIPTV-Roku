@@ -90,6 +90,9 @@ end sub
 
 sub Live_BuildGroups()
     Order_Stop()
+    m.groupAllowed = {}
+    m.groupHasPin = Str_Of(m.prefs.pin) <> ""
+    m.groupAutoLock = m.groupHasPin and Bool_Of(m.prefs.lockAdult, true)
     parts = Plist_Parts()
     total = 0
     for each p in parts
@@ -200,6 +203,8 @@ function Groups_Initial() as integer
 end function
 
 sub Live_ApplyGroup(resetSel as boolean)
+    LiveView_Stop()
+    m.liveViewRequest = invalid
     Order_Stop()
     m.view = []
     if m.groups.Count() = 0 then Live_BuildGroups()
@@ -232,14 +237,17 @@ sub Live_ApplyGroup(resetSel as boolean)
                 first = now.from
                 last = now.to
             end if
-            for i = first to last
-                if plain
-                    m.view.Push(i)
-                else if not (hasHidden and m.hidden.DoesExist(keys[i]))
-                    g = groups[i]
-                    if Groups_VisibleAt(i) then m.view.Push(i)
-                end if
-            end for
+            if resetSel
+                m.sel = 0
+                m.top0 = 0
+            end if
+            if last >= first
+                m.status.text = L("Cargando canales...")
+                m.status.visible = true
+                LiveView_Start(first, last, plain)
+                Live_Render()
+                return
+            end if
         else
             if m.gIndex = invalid
                 idx = {}
@@ -268,6 +276,11 @@ sub Live_ApplyGroup(resetSel as boolean)
         m.sel = 0
         m.top0 = 0
     end if
+    LiveView_Render()
+end sub
+
+sub LiveView_Render()
+    grp = m.groups[m.groupIdx]
     if m.sel >= m.view.Count() then m.sel = m.view.Count() - 1
     if m.sel < 0 then m.sel = 0
     Live_ClampTop()
@@ -480,8 +493,12 @@ function Groups_VisibleAt(at as integer) as boolean
     src = ""
     part = Plist_PartOf(m.gLists, at)
     if part <> invalid then src = Str_Of(part.id)
-    if LiveAccess_GroupFlag(m.hiddenGroups, src, label) then return false
-    return not Groups_Locked(src, label) or m.unlocked.DoesExist(LiveAccess_Key(src, label))
+    return Groups_GroupAllowed(src, label)
+end function
+
+function Groups_GroupAllowed(src as string, label as string) as boolean
+    if m.groupAllowed = invalid then m.groupAllowed = {}
+    return LiveAccess_GroupAllowed(m.groupAllowed, src, label, m.hiddenGroups, m.locks, m.unlocked, m.groupAutoLock, m.groupHasPin)
 end function
 
 function Groups_VisibleKey(k as string) as boolean
@@ -497,7 +514,7 @@ sub Groups_Command(cmd as object)
         St_Set("iptvRecent_" + Iptv_Pid(), [])
         m.top.event = { action: "channels" }
     else if what = "manage"
-        m.top.event = { action: "groupVisibility", items: m.groupVisibility, at: ToInt(cmd.at, 0) }
+        Groups_EmitVisibility(ToInt(cmd.at, 0))
         return
     else if label = ""
         return
@@ -548,5 +565,14 @@ sub Groups_Command(cmd as object)
         if m.gpSel < 0 then m.gpSel = m.groupIdx
         Groups_Render()
     end if
-    if Bool_Of(cmd.manage, false) then m.top.event = { action: "groupVisibility", items: m.groupVisibility, at: ToInt(cmd.at, 0) }
+    if Bool_Of(cmd.manage, false) then Groups_EmitVisibility(ToInt(cmd.at, 0))
+end sub
+
+sub Groups_EmitVisibility(at as integer)
+    names = {}
+    for each key in m.hidden
+        index = Key_At(key)
+        if index >= 0 then names[key] = Live_Name(Live_Rec(index))
+    end for
+    m.top.event = { action: "groupVisibility", items: m.groupVisibility, at: at, names: names, live: true }
 end sub

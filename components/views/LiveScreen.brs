@@ -202,6 +202,8 @@ function Live_ProfileChanged() as boolean
     if m.loadedPid = invalid then m.loadedPid = pid
     if m.loadedPid = pid then return false
     m.loadedPid = pid
+    LiveView_Stop()
+    m.liveViewRequest = invalid
     m.loaded = false
     m.guide = {}
     m.guideAsked = {}
@@ -1366,16 +1368,14 @@ sub Live_PlayKey(key as string)
     if not Key_Has(key) then return
     idx = Key_At(key)
     if not Groups_VisibleKey(key) then return
-    vp = -1
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = idx then vp = i
-    end for
-    if vp < 0
-        m.groupIdx = Groups_Find("all")
-        Live_ApplyGroup(false)
-        for i = 0 to m.view.Count() - 1
-            if m.view[i] = idx then vp = i
-        end for
+    vp = LiveView_Pos(idx)
+    if vp < 0 and (m.viewBuild <> invalid or m.groupIdx <> Groups_Find("all"))
+        if m.groupIdx <> Groups_Find("all")
+            m.groupIdx = Groups_Find("all")
+            Live_ApplyGroup(false)
+        end if
+        if m.viewBuild <> invalid then m.liveViewRequest = { kind: "play", key: key }
+        return
     end if
     if vp < 0 then return
     m.sel = vp
@@ -1485,6 +1485,12 @@ sub onCommand()
         m.hidden = hid
         Live_BuildGroups()
         Live_ApplyGroup(false)
+    else if action = "visibilityChanged"
+        m.hidden = Iptv_Store("Hidden")
+        m.hiddenGroups = Iptv_Store("HiddenGroups")
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
+        if cmd.reopen = true then Groups_EmitVisibility(ToInt(cmd.at, 0))
     else if action = "unhideAll"
         Iptv_SaveStore("Hidden", {})
         Iptv_SaveStore("HiddenGroups", {})
@@ -1507,6 +1513,7 @@ sub onCommand()
     else if action = "previous"
         if m.mode = "watch" then Watch_Previous()
     else if action = "unlock"
+        m.groupAllowed = {}
         m.unlocked[LiveAccess_Key(Str_Of(cmd.src), Str_Of(cmd.group))] = true
         Groups_Pick(Groups_FindLabel(Str_Of(cmd.group), Str_Of(cmd.src)))
     end if

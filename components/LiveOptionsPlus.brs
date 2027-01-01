@@ -33,12 +33,35 @@ end sub
 
 sub LivePlus_Visibility(data as object)
     items = []
-    for i = 0 to data.items.Count() - 1
-        it = data.items[i]
-        items.Push({ id: "g:" + i.ToStr(), label: it.title, checked: it.shown })
+    channels = Iptv_Store("Hidden")
+    groups = Iptv_Store("HiddenGroups")
+    if LiveAccess_HiddenCount(channels, groups) > 0 then items.Push({ id: "all", label: L("Mostrar todo") })
+    for each entry in data.items
+        items.Push({ id: "g:" + (items.Count()).ToStr(), label: entry.title, checked: entry.shown, group: entry })
+
+    end for
+    if data.items.Count() = 0
+        for each key in groups
+            if groups[key] = true
+                entry = LiveAccess_HiddenItem(key)
+                title = entry.group
+                lst = Source_Get(entry.src)
+                if lst <> invalid then title = title + "  ·  " + Str_Of(lst.name)
+                items.Push({ id: "h:" + items.Count().ToStr(), label: title, stored: key, checked: false })
+            end if
+        end for
+    end if
+    names = Iptv_Store("Names")
+    if type(data.names) = "roAssociativeArray" then names.Append(data.names)
+    for each key in channels
+        label = Str_Of(names[key])
+        if label = "" then label = key
+        items.Push({ id: "c:" + items.Count().ToStr(), label: label, stored: key, checked: false })
     end for
     items.Push({ id: "close", label: L("Listo") })
-    Sheet_Open({ title: L("Gestionar visibilidad"), items: items, focus: data.at }, "liveVisibility", data)
+    focus = ToInt(data.at, 0)
+    if focus >= items.Count() then focus = items.Count() - 1
+    Sheet_Open({ title: L("Gestionar visibilidad"), items: items, focus: focus }, "liveVisibility", { items: items, live: data.live, names: data.names })
 end sub
 
 sub LivePlus_Confirm(title as string, label as string, handler as string, data as object)
@@ -111,10 +134,28 @@ function LivePlus_Sheet(handler as string, choice as string, data as dynamic) as
         if choice = "yes" and Iptv_Pid() = data.pid then m.livePage.command = { action: "group", what: "clearRecent" }
         Live_FocusBack()
     else if handler = "liveVisibility"
-        if Left(choice, 2) = "g:"
+        mode = Left(choice, 2)
+        if mode = "g:"
             i = Mid(choice, 3).ToInt()
-            it = data.items[i]
-            m.livePage.command = { action: "group", what: "hide", group: it.group, src: it.src, manage: true, at: i }
+            it = data.items[i].group
+            if m.livePage <> invalid then m.livePage.command = { action: "group", what: "hide", group: it.group, src: it.src, manage: true, at: i }
+        else if mode = "h:" or mode = "c:" or choice = "all"
+            channels = Iptv_Store("Hidden")
+            groups = Iptv_Store("HiddenGroups")
+            index = Mid(choice, 3).ToInt()
+            if choice = "all"
+                LiveAccess_Restore(channels, groups, "all", "")
+            else if mode = "c:"
+                LiveAccess_Restore(channels, groups, "channel", data.items[index].stored)
+            else
+                LiveAccess_Restore(channels, groups, "group", data.items[index].stored)
+            end if
+            Iptv_SaveStore("Hidden", channels)
+            Iptv_SaveStore("HiddenGroups", groups)
+            if m.settingsOpen then refreshSettings()
+            if m.livePage <> invalid then m.livePage.command = { action: "visibilityChanged", reopen: data.live, at: index }
+            if data.live <> true then LivePlus_Visibility({ items: [], at: index, names: data.names })
+            return true
         end if
         Live_FocusBack()
     else if handler = "liveGroupSort" or handler = "liveVodSort"
@@ -124,7 +165,7 @@ function LivePlus_Sheet(handler as string, choice as string, data as dynamic) as
             Iptv_SetPref(pref, Mid(choice, 3))
             Live_PrefsChanged()
             if handler = "liveVodSort"
-                St_Remove("vodSort_" + m.vodPid)
+                St_Remove("vodSort_" + Iptv_Pid())
                 LivePlus_VodChanged()
             end if
         end if
@@ -212,6 +253,11 @@ function LivePlus_Row(row as string) as boolean
 end function
 
 sub LivePlus_VodChanged()
+    if not Live_On() or m.vodHome = invalid or m.vodGrid = invalid then return
+    if Str_Of(m.vodPid) <> Iptv_Pid()
+        BrowseVod_Profile()
+        return
+    end if
     m.vodSig = ""
     m.vodCat = invalid
     m.needsReload = true

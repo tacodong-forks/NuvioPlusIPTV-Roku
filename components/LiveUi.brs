@@ -251,7 +251,7 @@ sub Live_OptionsSheet(ev as object)
 end sub
 
 sub Live_FocusBack()
-    if m.livePage <> invalid and m.page = "live" and not overlayOpen()
+    if m.livePage <> invalid and m.page = "live" and not m.settingsOpen and not overlayOpen()
         m.area = "page"
         m.livePage.setFocus(true)
     else
@@ -624,7 +624,7 @@ function Live_Sections(music as object) as object
     playlists.Push(Set_Header(L("Canales")))
     parental.Push(Set_Header(L("Control parental")))
     playlists.Push(Set_Toggle("liveSet:updateBanners", L("Mostrar avisos de actualización"), "", Bool_Of(pr.updateBanners, true)))
-    playlists.Push(Set_Row("liveUnhide", L("Gestionar visibilidad"), "", ""))
+    playlists.Push(Set_Row("liveUnhide", L("Gestionar visibilidad"), "", LiveAccess_HiddenCount(Iptv_Store("Hidden"), Iptv_Store("HiddenGroups")).ToStr()))
     pinState = L("Sin PIN")
     if Str_Of(pr.pin) <> "" then pinState = L("Activado")
     parental.Push(Set_Row("livePin", L("PIN"), L("Para bloquear grupos. En la lista de grupos, presiona * en un grupo y elige Bloquear con PIN."), pinState))
@@ -723,7 +723,7 @@ function Live_Row(row as string) as boolean
         return true
     end if
     if row = "liveUnhide"
-        if m.livePage <> invalid then m.livePage.command = { action: "group", what: "manage" }
+        LivePlus_Visibility({ items: [], at: 0 })
         return true
     end if
     if row = "livePin"

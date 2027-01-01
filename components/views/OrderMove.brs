@@ -118,9 +118,8 @@ end sub
 sub Order_Refresh(c as dynamic)
     Live_ApplyGroup(false)
     if c = invalid then return
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = Key_At(c.k) then m.sel = i
-    end for
+    viewAt = LiveView_Pos(Key_At(c.k))
+    if viewAt >= 0 then m.sel = viewAt
     Live_ClampTop()
     Live_AskGuide()
     Live_Render()

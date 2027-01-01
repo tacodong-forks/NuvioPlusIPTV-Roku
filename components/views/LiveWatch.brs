@@ -79,9 +79,8 @@ end sub
 function Watch_PlayingPos() as integer
     if m.playingKey <> "" and Key_Has(m.playingKey)
         idx = Key_At(m.playingKey)
-        for i = 0 to m.view.Count() - 1
-            if m.view[i] = idx then return i
-        end for
+        viewAt = LiveView_Pos(idx)
+        if viewAt >= 0 then return viewAt
     end if
     return m.sel
 end function
@@ -234,9 +233,8 @@ sub Watch_Leave()
     if not Bool_Of(m.prefs.preview, true) then Live_StopVideo()
     if m.playingKey <> "" and Key_Has(m.playingKey)
         idx = Key_At(m.playingKey)
-        for i = 0 to m.view.Count() - 1
-            if m.view[i] = idx then m.sel = i
-        end for
+        viewAt = LiveView_Pos(idx)
+        if viewAt >= 0 then m.sel = viewAt
     end if
     m.zone = "grid"
     Tabs_Show()
@@ -387,16 +385,14 @@ sub Watch_Previous()
         return
     end if
     target = Key_At(m.prevKey)
-    vp = -1
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = target then vp = i
-    end for
-    if vp < 0
-        m.groupIdx = Groups_Find("all")
-        Live_ApplyGroup(false)
-        for i = 0 to m.view.Count() - 1
-            if m.view[i] = target then vp = i
-        end for
+    vp = LiveView_Pos(target)
+    if vp < 0 and (m.viewBuild <> invalid or m.groupIdx <> Groups_Find("all"))
+        if m.groupIdx <> Groups_Find("all")
+            m.groupIdx = Groups_Find("all")
+            Live_ApplyGroup(false)
+        end if
+        if m.viewBuild <> invalid then m.liveViewRequest = { kind: "previous" }
+        return
     end if
     if vp < 0 then return
     m.sel = vp

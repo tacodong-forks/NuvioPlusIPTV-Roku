@@ -21,5 +21,22 @@ sub Main()
     access.hidden = {}
     access.excluded.one = true
     if Vod_Allowed(group, access) then stop
+    channels = { first: true, second: true }
+    groups = { legacy: true }
+    grouped = LiveAccess_Key("one", "news")
+    groups[grouped] = false
+    if LiveAccess_HiddenCount(channels, groups) <> 3 then stop
+    LiveAccess_Restore(channels, groups, "channel", "first")
+    if channels.DoesExist("first") or not channels.DoesExist("second") then stop
+    parsed = LiveAccess_HiddenItem(grouped)
+    if parsed.src <> "one" or parsed.group <> "news" then stop
+    LiveAccess_Restore(channels, groups, "all", "")
+    if LiveAccess_HiddenCount(channels, groups) <> 0 then stop
+    cache = {}
+    if LiveAccess_GroupAllowed(cache, "one", "XXX", {}, {}, {}, true, true) then stop
+    if not LiveAccess_GroupAllowed(cache, "two", "XXX", {}, {}, { }, false, true) then stop
+    if LiveAccess_GroupAllowed(cache, "one", "XXX", {}, {}, {}, false, true) then stop
+    if LiveAccess_SortedPos([0, 4, 9, 40], 9) <> 2 then stop
+    if LiveAccess_SortedPos([0, 4, 9, 40], 5) <> -1 then stop
     print "ALL PASSED"
 end sub
