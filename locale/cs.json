@@ -1940,5 +1940,20 @@
  "Volver al directo": "Přejít na živé vysílání",
  "Mostrar aviso al saltar": "Zobrazit oznámení při přeskočení",
  "Ocultar Shorts": "Skrýt Shorts",
- "Pulsa Derecha para cambiar Me gusta": "Stiskněte vpravo pro změnu označení Líbí se mi"
+ "Pulsa Derecha para cambiar Me gusta": "Stiskněte vpravo pro změnu označení Líbí se mi",
+ "Tus listas de reproducción": "Vaše seznamy skladeb",
+ "Reloj": "Hodiny",
+ "Abrir en la última pestaña": "Otevřít poslední kartu",
+ "Ocultar videos vistos": "Skrýt zhlédnutá videa",
+ "Favoritos olvidados": "Zapomenuté oblíbené",
+ "Radar de lanzamientos": "Radar novinek",
+ "Mover arriba": "Posunout nahoru",
+ "Mover abajo": "Posunout dolů",
+ "Quitar de la lista": "Odebrat ze seznamu",
+ "No hay espacio para guardar la lista.": "Nedostatek místa k uložení seznamu.",
+ "Seleccionar subtítulos automáticamente": "Automaticky vybrat titulky",
+ "Región del contenido": "Oblast obsahu",
+ "Código de país de dos letras; vacío para automático.": "Dvoupísmenný kód země; prázdné pole znamená automaticky.",
+ "Preguntar antes de saltar": "Před přeskočením se zeptat",
+ "Pulsa OK para saltar este segmento": "Stisknutím OK přeskočíte tento úsek"
 }

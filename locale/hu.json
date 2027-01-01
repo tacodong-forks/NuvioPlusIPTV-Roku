@@ -1940,5 +1940,20 @@
  "Volver al directo": "Vissza az élő adáshoz",
  "Mostrar aviso al saltar": "Értesítés megjelenítése átugráskor",
  "Ocultar Shorts": "Shorts elrejtése",
- "Pulsa Derecha para cambiar Me gusta": "Nyomd meg a Jobbra gombot a kedvelés váltásához"
+ "Pulsa Derecha para cambiar Me gusta": "Nyomd meg a Jobbra gombot a kedvelés váltásához",
+ "Tus listas de reproducción": "Lejátszási listáid",
+ "Reloj": "Óra",
+ "Abrir en la última pestaña": "Megnyitás az utolsó lapon",
+ "Ocultar videos vistos": "Megnézett videók elrejtése",
+ "Favoritos olvidados": "Elfeledett kedvencek",
+ "Radar de lanzamientos": "Megjelenési radar",
+ "Mover arriba": "Mozgatás felfelé",
+ "Mover abajo": "Mozgatás lefelé",
+ "Quitar de la lista": "Eltávolítás a listáról",
+ "No hay espacio para guardar la lista.": "Nincs elég hely a lista mentéséhez.",
+ "Seleccionar subtítulos automáticamente": "Feliratok automatikus kiválasztása",
+ "Región del contenido": "Tartalom régiója",
+ "Código de país de dos letras; vacío para automático.": "Kétbetűs országkód; üresen automatikus.",
+ "Preguntar antes de saltar": "Kérdezzen átugrás előtt",
+ "Pulsa OK para saltar este segmento": "Nyomd meg az OK gombot a szakasz átugrásához"
 }

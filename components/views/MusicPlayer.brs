@@ -262,6 +262,7 @@ sub MuP_Release()
 end sub
 
 sub MuP_Go(index as integer)
+    m.heardIndex = -1
     MuP_Release()
     m.goOn = false
     m.index = index

@@ -18,6 +18,7 @@
     <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicCurate.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLocal.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/MusicBrowseUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicLibrary.brs" />

@@ -1,18 +1,12 @@
 ' NuTube's own player. It's apart from the app's so that nothing watched here
 ' can reach Continue Watching, Trakt, Simkl or MDBList.
 sub init()
-    for each id in ["video", "caption", "captionBg", "captionText", "bar", "message", "skipped", "skippedBg", "skippedText", "watch", "hide", "jump", "unskip", "untag", "held", "chat", "chatBack", "chatRows", "panel"]
+    for each id in ["video", "caption", "captionBg", "captionText", "bar", "message", "skipped", "skippedBg", "skippedText", "watch", "hide", "jump", "unskip", "untag", "held", "chat", "chatBack", "chatRows", "panel", "shortUi", "shortTitle", "shortChannel", "shortActions"]
         m[id] = m.top.findNode(id)
     end for
     m.captionText.font.size = 38
     NuB_Init()
-    m.video.EnableCookies()
-    m.video.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    ' NuTube draws the captions picked in its menu.
-    if m.video.hasField("suppressCaptions") then m.video.suppressCaptions = true
-    m.video.notificationInterval = 0.5
-    m.video.observeField("position", "onPosition")
-    m.video.observeField("state", "onState")
+    NuP_VideoNode(false)
     m.watch.observeField("fire", "onWatch")
     m.hide.observeField("fire", "onHide")
     m.jump.observeField("fire", "onJump")
@@ -42,6 +36,9 @@ function NuP_Do(c as object) as dynamic
     if c.act = "play"
         m.queue = c.queue
         m.past = []
+        m.shorts = c.shorts
+        m.shortIndex = 0
+        if m.shorts <> invalid then m.shortIndex = Nu_IndexOf(m.shorts, c.item.id)
         NuP_Start(c.item)
     else if c.act = "focus"
         NuP_Focus()
@@ -78,6 +75,18 @@ sub NuP_Start(item as object, at = -1 as integer)
     m.watch.control = "stop"
     m.video.control = "stop"
     m.video.content = invalid
+    if m.item <> invalid and (m.item.short = true or item.short = true) then NuP_VideoNode(true)
+    if m.relay <> invalid then m.relay.quit = true
+    m.relay = invalid
+    m.video.translation = [0, 0]
+    m.video.width = 1920
+    m.video.height = 1080
+    if item.short = true
+        m.video.translation = [690, 60]
+        m.video.width = 540
+        m.video.height = 960
+    end if
+    m.shortSpot = 0
     if m.item <> invalid and m.item.id <> item.id then m.looping = false
     m.item = item
     m.info = invalid
@@ -89,6 +98,8 @@ sub NuP_Start(item as object, at = -1 as integer)
     m.target = -1
     m.jump.control = "stop"
     m.segments = []
+    m.skipOffer = invalid
+    m.skipBypass = -1
     m.pages = invalid
     m.pageAt = -1
     m.track_ = -1
@@ -121,6 +132,7 @@ sub NuP_Start(item as object, at = -1 as integer)
     NuB_Names()
     m.place = at
     if at < 0 then m.place = NuSt_ResumeAt(item.id)
+    if item.short = true then m.place = 0
     NuP_ShowBar()
     NuP_Focus()
     NuP_Ask("play", NuP_How({ kind: "play", id: item.id, light: NuP_Light() }))
@@ -208,7 +220,11 @@ sub onTask(event as object)
         m.chapters = Nu_Chapters(r.about)
         m.board = Nu_Board(r.board, r.length)
         NuB_Names()
-        NuP_PickCaptions(Nu_PickTrack(r.captions, NuSt_Prefs().captions), false)
+        prefs = NuSt_Prefs()
+        lang = Str_Of(prefs.captions)
+        if lang = "" and Bool_Of(prefs.autoSubs, false) then lang = Lang_UiCode()
+        NuP_PickCaptions(Nu_PickTrack(r.captions, lang), false)
+        m.askSkip = Bool_Of(prefs.sponsorAsk, false)
         NuP_LoadSegments()
         url = r.url
         if r.play <> invalid
@@ -216,6 +232,10 @@ sub onTask(event as object)
             m.tried = NuP_Light()
         end if
         NuP_Open(url, Int(m.place))
+        if m.item.short = true
+            NuP_ShortPaint()
+            if m.key <> "" then NuP_Ask("do", { kind: "do", act: "mine", id: m.item.id, pid: m.pid, key: m.key })
+        end if
     else if r.kind = "h264"
         if r.error <> "" then NuP_Fail(r.error) else NuP_Open(r.url, Int(m.place))
     else if r.kind = "segments"
@@ -232,8 +252,10 @@ sub onTask(event as object)
         if type(r.lines) = "roArray" then NuC_Add(r.lines)
     else if r.kind = "do"
         if r.act = "commentlike"
-            if m.panel.visible and m.level = "comments"
-                if r.error = "" then NuK_Comments(m.newest) else NuP_Note(r.error)
+            if m.panel.visible
+                if r.error <> "" then NuP_Note(r.error)
+                if r.error = "" and m.level = "comments" then NuK_Comments(m.newest)
+                if r.error = "" and m.level = "replies" then NuK_Replies(m.replies.parent)
             end if
             return
         end if
@@ -245,13 +267,14 @@ sub onTask(event as object)
             if m.mine = "" then m.mine = "INDIFFERENT"
         end if
         NuK_Refresh()
+        if m.item.short = true then NuP_ShortPaint()
     else if r.kind = "details"
         if r.error <> "" then return
         m.details = r
         if r.chapters.Count() > 0 then m.chapters = r.chapters
         if Str_Of(m.item.ci) = "" then m.item.ci = r.ci
         NuB_Names()
-        if m.bar.visible then NuP_ShowBar()
+        if m.bar.visible or m.item.short = true then NuP_ShowBar()
         NuK_Refresh()
     end if
 end sub
@@ -341,7 +364,7 @@ sub onState()
     if m.info = invalid or m.over or m.tasks.play <> invalid then return
     if st = "playing"
         NuP_Message("")
-        if m.bar.visible then NuP_ShowBar()
+        if m.bar.visible or m.item.short = true then NuP_ShowBar()
         ' After the video has started, so that it doesn't wait for this.
         if not m.asked
             m.asked = true
@@ -388,9 +411,20 @@ sub onPosition()
     m.moved = true
     if not m.info.live
         s = Nu_SkipAt(m.segments, at)
-        if s <> invalid and m.target < 0
-            NuP_SkipPart(s)
-            return
+        if s = invalid
+            m.skipOffer = invalid
+            m.skipBypass = -1
+        else if m.target < 0
+            if m.askSkip
+                if m.skipOffer = invalid and m.skipBypass <> s.a
+                    m.skipOffer = s
+                    m.skipBypass = s.a
+                    NuP_Note(L("Pulsa OK para saltar este segmento"))
+                end if
+            else
+                NuP_SkipPart(s)
+                return
+            end if
         end if
         if Abs(at - m.saved) > 60 then NuP_Save()
     end if
@@ -423,6 +457,10 @@ function NuP_Length() as integer
 end function
 
 sub NuP_Ended()
+    if m.item.short = true
+        NuP_Open(m.url, 0)
+        return
+    end if
     if m.looping
         m.moved = false
         NuP_Open(m.url, 0)
@@ -492,7 +530,10 @@ sub NuP_PickCaptions(index as integer, keep = true as boolean)
         lang = m.info.captions[index].lang
         NuP_Ask("captions", { kind: "captions", url: m.info.captions[index].url })
     end if
-    if keep then NuSt_SetPref("captions", lang)
+    if keep
+        NuSt_SetPref("captions", lang)
+        if index < 0 then NuSt_SetPref("autoSubs", false)
+    end if
 end sub
 
 sub NuP_Caption(at as dynamic)
@@ -530,6 +571,12 @@ end sub
 ' ---- The bar ----
 
 sub NuP_ShowBar()
+    if m.item.short = true
+        m.bar.visible = false
+        NuP_ShortPaint()
+        return
+    end if
+    m.shortUi.visible = false
     if not m.bar.visible
         m.spot = "play"
         m.onLine = false
@@ -763,6 +810,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     NuP_Release()
     if not press then return true
     if m.global.hasField("activity") then m.global.activity = true
+    if key = "OK" and m.skipOffer <> invalid and m.skipped.visible
+        offer = m.skipOffer
+        m.skipOffer = invalid
+        NuP_SkipPart(offer)
+        return true
+    end if
+    if NuP_ShortKey(key) then return true
     if m.over or m.info = invalid
         if key = "back"
             m.top.event = { action: "close" }

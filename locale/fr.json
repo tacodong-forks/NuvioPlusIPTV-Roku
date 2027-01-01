@@ -1940,5 +1940,20 @@
  "Volver al directo": "Revenir au direct",
  "Mostrar aviso al saltar": "Afficher un avis lors du saut",
  "Ocultar Shorts": "Masquer les Shorts",
- "Pulsa Derecha para cambiar Me gusta": "Appuyez à droite pour ajouter ou retirer la mention J’aime"
+ "Pulsa Derecha para cambiar Me gusta": "Appuyez à droite pour ajouter ou retirer la mention J’aime",
+ "Tus listas de reproducción": "Vos playlists",
+ "Reloj": "Horloge",
+ "Abrir en la última pestaña": "Ouvrir le dernier onglet",
+ "Ocultar videos vistos": "Masquer les vidéos regardées",
+ "Favoritos olvidados": "Favoris oubliés",
+ "Radar de lanzamientos": "Radar des nouveautés",
+ "Mover arriba": "Déplacer vers le haut",
+ "Mover abajo": "Déplacer vers le bas",
+ "Quitar de la lista": "Retirer de la playlist",
+ "No hay espacio para guardar la lista.": "Espace insuffisant pour enregistrer la playlist.",
+ "Seleccionar subtítulos automáticamente": "Sélectionner automatiquement les sous-titres",
+ "Región del contenido": "Région du contenu",
+ "Código de país de dos letras; vacío para automático.": "Code pays à deux lettres ; laisser vide pour le mode automatique.",
+ "Preguntar antes de saltar": "Demander avant de passer",
+ "Pulsa OK para saltar este segmento": "Appuyez sur OK pour passer ce segment"
 }

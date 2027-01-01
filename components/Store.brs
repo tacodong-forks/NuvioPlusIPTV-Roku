@@ -254,6 +254,8 @@ sub St_ForgetNutube(pid as string)
     end for
     St_WriteFile("nutubeHistory_" + pid, [])
     St_Remove("musicPrefs_" + pid)
+    St_Remove("musicHistoryV2_" + pid)
+    St_Remove("musicPlaylists_" + pid)
     for each part in ["Queue", "Recent", "Searches"]
         St_WriteFile("music" + part + "_" + pid, [])
     end for

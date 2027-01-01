@@ -20,9 +20,15 @@
     <script type="text/brightscript" uri="pkg:/components/views/NuTubeBar.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NuTubeDrawer.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NuTubeChat.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/NuTubeShorts.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x000000FF" />
         <Video id="video" width="1920" height="1080" enableUI="false" focusable="false" />
+        <Group id="shortUi" visible="false" translation="[1280,248]">
+            <Label id="shortTitle" width="550" height="145" wrap="true" maxLines="3" font="font:MediumBoldSystemFont" />
+            <Label id="shortChannel" translation="[0,154]" width="550" maxLines="1" font="font:SmallSystemFont" />
+            <Group id="shortActions" translation="[0,220]" />
+        </Group>
         <Group id="chat" visible="false">
             <Rectangle id="chatBack" color="0x000000FF" />
             <Group id="chatRows" translation="[20,16]" />

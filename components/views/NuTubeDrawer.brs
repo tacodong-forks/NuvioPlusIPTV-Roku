@@ -347,7 +347,7 @@ function NuK_CommentRow(c as object) as object
         words.Push(L("{n} me gusta").Replace("{n}", c.likes))
     end if
     if c.count <> "" then words.Push(L("{n} respuestas").Replace("{n}", c.count))
-    if m.level = "comments" and m.key <> "" and NuK_CommentAction(c) <> "" then words.Push(L("Pulsa Derecha para cambiar Me gusta"))
+    if (m.level = "comments" or m.level = "replies") and m.key <> "" and NuK_CommentAction(c) <> "" then words.Push(L("Pulsa Derecha para cambiar Me gusta"))
     return { id: "comment", t: c.t, d: Nu_Join(words), lines: 6 }
 end function
 
@@ -385,6 +385,7 @@ sub NuK_Thread(r as object)
         m.replies.more = part.more
         rows = []
         for each c in part.items
+            m.replies.items.Push(c)
             rows.Push(NuK_CommentRow(c))
         end for
         m.panel.callFunc("NuL_Do", { act: "more", items: rows })
@@ -403,7 +404,7 @@ sub NuK_Thread(r as object)
 end sub
 
 sub NuK_Replies(c as object)
-    m.replies = { more: "" }
+    m.replies = { more: "", items: [], parent: c }
     m.asked_ = ""
     NuK_Open("replies", { title: L("Respuestas"), subtitle: c.who + ": " + c.t, items: [], wide: true, cards: true, busy: true })
     NuP_Ask("replies", { kind: "replies", pid: m.pid, key: m.key, token: c.open })
@@ -480,11 +481,13 @@ sub onPanel(event as object)
         if ev.act = "left" then by = -1
         if m.level = "chatstyle" and ev.id <> "done" then NuK_ChatNext(ev.id, by)
         if ev.id = "sort" and m.newest <> (by > 0) then NuK_Comments(by > 0)
-        if ev.act = "right" and ev.id = "comment" and m.key <> "" and m.level = "comments" and m.tasks.commentlike = invalid
+        if ev.act = "right" and ev.id = "comment" and m.key <> "" and (m.level = "comments" or m.level = "replies") and m.tasks.commentlike = invalid
             at = ev.index
-            if m.newestToken <> "" then at = at - 1
-            if at >= 0 and at < m.thread.items.Count()
-                token = NuK_CommentAction(m.thread.items[at])
+            list = m.thread.items
+            if m.level = "replies" then list = m.replies.items
+            if m.level = "comments" and m.newestToken <> "" then at = at - 1
+            if at >= 0 and at < list.Count()
+                token = NuK_CommentAction(list[at])
                 if token <> "" then NuP_Ask("commentlike", { kind: "do", act: "commentlike", id: m.item.id, pid: m.pid, key: m.key, token: token })
             end if
         end if
@@ -593,7 +596,7 @@ sub NuK_PickDetail(id as string)
         end if
         act = id
         if m.mine = UCase(id) then act = "removelike"
-        m.top.event = { action: "do", act: act, id: m.item.id, title: "" }
+        m.top.event = { action: "do", act: act, id: m.item.id, title: "", key: m.key }
     else if id = "subscribe" or id = "unsubscribe"
         m.top.event = { action: "do", act: id, id: m.item.ci, title: Str_Of(m.item.c) }
     else if id = "lists"

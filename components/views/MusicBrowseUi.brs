@@ -8,8 +8,9 @@ sub MuS_AccountChanged(now as string, ended = false as boolean)
     m.accountKey = now
     m.library = invalid
     m.homeLists = invalid
+    m.curated = invalid
     m.home.at = 0
-    if m.task <> invalid and m.task.params.homeLists = true then MuS_StopTask()
+    if m.task <> invalid and (m.task.params.homeLists = true or m.task.params.kind = "curate") then MuS_StopTask()
     page = MuS_Page()
     if page = invalid then return
     if page.kind = "home" then MuS_Home()
@@ -84,6 +85,7 @@ sub MuS_Grid(root as object, title as string, items as object, look as string, c
 end sub
 
 sub MuS_LibraryRows(root as object, page as object)
+    if page.tab = "playlists" then MuS_Cards(root, L("Tus listas de reproducción"), MuS_LocalCards())
     if m.accountKey = "" then return
     recent = []
     if page.sortMode = 3 then recent = MuSt_List("Recent")

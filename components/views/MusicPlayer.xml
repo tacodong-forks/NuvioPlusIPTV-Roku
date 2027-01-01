@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLocal.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/MusicPlayer.brs" />
     <children>

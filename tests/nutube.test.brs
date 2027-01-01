@@ -1,6 +1,10 @@
 ' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs
 sub Main()
     short = Nu_FromShort({ overlayMetadata: { primaryText: { content: "A vertical video" } }, onTap: { reelWatchEndpoint: { videoId: "demo" } } })
+    if not Nu_MostlyWatched(90, 100) or Nu_MostlyWatched(89, 100) or Nu_MostlyWatched(0, 0) then print "FAIL: watched threshold": stop
+    if Nu_Region(" ca ") <> "CA" or Nu_Region("USA") <> "" then print "FAIL: country code": stop
+    shorts = Nu_ShortsQueue([{ id: "regular" }, short, short], { id: "target", short: true })
+    if shorts.Count() <> 2 or shorts[1].id <> "target" then print "FAIL: Shorts queue": stop
     if short = invalid or short.short <> true or short.id <> "demo" then print "FAIL: Shorts metadata": stop
 
     ok = true

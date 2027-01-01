@@ -1940,5 +1940,20 @@
  "Volver al directo": "Canlı yayına dön",
  "Mostrar aviso al saltar": "Atlarken bildirim göster",
  "Ocultar Shorts": "Shorts videolarını gizle",
- "Pulsa Derecha para cambiar Me gusta": "Beğeniyi değiştirmek için Sağa bas"
+ "Pulsa Derecha para cambiar Me gusta": "Beğeniyi değiştirmek için Sağa bas",
+ "Tus listas de reproducción": "Oynatma listelerin",
+ "Reloj": "Saat",
+ "Abrir en la última pestaña": "Son sekmede aç",
+ "Ocultar videos vistos": "İzlenen videoları gizle",
+ "Favoritos olvidados": "Unutulan favoriler",
+ "Radar de lanzamientos": "Yeni çıkanlar radarı",
+ "Mover arriba": "Yukarı taşı",
+ "Mover abajo": "Aşağı taşı",
+ "Quitar de la lista": "Listeden kaldır",
+ "No hay espacio para guardar la lista.": "Listeyi kaydetmek için yeterli alan yok.",
+ "Seleccionar subtítulos automáticamente": "Altyazıları otomatik seç",
+ "Región del contenido": "İçerik bölgesi",
+ "Código de país de dos letras; vacío para automático.": "İki harfli ülke kodu; otomatik seçim için boş bırakın.",
+ "Preguntar antes de saltar": "Atlamadan önce sor",
+ "Pulsa OK para saltar este segmento": "Bu bölümü atlamak için OK tuşuna bas"
 }

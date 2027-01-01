@@ -7,11 +7,12 @@ function Nu_Agent() as string
 end function
 
 ' The request body. Written out by hand because YouTube's names are case sensitive.
-function Nu_Body(fields as string, client as string, visitor as string) as string
+function Nu_Body(fields as string, client as string, visitor as string, region = "US" as string) as string
     q = Chr(34)
     who = "'clientName':'WEB','clientVersion':'" + Nu_WebVersion() + "','hl':'" + Nu_Lang() + "','gl':'US'"
     if client = "player" then who = "'clientName':'VISIONOS','clientVersion':'1.02','deviceMake':'Apple','deviceModel':'RealityDevice17,1','osName':'visionOS','osVersion':'26.5.23O471','hl':'en','gl':'US'"
     if client = "tv" then who = "'clientName':'TVHTML5','clientVersion':'" + Nu_TvVersion() + "','hl':'" + Nu_Lang() + "','gl':'US'"
+    if client = "web" and Nu_Region(region) <> "" then who = who.Replace("'gl':'US'", "'gl':'" + region + "'")
     if visitor <> "" then who = who + ",'visitorData':'" + visitor + "'"
     return "{" + fields + ("," + "'context':{'client':{" + who + "}}}").Replace("'", q)
 end function
@@ -669,4 +670,27 @@ function Nu_Suggestions(body as string) as object
         if IsStr(q) and q.Trim() <> "" and out.Count() < 8 then out.Push(q.Trim())
     end for
     return out
+end function
+
+function Nu_ShortsQueue(items as object, seed as object) as object
+    out = []
+    seen = {}
+    for each it in items
+        if it.short <> true or seen.DoesExist(it.id) then continue for
+        seen[it.id] = true
+        out.Push(it)
+    end for
+    if not seen.DoesExist(seed.id) then out.Push(seed)
+    return out
+end function
+
+function Nu_MostlyWatched(at as dynamic, total as dynamic) as boolean
+    n = ToInt(total, 0)
+    return n > 0 and ToInt(at, 0) >= n * 0.9
+end function
+
+function Nu_Region(text as string) as string
+    code = UCase(text.Trim())
+    if CreateObject("roRegex", "^[A-Z]{2}$", "").IsMatch(code) then return code
+    return ""
 end function

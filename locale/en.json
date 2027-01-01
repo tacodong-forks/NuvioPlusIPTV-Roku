@@ -1940,5 +1940,20 @@
  "Volver al directo": "Go live",
  "Mostrar aviso al saltar": "Show a notice when skipping",
  "Ocultar Shorts": "Hide Shorts",
- "Pulsa Derecha para cambiar Me gusta": "Press Right to toggle Like"
+ "Pulsa Derecha para cambiar Me gusta": "Press Right to toggle Like",
+ "Tus listas de reproducción": "Your playlists",
+ "Reloj": "Clock",
+ "Abrir en la última pestaña": "Open on the last tab",
+ "Ocultar videos vistos": "Hide watched videos",
+ "Favoritos olvidados": "Forgotten favourites",
+ "Radar de lanzamientos": "Release Radar",
+ "Mover arriba": "Move up",
+ "Mover abajo": "Move down",
+ "Quitar de la lista": "Remove from playlist",
+ "No hay espacio para guardar la lista.": "Not enough space to save the playlist.",
+ "Seleccionar subtítulos automáticamente": "Automatically select subtitles",
+ "Región del contenido": "Content region",
+ "Código de país de dos letras; vacío para automático.": "Two-letter country code; leave blank for automatic.",
+ "Preguntar antes de saltar": "Ask before skipping",
+ "Pulsa OK para saltar este segmento": "Press OK to skip this segment"
 }

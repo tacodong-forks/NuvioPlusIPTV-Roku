@@ -67,7 +67,7 @@ sub NuT_Pause()
     m.global.nutubePause = NuT_Now() + 300
 end sub
 
-function NuT_Ask(endpoint as string, fields as string, client as string) as object
+function NuT_Ask(endpoint as string, fields as string, client as string, region = "US" as string) as object
     if m.global.nutubePause > NuT_Now() then return { json: invalid, error: NuT_Busy() }
     visitor = m.global.nutubeVisitor
     headers = { "User-Agent": Nu_Agent(), "Content-Type": "application/json", "X-Youtube-Client-Name": "1", "X-Youtube-Client-Version": Nu_WebVersion() }
@@ -76,7 +76,7 @@ function NuT_Ask(endpoint as string, fields as string, client as string) as obje
         headers["X-Youtube-Client-Version"] = "1.02"
     end if
     if visitor <> "" then headers["X-Goog-Visitor-Id"] = visitor
-    r = NuT_Fetch("https://www.youtube.com/youtubei/v1/" + endpoint + "?prettyPrint=false", headers, Nu_Body(fields, client, visitor))
+    r = NuT_Fetch("https://www.youtube.com/youtubei/v1/" + endpoint + "?prettyPrint=false", headers, Nu_Body(fields, client, visitor, region))
     if r.code = 429
         NuT_Pause()
         return { json: invalid, error: NuT_Busy() }
@@ -310,11 +310,13 @@ end function
 function NuT_Topics(p as object) as object
     shelves = []
     problem = ""
+    region = Nu_Region(Str_Of(p.region))
+    if region = "" then region = Nu_Region(Str_Of(CreateObject("roDeviceInfo").GetCountryCode()))
     for each topic in Nu_Topics()
         if p.tab = "home" or p.tab = topic.id
             fields = Nu_Field("browseId", topic.page)
             if topic.params <> "" then fields = fields + "," + Nu_Field("params", topic.params)
-            r = NuT_Ask("browse", fields, "web")
+            r = NuT_Ask("browse", fields, "web", region)
             if r.error <> "" then problem = r.error
             if p.tab = "home"
                 found = Nu_Shelves(r.json, 2, 12)

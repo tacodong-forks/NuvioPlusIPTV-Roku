@@ -1940,5 +1940,20 @@
  "Volver al directo": "Zum Livebild",
  "Mostrar aviso al saltar": "Hinweis beim Überspringen anzeigen",
  "Ocultar Shorts": "Shorts ausblenden",
- "Pulsa Derecha para cambiar Me gusta": "Rechts drücken, um Gefällt mir umzuschalten"
+ "Pulsa Derecha para cambiar Me gusta": "Rechts drücken, um Gefällt mir umzuschalten",
+ "Tus listas de reproducción": "Deine Wiedergabelisten",
+ "Reloj": "Uhr",
+ "Abrir en la última pestaña": "Letzten Tab öffnen",
+ "Ocultar videos vistos": "Angesehene Videos ausblenden",
+ "Favoritos olvidados": "Vergessene Favoriten",
+ "Radar de lanzamientos": "Veröffentlichungsradar",
+ "Mover arriba": "Nach oben verschieben",
+ "Mover abajo": "Nach unten verschieben",
+ "Quitar de la lista": "Aus Wiedergabeliste entfernen",
+ "No hay espacio para guardar la lista.": "Nicht genug Speicher für die Wiedergabeliste.",
+ "Seleccionar subtítulos automáticamente": "Untertitel automatisch auswählen",
+ "Región del contenido": "Inhaltsregion",
+ "Código de país de dos letras; vacío para automático.": "Zweistelliger Ländercode; für Automatik leer lassen.",
+ "Preguntar antes de saltar": "Vor dem Überspringen fragen",
+ "Pulsa OK para saltar este segmento": "OK drücken, um diesen Abschnitt zu überspringen"
 }

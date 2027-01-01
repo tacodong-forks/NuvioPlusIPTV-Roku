@@ -83,12 +83,14 @@ sub NuTube_Focus()
 end sub
 
 sub NuTube_Play(item as object, queue as object)
+    shorts = invalid
+    if item.short = true and m.nutube <> invalid then shorts = m.nutube.callFunc("NuS_Do", { act: "shorts", item: item })
     if m.nutubePlayer = invalid
         m.nutubePlayer = CreateObject("roSGNode", "NuTubePlayer")
         NuTube_Insert(m.nutubePlayer, m.trailerPlayer)
         m.nutubePlayer.observeField("event", "onNuTubePlayer")
     end if
-    m.nutubePlayer.callFunc("NuP_Do", { act: "play", item: item, queue: queue })
+    m.nutubePlayer.callFunc("NuP_Do", { act: "play", item: item, queue: queue, shorts: shorts })
 end sub
 
 sub NuTube_Close()
@@ -109,7 +111,7 @@ sub onNuTubePlayer()
         NuTube_Close()
         if not overlayOpen() then focusPage()
     else if ev.action = "do"
-        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title, token: ev.menu })
+        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title, token: ev.menu }, Str_Of(ev.key))
     else if ev.action = "newlist"
         m.nutubeVideo = ev.id
         m.nutubeListKey = NuA_KeyOf(m.nutubeFor)
@@ -156,6 +158,21 @@ sub onNuTubeEvent()
 end sub
 
 function NuTube_Keyboard(kind as string, text as string) as boolean
+    if kind = "nutubeRegion"
+        code = Nu_Region(text)
+        if text.Trim() = "" or code <> ""
+            NuSt_SetPref("region", code)
+            if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "region" })
+            refreshSettings()
+        end if
+        focusCurrent()
+        return true
+    end if
+    if kind = "musicLocal"
+        Music_LocalKeyboard(text)
+        focusCurrent()
+        return true
+    end if
     if kind = "musicList"
         if m.musicNewList <> invalid and text.Trim() <> ""
             data = m.musicNewList
@@ -576,6 +593,13 @@ function NuTube_Section() as object
     sec.rows.Push(Set_Row("nutube:account", L("Cuenta de YouTube"), L("Para ver tu inicio, suscripciones, historial y listas. Es solo para este perfil y se queda en este Roku."), text))
     sec.rows.Push(Set_Row("nutube:quality", L("Calidad"), L("La más alta que NuTube puede usar."), NuTube_QualityName(ToInt(p.quality, 0))))
     sec.rows.Push(Set_Toggle("nutube:autoplay", L("Reproducir el siguiente video"), L("Al terminar un video sigue el próximo de la lista o uno relacionado."), Bool_Of(p.autoplay, true)))
+    sec.rows.Push(Set_Toggle("nutube:autoSubs", L("Seleccionar subtítulos automáticamente"), "", Bool_Of(p.autoSubs, false)))
+    region = Str_Of(p.region)
+    if region = "" then region = L("Automático")
+    sec.rows.Push(Set_Row("nutube:region", L("Región del contenido"), L("Código de país de dos letras; vacío para automático."), region))
+    sec.rows.Push(Set_Toggle("nutube:clock", L("Reloj"), "", Bool_Of(p.clock, true)))
+    sec.rows.Push(Set_Toggle("nutube:rememberTab", L("Abrir en la última pestaña"), "", Bool_Of(p.rememberTab, true)))
+    sec.rows.Push(Set_Toggle("nutube:hideWatched", L("Ocultar videos vistos"), "", Bool_Of(p.hideWatched, false)))
     sec.rows.Push(Set_Toggle("nutube:hideShorts", L("Ocultar Shorts"), "", Bool_Of(p.hideShorts, false)))
     sec.rows.Push(Set_Row("nutube:blocked", L("Canales que no se muestran"), L("Elige uno para volver a mostrarlo."), NuSt_List("Blocked").Count().ToStr()))
     sec.rows.Push(Set_Toggle("nutube:light", L("Usar solo video H.264"), L("Actívalo si los videos se congelan o no empiezan. La calidad llega hasta 1080p."), Bool_Of(p.light, false)))
@@ -586,6 +610,7 @@ function NuTube_Section() as object
     sponsor = Bool_Of(p.sponsor, false)
     sec.rows.Push(Set_Toggle("nutube:sponsor", L("Saltar patrocinios (SponsorBlock)"), L("Salta partes marcadas por otras personas. El servicio no recibe qué video ves, solo una parte de un código."), sponsor))
     if sponsor
+        sec.rows.Push(Set_Toggle("nutube:sponsorAsk", L("Preguntar antes de saltar"), "", Bool_Of(p.sponsorAsk, false)))
         sec.rows.Push(Set_Toggle("nutube:sponsorNotice", L("Mostrar aviso al saltar"), "", Bool_Of(p.sponsorNotice, true)))
         names = NuTube_KindNames()
         for each k in Nu_SponsorKinds()
@@ -613,6 +638,9 @@ function NuTube_Row(row as string) as boolean
     if name = "account"
         NuTube_AccountOpen()
         return true
+    else if name = "region"
+        showKeyboard("nutubeRegion", L("Región del contenido"), Str_Of(p.region), {})
+        return true
     else if name = "quality"
         NuTube_QualitySheet("nutubeQuality")
         return true
@@ -637,7 +665,7 @@ function NuTube_Row(row as string) as boolean
         if not NuTube_HasKind(p.kinds, kind) then out.Push(kind)
         NuSt_SetPref("kinds", out)
     else
-        NuSt_SetPref(name, not Bool_Of(p[name], name = "sponsorNotice"))
+        NuSt_SetPref(name, not Bool_Of(p[name], name = "sponsorNotice" or name = "clock" or name = "rememberTab"))
         if name = "on"
             NuTube_Apply()
             ' The page behind the settings may be the one that was turned off.
@@ -645,7 +673,7 @@ function NuTube_Row(row as string) as boolean
             m.nav.active = "settings"
         end if
     end if
-    if (name = "clear" or name = "history" or name = "hideShorts") and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
+    if (name = "clear" or name = "history" or name = "hideShorts" or name = "hideWatched" or name = "clock") and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
     refreshSettings()
     return true
 end function

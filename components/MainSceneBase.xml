@@ -79,7 +79,9 @@
     <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLocal.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLocalUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicAccountUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />

@@ -1,7 +1,7 @@
 ' NuTube's pages: the tabs of the start page, search, channel and playlist. Each
 ' page is a small record in m.pages; Back returns to the one before.
 sub init()
-    for each id in ["backdrop", "title", "note", "clip", "chips", "actions", "lower", "pinned", "extra", "rows", "rail", "busy", "status", "avatar", "avatarMask"]
+    for each id in ["backdrop", "title", "note", "clip", "chips", "actions", "lower", "pinned", "extra", "rows", "rail", "busy", "status", "avatar", "avatarMask", "clock", "clockTick"]
         m[id] = m.top.findNode(id)
     end for
     m.backdrop.color = Mui_Color("bg")
@@ -11,6 +11,8 @@ sub init()
     m.pinned.font.size = 25
     m.status.color = "0xB3B3B3FF"
     Mask_Apply(m.avatarMask, 64, 64)
+    m.clockTick.observeField("fire", "onNuClock")
+    m.top.observeField("visible", "onNuClockVisible")
     m.rail.observeField("itemSelected", "onRail")
     m.title.font.size = 38
     m.note.font.size = 24
@@ -32,6 +34,7 @@ sub init()
     m.tabs = {}
     m.subChannels = []
     m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
+    NuS_WatchedPrefs()
     m.blocked = NuSt_List("Blocked")
     m.pages = []
     m.limit = 400
@@ -48,9 +51,23 @@ end function
 
 ' The commands of the main scene.
 function NuS_Do(c as object) as dynamic
-    if c.act = "home"
+    if c.act = "shorts"
+        list = []
+        if m.rows.content <> invalid
+            for each row in m.rows.content.getChildren(m.rows.content.getChildCount(), 0)
+                for each card in row.getChildren(row.getChildCount(), 0)
+                    if card.hasField("nu") and card.nu.short = true then list.Push(card.nu)
+                end for
+            end for
+        end if
+        return Nu_ShortsQueue(list, c.item)
+    else if c.act = "home"
         if m.pages.Count() = 0
-            NuS_Push({ kind: "home", id: "", tab: "home" })
+            tabId = "home"
+            p = NuSt_Prefs()
+            if Bool_Of(p.rememberTab, true) and Str_Of(p.lastTab) <> "" then tabId = p.lastTab
+            NuS_Push({ kind: "home", id: "", tab: tabId })
+            onNuClockVisible()
         else if NuS_Page().kind = "home"
             NuS_Tab(false)
         end if
@@ -63,9 +80,14 @@ function NuS_Do(c as object) as dynamic
         page = NuS_Page()
         if page <> invalid and page.kind = c.act and page.id = c.id then return invalid
         NuS_Push({ kind: c.act, id: c.id, title: Str_Of(c.title), pic: Str_Of(c.pic), tab: "videos", own: c.own = true })
+    else if c.act = "region"
+        m.tabs = {}
+        if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Tab(true)
     else if c.act = "played" or c.act = "changed"
         ' History or followed channels may be different now.
         m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
+        NuS_WatchedPrefs()
+        onNuClockVisible()
         m.blocked = NuSt_List("Blocked")
         page = NuS_Page()
         if page <> invalid
@@ -190,7 +212,7 @@ sub NuS_Tab(fresh as boolean)
         NuS_Status()
     end if
     m.parts = []
-    NuS_Ask({ kind: "tab", tab: page.tab, own: own, pid: NuS_Pid(), key: NuS_Acc().key })
+    NuS_Ask({ kind: "tab", tab: page.tab, region: Str_Of(NuSt_Prefs().region), own: own, pid: NuS_Pid(), key: NuS_Acc().key })
 end sub
 
 function NuS_Back() as boolean
@@ -354,6 +376,9 @@ end sub
 
 function NuS_Blocked(it as object) as boolean
     if m.hideShorts and it.short = true and NuS_Page().tab <> "history" then return true
+    if m.hideWatched and it.kind = "video" and NuS_Page().tab <> "history"
+        if Nu_MostlyWatched(it.at, it.d) or m.watched.DoesExist(it.id) then return true
+    end if
     for each b in m.blocked
         if it.kind = "channel" and it.id = b.id then return true
         if Str_Of(it.ci) <> "" and it.ci = b.id then return true
@@ -884,6 +909,7 @@ sub NuS_ChipPressed()
         end if
         same = page.tab = Mid(c.id, 3)
         page.tab = Mid(c.id, 3)
+        if Bool_Of(NuSt_Prefs().rememberTab, true) then NuSt_SetPref("lastTab", page.tab)
         if page.kind = "home"
             if not same then m.rows.content = invalid
             m.toTop = true
@@ -1083,4 +1109,28 @@ end sub
 sub NuS_Leave()
     m.top.event = { action: "nav" }
     NuS_PaintChips()
+end sub
+
+sub NuS_WatchedPrefs()
+    m.hideWatched = Bool_Of(NuSt_Prefs().hideWatched, false)
+    m.watched = {}
+    if not m.hideWatched then return
+    for each it in NuSt_VisibleHistory()
+        if Nu_MostlyWatched(it.at, it.d) then m.watched[it.id] = true
+    end for
+end sub
+
+sub onNuClockVisible()
+    m.clock.visible = m.top.visible and Bool_Of(NuSt_Prefs().clock, true)
+    m.clockTick.control = "stop"
+    if m.clock.visible
+        onNuClock()
+        m.clockTick.control = "start"
+    end if
+end sub
+
+sub onNuClock()
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    m.clock.text = Fmt_Clock(dt)
 end sub
