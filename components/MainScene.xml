@@ -15,6 +15,8 @@
     <script type="text/brightscript" uri="pkg:/components/Store.brs" />
     <script type="text/brightscript" uri="pkg:/components/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeBuild.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionSearchData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionSearchUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/CollectionTv.brs" />
     <script type="text/brightscript" uri="pkg:/components/CollectionTvData.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeTitleVisibility.brs" />

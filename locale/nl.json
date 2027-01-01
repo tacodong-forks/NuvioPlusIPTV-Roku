@@ -2084,5 +2084,18 @@
  "Orden de fuentes": "Bronvolgorde",
  "Director": "Regisseur",
  "Filmografía": "Filmografie",
- "Leer más": "Meer lezen"
+ "Leer más": "Meer lezen",
+ "Productora": "Productiemaatschappij",
+ "ID de géneros": "Genre-ID’s",
+ "Excluir géneros (ID)": "Genre-ID’s uitsluiten",
+ "Idioma original": "Oorspronkelijke taal",
+ "Puntuación mínima": "Minimumbeoordeling",
+ "Votos mínimos": "Minimumaantal stemmen",
+ "Palabras clave (ID)": "Trefwoord-ID’s",
+ "Desde (AAAA-MM-DD)": "Vanaf (JJJJ-MM-DD)",
+ "Hasta (AAAA-MM-DD)": "Tot (JJJJ-MM-DD)",
+ "Popularidad": "Populariteit",
+ "Mejor valoradas": "Best beoordeeld",
+ "Más votadas": "Meeste stemmen",
+ "Recientes": "Recent"
 }

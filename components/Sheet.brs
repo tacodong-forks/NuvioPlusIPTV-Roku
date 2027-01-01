@@ -25,6 +25,7 @@ sub onSheetClosed()
         EpisodeComments_List(m.sheetData)
         return
     end if
+    if Left(Str_Of(m.sheetHandler), 5) = "colTv" and ColSearch_Choose(m.sheetHandler, "cancel", m.sheetData) then return
     if m.sheetHandler = "shufflePreview"
         Shuffle_Open()
         return

@@ -2084,5 +2084,18 @@
  "Orden de fuentes": "Quellenreihenfolge",
  "Director": "Regie",
  "Filmografía": "Filmografie",
- "Leer más": "Weiterlesen"
+ "Leer más": "Weiterlesen",
+ "Productora": "Produktionsfirma",
+ "ID de géneros": "Genre-IDs",
+ "Excluir géneros (ID)": "Genre-IDs ausschließen",
+ "Idioma original": "Originalsprache",
+ "Puntuación mínima": "Mindestbewertung",
+ "Votos mínimos": "Mindeststimmenzahl",
+ "Palabras clave (ID)": "Schlagwort-IDs",
+ "Desde (AAAA-MM-DD)": "Von (JJJJ-MM-TT)",
+ "Hasta (AAAA-MM-DD)": "Bis (JJJJ-MM-TT)",
+ "Popularidad": "Beliebtheit",
+ "Mejor valoradas": "Bestbewertet",
+ "Más votadas": "Meiste Stimmen",
+ "Recientes": "Neueste"
 }

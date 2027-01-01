@@ -2084,5 +2084,18 @@
  "Orden de fuentes": "Ordinea surselor",
  "Director": "Regizor",
  "Filmografía": "Filmografie",
- "Leer más": "Citește mai mult"
+ "Leer más": "Citește mai mult",
+ "Productora": "Companie de producție",
+ "ID de géneros": "ID-uri de genuri",
+ "Excluir géneros (ID)": "Exclude ID-uri de genuri",
+ "Idioma original": "Limba originală",
+ "Puntuación mínima": "Evaluare minimă",
+ "Votos mínimos": "Număr minim de voturi",
+ "Palabras clave (ID)": "ID-uri de cuvinte-cheie",
+ "Desde (AAAA-MM-DD)": "De la (AAAA-LL-ZZ)",
+ "Hasta (AAAA-MM-DD)": "Până la (AAAA-LL-ZZ)",
+ "Popularidad": "Popularitate",
+ "Mejor valoradas": "Cel mai bine evaluate",
+ "Más votadas": "Cele mai votate",
+ "Recientes": "Recente"
 }

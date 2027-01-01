@@ -2084,5 +2084,18 @@
  "Orden de fuentes": "Kaynak sırası",
  "Director": "Yönetmen",
  "Filmografía": "Filmografi",
- "Leer más": "Devamını oku"
+ "Leer más": "Devamını oku",
+ "Productora": "Yapım şirketi",
+ "ID de géneros": "Tür kimlikleri",
+ "Excluir géneros (ID)": "Tür kimliklerini hariç tut",
+ "Idioma original": "Özgün dil",
+ "Puntuación mínima": "En düşük puan",
+ "Votos mínimos": "En az oy",
+ "Palabras clave (ID)": "Anahtar kelime kimlikleri",
+ "Desde (AAAA-MM-DD)": "Başlangıç (YYYY-AA-GG)",
+ "Hasta (AAAA-MM-DD)": "Bitiş (YYYY-AA-GG)",
+ "Popularidad": "Popülerlik",
+ "Mejor valoradas": "En yüksek puanlı",
+ "Más votadas": "En çok oy alan",
+ "Recientes": "En yeni"
 }

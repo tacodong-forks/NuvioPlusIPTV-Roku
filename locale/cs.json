@@ -2084,5 +2084,18 @@
  "Orden de fuentes": "Pořadí zdrojů",
  "Director": "Režisér",
  "Filmografía": "Filmografie",
- "Leer más": "Číst dál"
+ "Leer más": "Číst dál",
+ "Productora": "Produkční společnost",
+ "ID de géneros": "ID žánrů",
+ "Excluir géneros (ID)": "Vyloučit ID žánrů",
+ "Idioma original": "Původní jazyk",
+ "Puntuación mínima": "Minimální hodnocení",
+ "Votos mínimos": "Minimum hlasů",
+ "Palabras clave (ID)": "ID klíčových slov",
+ "Desde (AAAA-MM-DD)": "Od (RRRR-MM-DD)",
+ "Hasta (AAAA-MM-DD)": "Do (RRRR-MM-DD)",
+ "Popularidad": "Popularita",
+ "Mejor valoradas": "Nejlépe hodnocené",
+ "Más votadas": "Nejvíce hlasů",
+ "Recientes": "Nejnovější"
 }

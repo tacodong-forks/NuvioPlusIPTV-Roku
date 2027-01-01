@@ -2084,5 +2084,18 @@
  "Orden de fuentes": "Források sorrendje",
  "Director": "Rendező",
  "Filmografía": "Filmográfia",
- "Leer más": "Tovább olvasom"
+ "Leer más": "Tovább olvasom",
+ "Productora": "Gyártócég",
+ "ID de géneros": "Műfajazonosítók",
+ "Excluir géneros (ID)": "Műfajazonosítók kizárása",
+ "Idioma original": "Eredeti nyelv",
+ "Puntuación mínima": "Minimális értékelés",
+ "Votos mínimos": "Minimális szavazatszám",
+ "Palabras clave (ID)": "Kulcsszóazonosítók",
+ "Desde (AAAA-MM-DD)": "Ettől (ÉÉÉÉ-HH-NN)",
+ "Hasta (AAAA-MM-DD)": "Eddig (ÉÉÉÉ-HH-NN)",
+ "Popularidad": "Népszerűség",
+ "Mejor valoradas": "Legjobb értékelésűek",
+ "Más votadas": "Legtöbb szavazat",
+ "Recientes": "Legújabbak"
 }
