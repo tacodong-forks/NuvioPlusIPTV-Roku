@@ -6,7 +6,9 @@ sub execute()
     mode = m.top.mode
     p = m.top.params
     if p = invalid then p = {}
-    if mode = "load"
+    if mode = "sourceCheck"
+        m.top.result = { ok: Source_CheckDraft(p.row) }
+    else if mode = "load"
         m.iptvGen = ToInt(p.gen, 0)
         m.vodTaskPid = Str_Of(p.pid)
         force = Bool_Of(p.force, false)

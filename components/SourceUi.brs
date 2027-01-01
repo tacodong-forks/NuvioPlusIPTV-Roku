@@ -25,6 +25,24 @@ sub Source_Items(items as object, lst as object)
         items.Push({ id: "srcLineup", label: L("Orden de canales (M3U)") })
     end if
     items.Append(tail)
+    if lst.type = "addon"
+        items.Unshift({ id: "srcGuideMatch", label: L("Coincidencia de guía"), checked: Bool_Of(lst.guideMatch, true) })
+    else
+        items.Unshift({ id: "srcEdit", label: L("Cambiar") })
+    end if
+    items.Unshift({ id: "srcGuideShift", label: L("Desfase de la guía (minutos)"), badge: ToInt(lst.guideShift, 0).ToStr() })
+    if not Stalker_Is(lst) and lst.type <> "addon"
+        format = Str_Of(lst.streamFormat)
+        if format = "" then format = L("Automático")
+        replay = UCase(Str_Of(lst.replayFormat))
+        if replay = "" then replay = L("Automático")
+        items.Unshift({ id: "srcReplayFormat", label: L("Formato de repetición"), badge: replay })
+        items.Unshift({ id: "srcCatchShift", label: L("Desfase de la repetición (minutos)"), badge: ToInt(lst.catchShift, 0).ToStr() })
+        zone = Str_Any(lst.catchOffset)
+        if zone = "" then zone = L("Automático")
+        items.Unshift({ id: "srcCatchZone", label: L("Zona horaria de repetición"), badge: zone })
+        items.Unshift({ id: "srcFormat", label: L("Formato de video"), badge: format })
+    end if
 end sub
 
 function Source_Get(id as string) as dynamic
@@ -68,8 +86,29 @@ end sub
 function Source_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if handler = "liveList" and Left(choice, 3) = "src"
         lst = Source_Get(Str_Of(data.id))
-        if lst = invalid then return false
-        if choice = "srcSports"
+        if lst = invalid then return true
+        if not Iptv_Mine(lst) then return true
+        if choice = "srcEdit"
+            Source_Form(Str_Of(lst.type), lst)
+        else if choice = "srcGuideMatch"
+            Source_Set(lst.id, "guideMatch", not Bool_Of(lst.guideMatch, true))
+            focusCurrent()
+        else if choice = "srcGuideShift" or choice = "srcCatchShift" or choice = "srcCatchZone"
+            key = "guideShift"
+            if choice = "srcCatchShift" then key = "catchShift"
+            if choice = "srcCatchZone" then key = "catchOffset"
+            text = Str_Any(lst[key])
+            title = L("Desfase de la guía (minutos)")
+            if key = "catchShift" then title = L("Desfase de la repetición (minutos)")
+            if key = "catchOffset" then title = L("Zona horaria de repetición (minutos desde UTC; vacío = automático)")
+            showKeyboard("srcShift", title, text, { id: lst.id, field: key, pid: Iptv_Pid() })
+        else if choice = "srcReplayFormat"
+            Source_Set(lst.id, "replayFormat", Live_Cycle(["", "hls", "ts"], Str_Of(lst.replayFormat)))
+            focusCurrent()
+        else if choice = "srcFormat"
+            Source_Set(lst.id, "streamFormat", Live_Cycle(["", "ts", "m3u8"], Str_Of(lst.streamFormat)))
+            focusCurrent()
+        else if choice = "srcSports"
             if Source_SportsOnly(lst)
                 Source_Set(lst.id, "sportsonly", invalid)
                 Toast_Show(L("Sus canales vuelven a la guía."))
@@ -122,6 +161,19 @@ function Source_Sheet(handler as string, choice as string, data as dynamic) as b
 end function
 
 function Source_Keyboard(kind as string, text as string, data as dynamic) as boolean
+    if kind = "srcShift"
+        value = invalid
+        if text.Trim() <> ""
+            if not CreateObject("roRegex", "^-?[0-9]{1,4}$", "").IsMatch(text.Trim()) or Abs(text.ToInt()) > 840
+                Toast_Show(L("Escribe un número entre -840 y 840."))
+                return true
+            end if
+            value = text.ToInt()
+        end if
+        if data.pid = Iptv_Pid() then Source_Set(data.id, data.field, value)
+        focusCurrent()
+        return true
+    end if
     if kind <> "srcHost" and kind <> "srcLineup" then return false
     lst = Source_Get(Str_Of(data.id))
     if lst = invalid then return true
@@ -170,7 +222,7 @@ end function
 function Source_AddonRow(row as string) as boolean
     if row <> "srcAddon" then return false
     if m.srcTask <> invalid then return true
-    Toast_Show(L("Buscando canales en tus addons..."))
+    Live_UpdateNotice(L("Buscando canales en tus addons..."))
     m.srcTask = CreateObject("roSGNode", "IptvTask")
     m.srcTask.mode = "addonLists"
     m.srcTask.observeField("result", "onSourceAddons")
@@ -208,12 +260,11 @@ sub Source_AddAddon(pick as dynamic)
     lists.Push({ id: CreateObject("roDeviceInfo").GetRandomUUID(), type: "addon", name: pick.name, url: pick.url, server: "", user: "", pass: "", addontype: pick.kind, addoncat: pick.cat, epg: "", on: true, owner: Iptv_Pid(), shared: false })
     Live_SaveLists(lists)
     refreshSettings()
-    Toast_Show(L("Lista agregada. Cargando canales..."))
+    Live_UpdateNotice(L("Lista agregada. Cargando canales..."))
 end sub
 
 function Source_LoginsLocked() as boolean
-    prefs = Iptv_Prefs()
-    return Str_Of(prefs.pin) <> "" and Bool_Of(prefs.lock_logins, false)
+    return Iptv_LoginsLocked()
 end function
 
 function Source_CredentialText(text as string) as string
@@ -224,8 +275,9 @@ end function
 function Source_RequirePin(handler as string, choice as string, data as dynamic) as boolean
     if Bool_Of(m.sourcePinOnce, false) or not Source_LoginsLocked() then return false
     protected = false
-    if handler = "row" then protected = choice = "liveSet:lock_logins" or choice = "livePin"
-    if handler = "liveList" then protected = choice = "stalkerEdit" or choice = "srcEdit" or choice = "srcHosts" or choice = "srcLineup" or choice = "srcAdvanced"
+    if handler = "row" then protected = choice = "liveSet:lock_logins" or choice = "livePin" or Left(choice, 8) = "liveAdd:" or Left(choice, 8) = "liveEpg:"
+    if handler = "liveList" then protected = choice = "epg" or choice = "srcEdit" or choice = "srcHosts" or choice = "srcLineup" or choice = "srcAdvanced"
+    if handler = "liveGuideRemove" then protected = choice = "yes"
     if handler = "liveEpg" then protected = choice <> "close" and choice <> "" and choice <> "__back__"
     if handler = "srcLineup" or handler = "srcHosts" then protected = choice <> "close" and choice <> "" and choice <> "__back__"
     if not protected then return false

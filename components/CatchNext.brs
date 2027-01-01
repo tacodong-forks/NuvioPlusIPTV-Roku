@@ -67,7 +67,7 @@ sub onCatchNextTimer()
     if type(list) = "roArray" and list.Count() > 0 and list[list.Count() - 1].a > c.b then return
     m.catchNextTask = CreateObject("roSGNode", "IptvTask")
     m.catchNextTask.mode = "history"
-    m.catchNextTask.params = { cu: c.chan.cu, url: c.chan.url, id: c.chan.id, shift: c.chan.shift, after: c.a }
+    m.catchNextTask.params = { channelKey: c.chan.key, cu: c.chan.cu, url: c.chan.url, id: c.chan.id, shift: c.chan.shift, after: c.a }
     m.catchNextTask.observeField("result", "onCatchNextList")
     m.catchNextTask.control = "RUN"
 end sub

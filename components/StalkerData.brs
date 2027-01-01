@@ -4,7 +4,7 @@
 ' ---- Requests ----
 
 function Stalker_Transfer(url as string, lst as object, endpoint as string, token as string, port as object) as object
-    t = Http_Transfer(url, port, Stalker_Agent())
+    t = Http_Transfer(url, port, Stalker_Agent().Replace("MAG250", Stalker_Or(lst.box, "MAG250")))
     heads = Stalker_Headers(lst, endpoint, token)
     for each k in heads
         t.AddHeader(k, heads[k])
@@ -72,6 +72,8 @@ function Stalker_Sig(lst as object) as string
     for each k in ["server", "mac", "user", "pass", "sn", "dev", "dev2", "sig", "tz", "lang"]
         parts.Push(Str_Of(lst[k]))
     end for
+    modelName = Stalker_Or(lst.box, "MAG250")
+    if modelName <> "MAG250" then parts.Push(modelName)
     bytes = CreateObject("roByteArray")
     bytes.FromAsciiString(FormatJson(parts))
     digest = CreateObject("roEVPDigest")
@@ -133,7 +135,7 @@ function Stalker_SignInAt(lst as object, ep as string) as object
     if r.err <> "" then return { err: r.err, code: r.code }
     status = Stalker_First(r.js, ["status"])
     if status = "2"
-        user = Str_Of(lst.user).Trim()
+        user = Str_Of(lst.user)
         if user = "" or Str_Of(lst.pass) = "" then return { err: "login", code: r.code }
         params = [["type", "stb"], ["action", "do_auth"], ["login", user], ["password", Str_Of(lst.pass)]]
         params.Append(Stalker_Device(lst))
@@ -158,11 +160,11 @@ function Stalker_SignInAt(lst as object, ep as string) as object
 end function
 
 function Stalker_Profile(lst as object, ep as string, token as string, hello as object, second as string) as object
-    metrics = { mac: Stalker_Mac(Str_Of(lst.mac)), model: "MAG250", type: "STB" }
+    metrics = { mac: Stalker_Mac(Str_Of(lst.mac)), "model": Stalker_Or(lst.box, "MAG250"), "type": "STB" }
     if Str_Of(lst.sn) <> "" then metrics.sn = lst.sn
     if Str_Of(lst.dev) <> "" then metrics.uid = lst.dev
     if Stalker_First(hello, ["random"]) <> "" then metrics.random = Stalker_First(hello, ["random"])
-    params = [["type", "stb"], ["action", "get_profile"], ["stb_type", "MAG250"], ["hd", "1"], ["auth_second_step", second], ["metrics", FormatJson(metrics)]]
+    params = [["type", "stb"], ["action", "get_profile"], ["stb_type", Stalker_Or(lst.box, "MAG250")], ["hd", "1"], ["auth_second_step", second], ["metrics", FormatJson(metrics)]]
     params.Append(Stalker_Device(lst))
     stale = Stalker_First(hello, ["not_valid"])
     if stale <> "" then params.Push(["not_valid_token", stale])
@@ -614,7 +616,7 @@ function Stalker_Work(p as object) as object
         ref = Stalker_Unpack(Str_Of(q.u))
         lst = invalid
         if ref <> invalid then lst = lists[ref.lid]
-        if lst <> invalid and not down.DoesExist(ref.lid)
+        if lst <> invalid and Bool_Of(lst.builtInGuide, true) and not down.DoesExist(ref.lid)
             if what = "day"
                 r = Stalker_Table(lst, ref.id, Stalker_Day(now), 6)
                 if r.err = "" and Stalker_Day(now + 43200) <> Stalker_Day(now)
@@ -630,7 +632,7 @@ function Stalker_Work(p as object) as object
                 Dbg_Log("stalker guide " + r.err + " " + r.code.ToStr())
             else
                 list = Stalker_Keep(q.e, r.list)
-                if list.Count() > 0 then out.guide[q.e] = Stalker_Shifted(list, shift) else out.none.Push(q.e)
+                if list.Count() > 0 then out.guide[q.e] = Stalker_Shifted(list, shift + ToInt(lst.guideShift, 0) * 60) else out.none.Push(q.e)
             end if
         end if
     end for

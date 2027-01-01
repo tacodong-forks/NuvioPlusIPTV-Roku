@@ -150,6 +150,11 @@ function Source_ReadLineup(lst as object, channels as object, epgs as object) as
     end if
     DeleteFile(tmp)
     out = Source_ApplyLineup(entries, channels, Iptv_Server(Str_Of(lst.server)), Str_Of(lst.user), Str_Of(lst.pass))
+    if Str_Of(lst.streamFormat) <> ""
+        for each ch in out
+            ch.u = Source_StreamFormat(Str_Of(ch.u), lst.streamFormat)
+        end for
+    end if
     Dbg_Log("iptv lineup code=" + code.ToStr() + " entries=" + entries.Count().ToStr() + " used=" + out.Count().ToStr() + Dbg_Mem())
     return out
 end function

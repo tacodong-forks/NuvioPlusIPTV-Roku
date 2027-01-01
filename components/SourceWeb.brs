@@ -1,14 +1,40 @@
 ' The same settings on the phone page.
 
 function Source_WebState(lst as object) as object
-    return { sports: Source_SportsOnly(lst), backups: Source_Backups(lst), lineup: Source_LineupUrl(lst) }
+    out = { sports: Source_SportsOnly(lst), backups: Source_Backups(lst), lineup: Source_LineupUrl(lst), liveEnabled: Bool_Of(lst.liveEnabled, true), builtInGuide: Source_BuiltIn(lst), importVod: Source_ImportVod(lst), guideMatch: Bool_Of(lst.guideMatch, true) }
+    for each key in ["userAgent", "mac", "sn", "dev", "dev2", "sig", "tz", "lang", "box", "streamFormat", "replayFormat", "guideShift", "catchShift", "catchOffset"]
+        out[key] = Str_Any(lst[key])
+    end for
+    return out
 end function
 
 ' Reads what the page sent into lst. Returns "" or what is wrong.
 function Source_WebApply(lst as object, body as object) as string
-    if body.DoesExist("sports")
+    if IsBool(body.sports) and Source_SportsOnly(lst) <> body.sports
         if Bool_Of(body.sports, false) then lst.sportsonly = true else lst.Delete("sportsonly")
     end if
+    for each key in ["liveEnabled", "builtInGuide", "importVod", "guideMatch"]
+        if IsBool(body[key]) then lst[key] = body[key]
+    end for
+    for each spec in [["streamFormat", "ts", "m3u8"], ["replayFormat", "hls", "ts"]]
+        key = spec[0]
+        if body.DoesExist(key)
+            value = Str_Of(body[key])
+            if value <> "" and value <> spec[1] and value <> spec[2] then return L("Faltan datos de la lista.")
+            lst[key] = value
+        end if
+    end for
+    for each key in ["guideShift", "catchShift", "catchOffset"]
+        if body.DoesExist(key)
+            value = Str_Any(body[key]).Trim()
+            if value = ""
+                lst.Delete(key)
+            else
+                if not CreateObject("roRegex", "^-?[0-9]{1,4}$", "").IsMatch(value) or Abs(value.ToInt()) > 840 then return L("Escribe un número entre -840 y 840.")
+                lst[key] = value.ToInt()
+            end if
+        end if
+    end for
     if not Source_IsXtream(lst) then return ""
     if body.DoesExist("backups")
         typed = []
@@ -30,9 +56,10 @@ function Source_WebApply(lst as object, body as object) as string
     return ""
 end function
 
-function Source_WebCommit(act as string, body as object) as object
+function Source_WebCommit(act as string, body as object, checked = invalid as dynamic) as object
     res = { ok: true, error: "", message: "", reload: true, what: "iptv" }
     lists = Iptv_Lists()
+    if Iptv_LoginsLocked() and (act = "iptvExtra" or act = "iptvEpg" or act = "addIptv") then return Source_WebFail(res, L("Bloquear credenciales de listas"))
     if act = "addIptv"
         kind = Str_Of(body.type)
         entry = { id: CreateObject("roDeviceInfo").GetRandomUUID(), type: "m3u", name: Str_Of(body.name).Trim(), url: "", server: "", user: "", pass: "", epg: Str_Of(body.epg).Trim(), on: true, owner: Iptv_Pid(), shared: Bool_Of(body.shared, false) }
@@ -62,7 +89,8 @@ function Source_WebCommit(act as string, body as object) as object
             entry.name = src
         end if
         lists.Push(entry)
-        res.message = L("Lista agregada. Cargando canales...")
+        res.message = L("Guardado.")
+        if Bool_Of(Iptv_Prefs().updateBanners, true) then res.message = L("Lista agregada. Cargando canales...")
     else
         id = Str_Of(body.id)
         out = []
@@ -79,12 +107,21 @@ function Source_WebCommit(act as string, body as object) as object
                     lst.on = lst.on = false
                     out.Push(lst)
                 else if act = "iptvExtra"
+                    draft = Source_WebDraft(lst, body)
+                    if draft.err <> "" then return Source_WebFail(res, draft.err)
+                    if Source_LoginChanged(lst, draft.row)
+                        if checked = invalid or Source_LoginChanged(checked, lst) then return Source_WebFail(res, L("No se pudo comprobar la lista. Revisa los datos."))
+                    end if
+                    lst = draft.row
                     wrong = Source_WebApply(lst, body)
                     if wrong <> "" then return Source_WebFail(res, wrong)
                     out.Push(lst)
                 else if act = "iptvEpg"
                     lst.epg = Str_Of(body.epg).Trim()
-                    if body.DoesExist("add") then lst.epgAdd = Bool_Of(body.add, false)
+                    if body.DoesExist("add")
+                        lst.epgAdd = Bool_Of(body.add, false)
+                        if IsBool(lst.builtInGuide) then lst.builtInGuide = lst.epgAdd or lst.epg = ""
+                    end if
                     out.Push(lst)
                 else if act = "removeIptv"
                     SSync_NoteRemoved(lst)
@@ -116,6 +153,30 @@ sub onSourceWebRequest(event as object)
     if m.server = invalid or not task.isSameNode(m.server) then return
     req = event.getData()
     if type(req) <> "roAssociativeArray" or CreateObject("roAppManager").GetUptime().TotalMilliseconds() >= req.expires then return
-    result = Source_WebCommit(req.action, req.body)
+    result = Source_WebCommit(req.action, req.body, req.checked)
     task.iptvReply = { ticket: req.ticket, result: result }
 end sub
+
+' Whitelist phone edits; passwords are write-only and an omitted password stays saved.
+function Source_WebDraft(saved as object, body as object) as object
+    row = SSync_Copy(saved)
+    changes = {}
+    fields = ["name", "epg", "userAgent"]
+    if saved.type = "m3u" then fields.Push("url")
+    if Source_IsXtream(saved) then fields.Append(["server", "user", "pass"])
+    if Stalker_Is(saved) then fields.Append(["server", "mac", "user", "pass", "sn", "dev", "dev2", "sig", "tz", "lang", "box"])
+    if Stalker_Is(saved) then fields.Delete(2)
+    if saved.type = "addon" then fields = []
+    for each key in fields
+        if body.DoesExist(key)
+            text = Str_Of(body[key])
+            if key <> "user" and key <> "pass" and key <> "sn" and key <> "dev" and key <> "dev2" and key <> "sig" then text = text.Trim()
+            if (key <> "pass" or text <> "") and text <> Str_Of(saved[key])
+                row[key] = text
+                changes[key] = true
+            end if
+        end if
+    end for
+    err = Source_NormalizeDraft(row, changes, false)
+    return { row: row, changes: changes, err: err }
+end function

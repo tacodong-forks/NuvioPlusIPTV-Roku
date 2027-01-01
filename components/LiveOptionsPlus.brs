@@ -278,7 +278,7 @@ end function
 function LivePlus_Row(row as string) as boolean
     if row = "liveVodRefresh"
         if m.livePage <> invalid then m.livePage.command = { action: "refresh" }
-        if Bool_Of(Iptv_Prefs().updateBanners, true) then Toast_Show(L("Actualizando canales y guía..."))
+        Live_UpdateNotice(L("Actualizando canales y guía..."))
     else if Left(row, 14) = "liveVodSource:"
         lst = Source_Get(Mid(row, 15))
         if lst <> invalid and Iptv_Mine(lst) then Source_Set(lst.id, "importVod", not Source_ImportVod(lst))

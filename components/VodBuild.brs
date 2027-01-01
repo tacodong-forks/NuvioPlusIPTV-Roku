@@ -236,6 +236,7 @@ sub Vod_Xtream(lst as object)
     base = Iptv_Server(Str_Of(lst.server))
     x = { base: base, user: Str_Of(lst.user), pass: Str_Of(lst.pass) }
     api = base + "/player_api.php?username=" + x.user.EncodeUriComponent() + "&password=" + x.pass.EncodeUriComponent()
+    m.iptvAgent = Str_Of(lst.userAgent)
     for each mode in ["vod", "series"]
         r = Iptv_Fetch(api + "&action=get_" + mode + "_categories", 30000)
         cats = ParseJson(r.body)
@@ -306,6 +307,7 @@ sub Vod_Xtream(lst as object)
         end if
         cats = invalid
     end for
+    m.iptvAgent = ""
 end sub
 
 function Vod_Finish() as boolean

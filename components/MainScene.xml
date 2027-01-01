@@ -70,8 +70,10 @@
     <script type="text/brightscript" uri="pkg:/components/LiveMembership.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveMembershipUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceDraft.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceForm.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceWeb.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />

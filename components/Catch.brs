@@ -175,3 +175,13 @@ function Catch_XtreamAttempts(x as object, a as integer, length as integer, now 
     end if
     return out
 end function
+
+function Catch_ReplayFormat(attempts as object, format as string) as object
+    if format = "" then return attempts
+    preferred = []
+    for each attempt in attempts
+        if attempt.fmt = format then preferred.Push(attempt)
+    end for
+    if preferred.Count() = 0 then return attempts
+    return preferred
+end function

@@ -32,6 +32,8 @@
     <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/Iptv.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceDraft.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceCheck.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceLoad.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceAddon.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />

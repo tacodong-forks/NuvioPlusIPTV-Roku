@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/KeyIndex.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/IptvPrefs.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/VodBuild.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/SourceLoad.brs components/SourceLive.brs components/SourceUi.brs components/SourceWeb.brs components/Addon.brs components/SourceAddon.brs
+' uses: components/Util.brs components/KeyIndex.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/IptvPrefs.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/VodBuild.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/SourceLoad.brs components/SourceLive.brs components/SourceUi.brs components/SourceWeb.brs components/Addon.brs components/SourceAddon.brs components/SourceDraft.brs components/Stalker.brs components/StalkerSync.brs
 sub Main()
     ok = true
 
@@ -141,11 +141,22 @@ sub Main()
     ' The phone page
     lst = { type: "xtream", server: "http://one.example" }
     ok = Check("page", Source_WebApply(lst, { sports: true, backups: "two.example, three.example", lineup: "l.example/a.m3u" }), "") and ok
-    ok = Check("page: saved", FormatJson(Source_WebState(lst)), "{'backups':['http://two.example','http://three.example'],'lineup':'http://l.example/a.m3u','sports':true}".Replace("'", q)) and ok
+    state = Source_WebState(lst)
+    ok = Check("page: saved", state.sports and state.backups.Count() = 2 and state.lineup = "http://l.example/a.m3u", true) and ok
     ok = Check("page: bad address", Source_WebApply(lst, { backups: "http://u:p@x" }) <> "", true) and ok
     Source_WebApply(lst, { sports: false, backups: "", lineup: "" })
     ok = Check("page: cleared", FormatJson(lst), "{'server':'http://one.example','type':'xtream'}".Replace("'", q)) and ok
 
+    ok = Check("unchanged default format", Source_StreamFormat("http://example.test/a.ts?x=1", ""), "http://example.test/a.ts?x=1") and ok
+    ok = Check("explicit HLS keeps query", Source_StreamFormat("http://example.test/a.ts?x=1", "m3u8"), "http://example.test/a.m3u8?x=1") and ok
+    ok = Check("opaque stream does not change", Source_StreamFormat("http://example.test/a?x=1", "m3u8"), "http://example.test/a?x=1") and ok
+    ok = Check("legacy guide override unchanged", Iptv_GuideUrls({epg: "http://guide.test/a"}, {list: ["http://guide.test/b"]}).Count(), 1) and ok
+    ok = Check("explicit built-in guide adds provider XMLTV", Iptv_GuideUrls({epg: "http://guide.test/a", builtInGuide: true}, {list: ["http://guide.test/b"]}).Count(), 2) and ok
+    sep = Chr(9)
+    matched = ["addon:1", "Example Channel", "Example Group", "", "", ""].Join(sep)
+    unmatched = ["addon:1", "Example Channel", "Example Group", "", "", "addon-unmatched:addon:1"].Join(sep)
+    ok = Check("add-on guide option skips name index", Iptv_EpgNames(unmatched, {}).names.Count(), 0) and ok
+    ok = Check("default add-on still matches by name", Iptv_EpgNames(matched, {}).names.Count() > 0, true) and ok
     if ok then print "ALL PASSED" else print "FAILED"
 end sub
 

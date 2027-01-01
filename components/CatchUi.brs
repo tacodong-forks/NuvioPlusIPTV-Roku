@@ -48,7 +48,7 @@ sub Catch_Ask(chan as dynamic, pr as dynamic)
     m.catchProg = pr
     m.catchTask = CreateObject("roSGNode", "IptvTask")
     m.catchTask.mode = "history"
-    m.catchTask.params = { cu: chan.cu, url: chan.url, id: chan.id, shift: chan.shift, offsetOnly: pr <> invalid }
+    m.catchTask.params = { channelKey: chan.key, cu: chan.cu, url: chan.url, id: chan.id, shift: chan.shift, offsetOnly: pr <> invalid }
     m.catchTask.observeField("result", "onCatchHistory")
     m.catchTask.control = "RUN"
 end sub
@@ -112,7 +112,19 @@ sub Catch_Play(chan as object, pr as object, offset as dynamic)
     if Stalker_ReplayOpen(chan, pr) then return
     now = CreateObject("roDateTime").AsSeconds()
     info = Catch_Unpack(Str_Of(chan.cu), Str_Of(chan.url))
-    attempts = Source_Attempts(Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset, Bool_Of(Iptv_Prefs().watchCatchHls, true)))
+    if info = invalid then return
+    cut = Instr(1, Str_Of(chan.key), ":")
+    lst = invalid
+    if cut > 1 then lst = Source_Get(Left(chan.key, cut - 1))
+    mode = ""
+    ua = "VLC/3.0.20 LibVLC/3.0.20"
+    if lst <> invalid
+        info.fix = info.fix + ToInt(lst.catchShift, 0) * 60
+        if lst.catchOffset <> invalid then offset = ToInt(lst.catchOffset, 0) * 60
+        mode = Str_Of(lst.replayFormat)
+        if Str_Of(lst.userAgent) <> "" then ua = lst.userAgent
+    end if
+    attempts = Source_Attempts(Catch_ReplayFormat(Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset, Bool_Of(Iptv_Prefs().watchCatchHls, true)), mode))
     if attempts.Count() = 0
         Toast_Show(L("No se pudo reproducir"))
         return
@@ -148,7 +160,7 @@ sub Catch_Play(chan as object, pr as object, offset as dynamic)
         nextAuto: false
         cloud: true
         direct: true
-        streams: [{ url: attempts[0].url, attempts: attempts, name: Str_Of(chan.name), desc: title, addon: Str_Of(chan.name), filename: "", headers: ["User-Agent: VLC/3.0.20 LibVLC/3.0.20"] }]
+        streams: [{ url: attempts[0].url, attempts: attempts, name: Str_Of(chan.name), desc: title, addon: Str_Of(chan.name), filename: "", headers: ["User-Agent: " + ua] }]
     }
     playStream(0, CatchNext_Begin(chan, pr, offset, id, now))
 end sub
