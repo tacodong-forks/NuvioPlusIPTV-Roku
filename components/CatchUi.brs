@@ -48,7 +48,7 @@ sub Catch_Ask(chan as dynamic, pr as dynamic)
     m.catchProg = pr
     m.catchTask = CreateObject("roSGNode", "IptvTask")
     m.catchTask.mode = "history"
-    m.catchTask.params = { cu: chan.cu, url: chan.url, id: chan.id, shift: chan.shift, offsetOnly: pr <> invalid }
+    m.catchTask.params = { channelKey: chan.key, cu: chan.cu, url: chan.url, id: chan.id, shift: chan.shift, offsetOnly: pr <> invalid }
     m.catchTask.observeField("result", "onCatchHistory")
     m.catchTask.control = "RUN"
 end sub
