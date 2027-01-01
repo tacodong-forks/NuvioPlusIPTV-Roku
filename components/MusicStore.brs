@@ -25,41 +25,64 @@ sub MuSt_SetPref(name as string, value as dynamic)
     St_Set(MuSt_Key("Prefs"), saved)
 end sub
 
-' History and user-created playlists survive cache eviction; searches are disposable.
 function MuSt_List(name as string) as object
-    if name = "Recent"
+    if name = "Recent" then return MuSt_History()
+    if name = "Playlists"
         sec = St_Section()
-        key = MuSt_Key("HistoryV2")
-        if sec.Exists(key) then return Mu_HistoryUnpack(sec.Read(key))
-        ' Promote the former cache-based history while it is still present.
-    else if name = "Playlists"
-        sec = St_Section()
-        list = invalid
-        if sec.Exists(MuSt_Key(name)) then list = ParseJson(sec.Read(MuSt_Key(name)))
-        if type(list) = "roArray" then return list
+        key = MuSt_Key(name)
+        if sec.Exists(key) then return Mu_PlaylistsUnpack(sec.Read(key))
         return []
     end if
     list = St_ReadFile(MuSt_Key(name))
-    if type(list) = "roArray"
-        if name = "Recent" and list.Count() > 0 then MuSt_SaveList(name, list)
-        return list
-    end if
+    if type(list) = "roArray" then return list
     return []
 end function
 
+function MuSt_History() as object
+    path = MuSt_Key("HistoryFull")
+    full = St_ReadFile(path)
+    if type(full) = "roArray" then return full
+    sec = St_Section()
+    key = MuSt_Key("HistoryV2")
+    if sec.Exists(key)
+        raw = sec.Read(key)
+        list = Mu_HistoryUnpack(raw)
+        if list.Count() > 25 or Mu_LocalBytes(raw) > 2500 then MuSt_SaveList("Recent", list)
+        return list
+    end if
+    legacy = St_ReadFile(MuSt_Key("Recent"))
+    if type(legacy) <> "roArray" then return []
+    MuSt_SaveList("Recent", legacy)
+    return legacy
+end function
+
 sub MuSt_SaveList(name as string, list as object)
-    if name = "Recent"
-        sec = St_Section()
-        key = MuSt_Key("HistoryV2")
-        old = ""
-        if sec.Exists(key) then old = sec.Read(key)
-        packed = Mu_HistoryPack(list)
-        if sec.Write(key, packed) and sec.Flush() then return
-        ' A full app registry must not replace a valid history with a cache file.
-        if old <> "" then sec.Write(key, old) else sec.Delete(key)
+    if name <> "Recent"
+        St_WriteFile(MuSt_Key(name), list)
         return
     end if
-    St_WriteFile(MuSt_Key(name), list)
+    path = MuSt_Key("HistoryFull")
+    while list.Count() > 180
+        list.Pop()
+    end while
+    St_WriteFile(path, list)
+    saved = St_ReadFile(path)
+    if type(saved) <> "roArray" or FormatJson(saved) <> FormatJson(list) then return
+    sec = St_Section()
+    oldKey = MuSt_Key("HistoryV2")
+    if list.Count() = 0
+        ' Removing the old backup frees space, even if already below reserve.
+        if sec.Exists(oldKey) then sec.Delete(oldKey)
+    else
+        Mu_MediaWrite(CreateObject("roRegistry"), sec, oldKey, Mu_HistoryPack(list))
+    end if
+    legacy = MuSt_Key("Recent")
+    if sec.Exists("keep_" + legacy) then sec.Delete("keep_" + legacy)
+    sec.Flush()
+    for each oldPath in St_FilePaths(legacy)
+        if ReadAsciiFile(oldPath) <> "" then DeleteFile(oldPath)
+    end for
+    St_Bump(legacy)
 end sub
 
 ' Songs, albums and playlists played, the newest first.
@@ -85,8 +108,5 @@ sub MuSt_AddSearch(query as string)
 end sub
 
 function MuSt_SavePlaylists(lists as object) as boolean
-    data = FormatJson(lists)
-    if Mu_LocalBytes(data) > 10000 then return false
-    sec = St_Section()
-    return sec.Write(MuSt_Key("Playlists"), data) and sec.Flush()
+    return Mu_MediaWrite(CreateObject("roRegistry"), St_Section(), MuSt_Key("Playlists"), Mu_PlaylistsPack(lists))
 end function
