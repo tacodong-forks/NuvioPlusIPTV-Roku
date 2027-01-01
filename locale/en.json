@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "No new version is available.",
  "Actualizar addons": "Refresh add-ons",
  "Actualizando addons...": "Refreshing add-ons…",
- "Panel de ajustes negro puro": "Pure black settings panel"
+ "Panel de ajustes negro puro": "Pure black settings panel",
+ "Activar addon": "Enable add-on",
+ "Desactivar addon": "Disable add-on",
+ "Seguir el orden de los addons": "Follow add-ons order"
 }

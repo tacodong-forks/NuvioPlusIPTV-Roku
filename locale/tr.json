@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Yeni sürüm yok.",
  "Actualizar addons": "Eklentileri yenile",
  "Actualizando addons...": "Eklentiler yenileniyor…",
- "Panel de ajustes negro puro": "Saf siyah ayarlar paneli"
+ "Panel de ajustes negro puro": "Saf siyah ayarlar paneli",
+ "Activar addon": "Eklentiyi etkinleştir",
+ "Desactivar addon": "Eklentiyi devre dışı bırak",
+ "Seguir el orden de los addons": "Eklenti sırasını izle"
 }

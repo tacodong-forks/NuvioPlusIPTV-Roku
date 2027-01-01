@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Er is geen nieuwe versie beschikbaar.",
  "Actualizar addons": "Add-ons vernieuwen",
  "Actualizando addons...": "Add-ons worden vernieuwd…",
- "Panel de ajustes negro puro": "Zuiver zwart instellingenpaneel"
+ "Panel de ajustes negro puro": "Zuiver zwart instellingenpaneel",
+ "Activar addon": "Add-on inschakelen",
+ "Desactivar addon": "Add-on uitschakelen",
+ "Seguir el orden de los addons": "Volg de volgorde van add-ons"
 }

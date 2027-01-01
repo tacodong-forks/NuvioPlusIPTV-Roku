@@ -12,6 +12,10 @@ sub Main()
     edits = { "1": { name: "Renamed" }, "2": { name: "", avatar_color_hex: "", avatar_id: "" } }
     out = Prof_Payload([a, b, c], edits, [])
     pass = TestValue("full list retained", out.Count(), 3)
+    addons = St_ParseAddonEntries(["legacy.example/manifest.json", { url: "disabled.example", enabled: false }])
+    pass = TestValue("legacy addon stays on", addons[0].enabled, true) and pass
+    pass = TestValue("disabled addon stays installed", addons[1].url, "https://disabled.example") and pass
+    pass = TestValue("disabled addon stays off", addons[1].enabled, false) and pass
     pass = TestValue("explicit rename", out[0].name, "Renamed") and pass
     pass = TestValue("empty edits do not wipe complete fields", FormatJson(out[1]), FormatJson(b)) and pass
     pass = TestValue("other device retained", FormatJson(out[2]), FormatJson(c)) and pass

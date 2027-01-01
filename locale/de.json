@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Keine neue Version verfügbar.",
  "Actualizar addons": "Add-ons aktualisieren",
  "Actualizando addons...": "Add-ons werden aktualisiert…",
- "Panel de ajustes negro puro": "Tiefschwarzer Einstellungsbereich"
+ "Panel de ajustes negro puro": "Tiefschwarzer Einstellungsbereich",
+ "Activar addon": "Add-on aktivieren",
+ "Desactivar addon": "Add-on deaktivieren",
+ "Seguir el orden de los addons": "Add-on-Reihenfolge übernehmen"
 }

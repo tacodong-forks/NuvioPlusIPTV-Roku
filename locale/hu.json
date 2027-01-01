@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Nincs új verzió.",
  "Actualizar addons": "Kiegészítők frissítése",
  "Actualizando addons...": "Kiegészítők frissítése…",
- "Panel de ajustes negro puro": "Tiszta fekete beállításpanel"
+ "Panel de ajustes negro puro": "Tiszta fekete beállításpanel",
+ "Activar addon": "Bővítmény engedélyezése",
+ "Desactivar addon": "Bővítmény letiltása",
+ "Seguir el orden de los addons": "Bővítmények sorrendjének követése"
 }

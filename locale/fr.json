@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Aucune nouvelle version disponible.",
  "Actualizar addons": "Actualiser les extensions",
  "Actualizando addons...": "Actualisation des extensions…",
- "Panel de ajustes negro puro": "Panneau de réglages noir pur"
+ "Panel de ajustes negro puro": "Panneau de réglages noir pur",
+ "Activar addon": "Activer le module",
+ "Desactivar addon": "Désactiver le module",
+ "Seguir el orden de los addons": "Suivre l’ordre des modules"
 }

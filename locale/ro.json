@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Nu există o versiune nouă.",
  "Actualizar addons": "Reîmprospătează suplimentele",
  "Actualizando addons...": "Se reîmprospătează suplimentele…",
- "Panel de ajustes negro puro": "Panou de setări negru pur"
+ "Panel de ajustes negro puro": "Panou de setări negru pur",
+ "Activar addon": "Activează extensia",
+ "Desactivar addon": "Dezactivează extensia",
+ "Seguir el orden de los addons": "Urmează ordinea extensiilor"
 }

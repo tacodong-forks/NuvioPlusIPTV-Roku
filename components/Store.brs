@@ -330,7 +330,7 @@ end function
 sub St_SetShared(value as boolean)
     s = St_Settings()
     if s.shared = value then return
-    current = St_Addons()
+    current = St_AddonEntries()
     s.shared = value
     St_SaveSettings(s)
     if St_Addons().Count() = 0 and current.Count() > 0 then St_SaveAddons(current)
@@ -341,15 +341,44 @@ function St_AddonsKey() as string
     return "addons_" + St_ActiveProfile().id
 end function
 
-function St_Addons() as object
-    list = St_Get(St_AddonsKey(), invalid)
+function St_AddonEntries() as object
+    return St_ParseAddonEntries(St_Get(St_AddonsKey(), invalid))
+end function
+
+function St_ParseAddonEntries(list as dynamic) as object
     clean = []
-    if type(list) = "roArray"
-        for each u in list
-            if IsStr(u) and u <> "" then clean.Push(St_NormalizeUrl(u))
-        end for
-    end if
+    if type(list) <> "roArray" then return clean
+    for each entry in list
+        url = entry
+        enabled = true
+        if type(entry) = "roAssociativeArray"
+            url = entry.url
+            enabled = Bool_Of(entry.enabled, true)
+        end if
+        url = St_NormalizeUrl(url)
+        if url <> "" then clean.Push({ url: url, enabled: enabled })
+    end for
     return clean
+end function
+
+function St_Addons(activeOnly = false as boolean) as object
+    urls = []
+    for each entry in St_AddonEntries()
+        if entry.enabled or not activeOnly then urls.Push(entry.url)
+    end for
+    return urls
+end function
+
+function St_ToggleAddon(index as integer) as boolean
+    list = St_AddonEntries()
+    if index < 0 or index >= list.Count() then return false
+    list[index].enabled = not list[index].enabled
+    changed = St_Get(St_AddonsKey() + "_enabled", {})
+    if type(changed) <> "roAssociativeArray" then changed = {}
+    changed[list[index].url] = list[index].enabled
+    St_Set(St_AddonsKey() + "_enabled", changed)
+    St_SaveAddons(list)
+    return true
 end function
 
 sub St_SaveAddons(list as object)
@@ -380,25 +409,29 @@ function St_AddAddon(raw as dynamic) as boolean
     url = St_NormalizeUrl(raw)
     valid = CreateObject("roRegex", "^https?://([^/\s:@]+\.[^/\s:@]+|localhost)(:\d+)?(/|\?|$)", "i")
     if not valid.IsMatch(url) then return false
-    list = St_Addons()
+    list = St_AddonEntries()
     for each u in list
-        if LCase(u) = LCase(url) then return false
+        if LCase(u.url) = LCase(url) then return false
     end for
-    list.Push(url)
+    list.Push({ url: url, enabled: true })
     St_SaveAddons(list)
     return true
 end function
 
 function St_RemoveAddon(index as integer) as boolean
-    list = St_Addons()
+    list = St_AddonEntries()
     if index < 0 or index >= list.Count() then return false
+    removed = St_Get(St_AddonsKey() + "_removed", {})
+    if type(removed) <> "roAssociativeArray" then removed = {}
+    removed[list[index].url] = true
+    St_Set(St_AddonsKey() + "_removed", removed)
     list.Delete(index)
     St_SaveAddons(list)
     return true
 end function
 
 function St_MoveAddon(index as integer, delta as integer) as integer
-    list = St_Addons()
+    list = St_AddonEntries()
     target = index + delta
     if index < 0 or index >= list.Count() or target < 0 or target >= list.Count() then return index
     tmp = list[index]

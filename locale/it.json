@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Nessuna nuova versione disponibile.",
  "Actualizar addons": "Aggiorna componenti aggiuntivi",
  "Actualizando addons...": "Aggiornamento dei componenti aggiuntivi…",
- "Panel de ajustes negro puro": "Pannello impostazioni nero puro"
+ "Panel de ajustes negro puro": "Pannello impostazioni nero puro",
+ "Activar addon": "Attiva componente aggiuntivo",
+ "Desactivar addon": "Disattiva componente aggiuntivo",
+ "Seguir el orden de los addons": "Segui l’ordine dei componenti aggiuntivi"
 }

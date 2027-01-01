@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Nová verze není k dispozici.",
  "Actualizar addons": "Obnovit doplňky",
  "Actualizando addons...": "Obnovují se doplňky…",
- "Panel de ajustes negro puro": "Čistě černý panel nastavení"
+ "Panel de ajustes negro puro": "Čistě černý panel nastavení",
+ "Activar addon": "Zapnout doplněk",
+ "Desactivar addon": "Vypnout doplněk",
+ "Seguir el orden de los addons": "Použít pořadí doplňků"
 }

@@ -2159,5 +2159,8 @@
  "No hay una versión nueva.": "Brak nowej wersji.",
  "Actualizar addons": "Odśwież dodatki",
  "Actualizando addons...": "Odświeżanie dodatków…",
- "Panel de ajustes negro puro": "Czysto czarny panel ustawień"
+ "Panel de ajustes negro puro": "Czysto czarny panel ustawień",
+ "Activar addon": "Włącz dodatek",
+ "Desactivar addon": "Wyłącz dodatek",
+ "Seguir el orden de los addons": "Zachowaj kolejność dodatków"
 }

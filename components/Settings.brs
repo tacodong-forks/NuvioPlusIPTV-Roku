@@ -356,6 +356,7 @@ function Settings_Model() as object
     content = { id: "content", label: L("Contenido y descubrimiento"), subtitle: L("Addons, catálogos y colecciones"), rows: [] }
     content.rows.Push(Set_Row("addons", "Addons", L("Agrega, ordena o elimina addons."), St_Addons().Count().ToStr()))
     content.rows.Push(Set_Row("refreshAddons", L("Actualizar addons"), "", ""))
+    content.rows.Push(Set_Toggle("followAddonOrder", L("Seguir el orden de los addons"), "", Bool_Of(prefs.followAddonOrder, false)))
     content.rows.Push(Set_Row("catalogs", L("Catálogos"), L("Muestra, oculta y reordena las filas del inicio."), m.catalogs.Count().ToStr()))
     content.rows.Push(Set_Row("collection", L("Importar colección"), L("Dirección de un .json con una lista de addons."), ""))
     content.rows.Push(Set_Row("reload", L("Recargar catálogos"), "", ""))
@@ -794,6 +795,10 @@ sub onSettingsEvent()
     else if row = "rowSize"
         St_SetRowSize(Set_Cycle(St_RowSizes(), m.prefs.rowSize))
         applyTheme()
+        m.needsReload = true
+        refreshSettings()
+    else if row = "followAddonOrder"
+        St_SetPref(row, not Bool_Of(St_Pref(row), false))
         m.needsReload = true
         refreshSettings()
     else if row = "addons"
