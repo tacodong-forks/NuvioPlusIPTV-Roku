@@ -1143,6 +1143,7 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.attempt = 0
     m.retryTimer.control = "stop"
     m.tracksApplied = false
+    if Bool_Of(m.prefs.watchCaptions, false) then m.video.globalCaptionMode = "On" else m.video.globalCaptionMode = "Off"
     Live_StartUrl(Form_First(c.k, Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
 end sub

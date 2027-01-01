@@ -20,6 +20,8 @@ sub Main()
     ok = Check("xtream hls", t[0].url, replay + ".m3u8?auth=fixture") and ok
     ok = Check("xtream ts", t[1].url, replay + ".ts?auth=fixture") and ok
     ok = Check("xtream php", t[2].url, main + "/streaming/timeshift.php?username=u&password=p&stream=17&start=2026-07-07:06-15&duration=30") and ok
+    tsFirst = Catch_Attempts(x, a, b, now, -14400, false)
+    ok = Check("TS preference keeps HLS fallback", tsFirst[0].fmt + "/" + tsFirst[1].fmt, "ts/hls") and ok
     t = Catch_Attempts(x, a, b, a + 660, -14400)
     ok = Check("on now: only what has aired", t[2].url, main + "/timeshift/u/p/11/2026-07-07:06-15/17.m3u8?auth=fixture") and ok
 

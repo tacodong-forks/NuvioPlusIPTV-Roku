@@ -307,6 +307,10 @@ sub onServerState()
 end sub
 
 sub applyTheme()
+    amoled = Bool_Of(St_Pref("amoled"), false)
+    if amoled then m.top.backgroundColor = "0x000000FF" else m.top.backgroundColor = "0x0C0C0FFF"
+    m.settings.amoled = amoled
+    m.settings.blackSurfaces = Bool_Of(St_Pref("blackSurfaces"), false)
     m.prefs = St_Prefs()
     NuTube_Apply()
     Music_Apply()
@@ -1896,7 +1900,10 @@ sub onLogoFound(event as object)
     m.hero.data = d
 end sub
 
-sub Update_Start()
+sub Update_Start(manual = false as boolean)
+    if m.updateTask <> invalid then return
+    if not manual and not Bool_Of(St_Get("updateBanner", true), true) then return
+    m.updateManual = manual
     store = not CreateObject("roAppInfo").IsDev()
     if store
         cur = CreateObject("roAppInfo").GetVersion()
@@ -1906,6 +1913,7 @@ sub Update_Start()
     end if
     m.updateTask = CreateObject("roSGNode", "UpdateTask")
     m.updateTask.store = store
+    m.updateTask.manual = manual
     m.updateTask.lang = Str_Of(m.global.uiLang)
     m.updateTask.seen = Str_Of(St_Get("updateSeen", ""))
     m.updateTask.observeField("result", "onUpdateResult")
@@ -1916,6 +1924,21 @@ sub onUpdateResult()
     m.lastAct = "onUpdateResult"
     r = m.updateTask.result
     m.updateTask = invalid
+    if m.updateManual
+        m.updateManual = false
+        if not m.settingsOpen or m.sheet.visible then return
+        if Str_Of(r.version) <> ""
+            m.updateInfo = r
+            m.updatePrompt.info = r
+            m.updatePrompt.visible = true
+            m.updatePrompt.setFocus(true)
+        else if r.failed = true
+            Toast_Show(L("No se pudo buscar actualizaciones."))
+        else
+            Toast_Show(L("No hay una versión nueva."))
+        end if
+        return
+    end if
     if type(r) <> "roAssociativeArray" or Str_Of(r.version) = "" then return
     m.updateInfo = r
     m.updateTimer = CreateObject("roSGNode", "Timer")
@@ -1929,6 +1952,11 @@ end sub
 sub onUpdateTimer()
     m.lastAct = "onUpdateTimer"
     if m.updateInfo = invalid or m.updatePrompt.visible then return
+    if not Bool_Of(St_Get("updateBanner", true), true) then
+        m.updateTimer.control = "stop"
+        m.updateInfo = invalid
+        return
+    end if
     if overlayOpen() or m.top.dialog <> invalid or m.page <> "home" then return
     m.updateTimer.control = "stop"
     m.updatePrompt.info = m.updateInfo
@@ -2079,10 +2107,16 @@ sub Ambient_Close()
     focusCurrent()
 end sub
 
-function Ambient_Slides() as object
+function Ambient_Slides(useChoices = true as boolean) as object
     root = m.homeRows.content
     groups = []
     order = []
+    wanted = {}
+    if useChoices
+        for each k in Prof_AmbientKeys()
+            wanted[k] = true
+        end for
+    end if
     if root <> invalid
         for i = 0 to root.getChildCount() - 1
             row = root.getChild(i)
@@ -2090,6 +2124,7 @@ function Ambient_Slides() as object
                 key = Home_RowKey(row)
                 cut = Instr(1, key, "#")
                 if cut > 0 then key = Left(key, cut - 1)
+                if wanted.Count() > 0 and not wanted.DoesExist(Hero_Key(key)) then continue for
                 index = -1
                 for j = 0 to order.Count() - 1
                     if order[j] = key then index = j
@@ -2129,6 +2164,7 @@ function Ambient_Slides() as object
         picked[i] = picked[j]
         picked[j] = tmp
     end for
+    if picked.Count() = 0 and wanted.Count() > 0 then return Ambient_Slides(false)
     return picked
 end function
 

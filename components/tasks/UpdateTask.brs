@@ -21,9 +21,9 @@ end sub
 
 function Upd_Check() as object
     res = Upd_Get("https://api.github.com/repos/" + Upd_Repo() + "/releases?per_page=10")
-    if res.code <> 200 then return {}
+    if res.code <> 200 then return { failed: true }
     list = ParseJson(res.body)
-    if type(list) <> "roArray" then return {}
+    if type(list) <> "roArray" then return { failed: true }
     best = invalid
     bestParts = invalid
     for each rel in list
@@ -53,7 +53,7 @@ function Upd_Check() as object
     if best = invalid then return {}
     if not m.top.store and not Upd_Newer(bestParts, local) then return {}
     tag = Str_Of(best.tag_name)
-    if not m.top.store and tag <> "" and tag = m.top.seen then return {}
+    if not m.top.store and not m.top.manual and tag <> "" and tag = m.top.seen then return {}
     version = Upd_Join(bestParts)
     lang = m.top.lang
     notes = Upd_Section(Upd_Raw(tag, Upd_Changelog(lang)), version)

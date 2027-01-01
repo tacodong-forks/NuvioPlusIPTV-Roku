@@ -666,3 +666,10 @@ sub Set_Match(found as object, query as string, label as string, path as string,
     end for
     found[lo] = { sortKey: sortKey, label: label, path: path, section: section, group: group, row: row }
 end sub
+
+sub onBlackTheme()
+    bg = m.top.findNode("settingsBg")
+    panel = m.top.findNode("settingsPanel")
+    if m.top.amoled then bg.color = "0x000000FF" else bg.color = "0x0D0D0DFF"
+    if m.top.amoled and m.top.blackSurfaces then panel.blendColor = "0x000000FF" else panel.blendColor = "0x1A1A1AFF"
+end sub

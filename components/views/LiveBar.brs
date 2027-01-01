@@ -137,6 +137,7 @@ end sub
 sub Watch_HideBar()
     m.watchGrad.visible = false
     m.bar.visible = false
+    Prof_WatchPaintClock()
     m.barTimer.control = "stop"
     m.barAt = invalid
     m.full = false
@@ -236,6 +237,10 @@ end sub
 
 sub Watch_Paint()
     if m.mode <> "watch" then return
+    Prof_WatchPaintClock()
+    m.watchGrad.opacity = 1.0
+    if m.prefs.watchBar = "light" then m.watchGrad.opacity = 0.45
+    if m.prefs.watchBar = "normal" then m.watchGrad.opacity = 0.78
     c = Watch_BarChan()
     if c = invalid then return
     now = Live_Now()

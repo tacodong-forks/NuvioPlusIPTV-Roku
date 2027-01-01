@@ -277,6 +277,7 @@ function Settings_Model() as object
     ambientOn = Bool_Of(Set_Pref(prefs, defaults, "ambientOn"), false)
     appearance.rows.Push(Set_Toggle("ambientOn", L("Modo ambiente"), L("Si no tocas el control por un rato, muestra fondos de tus catálogos en pantalla completa. Cualquier botón lo cierra."), ambientOn))
     if ambientOn then appearance.rows.Push(Set_Row("ambientMinutes", L("Empezar después de"), L("El protector de pantalla de tu Roku puede aparecer antes si su tiempo es menor."), Set_Minutes(ToInt(Set_Pref(prefs, defaults, "ambientMinutes"), 5))))
+    Prof_ParityAppearance(appearance.rows, ambientOn)
 
     layout = { id: "layout", label: L("Diseño"), subtitle: L("Estructura de inicio y estilos de pósteres"), rows: [] }
     layout.rows.Push(Set_Header(L("Diseño de inicio")))
@@ -353,6 +354,7 @@ function Settings_Model() as object
 
     content = { id: "content", label: L("Contenido y descubrimiento"), subtitle: L("Addons, catálogos y colecciones"), rows: [] }
     content.rows.Push(Set_Row("addons", "Addons", L("Agrega, ordena o elimina addons."), St_Addons().Count().ToStr()))
+    content.rows.Push(Set_Row("refreshAddons", L("Actualizar addons"), "", ""))
     content.rows.Push(Set_Row("catalogs", L("Catálogos"), L("Muestra, oculta y reordena las filas del inicio."), m.catalogs.Count().ToStr()))
     content.rows.Push(Set_Row("collection", L("Importar colección"), L("Dirección de un .json con una lista de addons."), ""))
     content.rows.Push(Set_Row("reload", L("Recargar catálogos"), "", ""))
@@ -560,6 +562,7 @@ function Settings_Model() as object
     verText = App_Version()
     if App_LiteZip() then verText = verText + " · Lite"
     about.rows.Push(Set_Info("version", App_Name(L("Nuvio TV para Roku")), L("Fork no oficial de Nuvio para Roku"), verText))
+    Prof_AboutRows(about.rows)
     about.rows.Push(Set_Info("license", L("Licencia"), L("Basado en Nuvio, licencia GPL-3.0."), "GPL-3.0"))
     dev = Set_DeviceInfo()
     yes = L("Sí")
@@ -665,6 +668,7 @@ sub onSettingsEvent()
     ev = m.settings.event
     if ev = invalid or m.busy then return
     row = Str_Of(ev.row)
+    if Prof_ParityRow(row) then return
     if Prof_MenuEvent(row) then return
     integ = St_Integrations()
     if Left(row, 8) = "profile:"
@@ -996,10 +1000,7 @@ sub onSettingsEvent()
         integ["traktComments"] = not Bool_Of(integ.traktComments, true)
         St_SaveIntegrations(integ)
         refreshSettings()
-    else if row = "clearHistory"
-        St_ClearProgress()
-        refreshContinueRow()
-        showMessage(L("Listo"), L("Se borró el historial de Seguir viendo de este perfil."))
+
     end if
 end sub
 
