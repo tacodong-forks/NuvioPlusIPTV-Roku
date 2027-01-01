@@ -66,7 +66,7 @@ function NuS_Do(c as object) as dynamic
             tabId = "home"
             p = NuSt_Prefs()
             if Bool_Of(p.rememberTab, true) and Str_Of(p.lastTab) <> "" then tabId = p.lastTab
-            NuS_Push({ kind: "home", id: "", tab: tabId })
+            NuS_Push({ kind: "home", id: "", tab: Nu_VisibleTab(tabId, p) })
             onNuClockVisible()
         else if NuS_Page().kind = "home"
             NuS_Tab(false)
@@ -91,7 +91,19 @@ function NuS_Do(c as object) as dynamic
         m.blocked = NuSt_List("Blocked")
         page = NuS_Page()
         if page <> invalid
-            if page.kind = "home" then NuS_Home() else NuS_Load()
+            if page.kind = "home"
+                tabId = Nu_VisibleTab(page.tab, NuSt_Prefs())
+                if tabId <> page.tab
+                    page.tab = tabId
+                    page.chip = 0
+                    m.zone = "chips"
+                    NuS_Tab(false)
+                else
+                    NuS_Home()
+                end if
+            else
+                NuS_Load()
+            end if
         end if
     else if c.act = "account"
         ' Signed in or out: the tabs are someone else's now.
@@ -648,10 +660,13 @@ end sub
 
 ' ---- The buttons at the top ----
 
-function NuS_Columns() as integer
+function NuS_HasRail() as boolean
     page = NuS_Page()
-    if page.split = true or (page.kind = "home" and page.tab = "subscriptions" and NuS_Acc().on) then return 4
-    return 5
+    return page.split = true or (page.kind = "home" and page.tab = "subscriptions" and NuS_Acc().on)
+end function
+
+function NuS_Columns() as integer
+    return Nu_PosterColumns(NuSt_Prefs().posterColumns, NuS_HasRail())
 end function
 
 function NuS_ChipList(page as object) as object
@@ -659,11 +674,9 @@ function NuS_ChipList(page as object) as object
     if page.kind = "home" or page.split = true
         active = page.tab
         if page.split = true then active = "subscriptions"
-        for each c in [["home", L("Inicio")], ["subscriptions", L("Suscripciones")], ["history", L("Historial")], ["playlists", L("Listas")]]
-            out.Push({ id: "t:" + c[0], t: c[1], on: active = c[0] })
-        end for
-        for each topic in Nu_Topics()
-            out.Push({ id: "t:" + topic.id, t: topic.t, on: active = topic.id })
+        p = NuSt_Prefs()
+        for each entry in Nu_TabOrder(p.tabOrder, p.hiddenTabs)
+            out.Push({ id: "t:" + entry.id, t: entry.t, on: active = entry.id })
         end for
     end if
     search = L("Buscar")
@@ -826,14 +839,17 @@ sub NuS_RailWidth()
         x = 224
         if m.zone = "rail" then x = 456
     end if
-    if m.rows.translation[0] = x then return
     m.rows.translation = [x, m.rows.translation[1]]
     m.rows.itemSize = [1864 - x, m.rows.itemSize[1]]
+    n = NuS_Columns()
+    size = Int((1856 - x - 28 * (n - 1)) / n)
+    if size > 428 then size = 428
+    m.rows.rowItemSize = [[size, 264]]
 end sub
 
 sub NuS_Rail()
     page = NuS_Page()
-    shown = NuS_Columns() = 4
+    shown = NuS_HasRail()
     m.rail.visible = shown
     if not shown then return
     channels = [{ id: "", t: L("Todos") }]

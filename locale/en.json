@@ -1958,5 +1958,9 @@
  "Pulsa OK para saltar este segmento": "Press OK to skip this segment",
  "Calidad de audio": "Audio quality",
  "Alta": "High",
- "Baja": "Low"
+ "Baja": "Low",
+ "Columnas de pósteres": "Poster columns",
+ "Pestañas de NuTube": "NuTube tabs",
+ "Ocultar pestaña": "Hide tab",
+ "Mostrar pestaña": "Show tab"
 }

@@ -1,6 +1,6 @@
 ' A video, channel or playlist: 316 x 264.
 sub init()
-    for each id in ["frame", "mask", "art", "round", "face", "badgeBg", "badge", "track", "bar", "ring", "cue", "name", "sub"]
+    for each id in ["body", "frame", "mask", "art", "round", "face", "badgeBg", "badge", "track", "bar", "ring", "cue", "name", "sub"]
         m[id] = m.top.findNode(id)
     end for
     m.name.font.size = 26
@@ -78,4 +78,10 @@ sub onFocus()
         m.ring.blendColor = m.global.accent
         m.bar.color = m.global.accent
     end if
+end sub
+
+sub onSize()
+    if m.body = invalid or m.top.width <= 0 then return
+    ' Grow the card without growing fixed-height row labels or overlapping rows.
+    m.body.scale = [m.top.width / 316, 1]
 end sub

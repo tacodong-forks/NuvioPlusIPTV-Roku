@@ -479,7 +479,18 @@ end sub
 
 function NuTube_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 6) <> "nutube" then return false
-    if handler = "nutubeQuality"
+    if handler = "nutubeTabs"
+        if choice = "reset"
+            NuSt_SetPref("tabOrder", [])
+            NuSt_SetPref("hiddenTabs", [])
+            NuTube_TabSave()
+        else if choice <> ""
+            NuTube_TabEdit(choice)
+        end if
+    else if handler = "nutubeTabEdit"
+        if data.pid <> Str_Of(St_ActiveProfile().id) then return true
+        NuTube_TabChange(data.id, choice)
+    else if handler = "nutubeQuality"
         if choice <> ""
             NuSt_SetPref("quality", choice.ToInt())
             refreshSettings()
@@ -598,6 +609,8 @@ function NuTube_Section() as object
     if region = "" then region = L("Automático")
     sec.rows.Push(Set_Row("nutube:region", L("Región del contenido"), L("Código de país de dos letras; vacío para automático."), region))
     sec.rows.Push(Set_Toggle("nutube:clock", L("Reloj"), "", Bool_Of(p.clock, true)))
+    sec.rows.Push(Set_Row("nutube:columns", L("Columnas de pósteres"), "", Nu_PosterColumns(p.posterColumns, false).ToStr()))
+    sec.rows.Push(Set_Row("nutube:tabs", L("Pestañas de NuTube"), "", ">"))
     sec.rows.Push(Set_Toggle("nutube:rememberTab", L("Abrir en la última pestaña"), "", Bool_Of(p.rememberTab, true)))
     sec.rows.Push(Set_Toggle("nutube:hideWatched", L("Ocultar videos vistos"), "", Bool_Of(p.hideWatched, false)))
     sec.rows.Push(Set_Toggle("nutube:hideShorts", L("Ocultar Shorts"), "", Bool_Of(p.hideShorts, false)))
@@ -638,6 +651,22 @@ function NuTube_Row(row as string) as boolean
     if name = "account"
         NuTube_AccountOpen()
         return true
+    else if name = "columns"
+        n = Nu_PosterColumns(p.posterColumns, false) + 1
+        if n > 5 then n = 3
+        NuSt_SetPref("posterColumns", n)
+        NuTube_TabSave()
+        return true
+    else if name = "tabs"
+        items = []
+        for each entry in Nu_TabOrder(p.tabOrder, p.hiddenTabs, true)
+            label = entry.t
+            if Nu_VisibleTab(entry.id, p) <> entry.id then label = "× " + label
+            items.Push({ id: entry.id, label: label })
+        end for
+        items.Push({ id: "reset", label: L("Restablecer") })
+        Sheet_Open({ title: L("Pestañas de NuTube"), side: true, items: items }, "nutubeTabs", invalid)
+        return true
     else if name = "region"
         showKeyboard("nutubeRegion", L("Región del contenido"), Str_Of(p.region), {})
         return true
@@ -677,3 +706,52 @@ function NuTube_Row(row as string) as boolean
     refreshSettings()
     return true
 end function
+
+sub NuTube_TabSave()
+    if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
+    refreshSettings()
+end sub
+
+sub NuTube_TabEdit(id as string)
+    p = NuSt_Prefs()
+    order = Nu_TabOrder(p.tabOrder, p.hiddenTabs, true)
+    at = Nu_IndexOf(order, id)
+    if at < 0 then return
+    items = [{ id: "cancel", label: L("Cancelar") }]
+    if at > 0 then items.Push({ id: "up", label: L("Subir") })
+    if at < order.Count() - 1 then items.Push({ id: "down", label: L("Bajar") })
+    if id <> "home"
+        title = L("Ocultar pestaña")
+        if Nu_VisibleTab(id, p) <> id then title = L("Mostrar pestaña")
+        items.Push({ id: "toggle", label: title })
+    end if
+    Sheet_Open({ title: order[at].t, side: true, focus: 0, items: items }, "nutubeTabEdit", { id: id, pid: Str_Of(St_ActiveProfile().id) })
+end sub
+
+sub NuTube_TabChange(id as string, choice as string)
+    p = NuSt_Prefs()
+    if choice = "toggle" and id <> "home"
+        hidden = []
+        if type(p.hiddenTabs) = "roArray"
+            for each entry in p.hiddenTabs
+                if entry <> id then hidden.Push(entry)
+            end for
+        end if
+        if Nu_VisibleTab(id, p) = id then hidden.Push(id)
+        NuSt_SetPref("hiddenTabs", hidden)
+    else if choice = "up" or choice = "down"
+        order = Nu_TabOrder(p.tabOrder, p.hiddenTabs, true)
+        at = Nu_IndexOf(order, id)
+        offset = 1
+        if choice = "up" then offset = -1
+        if not Mu_LocalMove(order, at, offset) then return
+        ids = []
+        for each entry in order
+            ids.Push(entry.id)
+        end for
+        NuSt_SetPref("tabOrder", ids)
+    else
+        return
+    end if
+    NuTube_TabSave()
+end sub

@@ -8,6 +8,9 @@ sub Main()
     if short = invalid or short.short <> true or short.id <> "demo" then print "FAIL: Shorts metadata": stop
 
     ok = true
+    order = Nu_TabOrder(["music", "bogus", "music", "news"], ["news", "home"])
+    ok = Check("tab order, hidden tabs and Home fallback", order[0].id + order[1].id + Nu_VisibleTab("news", { hiddenTabs: ["news"] }), "musichomehome") and ok
+    ok = Check("columns versus rail", Nu_PosterColumns(4, false).ToStr() + Nu_PosterColumns(3, true).ToStr() + Nu_PosterColumns(9, false).ToStr(), "425") and ok
     ' The better sound for every picture
     q = Chr(34)
     text = "#EXTM3U|#EXT-X-MEDIA:URI='a',TYPE=AUDIO,GROUP-ID='233',NAME='Default'|#EXT-X-MEDIA:URI='b',TYPE=AUDIO,GROUP-ID='234',NAME='Default'|#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS='avc1.4D4015,mp4a.40.5',RESOLUTION=426x240,AUDIO='233'|low".Replace("'", q).Replace("|", Chr(10))
