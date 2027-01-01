@@ -114,7 +114,7 @@ function ColTv_Choose(handler as string, choice as string, data as dynamic) as b
                 cat = m.catalogs[idx]
                 parts = cat.key.Split("|")
                 if parts.Count() >= 3
-                    source = { provider: "addon", addonId: parts[0], addonBaseUrl: cat.base, type: cat.kind, catalogId: cat.id, catalogName: cat.name }
+                    source = { "provider": "addon", "addonId": parts[0], "addonBaseUrl": cat.base, "type": cat.kind, "catalogId": cat.id, "catalogName": cat.name }
                     ColTv_Task({ col: cid, folder: fid, op: "tvSource", source: source })
                 end if
             end if
