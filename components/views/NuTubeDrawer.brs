@@ -16,6 +16,7 @@ end sub
 sub NuK_Close()
     if not m.panel.visible then return
     m.level = ""
+    m.sheetFrom = ""
     m.waiting = false
     m.panel.visible = false
     NuC_Paint()
@@ -42,7 +43,74 @@ function NuK_Ticked(items as object) as integer
 end function
 
 sub NuK_Choices(level as string, title as string, items as object, subtitle = "" as string)
-    NuK_Open(level, { title: title, subtitle: subtitle, items: items, focus: NuK_Ticked(items) })
+    NuK_Open(level, { title: title, subtitle: subtitle, items: items, focus: NuK_Ticked(items), modern: true })
+end sub
+
+sub NuK_Settings()
+    m.sheetFrom = ""
+    NuK_Open("settings", { title: L("Ajustes"), items: NuK_SetItems(), focus: m.settingsAt, modern: true })
+end sub
+
+function NuK_SetItems() as object
+    quality = ToInt(NuSt_Prefs().quality, 0)
+    text = L("Automática")
+    if quality > 0 then text = quality.ToStr() + "p"
+    out = [{ id: "quality", t: L("Calidad"), v: text }]
+    if not m.info.live and m.video.hasField("playbackSpeed")
+        text = L("Normal")
+        if NuSt_Speed() <> 100 then text = NuK_SpeedName(NuSt_Speed())
+        out.Push({ id: "speed", t: L("Velocidad"), v: text })
+    end if
+    sounds = NuP_Sounds()
+    if sounds.Count() > 1
+        text = ""
+        for each sound in sounds
+            if sound.id = Str_Of(m.video.audioTrack) then text = Nu_Join([sound.name, sound.lang])
+        end for
+        out.Push({ id: "audio", t: L("Audio"), v: text })
+    end if
+    if not m.info.live
+        if m.chapters.Count() > 0 then out.Push({ id: "chapters", t: L("Capítulos"), v: m.chapters.Count().ToStr() })
+        out.Push({ id: "loop", t: L("Repetir"), on: m.looping })
+    else if m.details <> invalid
+        if m.details.chat <> "" then out.Push({ id: "chatstyle", t: L("Aspecto del chat") })
+        if m.details.comments <> "" then out.Push({ id: "comments", t: L("Comentarios") })
+    end if
+    if m.key <> "" and Str_Of(m.item.menu) <> "" then out.Push({ id: "notinterested", t: L("No me interesa") })
+    if Str_Of(m.item.c) <> "" then out.Push({ id: "block", t: L("Ocultar este canal") })
+    out.Push({ id: "details", t: L("Detalles y comentarios") })
+    return out
+end function
+
+sub NuK_PickSetting(id as string)
+    m.settingsAt = NuK_Where()
+    m.sheetFrom = "settings"
+    if id = "quality"
+        NuK_Quality()
+    else if id = "speed"
+        NuK_Speed()
+    else if id = "audio"
+        NuK_Audio()
+    else if id = "chapters"
+        NuK_Chapters()
+    else if id = "chatstyle"
+        if not m.chatOn then NuC_Toggle()
+        NuK_Choices("chatstyle", L("Aspecto del chat"), NuK_ChatItems(), L("Los cambios se ven al momento"))
+    else if id = "loop"
+        m.looping = not m.looping
+        NuK_Rows(NuK_SetItems())
+    else if id = "details"
+        NuK_Details()
+    else if id = "block" or id = "notinterested"
+        NuK_Close()
+        if id = "block"
+            m.top.event = { action: "block", item: m.item }
+        else
+            m.top.event = { action: "do", act: "notinterested", id: m.item.id, title: "", menu: m.item.menu }
+        end if
+    else
+        NuK_PickDetail(id)
+    end if
 end sub
 
 ' ---- Lists to pick from ----
@@ -149,16 +217,16 @@ end sub
 
 ' ---- About the video ----
 
-sub NuK_Details(focus = "" as string)
-    if m.info = invalid then return
-    acc = NuA_Get(m.pid)
-    m.key = ""
-    if acc <> invalid then m.key = Str_Of(acc.key)
-    ' Asked only now: it tells YouTube which video the account is looking at.
+sub NuK_AskMine()
     if m.key <> "" and m.mine = invalid
         m.mine = ""
         NuP_Ask("do", { kind: "do", act: "mine", id: m.item.id, pid: m.pid, key: m.key })
     end if
+end sub
+
+sub NuK_Details(focus = "" as string)
+    if m.info = invalid then return
+    NuK_AskMine()
     who = Str_Of(m.item.c)
     subs = ""
     title = m.item.t
@@ -213,6 +281,8 @@ end function
 ' Its rows again, with the focus where it is.
 sub NuK_Refresh()
     if m.level = "details" and m.panel.visible then NuK_Rows(NuK_DetailItems())
+    if m.level = "settings" and m.panel.visible then NuK_Rows(NuK_SetItems())
+    if m.bar.visible then NuB_Buttons()
 end sub
 
 sub NuK_Videos(level as string, title as string, items as object)
@@ -413,6 +483,13 @@ sub NuK_Back()
     if m.level = "replies"
         NuP_StopTask("replies")
         NuK_Open("comments", { title: L("Comentarios"), items: NuK_CommentRows(), focus: m.commentsAt, wide: true, cards: true })
+    else if m.sheetFrom = "settings" and (m.level = "quality" or m.level = "speed" or m.level = "audio" or m.level = "chapters" or m.level = "chatstyle" or m.level = "comments" or m.level = "details")
+        NuP_StopTask("comments")
+        NuK_Settings()
+    else if m.sheetFrom = "settingsDetails" and m.level = "details"
+        NuK_Settings()
+    else if m.sheetFrom = "bar"
+        NuK_Close()
     else if m.level = "comments" or m.level = "related" or m.level = "queue" or m.level = "chapters" or m.level = "about" or m.level = "lists"
         NuP_StopTask("comments")
         NuK_Details(m.detailsAt)
@@ -423,7 +500,10 @@ end sub
 
 sub NuK_Pick(id as string, index as integer)
     level = m.level
-    if level = "details"
+    if level = "settings"
+        NuK_PickSetting(id)
+    else if level = "details"
+        if m.sheetFrom = "settings" then m.sheetFrom = "settingsDetails"
         m.detailsAt = id
         NuK_PickDetail(id)
     else if level = "captions"
@@ -492,7 +572,8 @@ end sub
 sub NuK_PickDetail(id as string)
     if id = "like" or id = "dislike"
         ' Not known yet: this could take away a like.
-        if m.mine = ""
+        if m.mine = "" or m.mine = invalid
+            NuK_AskMine()
             NuP_Note(L("Cargando..."))
             return
         end if

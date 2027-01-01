@@ -70,8 +70,13 @@ sub NuC_Paint()
         y = y + lb.boundingRect().height + 8
     end for
     ' A very full chat loses its oldest lines rather than leaving the screen.
-    room = 960
-    if m.bar.visible then room = 740
+    high = 48
+    low = 1032
+    if m.bar.visible
+        high = 150
+        low = m.line.translation[1] - 40
+    end if
+    room = low - high - 32
     while y > room and m.chatRows.getChildCount() > 1
         gone = m.chatRows.getChild(0).boundingRect().height + 8
         m.chatRows.removeChildIndex(0)
@@ -90,10 +95,8 @@ sub NuC_Paint()
     if Right(look.place, 4) = "_end" then x = 1872 - w
     ' Beside the drawer that changes its look.
     if m.panel.visible and x + w > 1176 then x = 1176 - w
-    low = 1032
-    if m.bar.visible then low = 812
-    top = (low + 48 - h) / 2
-    if Left(look.place, 3) = "top" then top = 48
+    top = (low + high - h) / 2
+    if Left(look.place, 3) = "top" then top = high
     if Left(look.place, 6) = "bottom" then top = low - h
     m.chat.translation = [x, top]
 end sub

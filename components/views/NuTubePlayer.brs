@@ -95,6 +95,13 @@ sub NuP_Start(item as object, at = -1 as integer)
     m.details = invalid
     m.asked = false
     m.mine = invalid
+    acc = NuA_Get(m.pid)
+    m.key = ""
+    if acc <> invalid then m.key = Str_Of(acc.key)
+    m.inSuggestions = false
+    m.suggestAt = 0
+    m.settingsAt = 0
+    m.sheetFrom = ""
     m.chapters = []
     m.board = invalid
     m.high = 0
@@ -508,8 +515,8 @@ sub NuP_Caption(at as dynamic)
         m.caption.visible = true
     end if
     y = 1000
-    if m.bar.visible then y = 810
-    if m.look.visible then y = 560
+    if m.bar.visible then y = m.line.translation[1] - 58
+    if m.look.visible then y = 480
     m.caption.translation = [190, y - m.captionH - 20]
 end sub
 
@@ -523,17 +530,21 @@ sub NuP_ShowBar()
     end if
     fresh = not m.bar.visible
     m.bar.visible = true
-    if fresh then NuC_Paint()
+    old = m.line.translation[1]
+    NuB_Suggestions()
+    if fresh or old <> m.line.translation[1] then NuC_Paint()
     onUntag()
     NuB_Line()
     NuB_Chips()
     NuB_Buttons()
+    NuP_Caption(m.place)
     m.hide.control = "stop"
     m.hide.control = "start"
 end sub
 
 sub NuP_HideBar()
     m.bar.visible = false
+    m.inSuggestions = false
     m.onLine = false
     m.pending = -1
     m.look.visible = false
@@ -544,7 +555,7 @@ end sub
 ' Never while it is paused or a spot is being looked for.
 sub onHide()
     m.global.setField("uiAct", "NuTubePlayer.onHide")
-    if m.video.state = "paused" or m.pending >= 0 or m.panel.visible or m.info = invalid or m.tasks.play <> invalid then return
+    if m.video.state = "paused" or m.pending >= 0 or m.inSuggestions or m.panel.visible or m.info = invalid or m.tasks.play <> invalid then return
     NuP_HideBar()
 end sub
 
@@ -674,22 +685,20 @@ sub NuP_Press(id as string)
         return
     else if id = "chat"
         NuC_Toggle()
-    else if id = "chatstyle"
-        ' With the chat in view, to see what changes.
-        if not m.chatOn then NuC_Toggle()
-        NuK_Choices("chatstyle", L("Chat en vivo"), NuK_ChatItems(), L("Los cambios se ven al momento"))
     else if id = "captions"
         NuK_Captions()
-    else if id = "audio"
-        NuK_Audio()
-    else if id = "quality"
-        NuK_Quality()
-    else if id = "speed"
-        NuK_Speed()
-    else if id = "loop"
-        m.looping = not m.looping
-    else if id = "details"
-        NuK_Details()
+    else if id = "settings"
+        NuK_Settings()
+    else if id = "subscribe"
+        act = "subscribe"
+        if NuA_Subscribed(m.global.nutubeSubs, m.key, m.item.ci) then act = "unsubscribe"
+        NuK_PickDetail(act)
+    else if id = "previous"
+        NuK_PickDetail(id)
+        return
+    else
+        m.sheetFrom = "bar"
+        NuK_PickDetail(id)
     end if
     if not m.panel.visible then NuP_ShowBar()
 end sub
@@ -712,6 +721,12 @@ end sub
 sub NuP_Side(right as boolean)
     if not m.bar.visible
         if right then NuP_Jump(30) else NuP_Jump(-10)
+    else if m.inSuggestions
+        by = 1
+        if not right then by = -1
+        at = m.suggestAt + by
+        if at >= 0 and at < m.suggestItems.Count() then m.suggestAt = at
+        NuP_ShowBar()
     else if m.onLine
         NuP_Seek(right)
     else
@@ -736,7 +751,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if key = "back"
-        if m.pending >= 0
+        if m.inSuggestions
+            m.inSuggestions = false
+            NuP_ShowBar()
+        else if m.pending >= 0
             m.pending = -1
             NuP_ShowBar()
         else if m.bar.visible and m.moved
@@ -747,6 +765,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK"
         if not m.bar.visible
             NuP_ShowBar()
+        else if m.inSuggestions
+            NuP_Go(m.suggestItems[m.suggestAt])
         else if m.onLine
             if m.pending >= 0
                 at = m.pending
@@ -771,17 +791,27 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "up" or key = "options"
         if not m.bar.visible
             NuP_ShowBar()
+        else if m.inSuggestions
+            m.inSuggestions = false
+            NuP_ShowBar()
         else if not m.onLine and m.line.visible
             m.onLine = true
             NuP_ShowBar()
         end if
     else if key = "down"
         if not m.bar.visible
+            m.sheetFrom = ""
             NuK_Details()
         else if m.onLine
             m.onLine = false
             m.pending = -1
             NuP_ShowBar()
+        else if not m.inSuggestions and m.suggestItems.Count() > 0
+            m.inSuggestions = true
+            NuP_ShowBar()
+        else if not m.inSuggestions
+            m.sheetFrom = ""
+            NuK_Details()
         end if
     end if
     return true

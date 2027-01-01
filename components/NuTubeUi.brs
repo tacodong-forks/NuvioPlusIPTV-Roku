@@ -109,7 +109,7 @@ sub onNuTubePlayer()
         NuTube_Close()
         if not overlayOpen() then focusPage()
     else if ev.action = "do"
-        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title })
+        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title, token: ev.menu })
     else if ev.action = "newlist"
         m.nutubeVideo = ev.id
         m.nutubeListKey = NuA_KeyOf(m.nutubeFor)
