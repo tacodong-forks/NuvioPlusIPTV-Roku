@@ -944,6 +944,7 @@ sub syncStreams()
     else
         m.ctx.streams = Streams_AudioOrder(m.ctx.pool)
     end if
+    if St_Pref("sourceSort") = "quality" then m.ctx.streams = Streams_QualityOrder(m.ctx.streams)
     playing = Str_Of(m.ctx.playingUrl)
     if playing <> ""
         for i = 0 to m.ctx.streams.Count() - 1
@@ -1509,7 +1510,7 @@ sub launchAttempt()
         m.stallTimer.observeField("fire", "onStallTimer")
     end if
     m.stallTimer.duration = 20
-    if Bool_Of(St_Pref("sourceFailover"), false) then m.stallTimer.duration = 14
+    if Bool_Of(St_Pref("sourceFailover"), false) then m.stallTimer.duration = ToInt(St_Pref("sourceStartTimeout"), 15)
     m.stallTimer.control = "stop"
     m.stallTimer.control = "start"
     m.ctx.stallChecks = 0
@@ -2501,6 +2502,8 @@ function Failover_Pick(streams as object, tried as object) as integer
     if type(opts) <> "roAssociativeArray" then opts = {}
     pick = -1
     if Str_Of(opts.mode) = "regex" then pick = Autoplay_Pick(pool, { mode: "regex", regex: opts.regex, addons: opts.addons, scope: "", file: "", binge: "" })
+    if Str_Of(opts.mode) = "quality" then pick = Autoplay_Pick(pool, { mode: "quality", addons: opts.addons, scope: opts.scope })
+    if pick < 0 and (opts.mode = "regex" or opts.mode = "quality") then return -1
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", addons: opts.addons, scope: "", file: "", binge: "" })
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", scope: "", file: "", binge: "" })
     if pick < 0 then return -1

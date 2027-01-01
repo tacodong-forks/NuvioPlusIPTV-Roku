@@ -466,10 +466,13 @@ function Settings_Model() as object
 
     sources = playback
     sources.rows.Push(Set_Header(L("Reproducción automática")))
-    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex") }
+    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex"), quality: L("Mejor resolución") }
     mode = Str_Of(Set_Pref(prefs, defaults, "autoplayMode"))
     if not modes.DoesExist(mode) then mode = "manual"
     sources.rows.Push(Set_Row("autoplayMode", L("Selección automática"), L("Manual siempre muestra la lista de fuentes."), modes[mode]))
+    sortLabel = L("Predeterminado")
+    if Set_Pref(prefs, defaults, "sourceSort") = "quality" then sortLabel = L("Mejor resolución")
+    sources.rows.Push(Set_Row("sourceSort", L("Orden de fuentes"), "", sortLabel))
     regex = Str_Of(Set_Pref(prefs, defaults, "autoplayRegex"))
     regexValue = L("Sin patrón")
     if regex <> "" then regexValue = Set_Short(regex, 26)
@@ -491,6 +494,7 @@ function Settings_Model() as object
     sources.rows.Push(Set_Header(L("Si una fuente falla")))
     failover = Bool_Of(Set_Pref(prefs, defaults, "sourceFailover"), false)
     sources.rows.Push(Set_Toggle("sourceFailover", L("Probar otra fuente"), L("Si la fuente no abre, el canal elige otra compatible de los resultados, sin repetir las que ya fallaron, mientras sigue la pantalla de carga."), failover))
+    if failover then sources.rows.Push(Set_Row("sourceStartTimeout", L("Tiempo para iniciar una fuente"), "", Set_Seconds(ToInt(St_Pref("sourceStartTimeout"), 15))))
     if failover then sources.rows.Push(Set_Row("failoverCount", L("Fuentes que puede probar"), L("Después de esas, te muestra la lista para que elijas tú."), ToInt(Set_Pref(prefs, defaults, "failoverCount"), 2).ToStr()))
     fusion = { id: "fusion", label: L("Estilo Fusion"), subtitle: L("Badges de calidad, HDR, códec, audio y tamaño en las fuentes"), rows: [] }
     sources = fusion
@@ -863,7 +867,13 @@ sub onSettingsEvent()
         applyTheme()
         refreshSettings()
     else if row = "autoplayMode"
-        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex"], Str_Of(St_Pref("autoplayMode"))))
+        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex", "quality"], Str_Of(St_Pref("autoplayMode"))))
+        refreshSettings()
+    else if row = "sourceSort"
+        if St_Pref("sourceSort") = "quality" then St_SetPref("sourceSort", "default") else St_SetPref("sourceSort", "quality")
+        refreshSettings()
+    else if row = "sourceStartTimeout"
+        St_SetPref("sourceStartTimeout", Set_Cycle([5, 10, 15, 20, 25, 30, 35, 40, 45], ToInt(St_Pref("sourceStartTimeout"), 15)))
         refreshSettings()
     else if row = "autoplayRegex"
         showKeyboard("regex", L("Patrón regex (vacío para quitarlo)"), Str_Of(St_Pref("autoplayRegex")), {})
@@ -911,10 +921,10 @@ sub onSettingsEvent()
         St_SetPref("subOffset", Set_Cycle([0, 1, 2, 3, 4, 5, 6, 8, 10], ToInt(St_Pref("subOffset"), 0)))
         refreshSettings()
     else if row = "failoverCount"
-        St_SetPref("failoverCount", Set_Cycle([1, 2, 3, 4, 5], ToInt(St_Pref("failoverCount"), 2)))
+        St_SetPref("failoverCount", Set_Cycle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ToInt(St_Pref("failoverCount"), 2)))
         refreshSettings()
     else if row = "reuseHours"
-        St_SetPref("reuseHours", Set_Cycle([1, 3, 6, 12, 24, 48, 72, 168], ToInt(St_Pref("reuseHours"), 24)))
+        St_SetPref("reuseHours", Set_Cycle([1, 2, 3, 6, 12, 24, 48, 72, 168], ToInt(St_Pref("reuseHours"), 24)))
         refreshSettings()
     else if row = "trailerTarget"
         if St_Pref("trailerTarget") = "card" then St_SetPref("trailerTarget", "hero") else St_SetPref("trailerTarget", "card")

@@ -466,6 +466,13 @@ function Autoplay_Pick(streams as object, opts as object) as integer
     candidates = Autoplay_Prefer(streams, candidates)
     if candidates.Count() = 0 then return -1
     if mode = "first" then return candidates[0]
+    if mode = "quality"
+        best = candidates[0]
+        for each i in candidates
+            if Stream_Quality(Stream_SearchText(streams[i])) > Stream_Quality(Stream_SearchText(streams[best])) then best = i
+        end for
+        return best
+    end if
     pattern = Str_Of(opts.regex).Trim()
     if pattern = "" then return -1
     re = CreateObject("roRegex", pattern, "i")
@@ -482,4 +489,24 @@ function Autoplay_Pick(streams as object, opts as object) as integer
         end if
     end for
     return -1
+end function
+
+function Stream_Quality(text as string) as integer
+    patterns = ["2160p|\b4k\b|\buhd\b", "1080p|full[ -]*hd", "720p", "480p|576p"]
+    for i = 0 to patterns.Count() - 1
+        if CreateObject("roRegex", patterns[i], "i").IsMatch(text) then return patterns.Count() - i
+    end for
+    return 0
+end function
+
+function Streams_QualityOrder(streams as object) as object
+    buckets = [[], [], [], [], []]
+    for each stream in streams
+        buckets[Stream_Quality(Stream_SearchText(stream))].Push(stream)
+    end for
+    out = []
+    for i = 4 to 0 step -1
+        out.Append(buckets[i])
+    end for
+    return out
 end function
