@@ -22,6 +22,7 @@
             <Poster id="art" width="200" height="300" loadWidth="200" loadHeight="300" loadDisplayMode="scaleToZoom" />
             <Poster id="shade" visible="false" uri="pkg:/images/cw_shade.png" loadDisplayMode="scaleToFill" />
         </MaskGroup>
+        <Label id="folderEmoji" font="font:LargeSystemFont" horizAlign="center" vertAlign="center" visible="false" />
         <Group id="capsHolder" />
         <Group id="cw" visible="false">
             <Poster id="badgeBg" uri="pkg:/images/badge.9.png" blendColor="0x131313E0" />
