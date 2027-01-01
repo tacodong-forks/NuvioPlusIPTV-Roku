@@ -1946,5 +1946,15 @@
   "Canadá": "Canada",
   "Australia y Nueva Zelanda": "Australia & New Zealand",
   "Otra región": "Somewhere else",
-  "Mostrar todo": "Show all"
+  "Mostrar todo": "Show all",
+  "Elegir favoritos": "Pick favorites",
+  "Copiar varios canales": "Copy several channels",
+  "Nuevo grupo": "New group",
+  "Copiar a grupo": "Copy to group",
+  "Eliminar grupo": "Delete group",
+  "Quitar del grupo": "Remove from group",
+  "Coincidencia de guía": "Guide matching",
+  "Actualizar ahora": "Update now",
+  "Agrupar canales duplicados": "Group duplicate channels",
+  "Anterior": "Previous"
 }

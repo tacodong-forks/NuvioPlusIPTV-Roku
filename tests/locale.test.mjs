@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 
 // The texts our own files use. Upstream's may have gaps of their own.
-const OURS = /^(Sports|Catch|SetupSync|LoadPerf|LiveSearch|LiveMarks|LiveOptionsPlus|Order|Sleep|Source(?!sPanel)|Stalker|Calendar|OrigLang|Util|NuTube|Music)/;
+const OURS = /^(Sports|Catch|SetupSync|LoadPerf|LiveSearch|LiveMarks|LiveOptionsPlus|LiveMembershipUi|Order|Sleep|Source(?!sPanel)|Stalker|Calendar|OrigLang|Util|NuTube|Music)/;
 const root = new URL("..", import.meta.url).pathname;
 const texts = new Set();
 for (const folder of ["components", "components/views", "components/tasks"])

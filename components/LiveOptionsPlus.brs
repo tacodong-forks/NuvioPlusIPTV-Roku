@@ -3,7 +3,13 @@ sub LivePlus_Group(ev as object)
     kind = Str_Of(ev.kind)
     if kind = "list"
         lst = Source_Get(Str_Of(ev.src))
-        if lst <> invalid and Iptv_Mine(lst) then items.Push({ id: "playlistName", label: L("Cambiar nombre") })
+        if lst <> invalid and Iptv_Mine(lst)
+            items.Push({ id: "playlistName", label: L("Cambiar nombre") })
+            if lst.type = "addon"
+                items.Push({ id: "addonGuide", label: L("Coincidencia de guía"), checked: Bool_Of(lst.guideMatch, true) })
+                items.Push({ id: "addonUpdate", label: L("Actualizar ahora") })
+            end if
+        end if
     else if kind = "recent"
         items.Push({ id: "clearRecent", label: L("Borrar vistos recientemente"), danger: true })
     else if kind = "g"
@@ -15,9 +21,17 @@ sub LivePlus_Group(ev as object)
         items.Push({ id: "bottom", label: L("Mover al final") })
         Order_GroupItems(items, ev)
     end if
+    if kind = "g" or kind = "all"
+        items.Push({ id: "bulkFavorites", label: L("Elegir favoritos") })
+        items.Push({ id: "bulkCopy", label: L("Copiar varios canales") })
+    else if kind = "custom"
+        items.Push({ id: "deleteCustom", label: L("Eliminar grupo"), danger: true })
+    end if
     if kind <> "list"
+        items.Push({ id: "newCustom", label: L("Nuevo grupo") })
         items.Push({ id: "sortGroups", label: L("Orden de categorías") })
         items.Push({ id: "manage", label: L("Gestionar visibilidad") })
+        items.Push({ id: "mergeStations", label: L("Agrupar canales duplicados"), checked: Bool_Of(Iptv_Prefs().mergeStations, false) })
     end if
     if kind = "g"
         if ev.hasPin and not ev.auto
@@ -69,6 +83,7 @@ sub LivePlus_Confirm(title as string, label as string, handler as string, data a
 end sub
 
 function LivePlus_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if LiveMembership_Choice(handler, choice, data) then return true
     if handler = "liveList" and (choice = "listUp" or choice = "listDown")
         lists = Live_Lists()
         delta = 1
@@ -111,9 +126,28 @@ function LivePlus_Sheet(handler as string, choice as string, data as dynamic) as
         focusCurrent()
     else if handler = "liveGroup" and Left(choice, 5) <> "order"
         cmd = { action: "group", group: Str_Of(data.group), src: Str_Of(data.src), what: choice }
-        if choice = "renameGroup"
+        if choice = "bulkFavorites" or choice = "bulkCopy"
+            kind = "favorites"
+            if choice = "bulkCopy" then kind = "copy"
+            LiveMembership_Ask(data, kind)
+            return true
+        else if choice = "newCustom"
+            showKeyboard("liveCustomName", L("Nuevo grupo"), "", { keys: [], pid: Iptv_Pid() })
+            return true
+        else if choice = "deleteCustom"
+            LivePlus_Confirm(Str_Of(data.title), L("Eliminar grupo"), "liveDeleteCustom", { id: data.group, pid: Iptv_Pid() })
+            return true
+        else if choice = "renameGroup"
             showKeyboard("liveGroupName", L("Cambiar nombre"), Str_Of(data.title), cmd)
             return true
+        else if choice = "addonGuide"
+            lst = Source_Get(Str_Of(data.src))
+            if lst <> invalid and Iptv_Mine(lst) then Source_Set(lst.id, "guideMatch", not Bool_Of(lst.guideMatch, true))
+        else if choice = "addonUpdate"
+            m.livePage.command = { action: "refresh" }
+        else if choice = "mergeStations"
+            Iptv_SetPref("mergeStations", not Bool_Of(Iptv_Prefs().mergeStations, false))
+            m.livePage.command = { action: "refresh" }
         else if choice = "playlistName"
             showKeyboard("livePlaylistName", L("Cambiar nombre"), Str_Of(data.group), cmd)
             return true
@@ -192,7 +226,11 @@ function LivePlus_Sheet(handler as string, choice as string, data as dynamic) as
 end function
 
 function LivePlus_Keyboard(kind as string, text as string, data as dynamic) as boolean
-    if kind = "liveGroupName"
+    if kind = "liveCustomName"
+        LiveMembership_Save(data, "", text)
+        Live_FocusBack()
+        return true
+    else if kind = "liveGroupName"
         data.what = "rename"
         data.name = text.Trim()
         m.livePage.command = data

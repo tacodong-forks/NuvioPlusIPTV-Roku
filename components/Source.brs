@@ -72,6 +72,7 @@ function Source_Sig(lst as object) as string
     if Source_SportsOnly(lst) then out = "|sports"
     if not Bool_Of(lst.importVod, true) then out = out + "|novod"
     if Str_Of(lst.type) = "addon" then out = out + "|" + Str_Of(lst.addontype) + "|" + Str_Of(lst.addoncat)
+    if lst.guideMatch = false then out = out + "|nomatch"
     if Source_LineupUrl(lst) <> "" then out = out + "|" + Source_LineupUrl(lst)
     return out
 end function

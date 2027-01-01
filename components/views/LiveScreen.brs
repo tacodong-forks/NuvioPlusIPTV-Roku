@@ -494,6 +494,7 @@ sub Live_Unpack(r as dynamic)
     if type(r.lists) = "roArray" then m.gLists = r.lists
     Plist_Names()
     m.keyIndex = r.index
+    if type(r.groupIndex) = "roAssociativeArray" then m.gIndex = r.groupIndex
 end sub
 
 sub Live_ClearAll()
@@ -503,7 +504,7 @@ sub Live_ClearAll()
     m.gOrder = []
     m.gCounts = {}
     m.gLists = []
-    m.gIndex = invalid
+    m.gIndex = {}
     m.recCache = {}
     m.recCount = 0
     m.keyIndex = []
@@ -1498,6 +1499,15 @@ sub onCommand()
         m.hiddenGroups = {}
         Live_BuildGroups()
         Live_ApplyGroup(false)
+    else if action = "membershipPage"
+        LiveMembership_Page(cmd)
+    else if action = "customChanged" or action = "bulkFavorites"
+        if action = "bulkFavorites"
+            Order_SaveFavs(LiveMembership_Checked(m.favOrder, cmd.edits))
+            Live_FavLoad()
+        end if
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
     else if action = "group"
         Groups_Command(cmd)
     else if action = "reminders"
@@ -1563,6 +1573,8 @@ function Live_Options() as object
     grp = ""
     if m.groups.Count() > m.groupIdx then grp = Str_Of(m.groups[m.groupIdx].label)
     if c = invalid then return { action: "options", key: "", name: "", fav: false, watch: false, group: grp }
+    custom = ""
+    if m.groups[m.groupIdx] <> invalid and m.groups[m.groupIdx].id = "custom" then custom = grp
     audio = []
     subs = []
     if m.mode = "watch"
@@ -1584,7 +1596,7 @@ function Live_Options() as object
             end for
         end if
     end if
-    return Order_Options({ action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
+    return Order_Options({ action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), custom: custom, alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
 end function
 
 function Live_CatchInfo(c as object) as dynamic

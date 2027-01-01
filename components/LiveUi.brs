@@ -104,6 +104,8 @@ sub onLiveEvent()
         Catch_Start(ev.catchup, ev.prog)
     else if action = "groupOptions"
         Live_GroupSheet(ev)
+    else if action = "membershipPage"
+        LiveMembership_SheetPage(ev)
     else if action = "groupVisibility"
         LivePlus_Visibility(ev)
     else if action = "pin"
@@ -242,6 +244,8 @@ sub Live_OptionsSheet(ev as object)
     if key <> ""
         Order_Items(items, ev)
         items.Push({ id: "rename", label: L("Renombrar canal") })
+        items.Push({ id: "copyGroup", label: L("Copiar a grupo") })
+        if Str_Of(ev.custom) <> "" then items.Push({ id: "removeCustom", label: L("Quitar del grupo") })
         items.Push({ id: "hide", label: L("Ocultar canal") })
     end if
     items.Push({ id: "search", label: L("Buscar canales y programas") })
@@ -288,7 +292,21 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
         return true
     end if
     if handler = "liveOpts"
-        if choice = "fav"
+        if choice = "copyGroup"
+            LiveMembership_Target([data.key])
+            return true
+        else if choice = "removeCustom"
+            groups = Iptv_Store("CustomGroups")
+            group = groups[Str_Of(data.custom)]
+            if group <> invalid
+                keep = []
+                for each key in group.keys
+                    if key <> data.key then keep.Push(key)
+                end for
+                group.keys = keep
+                Order_SaveCustom(groups)
+            end if
+        else if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }
             if Bool_Of(data.fav, false) then Toast_Show(L("Quitado de favoritos.")) else Toast_Show(L("Agregado a favoritos."))
         else if choice = "search"

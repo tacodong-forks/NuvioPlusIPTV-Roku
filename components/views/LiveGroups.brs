@@ -160,6 +160,11 @@ sub Live_BuildGroups()
         if Groups_VisibleKey(k) then recentCount = recentCount + 1
     end for
     m.groups = [LiveSearch_Group(), { id: "fav", label: L("Favoritos"), count: favCount }, { id: "recent", label: L("Vistos recientemente"), count: recentCount }, { id: "all", label: L("Todos"), count: total }]
+    m.customGroups = Iptv_Store("CustomGroups")
+    for each id in m.customGroups
+        group = m.customGroups[id]
+        m.groups.Push({ id: "custom", label: id, title: group.name, count: group.keys.Count() })
+    end for
     m.groups.Append(stars)
     m.groups.Append(rest)
     if m.groupLabel <> invalid
@@ -216,7 +221,11 @@ sub Live_ApplyGroup(resetSel as boolean)
     end if
     m.groupLabel = grp.label
     m.groupSrc = Str_Of(grp.src)
-    if grp.id = "fav"
+    if grp.id = "custom"
+        for each key in m.customGroups[grp.label].keys
+            if Groups_VisibleKey(key) then m.view.Push(Key_At(key))
+        end for
+    else if grp.id = "fav"
         for each k in m.favOrder
             if Groups_VisibleKey(k) then m.view.Push(Key_At(k))
         end for
@@ -249,19 +258,6 @@ sub Live_ApplyGroup(resetSel as boolean)
                 return
             end if
         else
-            if m.gIndex = invalid
-                idx = {}
-                for i = 0 to groups.Count() - 1
-                    g = groups[i]
-                    list = idx[g]
-                    if list = invalid
-                        list = []
-                        idx[g] = list
-                    end if
-                    list.Push(i)
-                end for
-                m.gIndex = idx
-            end if
             list = m.gIndex[grp.label]
             if list <> invalid
                 src = Str_Of(grp.src)
