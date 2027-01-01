@@ -285,7 +285,7 @@ function MuT_Sound(p as object) as object
     if r.live = true then return { id: p.id, error: L("Los videos en vivo no se pueden escuchar en Música.") }
     list = NuT_Fetch(r.url, { "User-Agent": Nu_Agent() }, "")
     if list.code <> 200 then return { id: p.id, error: NuT_Failed(list.code) }
-    url = Mu_Sound(list.body)
+    url = Mu_Sound(list.body, Str_Of(p.quality))
     if url = "" then return { id: p.id, error: L("Esta canción no se puede escuchar aquí.") }
     clock = CreateObject("roTimespan")
     while p.relay.port = 0 and clock.TotalMilliseconds() < 4000

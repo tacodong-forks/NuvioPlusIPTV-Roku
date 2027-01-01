@@ -1955,5 +1955,8 @@
  "Región del contenido": "Tartalom régiója",
  "Código de país de dos letras; vacío para automático.": "Kétbetűs országkód; üresen automatikus.",
  "Preguntar antes de saltar": "Kérdezzen átugrás előtt",
- "Pulsa OK para saltar este segmento": "Nyomd meg az OK gombot a szakasz átugrásához"
+ "Pulsa OK para saltar este segmento": "Nyomd meg az OK gombot a szakasz átugrásához",
+ "Calidad de audio": "Hangminőség",
+ "Alta": "Magas",
+ "Baja": "Alacsony"
 }

@@ -1955,5 +1955,8 @@
  "Región del contenido": "İçerik bölgesi",
  "Código de país de dos letras; vacío para automático.": "İki harfli ülke kodu; otomatik seçim için boş bırakın.",
  "Preguntar antes de saltar": "Atlamadan önce sor",
- "Pulsa OK para saltar este segmento": "Bu bölümü atlamak için OK tuşuna bas"
+ "Pulsa OK para saltar este segmento": "Bu bölümü atlamak için OK tuşuna bas",
+ "Calidad de audio": "Ses kalitesi",
+ "Alta": "Yüksek",
+ "Baja": "Düşük"
 }

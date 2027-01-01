@@ -1955,5 +1955,8 @@
  "Región del contenido": "Regione dei contenuti",
  "Código de país de dos letras; vacío para automático.": "Codice paese di due lettere; lascia vuoto per la modalità automatica.",
  "Preguntar antes de saltar": "Chiedi prima di saltare",
- "Pulsa OK para saltar este segmento": "Premi OK per saltare questo segmento"
+ "Pulsa OK para saltar este segmento": "Premi OK per saltare questo segmento",
+ "Calidad de audio": "Qualità audio",
+ "Alta": "Alta",
+ "Baja": "Bassa"
 }

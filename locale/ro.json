@@ -1955,5 +1955,8 @@
  "Región del contenido": "Regiunea conținutului",
  "Código de país de dos letras; vacío para automático.": "Cod de țară din două litere; lasă gol pentru automat.",
  "Preguntar antes de saltar": "Întreabă înainte de omitere",
- "Pulsa OK para saltar este segmento": "Apasă OK pentru a omite acest segment"
+ "Pulsa OK para saltar este segmento": "Apasă OK pentru a omite acest segment",
+ "Calidad de audio": "Calitate audio",
+ "Alta": "Ridicată",
+ "Baja": "Scăzută"
 }

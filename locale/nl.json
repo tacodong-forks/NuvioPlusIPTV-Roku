@@ -1955,5 +1955,8 @@
  "Región del contenido": "Contentregio",
  "Código de país de dos letras; vacío para automático.": "Landcode van twee letters; leeg laten voor automatisch.",
  "Preguntar antes de saltar": "Vragen voor overslaan",
- "Pulsa OK para saltar este segmento": "Druk op OK om dit segment over te slaan"
+ "Pulsa OK para saltar este segmento": "Druk op OK om dit segment over te slaan",
+ "Calidad de audio": "Audiokwaliteit",
+ "Alta": "Hoog",
+ "Baja": "Laag"
 }

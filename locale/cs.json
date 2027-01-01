@@ -1955,5 +1955,8 @@
  "Región del contenido": "Oblast obsahu",
  "Código de país de dos letras; vacío para automático.": "Dvoupísmenný kód země; prázdné pole znamená automaticky.",
  "Preguntar antes de saltar": "Před přeskočením se zeptat",
- "Pulsa OK para saltar este segmento": "Stisknutím OK přeskočíte tento úsek"
+ "Pulsa OK para saltar este segmento": "Stisknutím OK přeskočíte tento úsek",
+ "Calidad de audio": "Kvalita zvuku",
+ "Alta": "Vysoká",
+ "Baja": "Nízká"
 }

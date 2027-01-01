@@ -372,6 +372,9 @@ sub Music_Section(rows as object)
         if label = "" then label = L("Conectado")
     end if
     rows.Push(Set_Row("music:account", L("Cuenta de YouTube"), "", label))
+    label = L("Alta")
+    if p.quality = "low" then label = L("Baja")
+    rows.Push(Set_Row("music:quality", L("Calidad de audio"), "", label))
     rows.Push(Set_Toggle("music:browsing", L("Seguir escuchando al navegar"), "", Bool_Of(p.browsing, true)))
     rows.Push(Set_Toggle("music:autoplay", L("Seguir con canciones parecidas"), L("Cuando la lista termina."), Bool_Of(p.autoplay, true)))
     rows.Push(Set_Toggle("music:history", L("Guardar lo que escuchas"), L("Solo en este Roku y para este perfil. Aparece en el inicio de Música."), Bool_Of(p.history, true)))
@@ -384,6 +387,10 @@ function Music_Row(row as string) as boolean
     if name = "account"
         NuTube_AccountOpen()
         return true
+    else if name = "quality"
+        quality = "low"
+        if MuSt_Prefs().quality = "low" then quality = "high"
+        MuSt_SetPref("quality", quality)
     else if name = "clear"
         MuSt_SaveList("Recent", [])
         MuSt_SaveList("Searches", [])
