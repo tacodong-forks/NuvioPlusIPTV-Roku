@@ -512,6 +512,11 @@ function BrowseVod_Key(key as string) as boolean
         end if
         return false
     end if
+    ' Back leaves the search before it leaves the page.
+    if key = "back" and m.vodQuery <> ""
+        BrowseVod_Search("")
+        return true
+    end if
     if not m.vodHome.isInFocusChain() then return false
     if key = "up"
         m.vodOn = "bar"

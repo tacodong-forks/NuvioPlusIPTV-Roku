@@ -644,7 +644,7 @@ function NuS_ChipList(page as object) as object
         text = acc.name
         if text = "" then text = L("Cuenta")
     end if
-    out.Push({ id: "account", t: text, icon: "ic_profile", on: acc.on, named: true })
+    out.Push({ id: "account", t: text, icon: "ic_profile", named: true })
     out.Push({ id: "settings", t: L("Ajustes"), icon: "ic_settings" })
     return out
 end function
@@ -725,7 +725,7 @@ sub NuS_Chips()
     if m.rail.visible then x = 456
     m.rows.translation = [x, y]
     m.rows.itemSize = [1864 - x, m.rows.itemSize[1]]
-    m.rail.translation = [160, y + 6]
+    m.rail.translation = [152, y + 6]
     m.rail.numRows = Int((1060 - y) / 65)
     NuS_PaintChips()
 end sub
@@ -763,7 +763,7 @@ sub NuS_PaintChips()
     w = x - 400
     m.clip.clippingRect = [0, 0, w, 82]
     NuS_PaintRow(m.chips, m.chipList, page.chip, w, focus and m.zone = "chips")
-    NuS_PaintRow(m.extra, m.extraList, page.extra, Int(m.lower.clippingRect[2]), focus and m.zone = "extra")
+    NuS_PaintRow(m.extra, m.extraList, page.extra, 1864 - Int(m.lower.translation[0]), focus and m.zone = "extra")
 end sub
 
 sub NuS_PaintRow(group as object, list as object, at as integer, width as integer, focused as boolean)
@@ -805,8 +805,8 @@ sub NuS_Rail()
     for each c in channels
         if c.id = key then at = root.getChildCount()
         node = root.createChild("ContentNode")
-        node.title = Str_Glyphs(c.t, true)
-        if c.id = key then node.title = "✓  " + node.title
+        node.title = c.t
+        node.addFields({ pic: Str_Of(c.p), chosen: c.id = key })
     end for
     here = ""
     if m.zone = "rail" and m.channels <> invalid

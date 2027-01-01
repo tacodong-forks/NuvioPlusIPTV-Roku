@@ -33,7 +33,7 @@
         <Group id="lower" translation="[152,124]" clippingRect="[0,0,1712,88]">
             <Group id="extra" translation="[8,8]" />
         </Group>
-        <LabelList id="rail" visible="false" translation="[160,150]" itemSize="[272,57]" itemSpacing="[0,8]" numRows="13" vertFocusAnimationStyle="floatingFocus" color="0xD6D6E0FF" focusedColor="0x0D0D0DFF" focusBitmapUri="pkg:/images/listpill60.9.png" />
+        <MarkupList id="rail" visible="false" translation="[152,150]" itemComponentName="NuTubeChannel" itemSize="[284,60]" itemSpacing="[0,5]" numRows="13" vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="false" />
         <RowList
             id="rows"
             translation="[152,144]"

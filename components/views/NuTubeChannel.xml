@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="NuTubeChannel" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/NuTubeChannel.brs" />
+    <children>
+        <Poster id="back" width="284" height="60" uri="pkg:/images/pill60.9.png" visible="false" />
+        <MaskGroup id="round" maskUri="pkg:/images/c/d64.png" translation="[8,8]">
+            <Poster id="face" width="44" height="44" loadWidth="44" loadHeight="44" loadDisplayMode="scaleToZoom" />
+        </MaskGroup>
+        <Label id="name" height="60" vertAlign="center" maxLines="1" font="font:SmallestSystemFont" />
+    </children>
+</component>
