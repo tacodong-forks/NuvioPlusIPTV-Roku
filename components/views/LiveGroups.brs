@@ -205,6 +205,10 @@ sub Live_ApplyGroup(resetSel as boolean)
     if m.groups.Count() = 0 then Live_BuildGroups()
     if m.groupIdx >= m.groups.Count() then m.groupIdx = Groups_Find("all")
     grp = m.groups[m.groupIdx]
+    if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(LiveAccess_Key(Str_Of(grp.src), grp.label))
+        m.groupIdx = Groups_Find("all")
+        grp = m.groups[m.groupIdx]
+    end if
     m.groupLabel = grp.label
     m.groupSrc = Str_Of(grp.src)
     if grp.id = "fav"

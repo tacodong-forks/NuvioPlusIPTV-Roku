@@ -199,6 +199,7 @@ function Live_PinEntered() as boolean
         if cmd.action = "vodAdult"
             m.global.vodUnlocked = cmd.pid
             BrowseVod_ReadGroups()
+            m.needsReload = true
         else
             m.livePage.command = cmd
         end if
