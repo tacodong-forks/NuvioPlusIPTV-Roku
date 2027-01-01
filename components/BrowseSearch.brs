@@ -1,4 +1,7 @@
 sub BrowseSearch_Init()
+    m.searchRetry = m.top.findNode("searchRetry")
+    m.searchRetry.observeField("event", "onBrowseSearchRetry")
+    m.searchRetry.buttons = [{ id: "retry", label: L("Reintentar"), w: 320 }]
     m.searchField = m.top.findNode("browseSearchField")
     m.searchFieldText = m.top.findNode("browseSearchFieldText")
     m.searchClear = m.top.findNode("browseSearchClear")
@@ -70,6 +73,8 @@ sub BrowseSearch_Focus()
     BrowseSearch_Paint()
     if m.searchEditing
         m.keyboard.setFocus(true)
+    else if m.searchFocus = "retry" and m.searchRetry.visible
+        m.searchRetry.setFocus(true)
     else if m.searchFocus = "results" and searchHasResults()
         m.searchRows.setFocus(true)
     else if m.searchFocus = "recent" and m.recent.visible
@@ -90,6 +95,8 @@ sub BrowseSearch_Below()
     if searchHasResults() and m.searchRows.visible
         m.searchFocus = "results"
         if Str_Of(m.lastQuery) <> "" then St_AddSearch(m.lastQuery)
+    else if m.searchRetry.visible
+        m.searchFocus = "retry"
     else if m.recent.visible
         m.searchFocus = "recent"
     end if
@@ -109,6 +116,14 @@ function searchKey(key as string) as boolean
             BrowseSearch_Below()
         end if
         return true
+    end if
+    if m.searchRetry.hasFocus()
+        if key = "back" or key = "left"
+            m.searchFocus = "field"
+            BrowseSearch_Focus()
+            return true
+        end if
+        return false
     end if
     if m.searchRows.hasFocus() or m.recent.hasFocus()
         first = not m.searchRows.hasFocus()
@@ -188,6 +203,16 @@ sub onBrowseSearchRecent()
     if not m.recent.visible
         m.searchFocus = "field"
         BrowseSearch_Idle()
+        BrowseSearch_Focus()
+    end if
+end sub
+
+sub onBrowseSearchRetry()
+    if m.page <> "search" or not m.searchRetry.visible then return
+    choice = m.searchRetry.event
+    if choice = "retry" or choice = "up"
+        m.searchFocus = "field"
+        if choice = "retry" then runSearch(Str_Of(m.lastQuery))
         BrowseSearch_Focus()
     end if
 end sub
