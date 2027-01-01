@@ -1249,7 +1249,7 @@ sub Comment_Node(c as object, i as integer)
         body.color = "0x8C8C96FF"
         Cjk_Text(body, L("Este comentario tiene spoilers. Presiona OK para leerlo."))
     else
-        Cjk_Text(body, Str_Of(c.text))
+        Cjk_Text(body, Comment_CardText(c))
     end if
     m.commentNodes.Push({ ring: ring })
 end sub
@@ -1276,3 +1276,8 @@ sub Det_Focus()
     paint()
     paintLower()
 end sub
+
+function Comment_CardText(c as object) as string
+    if c.spoiler = true then return L("Este comentario contiene spoilers.")
+    return Str_Of(c.text)
+end function

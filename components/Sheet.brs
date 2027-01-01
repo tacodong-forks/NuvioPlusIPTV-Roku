@@ -21,8 +21,9 @@ sub onSheetClosed()
     m.lastAct = "onSheetClosed"
     if not m.sheet.visible then return
     if m.sheetHandler = "message" and Bool_Of(m.exitAfterDialog, false) then m.top.exitApp = true
-    if m.sheetHandler = "commentRead" and m.sheetData.parent <> invalid
-        EpisodeComments_List(m.sheetData.parent)
+    if m.sheetHandler = "commentRead" or m.sheetHandler = "episodeComments" then EpisodeComments_Cancel()
+    if m.sheetHandler = "commentRead" and ToInt(m.sheetData.episode, 0) > 0
+        EpisodeComments_List(m.sheetData)
         return
     end if
     if m.sheetHandler = "shufflePreview"

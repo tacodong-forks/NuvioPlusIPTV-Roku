@@ -1940,5 +1940,9 @@
  "Privada": "Özel",
  "Pública": "Herkese açık",
  "Solo amigos": "Yalnızca arkadaşlar",
- "Nueva lista personal": "Yeni kişisel liste"
+ "Nueva lista personal": "Yeni kişisel liste",
+ "Reseña": "İnceleme",
+ "Este comentario contiene spoilers.": "Bu yorum spoiler içeriyor.",
+ "Mostrar spoiler": "Spoileri göster",
+ "Ver más": "Daha fazla göster"
 }

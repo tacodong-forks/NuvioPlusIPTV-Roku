@@ -1940,5 +1940,9 @@
  "Privada": "Private",
  "Pública": "Public",
  "Solo amigos": "Friends only",
- "Nueva lista personal": "New personal list"
+ "Nueva lista personal": "New personal list",
+ "Reseña": "Review",
+ "Este comentario contiene spoilers.": "This comment contains spoilers.",
+ "Mostrar spoiler": "Reveal spoiler",
+ "Ver más": "Show more"
 }

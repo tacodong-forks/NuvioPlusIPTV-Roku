@@ -603,7 +603,7 @@ function Comments_Parse(raw as dynamic) as object
                 if user = "" then user = "Trakt"
                 rating = 0
                 if type(c.user_stats) = "roAssociativeArray" then rating = ToInt(c.user_stats.rating, 0)
-                out.Push({ user: user, text: text, spoiler: Bool_Of(c.spoiler, false), review: Bool_Of(c.review, false), likes: ToInt(c.likes, 0), rating: rating, date: Left(Str_Of(c.created_at), 10) })
+                out.Push({ id: Str_Any(c.id), user: user, text: text, spoiler: Bool_Of(c.spoiler, false) or Instr(1, LCase(text), "[spoiler]") > 0, review: Bool_Of(c.review, false), likes: ToInt(c.likes, 0), rating: rating, date: Left(Str_Of(c.created_at), 10) })
             end if
         end if
     end for
@@ -726,11 +726,27 @@ end sub
 sub EpComments_Fetch(ep as object)
     integ = St_Integrations()
     headers = { "trakt-api-version": "2", "trakt-api-key": Key_TraktId(integ) }
-    url = "https://api.trakt.tv/shows/" + Str_Of(ep.imdb).EncodeUriComponent() + "/seasons/" + ToInt(ep.season, 0).ToStr() + "/episodes/" + ToInt(ep.episode, 0).ToStr() + "/comments/likes?limit=20"
-    response = Http_Request("GET", url, headers, invalid, 10000)
+    page = ToInt(ep.page, 1)
+    path = "/movies/"
+    if ep.kind <> "movie" then path = "/shows/"
+    path = path + Str_Of(ep.imdb).EncodeUriComponent()
+    if ToInt(ep.episode, 0) > 0 then path = path + "/seasons/" + ToInt(ep.season, 0).ToStr() + "/episodes/" + ToInt(ep.episode, 0).ToStr()
+    response = Http_Request("GET", "https://api.trakt.tv" + path + "/comments/likes?limit=20&page=" + page.ToStr(), headers, invalid, 10000)
+    if response.code = 404
+        m.top.episodeCommentsResult = { list: [], failed: false, more: false }
+        return
+    end if
+    failed = response.code <> 200 or type(response.json) <> "roArray"
     comments = Comments_Parse(response.json)
+    total = page
+    if type(response.headers) = "roAssociativeArray"
+        for each k in response.headers
+            if LCase(k) = "x-pagination-page-count" then total = ToInt(response.headers[k], page)
+        end for
+    end if
     if comments.Count() > 0 and Bool_Of(integ.traktTranslate, true) then Comments_Translate(comments)
-    m.top.episodeCommentsResult = { list: Str_CleanDeep(comments), failed: response.code <> 200 or type(response.json) <> "roArray" }
+    m.top.episodeCommentsResult = { list: Str_CleanDeep(comments), failed: failed, more: not failed and page < total }
+
 end sub
 
 function Person_Fetch(person as object) as object

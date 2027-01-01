@@ -113,84 +113,136 @@ end function
 sub Comment_Open(index as integer)
     ex = m.details.extra
     if ex = invalid or type(ex.comments) <> "roArray" then return
-    Comment_Show(ex.comments, index)
+    state = { titleId: m.ctx.metaId, imdb: m.ctx.imdb, kind: m.ctx.kind, list: ex.comments, page: 2, more: true, cursor: index }
+    Comment_Show(state.list, index, state)
 end sub
 
-sub Comment_Show(list as object, index as integer, parent = invalid as dynamic)
+sub Comment_Show(list as object, index as integer, parent as object)
     if index < 0 or index >= list.Count() then return
+    parent.cursor = index
     c = list[index]
     title = Str_Of(c.user)
-    if ToInt(c.rating, 0) > 0 then title = title + "  ·  " + ToInt(c.rating, 0).ToStr() + "/10"
     text = Str_Of(c.text)
+    if parent.original = true and Str_Of(c.original) <> "" then text = c.original
     if Len(text) > 1400 then text = Left(text, 1400).Trim() + "..."
-    if Bool_Of(c.translated, false) and Len(text) < 270 then text = text + chr(10) + L("Original:") + " " + Left(Str_Of(c.original), 180)
-    title = title + "  ·  " + (index + 1).ToStr() + "/" + list.Count().ToStr()
-    Sheet_Open({ title: title, subtitle: text, items: [{ id: "close", label: L("Cerrar") }], horizontal: true, width: 1460 }, "commentRead", { index: index, list: list, parent: parent })
+    info = [(index + 1).ToStr() + "/" + list.Count().ToStr()]
+    if Str_Of(parent.label) <> "" then info.Push(parent.label)
+    if c.review = true then info.Push(L("Reseña"))
+    if ToInt(c.rating, 0) > 0 then info.Push(ToInt(c.rating, 0).ToStr() + "/10")
+    if Str_Of(c.date) <> "" then info.Push(Fmt_Date(c.date))
+    info.Push(L("{n} me gusta").Replace("{n}", ToInt(c.likes, 0).ToStr()))
+    items = []
+    if c.spoiler = true and parent.revealed <> index
+        text = L("Este comentario contiene spoilers.")
+        items.Push({ id: "reveal", label: L("Mostrar spoiler") })
+    else if Str_Of(c.original) <> ""
+        label = L("Original:")
+        if parent.original = true then label = L("Traducido")
+        items.Push({ id: "translate", label: label })
+    end if
+    if parent.failed = true then items.Push({ id: "retry", label: L("Reintentar") })
+    items.Push({ id: "close", label: L("Cerrar") })
+    Sheet_Open({ title: title, subtitle: info.Join("  ·  ") + chr(10) + text, items: items, horizontal: true, width: 1460 }, "commentRead", parent)
+    if parent.more = true and parent.failed <> true and index >= list.Count() - 3 then EpisodeComments_Load(parent, true)
 end sub
 
 function Comment_Choose(handler as string, choice as string, data as dynamic) as boolean
     if handler = "episodeComments"
-        if choice = "retry"
+        if choice = "retry" or choice = "more"
             EpisodeComments_Load(data)
         else if Left(choice, 2) = "c:" and type(data.list) = "roArray"
             Comment_Show(data.list, Mid(choice, 3).ToInt(), data)
         else
+            EpisodeComments_Cancel()
             focusCurrent()
         end if
         return true
     end if
     if handler <> "commentRead" then return false
-    index = ToInt(data.index, 0)
-    if choice = "__prev__"
-        if index > 0 then index = index - 1
-    else if choice = "__next__"
-        if index < data.list.Count() - 1 then index = index + 1
-    else
-        if data.parent <> invalid then EpisodeComments_List(data.parent) else focusCurrent()
+    index = data.cursor
+    if choice = "__prev__" and index > 0
+        index--
+    else if choice = "__next__" and index < data.list.Count() - 1
+        index++
+    else if choice = "__next__" and data.more = true
+        data.advance = true
+        Comment_Show(data.list, index, data)
+        return true
+    else if choice = "reveal"
+        data.revealed = index
+    else if choice = "translate"
+        data.original = data.original <> true
+    else if choice = "retry"
+        data.failed = false
+    else if choice = "close"
+        EpisodeComments_Cancel()
+        if ToInt(data.episode, 0) > 0 then EpisodeComments_List(data) else focusCurrent()
         return true
     end if
-    Comment_Show(data.list, index, data.parent)
+    Comment_Show(data.list, index, data)
     return true
 end function
 
-sub EpisodeComments_Load(data as object)
-    if m.episodeCommentsTask <> invalid
-        m.episodeCommentsTask.unobserveField("episodeCommentsResult")
-        m.episodeCommentsTask.control = "STOP"
-    end if
+sub EpisodeComments_Cancel()
+    if m.episodeCommentsTask = invalid then return
+    m.episodeCommentsTask.unobserveField("episodeCommentsResult")
+    m.episodeCommentsTask.control = "STOP"
+    m.episodeCommentsTask = invalid
+end sub
+
+sub EpisodeComments_Load(data as object, reader = false as boolean)
+    if m.episodeCommentsTask <> invalid then return
     task = CreateObject("roSGNode", "MetaTask")
     m.episodeCommentsTask = task
     m.episodeCommentsData = data
-    task.episodeComments = data
+    task.episodeComments = { imdb: data.imdb, kind: data.kind, season: data.season, episode: data.episode, page: ToInt(data.page, 1) }
     task.observeField("episodeCommentsResult", "onEpisodeComments")
-    Sheet_Open({ title: L("Comentarios"), subtitle: L("Cargando..."), items: [{ id: "close", label: L("Cancelar") }], side: true }, "episodeComments", data)
+    if not reader then Sheet_Open({ title: L("Comentarios"), subtitle: L("Cargando..."), items: [{ id: "close", label: L("Cancelar") }], side: true }, "episodeComments", data)
     task.control = "RUN"
 end sub
 
 sub onEpisodeComments(event as object)
     if m.episodeCommentsTask = invalid or not event.getRoSGNode().isSameNode(m.episodeCommentsTask) then return
     m.episodeCommentsTask = invalid
-    if not m.sheet.visible or m.sheetHandler <> "episodeComments" then return
+    if not m.sheet.visible or (m.sheetHandler <> "episodeComments" and m.sheetHandler <> "commentRead") then return
     data = m.episodeCommentsData
     if not m.detailsOpen or m.ctx.metaId <> data.titleId then return
     result = event.getData()
-    data.list = result.list
     data.failed = result.failed
-    EpisodeComments_List(data)
+    if not data.failed
+        if type(data.list) <> "roArray" then data.list = []
+        before = data.list.Count()
+        data.list.Append(result.list)
+        data.page = ToInt(data.page, 1) + 1
+        data.more = result.more
+        if data.advance = true and data.list.Count() > before then data.cursor = before
+        if data.list.Count() > before or not data.more then data.advance = false
+    end if
+    if m.sheetHandler = "commentRead"
+        Comment_Show(data.list, data.cursor, data)
+    else
+        EpisodeComments_List(data)
+    end if
 end sub
 
 sub EpisodeComments_List(data as object)
     items = []
     subtitle = Str_Of(data.label)
+    if type(data.list) = "roArray"
+        for i = 0 to data.list.Count() - 1
+            c = data.list[i]
+            text = Left(Str_OneLine(c.text), 72)
+            if c.spoiler = true then text = L("Este comentario contiene spoilers.")
+            items.Push({ id: "c:" + i.ToStr(), label: Str_Of(c.user) + "  ·  " + text })
+        end for
+    end if
     if data.failed = true
         subtitle = L("No se pudo conectar")
         items.Push({ id: "retry", label: L("Reintentar") })
-    else if type(data.list) = "roArray"
-        for i = 0 to data.list.Count() - 1
-            c = data.list[i]
-            items.Push({ id: "c:" + i.ToStr(), label: Str_Of(c.user) + "  ·  " + Left(Str_OneLine(c.text), 72) })
-        end for
-        if items.Count() = 0 then subtitle = L("No hay elementos para mostrar")
+    else if data.more = true
+        items.Push({ id: "more", label: L("Ver más") })
+    else if items.Count() = 0
+        subtitle = L("No hay elementos para mostrar")
     end if
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: L("Comentarios"), subtitle: subtitle, items: items, side: true }, "episodeComments", data)
