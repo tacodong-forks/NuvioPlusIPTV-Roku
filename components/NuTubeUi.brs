@@ -158,6 +158,20 @@ sub onNuTubeEvent()
 end sub
 
 function NuTube_Keyboard(kind as string, text as string) as boolean
+    if kind = "nutubeKeyword"
+        if m.keywordPid = Str_Of(St_ActiveProfile().id)
+            word = Nu_Keyword(text)
+            words = NuTube_Keywords()
+            if word <> "" and words.Count() < 25 and not NuTube_HasKind(words, word)
+                words.Push(word)
+                NuSt_SetPref("keywords", words)
+                NuTube_TabSave()
+            end if
+        end if
+        m.keywordPid = invalid
+        focusCurrent()
+        return true
+    end if
     if kind = "nutubeRegion"
         code = Nu_Region(text)
         if text.Trim() = "" or code <> ""
@@ -479,7 +493,27 @@ end sub
 
 function NuTube_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 6) <> "nutube" then return false
-    if handler = "nutubeTabs"
+    if handler = "nutubeKeywords"
+        if data.pid <> Str_Of(St_ActiveProfile().id) then return true
+        if choice = "add"
+            m.keywordPid = data.pid
+            showKeyboard("nutubeKeyword", L("Añadir palabra"), "", {})
+            return true
+        else if Left(choice, 5) = "word:"
+            word = Mid(choice, 6)
+            Sheet_Open({ title: word, side: true, focus: 0, items: [{ id: "cancel", label: L("Cancelar") }, { id: "yes", label: L("Quitar") }] }, "nutubeKeywordRemove", { pid: data.pid, word: word })
+            return true
+        end if
+    else if handler = "nutubeKeywordRemove"
+        if choice = "yes" and data.pid = Str_Of(St_ActiveProfile().id)
+            out = []
+            for each word in NuTube_Keywords()
+                if word <> data.word then out.Push(word)
+            end for
+            NuSt_SetPref("keywords", out)
+            NuTube_TabSave()
+        end if
+    else if handler = "nutubeTabs"
         if choice = "reset"
             NuSt_SetPref("tabOrder", [])
             NuSt_SetPref("hiddenTabs", [])
@@ -614,6 +648,7 @@ function NuTube_Section() as object
     sec.rows.Push(Set_Toggle("nutube:rememberTab", L("Abrir en la última pestaña"), "", Bool_Of(p.rememberTab, true)))
     sec.rows.Push(Set_Toggle("nutube:hideWatched", L("Ocultar videos vistos"), "", Bool_Of(p.hideWatched, false)))
     sec.rows.Push(Set_Toggle("nutube:hideShorts", L("Ocultar Shorts"), "", Bool_Of(p.hideShorts, false)))
+    sec.rows.Push(Set_Row("nutube:keywords", L("Palabras ocultas"), L("Oculta videos por título o canal."), NuTube_Keywords().Count().ToStr()))
     sec.rows.Push(Set_Row("nutube:blocked", L("Canales que no se muestran"), L("Elige uno para volver a mostrarlo."), NuSt_List("Blocked").Count().ToStr()))
     sec.rows.Push(Set_Toggle("nutube:light", L("Usar solo video H.264"), L("Actívalo si los videos se congelan o no empiezan. La calidad llega hasta 1080p."), Bool_Of(p.light, false)))
     sec.rows.Push(Set_Header(L("Historial")))
@@ -672,6 +707,16 @@ function NuTube_Row(row as string) as boolean
         return true
     else if name = "quality"
         NuTube_QualitySheet("nutubeQuality")
+        return true
+    else if name = "keywords"
+        words = NuTube_Keywords()
+        items = []
+        if words.Count() < 25 then items.Push({ id: "add", label: L("Añadir palabra") })
+        for each word in words
+            items.Push({ id: "word:" + word, label: word })
+        end for
+        items.Push({ id: "close", label: L("Cerrar") })
+        Sheet_Open({ title: L("Palabras ocultas"), side: true, items: items }, "nutubeKeywords", { pid: Str_Of(St_ActiveProfile().id) })
         return true
     else if name = "blocked"
         items = []
@@ -755,3 +800,9 @@ sub NuTube_TabChange(id as string, choice as string)
     end if
     NuTube_TabSave()
 end sub
+
+function NuTube_Keywords() as object
+    words = NuSt_Prefs().keywords
+    if type(words) = "roArray" then return words
+    return []
+end function

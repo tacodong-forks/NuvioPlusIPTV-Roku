@@ -8,6 +8,8 @@ sub Main()
     if short = invalid or short.short <> true or short.id <> "demo" then print "FAIL: Shorts metadata": stop
 
     ok = true
+    clip = { kind: "video", t: "Quiet evening", c: "Radio One" }
+    ok = Check("keyword filters video title or channel", Nu_KeywordBlocked(clip, [" RADIO "]) and Nu_KeywordBlocked(clip, ["quiet"]) and not Nu_KeywordBlocked(clip, ["news", " "]) and not Nu_KeywordBlocked({ kind: "channel", t: "Radio" }, ["radio"]), true) and ok
     order = Nu_TabOrder(["music", "bogus", "music", "news"], ["news", "home"])
     ok = Check("tab order, hidden tabs and Home fallback", order[0].id + order[1].id + Nu_VisibleTab("news", { hiddenTabs: ["news"] }), "musichomehome") and ok
     ok = Check("columns versus rail", Nu_PosterColumns(4, false).ToStr() + Nu_PosterColumns(3, true).ToStr() + Nu_PosterColumns(9, false).ToStr(), "425") and ok

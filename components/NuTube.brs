@@ -694,3 +694,17 @@ function Nu_Region(text as string) as string
     if CreateObject("roRegex", "^[A-Z]{2}$", "").IsMatch(code) then return code
     return ""
 end function
+
+function Nu_Keyword(raw as string) as string
+    return LCase(Left(raw.Trim(), 60))
+end function
+
+function Nu_KeywordBlocked(it as object, words as dynamic) as boolean
+    if it.kind <> "video" or type(words) <> "roArray" then return false
+    text = LCase(Str_Of(it.t) + " " + Str_Of(it.c))
+    for each raw in words
+        word = Nu_Keyword(Str_Of(raw))
+        if word <> "" and Instr(1, text, word) > 0 then return true
+    end for
+    return false
+end function

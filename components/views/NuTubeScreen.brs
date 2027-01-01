@@ -33,6 +33,7 @@ sub init()
     m.find.observeField("event", "onFind")
     m.tabs = {}
     m.subChannels = []
+    m.keywords = NuSt_Prefs().keywords
     m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
     NuS_WatchedPrefs()
     m.blocked = NuSt_List("Blocked")
@@ -85,6 +86,7 @@ function NuS_Do(c as object) as dynamic
         if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Tab(true)
     else if c.act = "played" or c.act = "changed"
         ' History or followed channels may be different now.
+        m.keywords = NuSt_Prefs().keywords
         m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
         NuS_WatchedPrefs()
         onNuClockVisible()
@@ -387,6 +389,7 @@ sub NuS_Card(row as object, it as object)
 end sub
 
 function NuS_Blocked(it as object) as boolean
+    if NuS_Page().tab <> "history" and Nu_KeywordBlocked(it, m.keywords) then return true
     if m.hideShorts and it.short = true and NuS_Page().tab <> "history" then return true
     if m.hideWatched and it.kind = "video" and NuS_Page().tab <> "history"
         if Nu_MostlyWatched(it.at, it.d) or m.watched.DoesExist(it.id) then return true
