@@ -65,6 +65,29 @@ sub onSection()
     render()
 end sub
 
+sub onSetupRow()
+    list = sections()
+    if m.sectionIndex >= list.Count() then return
+    section = list[m.sectionIndex]
+    target = m.top.setupRow
+    for each row in section.rows
+        if row.id = target
+            Set_Jump({ section: section.id, group: "", row: target })
+            m.searchJump = false
+            return
+        end if
+        if row.kind = "group"
+            for each child in row.rows
+                if child.id = target
+                    Set_Jump({ section: section.id, group: row.id, row: target })
+                    m.searchJump = false
+                    return
+                end if
+            end for
+        end if
+    end for
+end sub
+
 sub onModel()
     m.global.setField("uiAct", "SettingsScreen.onModel")
     model = m.top.model

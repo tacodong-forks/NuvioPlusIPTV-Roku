@@ -189,6 +189,8 @@ sub init()
     m.list.observeField("selected", "onListSelected")
     m.list.observeField("back", "onListBack")
     m.profiles.observeField("selected", "onProfileChosen")
+    m.profiles.observeField("manage", "onProfManage")
+    m.profiles.observeField("highlight", "onProfHighlight")
     m.pinPad = m.top.findNode("pinPad")
     m.pinPad.observeField("pin", "onPinEntered")
     m.pinPad.observeField("cancel", "onPinCancel")
@@ -204,11 +206,7 @@ sub init()
     startServer()
 
     applyTheme()
-    if Auth_ShouldGate()
-        Auth_Open("onboarding")
-    else
-        Profile_Startup()
-    end if
+    if not Prof_WelcomeStart() then Profile_Startup()
     if m.auth.visible or m.profiles.visible then Launch_Done()
     startQuietSync()
     Update_Start()
@@ -259,7 +257,8 @@ end sub
 
 sub onPushTimer()
     m.lastAct = "onPushTimer"
-    if m.accountTask <> invalid or m.pushTask <> invalid
+    if not St_NuvioLinked() then return
+    if m.accountTask <> invalid or m.pushTask <> invalid or m.pinTask <> invalid or m.profTask <> invalid
         m.pushTimer.control = "start"
         return
     end if
@@ -272,6 +271,10 @@ end sub
 sub onPushDone()
     m.lastAct = "onPushDone"
     m.pushTask = invalid
+    if m.pendingSync = true
+        m.pendingSync = false
+        startQuietSync(true)
+    end if
 end sub
 
 sub startServer()
@@ -313,6 +316,7 @@ sub applyTheme()
     m.settings.accent = m.accent
     m.details.accent = m.accent
     m.player.accent = m.accent
+    Prof_MenuApply()
     m.nav.accent = m.accent
     m.nav.modern = Bool_Of(St_Pref("navModern"), false)
     m.nav.blur = Bool_Of(St_Pref("navBlur"), false)
@@ -347,6 +351,7 @@ sub showProfiles()
     m.profiles.profiles = list
     m.profiles.visible = true
     if not m.pinPad.visible then m.profiles.setFocus(true)
+    onProfHighlight()
 end sub
 
 sub Profile_Startup()
@@ -383,6 +388,7 @@ end sub
 
 sub Pin_Open(profile as object)
     m.pinProfile = profile
+    m.pinPad.prompt = ""
     m.pinPad.name = Str_Of(profile.name)
     m.pinPad.error = ""
     m.pinPad.working = false
@@ -392,24 +398,61 @@ end sub
 
 sub Pin_Close()
     m.pinPad.visible = false
+    m.pinPad.working = false
     m.pinTask = invalid
-    m.profiles.setFocus(true)
+    focusCurrent()
 end sub
 
 sub onPinCancel()
     m.lastAct = "onPinCancel"
     if Live_PinCancel() then return
-    Pin_Close()
+    if m.pinPad.working then return
+    Prof_PinCancel()
 end sub
 
 sub onPinEntered()
     m.lastAct = "onPinEntered"
-    if Live_PinEntered() then return
-    if m.pinProfile = invalid or m.pinPad.pin = "" then return
+    if Live_PinEntered()
+        if m.pinPad.pin <> "" then m.pinPad.pin = ""
+        return
+    end if
+    pin = m.pinPad.pin
+    if pin = "" then return
+    m.pinPad.pin = ""
+    if m.pinProfile = invalid or m.pinPad.working then return
+    action = Str_Of(m.profPinAction)
     m.pinPad.working = true
     m.pinTask = CreateObject("roSGNode", "AccountTask")
-    m.pinTask.mode = "verifyPin"
-    m.pinTask.params = { remote: ToInt(m.pinProfile.remote, 0), pin: m.pinPad.pin }
+    mode = "verifyPin"
+    if action = "set"
+        m.profNewPin = pin
+        m.profPinAction = "confirm"
+        m.pinPad.working = false
+        m.pinTask = invalid
+        m.pinPad.error = ""
+        Prof_PinHeading("confirm")
+        return
+    end if
+    if action = "confirm"
+        mode = "setPin"
+        if Str_Of(m.profNewPin) <> pin
+            m.profNewPin = ""
+            m.profPinAction = "set"
+            m.pinPad.working = false
+            m.pinTask = invalid
+            Prof_PinHeading("set")
+            m.pinPad.error = L("Los PIN no coinciden.")
+            return
+        end if
+        m.profNewPin = ""
+    end if
+    if action = "remove" then mode = "removePin"
+    params = { remote: ToInt(m.pinProfile.remote, 0), pin: pin }
+    if action = "change" then m.profCurrentPin = pin
+    if action = "confirm" then params.current = Str_Of(m.profCurrentPin)
+    if action = "remove" then params.current = pin
+    m.pinTask.mode = mode
+    m.pinTask.params = params
     m.pinTask.observeField("result", "onPinVerified")
     m.pinTask.control = "RUN"
 end sub
@@ -420,6 +463,10 @@ sub onPinVerified(event as object)
     if m.pinTask = invalid or not task.isSameNode(m.pinTask) then return
     m.pinTask = invalid
     r = task.result
+    if Str_Of(m.profPinAction) <> "" and r <> invalid
+        Prof_PinDone(r)
+        return
+    end if
     m.pinPad.working = false
     if r = invalid or r.ok <> true
         msg = L("No se pudo verificar el PIN. Intenta de nuevo.")
@@ -442,6 +489,8 @@ end sub
 
 sub Profile_Enter(pid as string)
     changed = St_Settings().active <> pid or not m.homeLoaded
+    m.settingsOpen = false
+    m.settings.visible = false
     St_SetActiveProfile(pid)
     m.profiles.visible = false
     applyTheme()
@@ -847,7 +896,9 @@ sub focusCurrent()
         m.ratePanel.setFocus(true)
         return
     end if
-    if m.sheet.visible
+    if m.pinPad.visible
+        m.pinPad.setFocus(true)
+    else if m.sheet.visible
         m.sheet.setFocus(true)
     else if m.updatePrompt.visible
         m.updatePrompt.setFocus(true)
@@ -1935,7 +1986,7 @@ end sub
 sub onProgressTimer()
     m.lastAct = "onProgressTimer"
     if m.progressTask <> invalid then return
-    if m.accountTask <> invalid or m.pushTask <> invalid or m.player.visible or m.busy
+    if m.accountTask <> invalid or m.pushTask <> invalid or m.pinTask <> invalid or m.profTask <> invalid or m.player.visible or m.busy
         m.progressSoon.control = "stop"
         m.progressSoon.control = "start"
         return

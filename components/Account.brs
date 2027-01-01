@@ -314,6 +314,7 @@ function Nuvio_Sync() as object
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
     if St_SyncDirty(St_ActiveProfile().id).Count() > 0 or St_Get("profilesDirty", false) = true then Nuvio_Push()
+    if St_Get("profilesDirty", false) = true then return { ok: false, error: L("No se pudieron guardar los cambios de perfil.") }
     rows = Nuvio_Rpc("sync_pull_profiles", {})
     if type(rows) <> "roArray" then return { ok: false, error: L("No se pudieron leer tus perfiles de Nuvio.") }
     profiles = []
@@ -330,7 +331,7 @@ function Nuvio_Sync() as object
                 avatar = Str_Of(row.avatar_url).Trim()
                 avatarId = Str_Any(row.avatar_id)
                 if avatar = "" and avatarId <> "" and IsStr(avatars[avatarId]) then avatar = avatars[avatarId]
-                profiles.Push({ id: "n" + index.ToStr(), name: Left(name, 24), color: UCase(Left(color, 6)), remote: index, avatar: avatar, primaryAddons: Bool_Of(row.uses_primary_addons, false) and index <> 1 })
+                profiles.Push({ id: "n" + index.ToStr(), name: Left(name, 24), color: UCase(Left(color, 6)), remote: index, avatar: avatar, avatarId: avatarId, backgroundId: Str_Any(row.profile_background_id), backgroundUrl: Str_Of(row.profile_background_url), primaryAddons: Bool_Of(row.uses_primary_addons, false) and index <> 1 })
                 usesPrimary["n" + index.ToStr()] = Bool_Of(row.uses_primary_addons, false)
             end if
         end if
@@ -385,6 +386,7 @@ function Nuvio_Sync() as object
     end if
     St_SaveSettings(s)
     counts = { addons: 0, library: 0, progress: 0 }
+    overview = []
     for each p in profiles
         addonProfile = p.remote
         if usesPrimary[p.id] then addonProfile = 1
@@ -420,11 +422,19 @@ function Nuvio_Sync() as object
         if not Bool_Of(St_SyncDirty(p.id).collections, false) then Nuvio_PullCollections(p.id, p.remote)
         Nuvio_PullWatched(p.id, p.remote)
         if p.id = s.active then Nuvio_NextUp(p.id)
+        a = "—"
+        libraryCount = "—"
+        v = "—"
+        if addons <> invalid then a = addons.Count().ToStr()
+        if lib <> invalid then libraryCount = lib.Count().ToStr()
+        if progress <> invalid then v = progress.Count().ToStr()
+        overview.Push({ id: p.id, label: p.name, badge: a + " / " + libraryCount + " / " + v })
     end for
     now = CreateObject("roDateTime")
     now.ToLocalTime()
     St_SetIntegration("nuvioLastSync", now.AsDateString("short-month-short-weekday") + " " + Fmt_Clock(now))
-    return { ok: true, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
+    overview.Unshift({ id: "total", label: L("Total"), badge: counts.addons.ToStr() + " / " + counts.library.ToStr() + " / " + counts.progress.ToStr() })
+    return { ok: true, overview: overview, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
 end function
 
 function Nuvio_Avatars() as object
@@ -1144,12 +1154,12 @@ function Nuvio_NowMs() as dynamic
     return CreateObject("roDateTime").AsSeconds() * 1000&
 end function
 
-function Nuvio_Push() as object
+function Nuvio_Push(includeProfiles = true as boolean) as object
     Nuvio_Ensure()
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
     profilesDone = false
-    if St_Get("profilesDirty", false) = true and Nuvio_PushProfiles()
+    if includeProfiles and St_Get("profilesDirty", false) = true and Nuvio_PushProfiles()
         St_Set("profilesDirty", false)
         St_Set("profilesGone", [])
         profilesDone = true
@@ -2041,7 +2051,7 @@ function Nuvio_ProgressRefresh() as object
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false }
     p = St_ActiveProfile()
     if p = invalid then return { ok: false }
-    if St_SyncDirty(p.id).Count() > 0 then Nuvio_Push()
+    if St_SyncDirty(p.id).Count() > 0 then Nuvio_Push(false)
     index = ToInt(p.remote, 0)
     if index <= 0 then return { ok: false }
     progress = Nuvio_PullProgress(index)
@@ -2052,58 +2062,20 @@ function Nuvio_ProgressRefresh() as object
 end function
 
 function Nuvio_PushProfiles() as boolean
+    edits = St_Get("profileEdits", {})
+    gone = St_Get("profilesGone", [])
+    if type(edits) <> "roAssociativeArray" or type(gone) <> "roArray" then return false
+    ' An older Roku build did not record which fields were edited. Never guess.
+    if edits.Count() = 0 and gone.Count() = 0 then return true
     rows = Nuvio_Rpc("sync_pull_profiles", {})
-    if type(rows) <> "roArray" then return false
-    keys = ["avatar_color_hex", "uses_primary_addons", "uses_primary_plugins", "avatar_id", "avatar_url", "profile_background_id", "profile_background_url"]
-    remote = {}
-    for each row in rows
-        if type(row) = "roAssociativeArray"
-            i = ToInt(row.profile_index, 0)
-            if i > 0 then remote[i.ToStr()] = row
-        end if
-    end for
-    gone = {}
-    list = St_Get("profilesGone", invalid)
-    if type(list) = "roArray"
-        for each g in list
-            gone[ToInt(g, 0).ToStr()] = true
-        end for
-    end if
-    out = []
-    mine = {}
-    for each p in St_Profiles()
-        i = ToInt(p.remote, 0)
-        if i > 0 and i <= 6 and not mine.DoesExist(i.ToStr())
-            mine[i.ToStr()] = true
-            entry = { profile_index: i, name: Str_Of(p.name), avatar_color_hex: "#3185F5", uses_primary_addons: false, uses_primary_plugins: false, avatar_id: invalid, avatar_url: invalid, profile_background_id: invalid, profile_background_url: invalid }
-            row = remote[i.ToStr()]
-            if type(row) = "roAssociativeArray"
-                for each k in keys
-                    if row.DoesExist(k) then entry[k] = row[k]
-                end for
-            else if Str_Of(p.avatar) <> ""
-                entry.avatar_url = Str_Of(p.avatar)
-            end if
-            color = Str_Of(p.color)
-            if Len(color) = 6 then entry.avatar_color_hex = "#" + color
-            out.Push(entry)
-        end if
-    end for
-    for each k in remote
-        if not mine.DoesExist(k) and not gone.DoesExist(k)
-            row = remote[k]
-            entry = { profile_index: ToInt(k, 0), name: Str_Of(row.name) }
-            for each f in keys
-                if row.DoesExist(f) then entry[f] = row[f]
-            end for
-            out.Push(entry)
-        end if
-    end for
-    if out.Count() = 0 then return false
+    out = Prof_Payload(rows, edits, gone)
+    if out = invalid then return false
     r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profiles", { p_client_max_profiles: 6, p_profiles: out, p_origin_client_id: St_ClientId() })
-    ok = r.code >= 200 and r.code < 300
-    Dbg_Log("nuvio push profiles " + out.Count().ToStr() + " code=" + r.code.ToStr())
-    return ok
+    if r.code < 200 or r.code >= 300 then return false
+    if FormatJson(edits) <> FormatJson(St_Get("profileEdits", {})) then return false
+    if FormatJson(gone) <> FormatJson(St_Get("profilesGone", [])) then return false
+    St_Set("profileEdits", {})
+    return true
 end function
 
 function Nuvio_PushCollections(pid as string, index as integer) as boolean

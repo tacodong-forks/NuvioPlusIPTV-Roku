@@ -2,6 +2,7 @@
 <component name="ProfilePin" extends="Group">
     <interface>
         <field id="name" type="string" onChange="reset" />
+        <field id="prompt" type="string" alwaysNotify="true" onChange="reset" />
         <field id="error" type="string" onChange="onError" />
         <field id="working" type="boolean" onChange="paintSupport" />
         <field id="pin" type="string" alwaysNotify="true" />

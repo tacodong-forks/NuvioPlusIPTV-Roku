@@ -52,6 +52,7 @@ sub Sheet_BindRow(slot as object, it as object)
     else if iconUri <> ""
         iconUri = iconUri.Replace("/images/", "/images/s/").Replace(".png", "_44.png")
     end if
+    if Sheet_Str(it.photo) <> "" then iconUri = it.photo
     if m.tv then iconUri = ""
     inner = m.sheetW - m.pad * 2
     rightReserve = 40

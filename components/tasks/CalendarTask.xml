@@ -13,6 +13,7 @@
     <script type="text/brightscript" uri="pkg:/components/Http.brs" />
     <script type="text/brightscript" uri="pkg:/components/Addon.brs" />
     <script type="text/brightscript" uri="pkg:/components/Account.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfilePayload.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mdb.brs" />
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />

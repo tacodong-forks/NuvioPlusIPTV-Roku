@@ -15,11 +15,13 @@
         <field id="calendar" type="boolean" value="false" onChange="onDiscover" />
         <field id="nutube" type="boolean" value="false" onChange="onDiscover" />
         <field id="music" type="boolean" value="false" onChange="onDiscover" />
+        <field id="menuConfig" type="assocarray" onChange="onDiscover" />
         <field id="modern" type="boolean" value="false" onChange="paint" />
         <field id="blur" type="boolean" value="false" onChange="paint" />
         <field id="collapsed" type="boolean" value="false" onChange="paint" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileMenuOrder.brs" />
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />

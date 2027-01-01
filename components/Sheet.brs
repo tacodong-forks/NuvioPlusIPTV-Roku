@@ -39,6 +39,9 @@ sub onSheetChosen()
     if BrowseVod_Sheet(handler, choice) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
+    if Prof_MenuChosen(handler, choice, data) then return
+    if Prof_WelcomeChosen(handler, choice) then return
+    if Prof_ExtraChosen(handler, choice, data) then return
     if Profile_Chosen(handler, choice, data) then return
     if handler = "cw"
         Options_RunContinue(choice, data)

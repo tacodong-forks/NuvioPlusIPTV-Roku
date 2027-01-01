@@ -137,7 +137,7 @@ function St_Profiles() as object
     if type(list) = "roArray"
         for each p in list
             if type(p) = "roAssociativeArray" and IsStr(p.id) and IsStr(p.name)
-                clean.Push({ id: p.id, name: p.name, color: Str_Of(p.color), remote: ToInt(p.remote, 0), avatar: Str_Of(p.avatar), pin: p.pin = true })
+                clean.Push({ id: p.id, name: p.name, color: Str_Of(p.color), remote: ToInt(p.remote, 0), avatar: Str_Of(p.avatar), avatarId: Str_Of(p.avatarId), backgroundId: Str_Of(p.backgroundId), backgroundUrl: Str_Of(p.backgroundUrl), pin: p.pin = true })
             end if
         end for
     end if
@@ -189,6 +189,12 @@ function St_AddProfile(name as string) as dynamic
     profile = invalid
     if St_NuvioLinked()
         used = {}
+        gone = St_Get("profilesGone", [])
+        if type(gone) = "roArray"
+            for each slot in gone
+                used[ToInt(slot, 0).ToStr()] = true
+            end for
+        end if
         for each p in profiles
             used[ToInt(p.remote, 0).ToStr()] = true
         end for
@@ -205,7 +211,7 @@ function St_AddProfile(name as string) as dynamic
     end if
     profiles.Push(profile)
     St_Set("profiles", profiles)
-    St_ProfilesDirty()
+    St_ProfileEdit(profile, { create: true, name: profile.name })
     return profile
 end function
 
@@ -213,6 +219,22 @@ function St_NuvioLinked() as boolean
     integ = St_Get("integrations", invalid)
     return type(integ) = "roAssociativeArray" and Str_Of(integ.nuvioAccess) <> ""
 end function
+
+sub St_ProfileEdit(profile as object, fields as object)
+    index = ToInt(profile.remote, 0)
+    if index < 1 or not St_NuvioLinked() then return
+    edits = St_Get("profileEdits", {})
+    if type(edits) <> "roAssociativeArray" then edits = {}
+    id = index.ToStr()
+    edit = edits[id]
+    if type(edit) <> "roAssociativeArray" then edit = {}
+    for each k in fields
+        edit[k] = fields[k]
+    end for
+    edits[id] = edit
+    St_Set("profileEdits", edits)
+    St_ProfilesDirty()
+end sub
 
 sub St_ProfilesDirty()
     if not St_NuvioLinked() then return
@@ -230,7 +252,7 @@ function St_RenameProfile(pid as string, name as string) as boolean
     if idx < 0 then return false
     profiles[idx].name = Left(clean, 24)
     St_Set("profiles", profiles)
-    St_ProfilesDirty()
+    St_ProfileEdit(profiles[idx], { name: profiles[idx].name })
     return true
 end function
 
@@ -265,10 +287,18 @@ function St_DeleteProfile(pid as string) as boolean
     profiles.Delete(idx)
     St_Set("profiles", profiles)
     if linked and remote > 0
-        gone = St_Get("profilesGone", invalid)
-        if type(gone) <> "roArray" then gone = []
-        gone.Push(remote)
-        St_Set("profilesGone", gone)
+        edits = St_Get("profileEdits", {})
+        if type(edits) <> "roAssociativeArray" then edits = {}
+        edit = edits[remote.ToStr()]
+        pendingCreate = type(edit) = "roAssociativeArray" and edit.create = true
+        edits.Delete(remote.ToStr())
+        St_Set("profileEdits", edits)
+        if not pendingCreate
+            gone = St_Get("profilesGone", invalid)
+            if type(gone) <> "roArray" then gone = []
+            gone.Push(remote)
+            St_Set("profilesGone", gone)
+        end if
     end if
     St_Remove("addons_" + pid)
     St_Remove("prefs_" + pid)
@@ -1525,7 +1555,7 @@ sub St_SetProfileColor(pid as string, hex as string)
     if idx < 0 then return
     profiles[idx].color = hex
     St_Set("profiles", profiles)
-    St_ProfilesDirty()
+    St_ProfileEdit(profiles[idx], { avatar_color_hex: "#" + hex })
 end sub
 
 sub Mask_Global()
