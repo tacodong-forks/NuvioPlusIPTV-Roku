@@ -56,7 +56,17 @@ sub Sheet_BindRow(slot as object, it as object)
     inner = m.sheetW - m.pad * 2
     rightReserve = 40
     if iconUri <> "" then rightReserve = rightReserve + 60
-    if badge <> "" then rightReserve = rightReserve + 220
+    if badge <> ""
+        ' Only as much as it needs, so the name keeps the rest.
+        room = 200
+        if slot.badge <> invalid and not m.tv
+            slot.badge.width = 0
+            Cjk_Text(slot.badge, badge)
+            room = Int(slot.badge.boundingRect().width)
+            if room < 1 or room > 200 then room = 200
+        end if
+        rightReserve = rightReserve + room + 20
+    end if
     if m.tv
         slot.label.translation = [m.pad + 24, 0]
         slot.label.width = inner - 48

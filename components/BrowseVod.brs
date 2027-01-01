@@ -366,7 +366,9 @@ sub BrowseVod_GridStart()
     m.vodAt = 0
     m.vodEnd = false
     m.vodGrid.content = invalid
-    Cjk_Text(m.vodTitle, BrowseVod_Name(m.vodCat) + "   ·   " + Str_Count(ToInt(m.vodCat.count, 0)))
+    name = BrowseVod_Name(m.vodCat)
+    if Bool_Of(m.vodCat.same, false) and m.vodShown = "" then name = name + "   ·   " + Str_Of(BrowseVod_Names()[Str_Of(m.vodCat.lst)])
+    Cjk_Text(m.vodTitle, name + "   ·   " + Str_Count(ToInt(m.vodCat.count, 0)))
     labels = BrowseVod_SortNames()
     b = BrowseVod_Button("sort", L("Orden") + ": " + labels[BrowseVod_Sort()])
     b.x = 1732 - b.w
