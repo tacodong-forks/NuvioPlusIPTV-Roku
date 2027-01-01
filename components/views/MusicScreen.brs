@@ -26,7 +26,7 @@ sub init()
         { id: "home", b: Mui_Button(m.top1, "pkg:/images/ic_home.png", L("Inicio")) }
         { id: "explore", b: Mui_Button(m.top1, "pkg:/images/ic_discover.png", L("Explorar")) }
         { id: "library", b: Mui_Button(m.top1, "pkg:/images/ic_library.png", L("Biblioteca")) }
-        { id: "discover", b: Mui_Button(m.top1, "pkg:/images/ic_discover.png", L("Descubrir")) }
+        { id: "discover", b: Mui_Button(m.top1, "pkg:/images/ic_star.png", L("Descubrir")) }
         { id: "search", b: Mui_Button(m.top1, "pkg:/images/ic_search.png", L("Buscar")) }
         { id: "settings", b: Mui_Button(m.top1, "pkg:/images/ic_settings.png", L("Ajustes")) }
     ]

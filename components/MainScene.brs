@@ -1314,7 +1314,7 @@ function heroData(item as object, meta as dynamic) as object
         ratings = meta.ratings
         if Str_Of(meta.logo) <> "" then logo = meta.logo
         if item.background = "" and Str_Of(meta.background) <> "" then background = meta.background
-        if rating = "" then rating = Str_Of(meta.imdbRating)
+        if rating = "" then rating = Str_Rating(meta.imdbRating)
         if description = "" or item.videoId <> "" then description = Str_OneLine(meta.description)
         if title = "" or title = L("Sin título") then title = Cjk_Title(meta.name, title)
         line = Meta_Line(item.itemType, meta)

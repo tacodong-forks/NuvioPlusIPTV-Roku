@@ -10,12 +10,15 @@ function Source_Status(lst as object, status as string) as string
     return L("Solo para Deportes")
 end function
 
-' Adds this file's entries to a playlist's menu, before "remove".
+' Adds this file's entries to a playlist's menu: editing it first, then what is
+' used often, and the settings for odd providers at the end, before "remove".
 sub Source_Items(items as object, lst as object)
     tail = []
-    while items.Count() > 0 and Str_Of(items[items.Count() - 1].id) <> "epg"
+    while items.Count() > 0 and Str_Of(items[items.Count() - 1].id) <> "remove"
         tail.Unshift(items.Pop())
     end while
+    if items.Count() > 0 then tail.Unshift(items.Pop())
+    if lst.type <> "addon" then items.Unshift({ id: "srcEdit", label: L("Editar lista") })
     items.Push({ id: "srcSports", label: L("Solo para Deportes"), checked: Source_SportsOnly(lst) })
     if Source_IsXtream(lst)
         label = L("Servidores de respaldo")
@@ -24,25 +27,21 @@ sub Source_Items(items as object, lst as object)
         items.Push({ id: "srcHosts", label: label })
         items.Push({ id: "srcLineup", label: L("Orden de canales (M3U)") })
     end if
-    items.Append(tail)
-    if lst.type = "addon"
-        items.Unshift({ id: "srcGuideMatch", label: L("Coincidencia de guía"), checked: Bool_Of(lst.guideMatch, true) })
-    else
-        items.Unshift({ id: "srcEdit", label: L("Cambiar") })
-    end if
-    items.Unshift({ id: "srcGuideShift", label: L("Desfase de la guía (minutos)"), badge: ToInt(lst.guideShift, 0).ToStr() })
+    if lst.type = "addon" then items.Push({ id: "srcGuideMatch", label: L("Coincidencia de guía"), checked: Bool_Of(lst.guideMatch, true) })
+    items.Push({ id: "srcGuideShift", label: L("Desfase de la guía (minutos)"), badge: ToInt(lst.guideShift, 0).ToStr() })
     if not Stalker_Is(lst) and lst.type <> "addon"
         format = Str_Of(lst.streamFormat)
         if format = "" then format = L("Automático")
+        items.Push({ id: "srcFormat", label: L("Formato de video"), badge: format })
         replay = UCase(Str_Of(lst.replayFormat))
         if replay = "" then replay = L("Automático")
-        items.Unshift({ id: "srcReplayFormat", label: L("Formato de repetición"), badge: replay })
-        items.Unshift({ id: "srcCatchShift", label: L("Desfase de la repetición (minutos)"), badge: ToInt(lst.catchShift, 0).ToStr() })
+        items.Push({ id: "srcReplayFormat", label: L("Formato de repetición"), badge: replay })
         zone = Str_Any(lst.catchOffset)
         if zone = "" then zone = L("Automático")
-        items.Unshift({ id: "srcCatchZone", label: L("Zona horaria de repetición"), badge: zone })
-        items.Unshift({ id: "srcFormat", label: L("Formato de video"), badge: format })
+        items.Push({ id: "srcCatchZone", label: L("Zona horaria de repetición"), badge: zone })
+        items.Push({ id: "srcCatchShift", label: L("Desfase de la repetición (minutos)"), badge: ToInt(lst.catchShift, 0).ToStr() })
     end if
+    items.Append(tail)
 end sub
 
 function Source_Get(id as string) as dynamic

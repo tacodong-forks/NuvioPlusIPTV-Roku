@@ -13,7 +13,10 @@ function Mu_HistoryPack(items as object, count = 25 as integer, budget = 2500 as
     rows = []
     for each it in items
         if Str_Of(it.id) = "" then continue for
-        rows.Push([it.id, Left(Str_Of(it.t), 80), Left(Str_Of(it.a), 48), Str_Of(it.ai), it.kind, ToInt(it.plays, 1), ToInt(it.heardAt, 0), it.v = true])
+        row = [it.id, Left(Str_Of(it.t), 80), Left(Str_Of(it.a), 48), Str_Of(it.ai), it.kind, ToInt(it.plays, 1), ToInt(it.heardAt, 0), it.v = true]
+        ' A song's cover comes from its ID. The others' has to be kept.
+        if it.kind <> "song" and Str_Of(it.p) <> "" and Len(it.p) <= 300 then row.Push(it.p)
+        rows.Push(row)
         if rows.Count() >= count then exit for
     end for
     text = FormatJson(rows)
@@ -29,9 +32,10 @@ function Mu_HistoryUnpack(text as string) as object
     rows = ParseJson(text)
     if type(rows) <> "roArray" then return out
     for each r in rows
-        if type(r) <> "roArray" or r.Count() <> 8 then continue for
+        if type(r) <> "roArray" or r.Count() < 8 then continue for
         it = { id: r[0], t: r[1], a: r[2], ai: r[3], kind: r[4], plays: r[5], heardAt: r[6], v: r[7], p: "" }
         if it.kind = "song" then it.p = Nu_Thumb(it.id)
+        if r.Count() > 8 then it.p = Str_Of(r[8])
         out.Push(it)
     end for
     return out

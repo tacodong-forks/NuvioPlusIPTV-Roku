@@ -291,7 +291,7 @@ function Catalog_ItemData(meta as object, fallbackKind as string, posterPattern 
     release = Str_Any(meta.releaseInfo)
     if release = "" then release = Left(Str_Of(meta.released), 4)
     if release <> "" then parts.Push(release)
-    rating = Str_Any(meta.imdbRating)
+    rating = Str_Rating(meta.imdbRating)
     if type(meta.genres) = "roArray" and meta.genres.Count() > 0
         genres = []
         for each g in meta.genres

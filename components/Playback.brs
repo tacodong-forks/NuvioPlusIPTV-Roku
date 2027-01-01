@@ -176,7 +176,7 @@ sub onDetailsMeta(event as object)
         title: m.ctx.title
         logo: m.ctx.logo
         background: m.ctx.background
-        rating: Str_Of(meta.imdbRating)
+        rating: Str_Rating(meta.imdbRating)
         metaLine: Meta_Line(m.ctx.kind, meta, Bool_Of(St_Pref("fullDate"), true))
         description: m.ctx.description
         ratings: meta.ratings

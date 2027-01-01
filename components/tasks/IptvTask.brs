@@ -94,7 +94,8 @@ sub execute()
         guide = Iptv_Guide(ids, shift)
         none = []
         keys = p.keys
-        if type(keys) = "roAssociativeArray" and keys.Count() > 0 and Iptv_AsksGuide()
+        ' While the guides come in one by one, the next playlist's aren't there yet.
+        if type(keys) = "roAssociativeArray" and keys.Count() > 0 and (Bool_Of(p.loading, false) or Iptv_AsksGuide())
             reqs = []
             now = CreateObject("roDateTime").AsSeconds()
             for each id in ids

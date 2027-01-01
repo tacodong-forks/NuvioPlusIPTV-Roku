@@ -71,7 +71,8 @@ sub Person_Render()
             if r.photo <> "" then photo = r.photo
             if r.born <> "" then life = Fmt_Date(r.born)
             if r.died <> "" then life = life + "  —  " + Fmt_Date(r.died)
-            bio = r.bio
+            ' Names in letters the Roku can't write leave an empty start: "( , Name"
+            bio = CreateObject("roRegex", "\(\s*[,;]\s*", "").ReplaceAll(r.bio, "(")
             if Len(bio) > 240
                 bio = Left(Str_OneLine(bio), 240).Trim() + "…"
                 hero.Push({ id: "bio", label: L("Leer más"), w: 240 })

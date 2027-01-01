@@ -237,19 +237,23 @@ sub Iptv_M3uLines(lines as object, state as object, out as object, epgs as objec
     state.ln = ln
 end sub
 
+' The names of an Xtream account's groups by ID, or invalid if it didn't answer.
+function Iptv_XtreamGroups(api as string, wait as integer) as dynamic
+    j = ParseJson(Iptv_Fetch(api + "&action=get_live_categories", wait).body)
+    if type(j) <> "roArray" then return invalid
+    cats = {}
+    for each c in j
+        if type(c) = "roAssociativeArray" then cats[Str_Any(c.category_id)] = Str_Of(c.category_name)
+    end for
+    return cats
+end function
+
 function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
     base = Iptv_Server(Str_Of(lst.server))
     user = Str_Of(lst.user).EncodeUriComponent()
     pass = Str_Of(lst.pass).EncodeUriComponent()
     api = base + "/player_api.php?username=" + user + "&password=" + pass
-    cats = {}
-    r = Iptv_Fetch(api + "&action=get_live_categories", 30000)
-    j = ParseJson(r.body)
-    if type(j) = "roArray"
-        for each c in j
-            if type(c) = "roAssociativeArray" then cats[Str_Any(c.category_id)] = Str_Of(c.category_name)
-        end for
-    end if
+    cats = Iptv_XtreamGroups(api, 30000)
     r = Iptv_Fetch(api + "&action=get_live_streams", 90000)
     Lp_Step("download")
     Lp_Add("listkb", Int(Len(r.body) / 1024))
@@ -261,6 +265,16 @@ function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
     Lp_Low()
     r = invalid
     if type(j) <> "roArray" then return -1
+    ' A busy server can miss the first request. Without the names every channel
+    ' would be in "No group", so ask again now that it's answering.
+    if cats = invalid and j.Count() > 0 then cats = Iptv_XtreamGroups(api, 60000)
+    if cats = invalid
+        cats = {}
+        if j.Count() > 0
+            m.iptvNoGroups = true
+            Dbg_Log("iptv xtream groups missing")
+        end if
+    end if
     lid = Str_Of(lst.id)
     count = 0
     format = Str_Of(lst.streamFormat)
@@ -349,6 +363,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     epgs = []
     errors = []
     listEpg = {}
+    m.iptvNoGroups = false
     m.guideSource = {}
     m.guideSource.SetModeCaseSensitive()
     Source_Check()
@@ -428,7 +443,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     WriteAsciiFile(base + "_g.txt", pack.groups)
     ' Kept to show, but tried again at the next start if a playlist failed.
     savedAt = CreateObject("roDateTime").AsSeconds()
-    if errors.Count() > 0 then savedAt = 0
+    if errors.Count() > 0 or m.iptvNoGroups = true then savedAt = 0
     WriteAsciiFile(cache, FormatJson({ fmt: 6, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, "guideSource": m.guideSource, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, lists: pack.lists, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false

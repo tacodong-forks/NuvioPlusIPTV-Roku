@@ -604,7 +604,7 @@ sub Live_AskGuide()
     m.guideStart = now
     m.guideTask = CreateObject("roSGNode", "IptvTask")
     m.guideTask.mode = "guide"
-    m.guideTask.params = { ids: ids, keys: keys, shift: ToInt(m.prefs.epgShift, 0) * 60 }
+    m.guideTask.params = { ids: ids, keys: keys, shift: ToInt(m.prefs.epgShift, 0) * 60, loading: m.epgLoading = true }
     m.guideTask.observeField("result", "onGuide")
     m.guideTask.control = "RUN"
 end sub

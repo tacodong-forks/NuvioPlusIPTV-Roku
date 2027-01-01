@@ -45,7 +45,9 @@ sub onBrowseLibData(event as object)
     else
         m.libAsked = ""
     end if
+    clock = CreateObject("roTimespan")
     BrowseLib_Render(true)
+    Dbg_Log("library drawn " + clock.TotalMilliseconds().ToStr() + "ms")
 end sub
 
 sub BrowseLib_Render(update as boolean)

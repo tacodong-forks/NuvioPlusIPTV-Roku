@@ -34,7 +34,7 @@
                 <Poster width="92" height="92" uri="pkg:/images/c/d96.png" blendColor="0x000000B3" />
                 <Poster translation="[22,22]" width="48" height="48" uri="pkg:/images/ic_play.png" />
             </Group>
-            <ScrollingLabel id="name" translation="[6,190]" width="304" repeatCount="0" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
+            <ScrollingLabel id="name" translation="[6,190]" maxWidth="304" repeatCount="0" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
             <Label id="sub" translation="[6,228]" width="304" maxLines="1" color="0xB0B0B0FF" font="font:SmallestSystemFont" />
         </Group>
     </children>

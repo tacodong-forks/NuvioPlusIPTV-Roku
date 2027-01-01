@@ -9,6 +9,7 @@ sub init()
     m.name.font.size = 26
     m.sub.font.size = 21
     m.badge.font.size = 22
+    m.cardW = 316
     Mask_Apply(m.mask, 316, 178)
     Mask_Apply(m.round, 150, 150)
 end sub
@@ -63,8 +64,8 @@ sub onContent()
         m.badge.width = w
         m.badgeBg.width = w
         m.badgeBg.blendColor = color
-        m.badge.translation = [304 - w, 124]
-        m.badgeBg.translation = [304 - w, 124]
+        m.badge.translation = [m.cardW - 12 - w, 124]
+        m.badgeBg.translation = [m.cardW - 12 - w, 124]
     end if
     at = ToInt(d.at, 0)
     total = ToInt(d.d, 0)
@@ -73,7 +74,7 @@ sub onContent()
     m.bar.visible = part
     if part
         if at > total then at = total
-        m.bar.width = 300 * at / total
+        m.bar.width = (m.cardW - 16) * at / total
     end if
     onFocus()
 end sub
@@ -100,8 +101,22 @@ end sub
 
 sub onSize()
     if m.body = invalid or m.top.width <= 0 then return
-    ' Grow the card without growing fixed-height row labels or overlapping rows.
-    m.body.scale = [m.top.width / 316, 1]
+    w = Int(m.top.width)
+    if w = m.cardW then return
+    m.cardW = w
+    ' Wider cards keep their height: the picture is cropped, never stretched.
+    for each part in [m.frame, m.art, m.ring]
+        part.width = w
+    end for
+    m.art.loadWidth = w
+    Mask_Apply(m.mask, w, 178)
+    m.round.translation = [Int((w - 150) / 2), 14]
+    m.cue.translation = [Int((w - 92) / 2), 43]
+    m.track.width = w - 16
+    m.name.maxWidth = w - 12
+    m.sub.width = w - 12
+    if m.video <> invalid then m.video.width = w
+    onContent()
 end sub
 
 function Tr_Allowed() as boolean
@@ -126,7 +141,7 @@ sub NuCard_PreviewReady(event as object)
     r = event.getData()
     if not Tr_Allowed() or Sound_Music() or Str_Of(r.url) = "" or r.live = true then return
     m.video = CreateObject("roSGNode", "Video")
-    m.video.setFields({ width: 316, height: 178, enableUI: false, focusable: false, visible: false })
+    m.video.setFields({ width: m.cardW, height: 178, enableUI: false, focusable: false, visible: false })
     m.body.insertChild(m.video, 2)
     m.video.observeField("state", "NuCard_PreviewState")
     m.previewLimit.control = "start"

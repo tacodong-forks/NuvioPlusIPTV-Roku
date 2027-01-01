@@ -3,6 +3,7 @@ sub init()
 end sub
 
 sub readLibrary()
+    clock = CreateObject("roTimespan")
     pid = St_ActiveProfile().id
     if type(m.top.personalLists) = "roAssociativeArray" and m.top.personalLists.Count() > 0
         m.top.result = Personal_Run(pid, m.top.personalLists)
@@ -33,6 +34,9 @@ sub readLibrary()
             end for
         end if
     end for
+    count = 0
+    if rows.Count() > 0 and type(rows[0].items) = "roArray" then count = rows[0].items.Count()
+    Dbg_Log("library read " + count.ToStr() + " missing=" + missing.ToStr() + " waiting=" + waiting.ToStr() + " " + clock.TotalMilliseconds().ToStr() + "ms")
     m.top.result = { pid: pid, source: source, rows: rows, waiting: waiting, missing: missing }
 end sub
 

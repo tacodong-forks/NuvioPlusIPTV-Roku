@@ -806,6 +806,7 @@ sub NuS_PaintChips()
     if page.chip >= m.chipList.Count() then page.chip = 0
     if page.extra >= m.extraList.Count() then page.extra = 0
     x = 1856
+    if m.clock.visible then x = 1700
     for i = m.chipList.Count() - 1 to 0 step -1
         c = m.chipList[i]
         if c.icon = invalid then exit for
@@ -1168,6 +1169,7 @@ sub onNuClockVisible()
         onNuClock()
         m.clockTick.control = "start"
     end if
+    if m.chipList <> invalid then NuS_PaintChips()
 end sub
 
 sub onNuClock()
