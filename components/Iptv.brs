@@ -155,7 +155,7 @@ end function
 sub Iptv_VodAgain(lists as object)
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
-        if lst.on <> false and Str_Of(lst.type) = "xtream" and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
+        if lst.on <> false and Str_Of(lst.type) = "xtream" and Source_ImportVod(lst) then Vod_QueueXtream(lst)
     end for
 end sub
 
@@ -358,7 +358,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
                     extra = []
                 end if
                 if App_Lite() then Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + " short=" + short.ToStr() + Dbg_Mem()) else Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + Dbg_Mem())
-                if n >= 0 and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
+                if n >= 0 and Source_ImportVod(lst) then Vod_QueueXtream(lst)
             else if Str_Of(lst.type) = "addon"
                 n = Source_Addon(lst, channels)
             else
@@ -391,7 +391,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
         return { ok: false, errors: [], epgs: [], wanted: {} }
     end if
     if App_Lite() then Dbg_Log("iptv merge" + Dbg_Mem())
-    channels = Iptv_Merge(channels)
+    channels = Iptv_Merge(channels, Bool_Of(Iptv_Prefs().mergeStations, false))
     Lp_Step("merge")
     if App_Lite() then Dbg_Log("iptv pack " + channels.Count().ToStr() + Dbg_Mem())
     pack = Iptv_Pack({ ok: true, errors: errors, channels: channels })
@@ -501,7 +501,7 @@ end function
 
 ' The same channel twice in a playlist is one channel with a backup. Each playlist
 ' keeps its own copy, so it can be shown by itself, with the others' as backups.
-function Iptv_Merge(channels as object) as object
+function Iptv_Merge(channels as object, equivalents = false as boolean) as object
     merged = []
     byId = {}
     twins = {}
@@ -512,6 +512,7 @@ function Iptv_Merge(channels as object) as object
         i = i + 1
         Task_Yield(i, 300)
         gid = LCase(Str_Of(c.t).Trim())
+        if gid = "" and equivalents then gid = "@name:" + LCase(Str_Of(c.n).Trim())
         at = invalid
         if gid <> "" then at = byId[gid]
         if at <> invalid and several and Str_Of(merged[at].s) <> Str_Of(c.s)
@@ -550,6 +551,7 @@ end function
 function Iptv_Sig(lists as object) as string
     ' v4: channel numbers above 10 million were cut short in saved lists.
     parts = ["v4"]
+    if Bool_Of(Iptv_Prefs().mergeStations, false) then parts.Push("stations")
     for each lst in lists
         portal = ""
         if Stalker_Is(lst) then portal = "|stalker:" + Stalker_Sig(lst)

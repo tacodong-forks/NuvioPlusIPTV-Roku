@@ -90,7 +90,7 @@ end function
 
 ' Movies and series of a Sports-only playlist would show in Home and Search.
 function Source_ParseM3u(path as string, lst as object, out as object, epgs as object) as integer
-    if not Source_SportsOnly(lst) then return Iptv_ParseM3u(path, lst, out, epgs)
+    if Source_ImportVod(lst) then return Iptv_ParseM3u(path, lst, out, epgs)
     vod = m.vod
     m.vod = invalid
     n = Iptv_ParseM3u(path, lst, Source_Into(lst, out), epgs)

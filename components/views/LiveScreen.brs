@@ -202,6 +202,8 @@ function Live_ProfileChanged() as boolean
     if m.loadedPid = invalid then m.loadedPid = pid
     if m.loadedPid = pid then return false
     m.loadedPid = pid
+    LiveView_Stop()
+    m.liveViewRequest = invalid
     m.loaded = false
     m.guide = {}
     m.guideAsked = {}
@@ -457,7 +459,9 @@ sub Live_ClockText()
         m.epgText = ""
         m.top.event = { action: "toast", text: L("La guía tardó demasiado en cargar. Revisa el enlace en Ajustes → TV en vivo.") }
     end if
-    if m.epgLoading and m.epgText <> ""
+    if not Bool_Of(m.prefs.updateBanners, true)
+        Cjk_Text(m.topStatus, "")
+    else if m.epgLoading and m.epgText <> ""
         Cjk_Text(m.topStatus, m.epgText)
     else if m.epgLoading
         Cjk_Text(m.topStatus, L("Cargando guía..."))
@@ -490,6 +494,7 @@ sub Live_Unpack(r as dynamic)
     if type(r.lists) = "roArray" then m.gLists = r.lists
     Plist_Names()
     m.keyIndex = r.index
+    if type(r.groupIndex) = "roAssociativeArray" then m.gIndex = r.groupIndex
 end sub
 
 sub Live_ClearAll()
@@ -499,7 +504,7 @@ sub Live_ClearAll()
     m.gOrder = []
     m.gCounts = {}
     m.gLists = []
-    m.gIndex = invalid
+    m.gIndex = {}
     m.recCache = {}
     m.recCount = 0
     m.keyIndex = []
@@ -1114,7 +1119,7 @@ sub onPreviewTimer()
     for each k in Live_Recent()
         if Key_Has(k) and not m.hidden.DoesExist(k)
             c = Live_Rec(Key_At(k))
-            if c <> invalid and not (m.locks.DoesExist(Str_Of(c.g)) and not m.unlocked.DoesExist(Str_Of(c.g)))
+            if c <> invalid and Groups_VisibleKey(k)
                 Live_PlayChannel(c, true)
                 Live_Render()
                 return
@@ -1363,16 +1368,15 @@ sub Live_PlayKey(key as string)
     Source_AddExtra(key)
     if not Key_Has(key) then return
     idx = Key_At(key)
-    vp = -1
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = idx then vp = i
-    end for
-    if vp < 0
-        m.groupIdx = Groups_Find("all")
-        Live_ApplyGroup(false)
-        for i = 0 to m.view.Count() - 1
-            if m.view[i] = idx then vp = i
-        end for
+    if not Groups_VisibleKey(key) then return
+    vp = LiveView_Pos(idx)
+    if vp < 0 and (m.viewBuild <> invalid or m.groupIdx <> Groups_Find("all"))
+        if m.groupIdx <> Groups_Find("all")
+            m.groupIdx = Groups_Find("all")
+            Live_ApplyGroup(false)
+        end if
+        if m.viewBuild <> invalid then m.liveViewRequest = { kind: "play", key: key }
+        return
     end if
     if vp < 0 then return
     m.sel = vp
@@ -1453,7 +1457,9 @@ sub onCommand()
         if m.mode = "watch" then Watch_Paint()
     else if action = "prefs"
         old = Str_Of(m.prefs.epgShift)
+        oldPin = Str_Of(m.prefs.pin)
         Live_PrefsLoad()
+        if oldPin <> Str_Of(m.prefs.pin) then m.unlocked = {}
         Live_Layout()
         if old <> Str_Of(m.prefs.epgShift)
             m.guide = {}
@@ -1480,11 +1486,26 @@ sub onCommand()
         m.hidden = hid
         Live_BuildGroups()
         Live_ApplyGroup(false)
+    else if action = "visibilityChanged"
+        m.hidden = Iptv_Store("Hidden")
+        m.hiddenGroups = Iptv_Store("HiddenGroups")
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
+        if cmd.reopen = true then Groups_EmitVisibility(ToInt(cmd.at, 0))
     else if action = "unhideAll"
         Iptv_SaveStore("Hidden", {})
         Iptv_SaveStore("HiddenGroups", {})
         m.hidden = {}
         m.hiddenGroups = {}
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
+    else if action = "membershipPage"
+        LiveMembership_Page(cmd)
+    else if action = "customChanged" or action = "bulkFavorites"
+        if action = "bulkFavorites"
+            Order_SaveFavs(LiveMembership_Checked(m.favOrder, cmd.edits))
+            Live_FavLoad()
+        end if
         Live_BuildGroups()
         Live_ApplyGroup(false)
     else if action = "group"
@@ -1504,8 +1525,9 @@ sub onCommand()
     else if action = "previous"
         if m.mode = "watch" then Watch_Previous()
     else if action = "unlock"
-        m.unlocked[Str_Of(cmd.group)] = true
-        Groups_Pick(Groups_FindLabel(Str_Of(cmd.group)))
+        m.groupAllowed = {}
+        m.unlocked[LiveAccess_Key(Str_Of(cmd.src), Str_Of(cmd.group))] = true
+        Groups_Pick(Groups_FindLabel(Str_Of(cmd.group), Str_Of(cmd.src)))
     end if
 end sub
 
@@ -1516,10 +1538,10 @@ function Live_HomeData(arg = invalid as dynamic) as object
     if not m.loaded or m.keyIndex = invalid then return out
     now = Live_Now()
     for each k in Live_Recent()
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
+        if Groups_VisibleKey(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     for each k in m.favOrder
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
+        if Groups_VisibleKey(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     return out
 end function
@@ -1553,6 +1575,8 @@ function Live_Options() as object
     grp = ""
     if m.groups.Count() > m.groupIdx then grp = Str_Of(m.groups[m.groupIdx].label)
     if c = invalid then return { action: "options", key: "", name: "", fav: false, watch: false, group: grp }
+    custom = ""
+    if m.groups[m.groupIdx] <> invalid and m.groups[m.groupIdx].id = "custom" then custom = grp
     audio = []
     subs = []
     if m.mode = "watch"
@@ -1580,7 +1604,7 @@ function Live_Options() as object
         feeds = Live_FeedRows(c)
         stream = Live_StreamDetails()
     end if
-    return Order_Options({ action: "options", feeds: feeds, feedIndex: ToInt(m.altIdx, 0), stream: stream, key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
+    return Order_Options({ action: "options", feeds: feeds, feedIndex: ToInt(m.altIdx, 0), stream: stream, key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), custom: custom, alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
 end function
 
 function Live_CatchInfo(c as object) as dynamic

@@ -308,10 +308,13 @@ sub LiveSearch_Find(key as string, at as integer)
     if m.mode = "watch" then Watch_Leave()
     if not Key_Has(key) then return
     vp = LiveSearch_Pos(Key_At(key))
-    if vp < 0
-        m.groupIdx = Groups_Find("all")
-        Live_ApplyGroup(false)
-        vp = LiveSearch_Pos(Key_At(key))
+    if vp < 0 and (m.viewBuild <> invalid or m.groupIdx <> Groups_Find("all"))
+        if m.groupIdx <> Groups_Find("all")
+            m.groupIdx = Groups_Find("all")
+            Live_ApplyGroup(false)
+        end if
+        if m.viewBuild <> invalid then m.liveViewRequest = { kind: "find", key: key, at: at }
+        return
     end if
     if vp < 0 then return
     m.zone = "grid"
@@ -328,10 +331,7 @@ sub LiveSearch_Find(key as string, at as integer)
 end sub
 
 function LiveSearch_Pos(idx as integer) as integer
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = idx then return i
-    end for
-    return -1
+    return LiveView_Pos(idx)
 end function
 
 function LiveSearch_Pending() as boolean

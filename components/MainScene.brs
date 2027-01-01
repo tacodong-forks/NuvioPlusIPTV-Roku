@@ -386,6 +386,8 @@ end sub
 
 sub Pin_Open(profile as object)
     m.pinProfile = profile
+    m.pinPad.localPin = false
+    m.pinPad.digits = 4
     m.pinPad.name = Str_Of(profile.name)
     m.pinPad.error = ""
     m.pinPad.working = false

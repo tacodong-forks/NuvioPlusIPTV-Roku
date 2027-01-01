@@ -25,6 +25,9 @@ sub Main()
     t = Chr(9)
     lines = ["M" + t + "Zulu" + t + "2020" + t + "", "M" + t + "alpha" + t + "" + t + "", "M" + t + "Mike" + t + "2024" + t + ""]
     if Vod_Split(Vod_Sorted(lines, "az")[0])[1] <> "alpha" then stop
+    if Vod_Split(Vod_Sorted(lines, "za")[0])[1] <> "Zulu" then stop
+    old = Vod_Sorted(lines, "old")
+    if Vod_Split(old[0])[1] <> "Zulu" or Vod_Split(old[2])[1] <> "alpha" then stop
     new = Vod_Sorted(lines, "new")
     if Vod_Split(new[0])[1] <> "Mike" or Vod_Split(new[2])[1] <> "alpha" then stop
     if Vod_Sorted(lines, "")[0] <> lines[0] then stop

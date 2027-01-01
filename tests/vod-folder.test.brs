@@ -1,6 +1,11 @@
-' uses: components/Util.brs components/Vod.brs components/VodBuild.brs components/Addon.brs
+' uses: components/Util.brs components/LiveAccess.brs components/Vod.brs components/VodBuild.brs components/Addon.brs
 function St_ActiveProfile() as object
     return { id: "p" }
+end function
+
+function St_Get(name as string, fallback as dynamic) as dynamic
+    if name = "iptvLists" then return [{ id: "A" }]
+    return fallback
 end function
 
 function L(t as string) as string

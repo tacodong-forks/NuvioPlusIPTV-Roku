@@ -9,6 +9,8 @@ sub Bar_Init()
     m.quickOpen = false
     m.quickIdx = 0
     m.quickTop = 0
+    m.barPanel = Bar_Poster(m.bar, "pkg:/images/card.9.png", 40, 620, 1840, 420)
+    m.barPanel.blendColor = "0x121214ED"
     m.body = m.bar.createChild("Group")
     m.barArtBg = Bar_Poster(m.body, "pkg:/images/card.9.png", 80, 660, 144, 216)
     m.barArtBg.blendColor = Mui_Color("card")
@@ -114,7 +116,7 @@ end function
 
 ' Banner: only what is on.
 sub Watch_ShowBar()
-    m.watchGrad.visible = true
+    m.watchGrad.visible = Str_Of(m.prefs.fullBar) <> "panel"
     m.bar.visible = true
     Watch_Paint()
     m.barTimer.duration = Watch_BarSecs()
@@ -246,6 +248,9 @@ sub Watch_Paint()
     if m.full then y = 0
     if m.full and m.quickOpen then y = -78
     m.body.translation = [0, y]
+    m.barPanel.visible = Str_Of(m.prefs.fullBar) = "panel"
+    m.barPanel.translation = [40, 620 + y]
+    m.barPanel.height = 420 - y
     m.watchGrad.translation = [0, 480 + y]
     m.watchGrad.height = 600 - y
 
@@ -345,7 +350,7 @@ end sub
 function Quick_List() as object
     out = []
     for each k in Live_Recent()
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.Push(k)
+        if Groups_VisibleKey(k) then out.Push(k)
     end for
     return out
 end function

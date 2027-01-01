@@ -1,6 +1,18 @@
-' uses: components/Util.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/KeyIndex.brs components/views/LivePlaylists.brs components/views/LiveGroups.brs
+' uses: components/Util.brs components/LiveAccess.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/KeyIndex.brs components/views/LivePlaylists.brs components/views/LiveGroups.brs
 function L(t as string) as string
     return t
+end function
+
+function Iptv_Store(name as string) as object
+    return {}
+end function
+
+function Iptv_Prefs() as object
+    return {}
+end function
+
+function Order_Apply(list as object, runs as dynamic) as object
+    return list
 end function
 
 sub Order_Stop()
@@ -47,6 +59,8 @@ sub Main()
     m.gLists = pack.lists
     m.plist = ""
     m.plShut = {}
+    m.prefs = {}
+    m.unlocked = {}
     m.plNames = { A: "First", B: "Second" }
     m.hidden = {}
     m.hiddenGroups = {}
@@ -80,6 +94,17 @@ sub Main()
     m.plShut = {}
     Live_BuildGroups()
     if Ids() <> "search fav recent all list:First Kids list:Second Sports" or m.groups[3].count <> 2 then stop
+
+    ' Hiding a group in one playlist leaves the other's alone, and a PIN locks adult groups.
+    m.hiddenGroups = {}
+    m.hiddenGroups[LiveAccess_Key("A", "News")] = true
+    Live_BuildGroups()
+    if Ids() <> "search fav recent all list:First Kids list:Second News Sports" then stop
+    if Groups_GroupAllowed("A", "News") or not Groups_GroupAllowed("B", "News") then stop
+    if not Groups_GroupAllowed("A", "XXX") then stop
+    m.prefs = { pin: "1234" }
+    Live_BuildGroups()
+    if Groups_GroupAllowed("A", "XXX") or not Groups_GroupAllowed("A", "Adult Swim") then stop
     print "ALL PASSED"
 end sub
 

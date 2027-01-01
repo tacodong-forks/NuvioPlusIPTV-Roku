@@ -50,8 +50,12 @@
     <script type="text/brightscript" uri="pkg:/components/CloudUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvLists.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/LivePlayerMenu.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveOptionsPlus.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveMembership.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveMembershipUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />

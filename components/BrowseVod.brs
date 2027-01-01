@@ -27,6 +27,7 @@ sub BrowseVod_Reset()
     m.vodList = ""
     m.vodQuery = ""
     m.vodGroups = []
+    m.vodHasLocked = false
     m.vodChoices = []
     m.vodCat = invalid
     m.vodAt = 0
@@ -44,6 +45,7 @@ end sub
 sub BrowseVod_Profile()
     pid = Str_Of(St_ActiveProfile().id)
     if m.vodPid = pid then return
+    if m.global.hasField("vodUnlocked") then m.global.vodUnlocked = ""
     m.vodPid = pid
     BrowseVod_Reset()
     m.vodList = Str_Of(St_Get("vodShow_" + pid, ""))
@@ -64,7 +66,15 @@ sub onBrowseVodGroups(event as object)
     m.vodMenuTask = invalid
     data = event.getData()
     if data.pid <> m.vodPid or data.pid <> Str_Of(St_ActiveProfile().id) then return
+    m.vodHasLocked = Bool_Of(data.locked, false)
     if data.groups.Count() = 0
+        m.vodGroups = []
+        if m.vodHasLocked or Bool_Of(data.cached, false)
+            if m.vodHasLocked then BrowseVod_SetMenu(true)
+            m.vodSig = ""
+            if m.page = "vod" then BrowseVod_Show()
+            return
+        end if
         ' A cache miss is not proof that the provider has no titles.
         if m.page = "vod" and m.vodGroups.Count() = 0
             if m.nav.vod and not m.vodPending and not m.vodTried
@@ -107,7 +117,7 @@ end sub
 
 sub BrowseVod_Enter()
     m.vodTried = false
-    if m.vodGroups.Count() = 0 and m.nav.vod and m.vodMenuTask = invalid and not m.vodPending then BrowseVod_ReadGroups()
+    if m.vodGroups.Count() = 0 and not m.vodHasLocked and m.nav.vod and m.vodMenuTask = invalid and not m.vodPending then BrowseVod_ReadGroups()
     BrowseVod_Show()
 end sub
 
@@ -155,7 +165,7 @@ sub BrowseVod_Bar(counts as object, both as boolean)
             bar.Push(b)
         end for
     end if
-    if m.vodChoices.Count() > 1 then bar.Push(BrowseVod_Button("cats", L("Categorías")))
+    if m.vodChoices.Count() > 0 or m.vodHasLocked then bar.Push(BrowseVod_Button("cats", L("Categorías")))
     if m.vodChoices.Count() > 0 then bar.Push(BrowseVod_Button("search", L("Buscar")))
     if m.vodQuery <> "" then bar.Push(BrowseVod_Button("clear", L("Borrar búsqueda") + ": " + Left(m.vodQuery, 18)))
     if m.vodBar.cursor >= bar.Count() then m.vodBar.cursor = 0
@@ -344,7 +354,9 @@ end sub
 ' ---- See all ----
 
 function BrowseVod_Sort() as string
-    return Str_Of(St_Get("vodSort_" + m.vodPid, ""))
+    sorts = Iptv_Store("VodGroupSort")
+    if m.vodCat <> invalid and sorts.DoesExist(Str_Of(m.vodCat.hiddenKey)) then return Str_Of(sorts[m.vodCat.hiddenKey])
+    return Str_Of(St_Get("vodSort_" + m.vodPid, Iptv_Prefs().vodDefaultSort))
 end function
 
 sub BrowseVod_Open(key as string)
@@ -371,8 +383,10 @@ sub BrowseVod_GridStart()
     Cjk_Text(m.vodTitle, name + "   ·   " + Str_Count(ToInt(m.vodCat.count, 0)))
     labels = BrowseVod_SortNames()
     b = BrowseVod_Button("sort", L("Orden") + ": " + labels[BrowseVod_Sort()])
-    b.x = 1732 - b.w
-    m.vodGridBar.buttons = [b]
+    h = BrowseVod_Button("hide", L("Ocultar grupo"))
+    h.x = 1732 - h.w
+    b.x = h.x - b.w - 20
+    m.vodGridBar.buttons = [b, h]
     m.vodOn = "grid"
     BrowseVod_Load()
     BrowseVod_Place()
@@ -383,6 +397,8 @@ function BrowseVod_SortNames() as object
     names[""] = L("Orden de la lista")
     names["az"] = L("De la A a la Z")
     names["new"] = L("Más nuevas primero")
+    names["za"] = L("De la Z a la A")
+    names["old"] = L("Más antiguas primero")
     return names
 end function
 
@@ -445,6 +461,7 @@ sub onBrowseVodBar()
             if m.vodShown = "" and Bool_Of(cat.same, false) then label = label + "  ·  " + Str_Of(names[Str_Of(cat.lst)])
             items.Push({ id: cat.key, label: label, badge: Str_Count(ToInt(cat.count, 0)) })
         end for
+        if m.vodHasLocked then items.Push({ id: "unlockAdult", label: L("Desbloquear contenido para adultos") })
         Sheet_Open({ title: L("Categorías"), subtitle: TypePlural(m.vodKind), items: items, side: true }, "vodCats", {})
     else if id = "search"
         showKeyboard("browseVodSearch", L("Buscar bajo demanda"), m.vodQuery, {})
@@ -464,10 +481,12 @@ sub onBrowseVodGridBar()
     if id = "down" and m.vodGrid.visible
         m.vodOn = "grid"
         BrowseVod_Focus()
+    else if id = "hide" and m.vodCat <> invalid
+        LivePlus_Confirm(BrowseVod_Name(m.vodCat), L("Ocultar grupo"), "liveVodHide", { key: m.vodCat.hiddenKey, pid: m.vodPid })
     else if id = "sort"
         items = []
         names = BrowseVod_SortNames()
-        for each key in ["", "az", "new"]
+        for each key in ["", "az", "za", "new", "old"]
             items.Push({ id: "s:" + key, label: names[key], checked: key = BrowseVod_Sort() })
         end for
         Sheet_Open({ title: L("Orden"), subtitle: BrowseVod_Name(m.vodCat), items: items, side: true }, "vodSort", {})
@@ -484,9 +503,15 @@ function BrowseVod_Sheet(handler as string, choice as string) as boolean
             St_Set("vodShow_" + m.vodPid, m.vodList)
             BrowseVod_Show()
         else if handler = "vodCats"
+            if choice = "unlockAdult"
+                Live_PinAsk(L("Contenido para adultos"), { action: "vodAdult", pid: m.vodPid })
+                return true
+            end if
             BrowseVod_Open(choice)
         else if m.vodCat <> invalid
-            St_Set("vodSort_" + m.vodPid, Mid(choice, 3))
+            sorts = Iptv_Store("VodGroupSort")
+            sorts[m.vodCat.hiddenKey] = Mid(choice, 3)
+            Iptv_SaveStore("VodGroupSort", sorts)
             BrowseVod_GridStart()
         end if
     end if
