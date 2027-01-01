@@ -13,31 +13,45 @@
     <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NuTubeScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x0B0B0EFF" />
-        <Poster id="logo" translation="[160,30]" width="227" height="66" loadDisplayMode="scaleToFit" uri="pkg:/images/nutube_logo.png" />
-        <Label id="title" translation="[160,36]" width="1100" height="56" vertAlign="center" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
-        <Label id="note" translation="[1280,36]" width="560" height="56" horizAlign="right" vertAlign="center" color="0x9A9AAAFF" font="font:SmallestSystemFont" />
-        <Group translation="[152,100]" clippingRect="[0,0,1768,76]">
+        <Rectangle id="backdrop" width="1920" height="1080" />
+        <Poster id="logo" translation="[160,44]" width="222" height="65" loadDisplayMode="scaleToFit" uri="pkg:/images/nutube_logo.png" />
+        <MaskGroup id="avatarMask" translation="[160,45]" maskUri="pkg:/images/c/d64.png" visible="false">
+            <Poster id="avatar" width="64" height="64" loadWidth="64" loadHeight="64" loadDisplayMode="scaleToZoom" />
+        </MaskGroup>
+        <Label id="title" translation="[160,46]" width="1240" height="44" vertAlign="center" maxLines="1" color="0xFFFFFFFF" font="font:MediumBoldSystemFont" />
+        <Label id="note" translation="[160,92]" width="1240" height="26" maxLines="1" font="font:SmallestSystemFont" />
+        <Group id="clip" translation="[400,37]" clippingRect="[0,0,1080,80]">
             <Group id="chips" translation="[8,8]" />
         </Group>
+        <Group id="actions" translation="[0,45]" />
+        <Label id="pinned" translation="[160,132]" width="145" height="60" vertAlign="center" font="font:SmallestSystemFont" visible="false" />
+        <Group id="lower" translation="[152,124]" clippingRect="[0,0,1712,88]">
+            <Group id="extra" translation="[8,8]" />
+        </Group>
+        <LabelList id="rail" visible="false" translation="[160,150]" itemSize="[272,57]" itemSpacing="[0,8]" numRows="13" vertFocusAnimationStyle="floatingFocus" color="0xD6D6E0FF" focusedColor="0x0D0D0DFF" focusBitmapUri="pkg:/images/listpill60.9.png" />
         <RowList
             id="rows"
-            translation="[152,196]"
+            translation="[152,144]"
             itemComponentName="NuTubeCard"
-            numRows="3"
-            itemSize="[1720,345]"
-            itemSpacing="[0,14]"
-            rowItemSize="[[400,330]]"
-            rowItemSpacing="[[26,0]]"
+            numRows="4"
+            itemSize="[1700,278]"
+            itemSpacing="[0,20]"
+            rowItemSize="[[316,264]]"
+            rowItemSpacing="[[28,0]]"
             showRowLabel="[false]"
-            rowLabelOffset="[[8,14]]"
+            rowLabelOffset="[[8,8]]"
             focusXOffset="[8]"
-            rowLabelColor="0xF2F2F7FF"
+            rowLabelColor="0xFFFFFFFF"
             rowFocusAnimationStyle="floatingFocus"
-            vertFocusAnimationStyle="fixedFocus"
+            vertFocusAnimationStyle="floatingFocus"
             drawFocusFeedback="false" />
-        <Label id="status" translation="[300,520]" width="1320" horizAlign="center" wrap="true" color="0x9A9AAAFF" font="font:MediumSystemFont" />
+        <BusySpinner id="busy" visible="false" translation="[934,455]" spinInterval="0.9" />
+        <Label id="status" translation="[300,520]" width="1320" horizAlign="center" wrap="true" font="font:MediumSystemFont" />
         <NuTubeFind id="find" visible="false" />
     </children>
 </component>
