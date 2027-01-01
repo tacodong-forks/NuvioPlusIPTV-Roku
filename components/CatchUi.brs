@@ -123,6 +123,7 @@ sub Catch_Play(chan as object, pr as object, offset as dynamic)
     day = Catch_DayName(Catch_DayKey(ToInt(pr.a, 0)))
     line = Str_Of(chan.name) + "  ·  " + day + "  ·  " + Live_ClockAt(ToInt(pr.a, 0))
     id = "catchup:" + Str_Of(chan.key) + ":" + ToInt(pr.a, 0).ToStr()
+    if m.personStack.Count() > 0 then closeDetails(false)
     m.ctx = {
         kind: "movie"
         metaId: id

@@ -83,6 +83,7 @@ sub NuTube_Focus()
 end sub
 
 sub NuTube_Play(item as object, queue as object)
+    if m.personStack.Count() > 0 then closeDetails(false)
     if m.nutubePlayer = invalid
         m.nutubePlayer = CreateObject("roSGNode", "NuTubePlayer")
         NuTube_Insert(m.nutubePlayer, m.trailerPlayer)

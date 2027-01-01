@@ -767,8 +767,16 @@ function Person_Fetch(person as object) as object
     end if
     if id <= 0 then return { failed: true }
     data = Http_FetchJson(api + "/person/" + id.ToStr() + query + "&append_to_response=combined_credits", 12000)
-    if type(data) <> "roAssociativeArray" or type(data.combined_credits) <> "roAssociativeArray" then return { failed: true }
+    if type(data) <> "roAssociativeArray" or ToInt(data.id, 0) <= 0 then return { failed: true }
+    credits = data.combined_credits
+    if type(credits) <> "roAssociativeArray" then credits = {}
+    credits = Person_Credits(credits, Str_Of(data.known_for_department))
+    movies = false
+    series = false
+    for each credit in credits
+        if credit.kind = "movie" then movies = true else series = true
+    end for
     photo = Str_Of(data.profile_path)
     if photo <> "" then photo = "https://image.tmdb.org/t/p/w342" + photo
-    return Str_CleanDeep({ name: Str_Of(data.name), photo: photo, bio: Str_Of(data.biography), credits: Person_Credits(data.combined_credits) })
+    return Str_CleanDeep({ name: Str_Of(data.name), photo: photo, bio: Str_Of(data.biography), bioPages: Person_BioPages(Str_Of(data.biography)), born: Str_Of(data.birthday), died: Str_Of(data.deathday), credits: credits, hasMovies: movies, hasSeries: series })
 end function

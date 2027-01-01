@@ -264,6 +264,7 @@
         <SettingsScreen id="settings" visible="false" />
         <NavRail id="nav" />
         <DetailsScreen id="details" visible="false" />
+        <PersonScreen id="personScreen" visible="false" />
         <ListScreen id="list" visible="false" />
         <StreamsScreen id="streamsScreen" visible="false" />
         <ProfilePicker id="profiles" visible="false" />

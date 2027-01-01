@@ -1,4 +1,5 @@
-sub openDetails(item as object)
+sub openDetails(item as object, keepPerson = false as boolean)
+    if not keepPerson then Person_Leave()
     Poster_Stop()
     m.autoCount = 0
     hideExpanded()
@@ -76,11 +77,22 @@ function Details_Poster(item as object) as string
     return ""
 end function
 
-sub closeDetails(refocus as boolean)
+sub closeDetails(refocus as boolean, keepPerson = false as boolean)
+    if not keepPerson then Person_Leave()
     m.detailsOpen = false
     m.details.visible = false
     m.details.trailer = {}
-    m.metaTask = invalid
+    if m.metaTask <> invalid
+        m.metaTask.unobserveField("meta")
+        m.metaTask.unobserveField("comments")
+        m.metaTask.control = "STOP"
+        m.metaTask = invalid
+    end if
+    if m.commentTask <> invalid
+        m.commentTask.unobserveField("comments")
+        m.commentTask.control = "STOP"
+        m.commentTask = invalid
+    end if
     Trailer_CancelLookup()
     if refocus
         if m.page = "home" then refreshContinueRow()
@@ -96,6 +108,7 @@ sub onDetailsBack()
         cancelBusy()
         return
     end if
+    if Person_CreditBack() then return
     closeDetails(true)
 end sub
 
@@ -510,13 +523,13 @@ sub Related_Open(action as string)
     Related_Title(r)
 end sub
 
-sub Related_Title(r as object)
+sub Related_Title(r as object, keepPerson = false as boolean)
     item = CreateObject("roSGNode", "ContentNode")
     item.title = Str_Of(r.name)
     item.HDPosterUrl = Str_Of(r.poster)
     item.addFields({ itemType: Str_Of(r.kind), metaId: Str_Of(r.id), videoId: "", background: Str_Of(r.background), metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: Str_Of(r.poster) })
-    closeDetails(false)
-    openDetails(item)
+    closeDetails(false, keepPerson)
+    openDetails(item, keepPerson)
 end sub
 
 sub Cast_Open(index as integer)
@@ -525,11 +538,7 @@ sub Cast_Open(index as integer)
     person = meta.cast[index]
     name = Str_Of(person.name)
     if name = "" then return
-    if Key_Tmdb(St_Integrations()) = ""
-        showMessage(name, L("Para ver sus películas y series necesitas TMDB activado."))
-        return
-    end if
-    Person_Load(person)
+    Person_Open(person, index)
 end sub
 
 sub openEpisodes()
@@ -1383,6 +1392,7 @@ sub showPlayer(index as integer)
     NuTube_Close()
     Music_CloseNow()
     Sound_Take()
+    if m.personScreen.visible then closeDetails(false)
     m.player.visible = true
     m.player.active = true
     if m.sheet.visible or m.top.dialog <> invalid
@@ -1669,6 +1679,7 @@ sub Player_Event()
     if CatchNext_Event(kind, ev) then return
     if kind = "close"
         closePlayer(true)
+        Person_CreditBack()
     else if kind = "crash"
         closePlayer(false)
         showMessage(L("Error del reproductor"), Str_Of(ev.message))

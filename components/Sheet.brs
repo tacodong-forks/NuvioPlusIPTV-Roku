@@ -9,7 +9,6 @@ sub Sheet_Open(cfg as object, handler as string, data as dynamic)
 end sub
 
 sub Sheet_Close()
-    if m.sheetHandler = "person" then Person_Cancel()
     if m.sheetHandler = "personalLoading" then Personal_Cancel()
     m.sheet.visible = false
     m.sheet.setFocus(false)
@@ -50,7 +49,16 @@ sub onSheetChosen()
     if BrowseVod_Sheet(handler, choice) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
-    if Person_Choose(handler, choice, data) then return
+    if handler = "personBio"
+        if choice = "next"
+            Person_Bio(data + 1)
+        else if choice = "prev"
+            Person_Bio(data - 1)
+        else
+            focusCurrent()
+        end if
+        return
+    end if
     if Personal_Choose(handler, choice, data) then return
     if SearchSuggest_Choose(handler, choice, data) then return
     if ColTv_Choose(handler, choice, data) then return
