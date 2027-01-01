@@ -21,6 +21,7 @@
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/Pages.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseSearch.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SearchSuggestions.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseVod.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseVodPages.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseLibrary.brs" />

@@ -47,6 +47,7 @@ sub onSheetChosen()
     if BrowseVod_Sheet(handler, choice) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
+    if SearchSuggest_Choose(handler, choice, data) then return
     if ColTv_Choose(handler, choice, data) then return
     if Comment_Choose(handler, choice, data) then return
     if Shuffle_Choose(handler, choice, data) then return
