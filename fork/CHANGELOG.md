@@ -9,6 +9,7 @@ Not released yet.
 - **Ratings on Home**: with MDBList set up, the title at the top of Home shows the ratings from IMDb, Rotten Tomatoes, Metacritic, Letterboxd and the others you turned on, each in its own color. Before, only title pages had them.
 - **Sports**: when the TV guide is renewed while Sports looks for channels, it looks again with the new guide. Before, games could be left without their channels for ten minutes. While a large guide is still loading, games now show the channels of their two teams, and event channels named "no event streaming" are left out.
 - **Channel groups**: groups that a playlist marks with a star, as EPGenius does, now show a dot in front. Roku can't draw the star, so they looked just like the provider's own groups.
+- **TV guide**: a guide too large for the Roku to save no longer leaves the guide empty. With Xtream playlists, the app asks for the programs of the channels on screen instead, also while a large guide is still loading.
 
 ## 0.1.0
 

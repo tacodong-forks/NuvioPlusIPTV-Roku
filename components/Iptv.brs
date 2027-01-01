@@ -607,7 +607,10 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
     pointer = "tmp:/iptv_epg_dir_" + Iptv_Pid() + ".txt"
     old = Iptv_EpgDir()
     hasOld = Iptv_EpgHasData(old)
-    if hasOld then Iptv_Progress({ step: "ready" })
+    ' Programs can be asked for a few channels at a time while the whole guide comes in.
+    if hasOld or (not App_Lite() and Iptv_AnyXtream()) then Iptv_Progress({ step: "ready" })
+    big0 = Iptv_BigGuides()
+    bigs = {}
     if not fs.Exists(base) then fs.CreateDirectory(base)
     dir = base + "a/"
     if old = dir then dir = base + "b/"
@@ -665,7 +668,13 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
         if App_Lite() then capMb = 40
         if Left(file, 5) = "tmp:/" then capMb = 60
         capMb = Iptv_EpgCap(capMb, Left(file, 5) = "tmp:/")
-        code = Iptv_FetchFile(Iptv_RawUrl(url), file, 900000, { step: "get", i: i, n: nUrls }, capMb)
+        if not force and Iptv_TooBig(big0, url, now)
+            code = -23
+            bigs[url] = big0[url]
+        else
+            code = Iptv_FetchFile(Iptv_RawUrl(url), file, 900000, { step: "get", i: i, n: nUrls }, capMb)
+            if code = -23 then bigs[url] = now
+        end if
         Lp_Step("guide-download")
         Lp_AddFile("guidekb", file)
         if code >= 200 and code < 300 and Iptv_IsGzip(file)
@@ -719,6 +728,7 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
         if old <> dir then Iptv_ClearDir(dir)
         return { ok: false, count: 0, failed: [] }
     end if
+    Iptv_SaveBigGuides(bigs)
     filled = Iptv_EpgFill(st)
     for each d in st.spares
         Iptv_ClearDir(d)
@@ -746,7 +756,46 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
     else
         Iptv_ClearDir(dir)
     end if
-    return { ok: true, count: total, failed: failed }
+    return { ok: true, count: total, failed: failed, asks: Iptv_AnyXtream() and Iptv_AsksGuide() }
+end function
+
+' Guides the Roku had no room to save (error -23), with the time of the last try. They
+' are left alone for a day, and the programs are asked for channel by channel.
+function Iptv_BigGuides() as object
+    j = ParseJson(ReadAsciiFile("cachefs:/iptv_epgbig_" + Iptv_Pid() + ".json"))
+    if type(j) = "roAssociativeArray" then return j
+    return {}
+end function
+
+sub Iptv_SaveBigGuides(bigs as object)
+    path = "cachefs:/iptv_epgbig_" + Iptv_Pid() + ".json"
+    if bigs.Count() = 0 then DeleteFile(path) else WriteAsciiFile(path, FormatJson(bigs))
+end sub
+
+function Iptv_TooBig(bigs as object, url as string, now as integer) as boolean
+    at = ToInt(bigs[url], 0)
+    return at > 0 and Abs(now - at) < 86400
+end function
+
+function Iptv_AnyXtream() as boolean
+    for each lst in Iptv_Lists()
+        if Str_Of(lst.type) = "xtream" then return true
+    end for
+    return false
+end function
+
+' Whether the server is asked for the programs of the channels on screen.
+function Iptv_AsksGuide() as boolean
+    return App_Lite() or Iptv_BigGuides().Count() > 0 or not Iptv_EpgHasData(Iptv_EpgDir())
+end function
+
+' Whether a channel's saved programs have all ended, or there are none.
+function Iptv_Ended(list as dynamic, now as integer) as boolean
+    if type(list) <> "roArray" then return true
+    for each pr in list
+        if pr.b > now then return false
+    end for
+    return true
 end function
 
 sub Iptv_Sweep(fs as object)
@@ -758,7 +807,7 @@ sub Iptv_Sweep(fs as object)
     for each name in fs.GetDirectoryListing("cachefs:/")
         pid = ""
         isDir = false
-        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_picks_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", "_s.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
+        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_epgbig_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_picks_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", "_s.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
             if pid = "" and Left(name, Len(pre[0])) = pre[0]
                 rest = Mid(name, Len(pre[0]) + 1)
                 if pre[1] = ""

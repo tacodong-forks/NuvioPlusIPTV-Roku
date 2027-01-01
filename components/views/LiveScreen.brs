@@ -407,7 +407,7 @@ sub onEpgDone_Run(event as object)
     m.guide = {}
     m.guideAsked = {}
     m.guideMiss = {}
-    if r <> invalid and type(r.failed) = "roArray" and r.failed.Count() > 0 and ToInt(r.count, 0) = 0 then m.top.event = { action: "toast", text: L("No se pudo cargar la guía. Si es un archivo .gz, usa la versión .xml.") }
+    if r <> invalid and type(r.failed) = "roArray" and r.failed.Count() > 0 and ToInt(r.count, 0) = 0 and not Bool_Of(r.asks, false) then m.top.event = { action: "toast", text: L("No se pudo cargar la guía. Si es un archivo .gz, usa la versión .xml.") }
     if not m.top.active then return
     onClockTimer()
     Live_AskGuide()

@@ -76,10 +76,11 @@ sub execute()
         guide = Iptv_Guide(ids, shift)
         none = []
         keys = p.keys
-        if App_Lite() and type(keys) = "roAssociativeArray" and keys.Count() > 0
+        if type(keys) = "roAssociativeArray" and keys.Count() > 0 and Iptv_AsksGuide()
             reqs = []
+            now = CreateObject("roDateTime").AsSeconds()
             for each id in ids
-                if id <> "" and not guide.DoesExist(LCase(id)) and keys.DoesExist(id) then reqs.Push({ id: LCase(id), key: keys[id] })
+                if id <> "" and Iptv_Ended(guide[LCase(id)], now) and keys.DoesExist(id) then reqs.Push({ id: LCase(id), key: keys[id] })
             end for
             if reqs.Count() > 0
                 got = Iptv_ShortEpg(reqs, shift)
@@ -87,6 +88,7 @@ sub execute()
                     guide[k] = got.guide[k]
                 end for
                 none = got.none
+                Dbg_Log("epg asked=" + reqs.Count().ToStr() + " got=" + got.guide.Count().ToStr())
             end if
         end if
         Marks_Guide(guide)
