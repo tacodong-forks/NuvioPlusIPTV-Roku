@@ -262,6 +262,7 @@ sub MuP_Release()
 end sub
 
 sub MuP_Go(index as integer)
+    m.heardIndex = -1
     MuP_Release()
     m.goOn = false
     m.index = index
@@ -296,7 +297,7 @@ sub MuP_Ask(id as string)
     end if
     m.asked = id
     m.task = CreateObject("roSGNode", "MusicTask")
-    m.task.params = { kind: "sound", id: id, relay: m.relay }
+    m.task.params = { kind: "sound", id: id, relay: m.relay, quality: MuSt_Prefs().quality }
     m.task.observeField("result", "onSound")
     m.task.control = "RUN"
 end sub

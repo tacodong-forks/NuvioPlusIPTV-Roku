@@ -115,6 +115,9 @@ function MuS_Do(c as object) as dynamic
         MuS_StopTask()
         m.filterPage = invalid
         m.find.callFunc("NuF_Do", { act: "stop" })
+    else if c.act = "localChanged"
+        if MuS_Page() = invalid then return invalid
+        if MuS_Page().kind = "local" then MuS_Load() else MuS_Draw(true)
     else if c.act = "played"
         ' What was played last may be new on Home.
         if MuS_Page() <> invalid and (MuS_Page().kind = "home" or MuS_Page().kind = "library")
@@ -220,6 +223,24 @@ sub MuS_Load()
     page.failed = false
     page.focus = [0, 0]
     page.message = L("Cargando...")
+    if page.kind = "local"
+        lists = MuSt_List("Playlists")
+        at = Nu_IndexOf(lists, page.id)
+        if at < 0
+            MuS_Back()
+            return
+        end if
+        page.head.t = lists[at].t
+        page.loaded = true
+        page.message = ""
+        for each it in lists[at].songs
+            it.localId = page.id
+            it.p = Nu_Thumb(it.id)
+            page.items.Push(it)
+        end for
+        MuS_Draw(false)
+        return
+    end if
     if page.kind = "history"
         page.loaded = true
         page.items = Mu_SongsOf(MuSt_List("Recent"))
@@ -389,7 +410,7 @@ sub MuS_HomeResult(page as object, r as object)
     end if
     if page.kind = "home"
         MuS_Draw(true)
-        MuS_Ask({ kind: "curate", recent: MuSt_List("Recent") })
+        MuS_Ask({ kind: "curate", recent: MuSt_List("Recent"), pid: m.musicPid, key: m.accountKey })
     end if
 end sub
 
@@ -434,8 +455,9 @@ function MuS_Content(page as object) as object
         if m.curated <> invalid and m.curated.Count() > 0 and m.curated[0].t = L("Selección rápida") then MuS_Cards(root, m.curated[0].t, m.curated[0].items)
         MuS_Cards(root, L("Escuchado recientemente"), recent)
         repeated = []
+        cutoff = CreateObject("roDateTime").AsSeconds() - 30 * 86400
         for each it in Mu_LibraryView(Mu_SongsOf(recent), 3, "", recent)
-            if ToInt(it.plays, 1) > 1 then repeated.Push(it)
+            if ToInt(it.plays, 1) > 1 and ToInt(it.heardAt, 0) >= cutoff then repeated.Push(it)
         end for
         MuS_Cards(root, L("En repetición"), repeated)
         if m.curated <> invalid
@@ -444,7 +466,11 @@ function MuS_Content(page as object) as object
                 if s.t = L("Tus mezclas diarias") then mixes.Append(s.items)
             end for
             MuS_Cards(root, L("Tus mezclas diarias"), mixes)
+            for each row in m.curated
+                if row.t = L("Favoritos olvidados") then MuS_Cards(root, row.t, row.items)
+            end for
         end if
+        MuS_Cards(root, L("Tus listas de reproducción"), MuS_LocalCards())
         if m.homeLists <> invalid then MuS_Cards(root, L("De tu cuenta"), m.homeLists)
         for each s in m.home.shelves
             MuS_Cards(root, s.t, s.items)
@@ -717,6 +743,7 @@ sub MuS_Bar()
             end if
         end if
     else if page.kind = "library"
+        list.Push({ id: "newLocal", icon: "", t: L("Nueva lista de reproducción") })
         list.Push({ id: "history", icon: "", t: L("Historial") })
         if m.accountKey = ""
             list.Push({ id: "signin", icon: "ic_profile", t: L("Iniciar sesión") })
@@ -740,6 +767,7 @@ sub MuS_Bar()
             list.Push({ id: "t:" + f[0], icon: "", t: f[1], on: page.tab = f[0] })
         end for
     else
+        if page.kind = "local" then list.Push({ id: "editLocal", icon: "", t: L("Ajustes") })
         if page.kind = "history" or page.id = "VLLM"
             list.Push({ id: "sort", icon: "", t: MuS_SortLabel(page) })
             list.Push({ id: "filter", icon: "ic_search", t: L("Buscar en esta lista") })
@@ -851,7 +879,7 @@ function MuS_VisibleSongs(page as object) as object
 end function
 
 function MuS_Playable(page as object) as object
-    if page.kind = "library" or page.kind = "history" or page.id = "VLLM" then return MuS_VisibleSongs(page)
+    if page.kind = "local" or page.kind = "library" or page.kind = "history" or page.id = "VLLM" then return MuS_VisibleSongs(page)
     if page.kind = "album" or page.kind = "playlist" or page.kind = "library" then return Mu_SongsOf(page.items)
     for each s in page.shelves
         if s.items[0].kind = "song" then return Mu_SongsOf(s.items)
@@ -880,7 +908,7 @@ sub MuS_PlayPage(index as integer, shuffle = false as boolean)
         m.top.event = { action: "play", songs: MuS_Playable(page), index: index, shuffle: shuffle, more: more, account: req }
     else
         e = { action: "play", songs: MuS_Playable(page), index: index, shuffle: shuffle, more: more }
-        if page.kind <> "history" then e.from = MuS_AsItem(page)
+        if page.kind <> "history" and page.kind <> "local" then e.from = MuS_AsItem(page)
         m.top.event = e
     end if
 end sub
@@ -907,7 +935,7 @@ sub MuS_Open(it as object)
     end if
     list = MuS_Playable(page)
     index = Nu_IndexOf(list, it.id)
-    if (page.kind = "album" or page.kind = "playlist" or page.kind = "artist" or page.kind = "library" or page.kind = "history") and index >= 0
+    if (page.kind = "album" or page.kind = "playlist" or page.kind = "artist" or page.kind = "library" or page.kind = "history" or page.kind = "local") and index >= 0
         MuS_PlayPage(index)
     else
         MuS_PlaySong(it)
@@ -927,6 +955,10 @@ sub MuS_Pressed()
             it = album
         end if
         MuS_Open(it)
+    else if id = "newLocal"
+        m.top.event = { action: "newLocal" }
+    else if id = "editLocal"
+        m.top.event = { action: "options", item: MuS_AsItem(page) }
     else if id = "history"
         MuS_Push({ kind: "history", id: "", head: { t: L("Historial"), p: "", a: "", n: "" } })
     else if id = "sort"
@@ -1243,3 +1275,13 @@ sub MuS_Leave()
     MuS_Top()
     MuS_PaintBar()
 end sub
+
+function MuS_LocalCards() as object
+    out = []
+    for each list in MuSt_List("Playlists")
+        it = Mu_Item("local", list.id, list.t)
+        if list.songs.Count() > 0 then it.p = Nu_Thumb(list.songs[0].id)
+        out.Push(it)
+    end for
+    return out
+end function

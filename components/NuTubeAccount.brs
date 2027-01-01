@@ -570,3 +570,43 @@ function Nu_Versions(text as string, top as integer, light as boolean) as object
     end for
     return { text: "#EXTM3U" + Chr(10) + first.Join(Chr(10)) + Chr(10) + out.Join(Chr(10)) + Chr(10), count: count }
 end function
+
+function Nu_TabOrder(saved as dynamic, hidden as dynamic, includeHidden = false as boolean) as object
+    base = [{ id: "home", t: L("Inicio") }, { id: "subscriptions", t: L("Suscripciones") }, { id: "history", t: L("Historial") }, { id: "playlists", t: L("Listas") }]
+    base.Append(Nu_Topics())
+    if type(saved) <> "roArray" then saved = []
+    if type(hidden) <> "roArray" then hidden = []
+    labels = {}
+    for each entry in base
+        labels[entry.id] = entry
+    end for
+    omit = {}
+    for each id in hidden
+        if IsStr(id) and id <> "home" then omit[id] = true
+    end for
+    out = []
+    for each id in saved
+        if IsStr(id) and labels.DoesExist(id)
+            if includeHidden or not omit.DoesExist(id) then out.Push(labels[id])
+            labels.Delete(id)
+        end if
+    end for
+    for each entry in base
+        if labels.DoesExist(entry.id) and (includeHidden or not omit.DoesExist(entry.id)) then out.Push(entry)
+    end for
+    return out
+end function
+
+function Nu_VisibleTab(id as string, prefs as object) as string
+    for each entry in Nu_TabOrder(prefs.tabOrder, prefs.hiddenTabs)
+        if entry.id = id then return id
+    end for
+    return "home"
+end function
+
+function Nu_PosterColumns(value as dynamic, rail as boolean) as integer
+    n = ToInt(value, 5)
+    if n < 3 or n > 5 then n = 5
+    if rail then n = n - 1
+    return n
+end function

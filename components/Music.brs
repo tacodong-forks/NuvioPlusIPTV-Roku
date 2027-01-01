@@ -330,13 +330,15 @@ end function
 
 ' The list with only a song's sound, from the list with everything. The good
 ' sound comes as group 234 and the poor one as 233.
-function Mu_Sound(text as string) as string
+function Mu_Sound(text as string, quality = "high" as string) as string
     best = ""
     top = -1
     for each line in text.Replace(Chr(13), "").Split(Chr(10))
         if Left(line, 13) = "#EXT-X-MEDIA:" and Instr(1, line, "TYPE=AUDIO") > 0
             score = 0
-            if Nu_Attr(line, "GROUP-ID") = "234" then score = 100
+            group = Nu_Attr(line, "GROUP-ID")
+            if group = "234" then score = 100
+            if quality = "low" and group = "233" then score = 200
             score = score - Nu_SoundRank(line)
             url = Nu_Attr(line, "URI")
             if url <> "" and (best = "" or score > top)

@@ -7,11 +7,12 @@ function Nu_Agent() as string
 end function
 
 ' The request body. Written out by hand because YouTube's names are case sensitive.
-function Nu_Body(fields as string, client as string, visitor as string) as string
+function Nu_Body(fields as string, client as string, visitor as string, region = "US" as string) as string
     q = Chr(34)
     who = "'clientName':'WEB','clientVersion':'" + Nu_WebVersion() + "','hl':'" + Nu_Lang() + "','gl':'US'"
     if client = "player" then who = "'clientName':'VISIONOS','clientVersion':'1.02','deviceMake':'Apple','deviceModel':'RealityDevice17,1','osName':'visionOS','osVersion':'26.5.23O471','hl':'en','gl':'US'"
     if client = "tv" then who = "'clientName':'TVHTML5','clientVersion':'" + Nu_TvVersion() + "','hl':'" + Nu_Lang() + "','gl':'US'"
+    if client = "web" and Nu_Region(region) <> "" then who = who.Replace("'gl':'US'", "'gl':'" + region + "'")
     if visitor <> "" then who = who + ",'visitorData':'" + visitor + "'"
     return "{" + fields + ("," + "'context':{'client':{" + who + "}}}").Replace("'", q)
 end function
@@ -669,4 +670,75 @@ function Nu_Suggestions(body as string) as object
         if IsStr(q) and q.Trim() <> "" and out.Count() < 8 then out.Push(q.Trim())
     end for
     return out
+end function
+
+function Nu_ShortsQueue(items as object, seed as object) as object
+    out = []
+    seen = {}
+    for each it in items
+        if it.short <> true or seen.DoesExist(it.id) then continue for
+        seen[it.id] = true
+        out.Push(it)
+    end for
+    if not seen.DoesExist(seed.id) then out.Push(seed)
+    return out
+end function
+
+function Nu_MostlyWatched(at as dynamic, total as dynamic) as boolean
+    n = ToInt(total, 0)
+    return n > 0 and ToInt(at, 0) >= n * 0.9
+end function
+
+function Nu_Region(text as string) as string
+    code = UCase(text.Trim())
+    if CreateObject("roRegex", "^[A-Z]{2}$", "").IsMatch(code) then return code
+    return ""
+end function
+
+function Nu_Keyword(raw as string) as string
+    return LCase(Left(raw.Trim(), 60))
+end function
+
+function Nu_KeywordBlocked(it as object, words as dynamic) as boolean
+    if it.kind <> "video" or type(words) <> "roArray" then return false
+    text = LCase(Str_Of(it.t) + " " + Str_Of(it.c))
+    for each raw in words
+        word = Nu_Keyword(Str_Of(raw))
+        if word <> "" and Instr(1, text, word) > 0 then return true
+    end for
+    return false
+end function
+
+function Nu_CanPreview(it as dynamic) as boolean
+    if not Nu_Obj(it) then return false
+    return it.kind = "video" and Str_Of(it.id) <> "" and it.live <> true and it.short <> true
+end function
+
+function Nu_Branding(id as string, data as dynamic) as object
+    out = { title: "", thumb: "" }
+    if not Nu_Obj(data) or not Nu_BrandingId(id) then return out
+    if type(data.titles) = "roArray"
+        for each entry in data.titles
+            if Nu_Obj(entry) and entry.original <> true and Str_Of(entry.title).Trim() <> ""
+                out.title = Left(entry.title.Replace(">", "").Trim(), 180)
+                exit for
+            end if
+        end for
+    end if
+    if type(data.thumbnails) = "roArray"
+        num = CreateObject("roRegex", "^[0-9]+([.][0-9]+)?$", "")
+        for each entry in data.thumbnails
+            if not Nu_Obj(entry) or entry.original = true then continue for
+            stamp = FormatJson(entry.timestamp)
+            if Len(stamp) <= 20 and num.IsMatch(stamp)
+                out.thumb = "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=" + id + "&time=" + stamp
+                exit for
+            end if
+        end for
+    end if
+    return out
+end function
+
+function Nu_BrandingId(id as string) as boolean
+    return CreateObject("roRegex", "^[A-Za-z0-9_-]{11}$", "").IsMatch(id)
 end function

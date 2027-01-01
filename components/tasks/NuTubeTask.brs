@@ -34,6 +34,14 @@ sub execute()
             out = NuT_Chat(p)
         else if p.kind = "newest"
             out = NuT_Newest(p)
+        else if p.kind = "branding"
+            out = Nu_Branding("", invalid)
+            if Nu_BrandingId(Str_Of(p.id))
+                r = NuT_Fetch("https://sponsor.ajay.app/api/branding?videoID=" + p.id, {}, "")
+                if r.code = 200 then out = Nu_Branding(p.id, ParseJson(r.body))
+            end if
+        else if p.kind = "preview"
+            out = NuT_Play({ id: p.id, sound: true })
         else if p.kind = "play"
             out = NuT_Play(p)
         else if p.kind = "h264"
@@ -44,7 +52,7 @@ sub execute()
             out = NuT_Captions(p)
         end if
     catch e
-        if p.kind <> "signin" and p.kind <> "do" and p.kind <> "comments" and p.kind <> "replies" and p.own <> true then Dbg_Log("nutube " + Str_Of(p.kind) + " " + Str_Of(e.message))
+        if p.kind <> "signin" and p.kind <> "do" and p.kind <> "comments" and p.kind <> "replies" and p.kind <> "preview" and p.kind <> "branding" and p.own <> true then Dbg_Log("nutube " + Str_Of(p.kind) + " " + Str_Of(e.message))
         out = { error: L("No se pudo leer la respuesta de YouTube.") }
     end try
     if out = invalid then out = { error: "" }
@@ -67,7 +75,7 @@ sub NuT_Pause()
     m.global.nutubePause = NuT_Now() + 300
 end sub
 
-function NuT_Ask(endpoint as string, fields as string, client as string) as object
+function NuT_Ask(endpoint as string, fields as string, client as string, region = "US" as string) as object
     if m.global.nutubePause > NuT_Now() then return { json: invalid, error: NuT_Busy() }
     visitor = m.global.nutubeVisitor
     headers = { "User-Agent": Nu_Agent(), "Content-Type": "application/json", "X-Youtube-Client-Name": "1", "X-Youtube-Client-Version": Nu_WebVersion() }
@@ -76,7 +84,7 @@ function NuT_Ask(endpoint as string, fields as string, client as string) as obje
         headers["X-Youtube-Client-Version"] = "1.02"
     end if
     if visitor <> "" then headers["X-Goog-Visitor-Id"] = visitor
-    r = NuT_Fetch("https://www.youtube.com/youtubei/v1/" + endpoint + "?prettyPrint=false", headers, Nu_Body(fields, client, visitor))
+    r = NuT_Fetch("https://www.youtube.com/youtubei/v1/" + endpoint + "?prettyPrint=false", headers, Nu_Body(fields, client, visitor, region))
     if r.code = 429
         NuT_Pause()
         return { json: invalid, error: NuT_Busy() }
@@ -310,11 +318,13 @@ end function
 function NuT_Topics(p as object) as object
     shelves = []
     problem = ""
+    region = Nu_Region(Str_Of(p.region))
+    if region = "" then region = Nu_Region(Str_Of(CreateObject("roDeviceInfo").GetCountryCode()))
     for each topic in Nu_Topics()
         if p.tab = "home" or p.tab = topic.id
             fields = Nu_Field("browseId", topic.page)
             if topic.params <> "" then fields = fields + "," + Nu_Field("params", topic.params)
-            r = NuT_Ask("browse", fields, "web")
+            r = NuT_Ask("browse", fields, "web", region)
             if r.error <> "" then problem = r.error
             if p.tab = "home"
                 found = Nu_Shelves(r.json, 2, 12)

@@ -53,5 +53,8 @@
         <BusySpinner id="busy" visible="false" translation="[934,455]" spinInterval="0.9" />
         <Label id="status" translation="[300,520]" width="1320" horizAlign="center" wrap="true" font="font:MediumSystemFont" />
         <NuTubeFind id="find" visible="false" />
+        <Label id="clock" translation="[1690,41]" width="165" height="46" horizAlign="right" font="font:SmallSystemFont" visible="false" />
+        <Timer id="brandingDelay" duration="0.8" />
+        <Timer id="clockTick" duration="15" repeat="true" />
     </children>
 </component>

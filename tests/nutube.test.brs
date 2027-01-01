@@ -1,9 +1,22 @@
 ' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs
 sub Main()
     short = Nu_FromShort({ overlayMetadata: { primaryText: { content: "A vertical video" } }, onTap: { reelWatchEndpoint: { videoId: "demo" } } })
+    if not Nu_MostlyWatched(90, 100) or Nu_MostlyWatched(89, 100) or Nu_MostlyWatched(0, 0) then print "FAIL: watched threshold": stop
+    if Nu_Region(" ca ") <> "CA" or Nu_Region("USA") <> "" then print "FAIL: country code": stop
+    shorts = Nu_ShortsQueue([{ id: "regular" }, short, short], { id: "target", short: true })
+    if shorts.Count() <> 2 or shorts[1].id <> "target" then print "FAIL: Shorts queue": stop
     if short = invalid or short.short <> true or short.id <> "demo" then print "FAIL: Shorts metadata": stop
 
     ok = true
+    brand = Nu_Branding("valid_ID123", { titles: [{ original: true, title: "Original" }, { title: ">Community title" }], thumbnails: [{ original: true, timestamp: 0 }, { timestamp: 12 }] })
+    ok = Check("DeArrow parses community entries only", brand.title + " " + brand.thumb, "Community title https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=valid_ID123&time=12") and ok
+    ok = Check("DeArrow rejects non-IDs and invalid thumbnail timestamps", Nu_Branding("extra&field", { titles: [{ title: "No" }] }).title + Nu_Branding("valid_ID123", { thumbnails: [{ timestamp: "12&x=x" }] }).thumb, "") and ok
+    ok = Check("previews are for non-live landscape videos", Nu_CanPreview({ kind: "video", id: "clip" }) and not Nu_CanPreview(short) and not Nu_CanPreview({ kind: "video", id: "clip", live: true }) and not Nu_CanPreview({ kind: "channel", id: "clip" }), true) and ok
+    clip = { kind: "video", t: "Quiet evening", c: "Radio One" }
+    ok = Check("keyword filters video title or channel", Nu_KeywordBlocked(clip, [" RADIO "]) and Nu_KeywordBlocked(clip, ["quiet"]) and not Nu_KeywordBlocked(clip, ["news", " "]) and not Nu_KeywordBlocked({ kind: "channel", t: "Radio" }, ["radio"]), true) and ok
+    order = Nu_TabOrder(["music", "bogus", "music", "news"], ["news", "home"])
+    ok = Check("tab order, hidden tabs and Home fallback", order[0].id + order[1].id + Nu_VisibleTab("news", { hiddenTabs: ["news"] }), "musichomehome") and ok
+    ok = Check("columns versus rail", Nu_PosterColumns(4, false).ToStr() + Nu_PosterColumns(3, true).ToStr() + Nu_PosterColumns(9, false).ToStr(), "425") and ok
     ' The better sound for every picture
     q = Chr(34)
     text = "#EXTM3U|#EXT-X-MEDIA:URI='a',TYPE=AUDIO,GROUP-ID='233',NAME='Default'|#EXT-X-MEDIA:URI='b',TYPE=AUDIO,GROUP-ID='234',NAME='Default'|#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS='avc1.4D4015,mp4a.40.5',RESOLUTION=426x240,AUDIO='233'|low".Replace("'", q).Replace("|", Chr(10))

@@ -276,6 +276,10 @@ sub St_ForgetNutube(pid as string)
     end for
     St_WriteFile("nutubeHistory_" + pid, [])
     St_Remove("musicPrefs_" + pid)
+    St_Remove("musicHistoryV2_" + pid)
+    St_Remove("musicPlaylists_" + pid)
+    St_Remove("keep_musicRecent_" + pid)
+    St_WriteFile("musicHistoryFull_" + pid, [])
     for each part in ["Queue", "Recent", "Searches"]
         St_WriteFile("music" + part + "_" + pid, [])
     end for
@@ -1262,6 +1266,10 @@ sub St_MemoSet(key as string, value as dynamic)
 end sub
 
 function St_ReadFile(name as string) as dynamic
+    if Left(name, 17) = "musicHistoryFull_"
+        current = St_HistorySlot(name)
+        return current.items
+    end if
     ver = St_Ver(St_VerField(name))
     if ver >= 0
         if m.stCache = invalid then m.stCache = {}
@@ -1297,9 +1305,50 @@ function St_ReadFile(name as string) as dynamic
 end function
 
 sub St_WriteFile(name as string, value as dynamic)
+    if Left(name, 17) = "musicHistoryFull_"
+        St_WriteHistory(name, value)
+        return
+    end if
     pt = CreateObject("roTimespan")
     St_WriteFileRun(name, value)
     Perf_Log("write " + name, pt)
+end sub
+
+' Alternate slots so an incomplete write cannot overwrite the current history.
+function St_HistorySlot(name as string) as object
+    best = { seq: 0, path: "", items: invalid }
+    for each path in St_HistoryPaths(name)
+        text = ReadAsciiFile(path)
+        if text = "" then continue for
+        data = ParseJson(text)
+        if type(data) <> "roAssociativeArray" or type(data.items) <> "roArray" then continue for
+        if ToInt(data.seq, 0) > best.seq then best = { seq: data.seq, path: path, items: data.items }
+    end for
+    return best
+end function
+
+function St_HistoryPaths(name as string) as object
+    paths = St_FilePaths(name)
+    paths.Append(St_FilePaths(name + "_alt"))
+    return paths
+end function
+
+sub St_WriteHistory(name as string, value as object)
+    old = St_HistorySlot(name)
+    text = FormatJson({ seq: old.seq + 1, items: value })
+    ' Stay on cachefs where possible, with tmp as a fallback.
+    paths = St_HistoryPaths(name)
+    for each i in [0, 2, 1, 3]
+        path = paths[i]
+        if path = old.path then continue for
+        if WriteAsciiFile(path, text) and ReadAsciiFile(path) = text
+            for each other in paths
+                if path <> other and ReadAsciiFile(other) <> "" then DeleteFile(other)
+            end for
+            St_Bump(name)
+            return
+        end if
+    end for
 end sub
 
 sub St_WriteFileRun(name as string, value as dynamic)
@@ -1317,7 +1366,7 @@ sub St_WriteFileRun(name as string, value as dynamic)
             fs.Delete(path)
         end if
     end for
-    St_KeepWrite(name, value)
+    if Left(name, 12) <> "musicRecent_" then St_KeepWrite(name, value)
     if done then St_FileIndexSet(name, saved)
     St_Bump(name)
 end sub
@@ -1329,7 +1378,7 @@ function St_KeepMax(name as string) as integer
     if Left(name, 6) = "links_" then return 4000
     if Left(name, 7) = "tracks_" then return 2500
     if Left(name, 9) = "subdelay_" then return 1200
-    if Left(name, 12) = "musicRecent_" then return 1800
+    if Left(name, 12) = "musicRecent_" then return 1800 ' Read old versions only
     return 0
 end function
 
