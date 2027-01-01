@@ -43,6 +43,7 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
         name: name
         desc: desc
         addon: addon.name
+        sourceType: Str_Of(addon.sourceType)
         logo: addon.logo
         order: addon.order
         binge: binge
@@ -438,14 +439,14 @@ function Autoplay_Pick(streams as object, opts as object) as integer
     file = LCase(Str_Of(opts.file))
     if file <> ""
         for i = 0 to streams.Count() - 1
-            if LCase(Str_Of(streams[i].filename)) = file then return i
+            if LCase(Str_Of(streams[i].filename)) = file and (opts.explicitScope <> true or Auto_Allowed(streams[i], opts)) then return i
         end for
     end if
     safe = Bool_Of(St_Pref("rokuSafe"), true)
     binge = Str_Of(opts.binge)
     if binge <> ""
         for i = 0 to streams.Count() - 1
-            if streams[i].binge = binge and not (safe and Stream_Unplayable(streams[i])) then return i
+            if streams[i].binge = binge and not (safe and Stream_Unplayable(streams[i])) and (opts.explicitScope <> true or Auto_Allowed(streams[i], opts)) then return i
         end for
         if opts.noFallback = true then return -1
     end if
@@ -460,9 +461,10 @@ function Autoplay_Pick(streams as object, opts as object) as integer
     end if
     candidates = []
     for i = 0 to streams.Count() - 1
-        if allowed.Count() = 0 or allowed.DoesExist(streams[i].addon) then candidates.Push(i)
+        if Auto_ProviderAllowed(streams[i], Str_Of(opts.scope), allowed, opts.explicitScope = true) then candidates.Push(i)
     end for
     if candidates.Count() = 0 then return -1
+    if mode = "ranked" then return Rank_Indices(streams, candidates)[0]
     candidates = Autoplay_Prefer(streams, candidates)
     if candidates.Count() = 0 then return -1
     if mode = "first" then return candidates[0]

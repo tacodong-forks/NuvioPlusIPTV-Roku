@@ -19,6 +19,7 @@
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mdb.brs" />
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
+    <script type="text/brightscript" uri="pkg:/components/DirectRank.brs" />
     <script type="text/brightscript" uri="pkg:/components/Track.brs" />
     <script type="text/brightscript" uri="pkg:/components/CollectionSearchData.brs" />
     <script type="text/brightscript" uri="pkg:/components/CollectionSearchTask.brs" />

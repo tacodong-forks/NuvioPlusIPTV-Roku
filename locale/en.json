@@ -2097,5 +2097,10 @@
  "Popularidad": "Popularity",
  "Mejor valoradas": "Top rated",
  "Más votadas": "Most voted",
- "Recientes": "Recent"
+ "Recientes": "Recent",
+ "Mejor calidad": "Best quality",
+ "Todas las fuentes": "All sources",
+ "Solo addons instalados": "Installed add-ons only",
+ "Fuentes de reproducción automática": "Autoplay sources",
+ "Mejor calidad primero": "Best quality first"
 }

@@ -871,11 +871,15 @@ function autoplayOptions() as object
         binge = ""
     end if
     timeout = ToInt(St_Pref("autoplayTimeout"), 3)
+    scope = Str_Of(St_Pref("autoplayLocalScope"))
+    explicit = scope <> ""
+    if not explicit then scope = Str_Of(St_Pref("autoplayScope"))
     return {
         mode: mode
         file: Str_Of(m.ctx.partyFile)
         regex: Str_Of(St_Pref("autoplayRegex"))
-        scope: Str_Of(St_Pref("autoplayScope"))
+        scope: scope
+        explicitScope: explicit
         addons: St_Pref("autoplayAddons")
         binge: binge
         noFallback: binge <> "" and m.ctx.nextAuto and not Bool_Of(St_Pref("bingeFallback"), true)
@@ -892,6 +896,7 @@ function reusableLink() as dynamic
     saved = St_Link("v:" + m.ctx.videoId, hours * 3600)
     if saved = invalid or type(saved.stream) <> "roAssociativeArray" then return invalid
     if Str_Of(saved.stream.url) = "" then return invalid
+    if Str_Of(St_Pref("autoplayLocalScope")) <> "" and not Auto_Allowed(saved.stream, autoplayOptions()) then return invalid
     return saved.stream
 end function
 
@@ -956,6 +961,27 @@ sub syncStreams()
     end if
     m.ctx.autoStreams = m.ctx.streams
     if St_Pref("sourceSort") = "quality" then m.ctx.streams = Streams_QualityOrder(m.ctx.streams)
+    if St_Pref("sourceSort") = "ranked"
+        ranked = Rank_Streams(m.ctx.streams)
+        if Str_Of(m.ctx.playingUrl) = ""
+            m.ctx.streams = ranked
+            m.ctx.autoStreams = ranked
+        else
+            ' Keep the active link addressable by the source switcher.
+            for each stream in m.ctx.streams
+                if stream.url = m.ctx.playingUrl
+                    found = false
+                    for each visible in ranked
+                        if visible.url = stream.url then found = true
+                    end for
+                    if not found then ranked.Push(stream)
+                    exit for
+                end if
+            end for
+            m.ctx.streams = ranked
+            m.ctx.autoStreams = ranked
+        end if
+    end if
     playing = Str_Of(m.ctx.playingUrl)
     if playing <> ""
         for i = 0 to m.ctx.streams.Count() - 1
@@ -2544,6 +2570,13 @@ function Failover_Pick(streams as object, tried as object) as integer
     opts = m.ctx.auto
     if type(opts) <> "roAssociativeArray" then opts = {}
     pick = -1
+    if opts.explicitScope = true or opts.mode = "ranked"
+        retry = { mode: opts.mode, regex: opts.regex, addons: opts.addons, scope: opts.scope, explicitScope: opts.explicitScope }
+        if retry.mode = "manual" or retry.mode = "" then retry.mode = "first"
+        pick = Autoplay_Pick(pool, retry)
+        if pick < 0 then return -1
+        return map[pick]
+    end if
     if Str_Of(opts.mode) = "regex" then pick = Autoplay_Pick(pool, { mode: "regex", regex: opts.regex, addons: opts.addons, scope: "", file: "", binge: "" })
     if Str_Of(opts.mode) = "quality" then pick = Autoplay_Pick(pool, { mode: "quality", addons: opts.addons, scope: opts.scope })
     if pick < 0 and (opts.mode = "regex" or opts.mode = "quality") then return -1

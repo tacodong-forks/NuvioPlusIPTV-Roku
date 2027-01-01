@@ -42,6 +42,13 @@ sub onSheetChosen()
     m.sheet.visible = false
     m.sheet.setFocus(false)
     m.sheetHandler = ""
+    if handler = "autoScope"
+        if choice = "default" then choice = ""
+        if choice = "" or choice = "all" or choice = "addons" then St_SetPref("autoplayLocalScope", choice)
+        refreshSettings()
+        focusCurrent()
+        return
+    end if
     if Conn_Sheet(handler, choice, data) then return
     if Live_Sheet(handler, choice, data) then return
     if NuTube_Sheet(handler, choice, data) then return

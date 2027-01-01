@@ -14,7 +14,7 @@ sub execute()
             if not Vod_IsRef(Str_Of(vid)) and Addon_Supports(entry.manifest, "stream", kind, vid)
                 logo = ""
                 if type(entry.manifest) = "roAssociativeArray" then logo = Str_Of(entry.manifest.logo)
-                targets.Push({ name: entry.name, logo: logo, order: order })
+                targets.Push({ name: entry.name, logo: logo, order: order, sourceType: "addon" })
                 urls.Push(Addon_ResourceUrl(entry.base, "stream", kind, vid))
                 exit for
             end if
