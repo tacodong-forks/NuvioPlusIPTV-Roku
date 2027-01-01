@@ -21,6 +21,11 @@ sub Shuffle_Open()
     all = Shuffle_Pool(m.ctx.seasons, Shuffle_Today(), {}, m.ctx.metaId, false, "")
     unseen = Shuffle_Pool(m.ctx.seasons, Shuffle_Today(), St_Watched(), m.ctx.metaId, true, "")
     items = []
+    shuffleState = Shuffle_Run()
+    if shuffleState <> invalid
+        if Str_Of(shuffleState.video) <> "" then items.Push({ id: "resume", label: L("Continuar") })
+        items.Push({ id: "off", label: L("Desactivar") + " · " + L("Aleatorio") })
+    end if
     if all.Count() > 0 then items.Push({ id: "all", label: L("Todos los episodios") })
     if unseen.Count() > 0 then items.Push({ id: "unseen", label: L("Episodios no vistos") })
     items.Push({ id: "close", label: L("Cerrar") })
@@ -59,6 +64,16 @@ function Shuffle_Choose(handler as string, choice as string, data as dynamic) as
     if handler <> "shufflePool" and handler <> "shufflePreview" then return false
     if not m.detailsOpen or m.ctx = invalid then return true
     if handler = "shufflePool" and data = m.ctx.metaId
+        shuffleState = Shuffle_Run()
+        if choice = "off" and shuffleState <> invalid
+            St_Set(Shuffle_Key(), {})
+            m.ctx.shuffleNext = invalid
+            Shuffle_Open()
+            return true
+        else if choice = "resume" and shuffleState <> invalid
+            pickEpisodeById(shuffleState.video)
+            return true
+        end if
         if choice = "all" or choice = "unseen"
             Shuffle_Preview(choice, "")
             return true
@@ -71,6 +86,8 @@ function Shuffle_Choose(handler as string, choice as string, data as dynamic) as
             Shuffle_Preview(data.mode, data.video)
             return true
         else if choice = "play" or choice = "restart" or choice = "manual"
+            St_Set(Shuffle_Key(), { "titleId": m.ctx.metaId, "mode": data.mode, "video": data.video })
+            m.ctx.shuffleNext = invalid
             m.ctx.fromStart = choice = "restart"
             m.ctx.forceManual = choice = "manual"
             pickEpisodeById(data.video)
@@ -177,4 +194,41 @@ sub EpisodeComments_List(data as object)
     end if
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: L("Comentarios"), subtitle: subtitle, items: items, side: true }, "episodeComments", data)
+end sub
+
+function Shuffle_Key() as string
+    return "shuffle_" + St_ActiveProfile().id
+end function
+
+function Shuffle_Run() as dynamic
+    shuffleState = St_Get(Shuffle_Key(), invalid)
+    if type(shuffleState) <> "roAssociativeArray" or shuffleState.titleId <> m.ctx.metaId then return invalid
+    return shuffleState
+end function
+
+function Shuffle_Active() as boolean
+    shuffleState = Shuffle_Run()
+    return shuffleState <> invalid and (shuffleState.video = m.ctx.videoId or m.ctx.shuffleFinished = m.ctx.videoId)
+end function
+
+function Shuffle_Next() as dynamic
+    shuffleState = Shuffle_Run()
+    if shuffleState = invalid or not Shuffle_Active() then return invalid
+    cached = m.ctx.shuffleNext
+    if cached <> invalid and cached.fromVideo = m.ctx.videoId then return cached.pick
+    pool = Shuffle_Pool(m.ctx.seasons, Shuffle_Today(), St_Watched(), m.ctx.metaId, shuffleState.mode = "unseen", m.ctx.videoId)
+    pick = invalid
+    if pool.Count() > 0 then pick = pool[Rnd(pool.Count()) - 1]
+    m.ctx.shuffleNext = { fromVideo: m.ctx.videoId, pick: pick }
+    return pick
+end function
+
+sub Shuffle_Finished()
+    if not Shuffle_Active() then return
+    m.ctx.shuffleFinished = m.ctx.videoId
+    shuffleState = Shuffle_Run()
+    nxt = Shuffle_Next()
+    shuffleState.video = ""
+    if nxt <> invalid then shuffleState.video = nxt.video.id
+    St_Set(Shuffle_Key(), shuffleState)
 end sub

@@ -639,6 +639,7 @@ sub pickEpisodeVideo(season as object, v as object)
 end sub
 
 function nextEpisode() as dynamic
+    if Shuffle_Active() then return Shuffle_Next()
     found = false
     if type(m.ctx.seasons) <> "roArray" then return invalid
     for each season in m.ctx.seasons
@@ -659,6 +660,8 @@ sub setVideo(primary as string, ids as object)
         all.Push(id)
     end for
     m.ctx.videoId = primary
+    m.ctx.shuffleFinished = ""
+    m.ctx.shuffleNext = invalid
     m.ctx.videoIds = Addon_UniqueIds(all)
 end sub
 
@@ -1747,6 +1750,7 @@ sub Player_Event()
     else if kind = "finished"
         St_RemoveProgress(m.ctx.metaId)
         Watched_Finish()
+        Shuffle_Finished()
         NextUp_Save()
         scrobble("stop")
         m.scrobbleState = ""
@@ -1938,6 +1942,11 @@ sub Next_Prefetch()
 end sub
 
 sub playNext(nxt as object)
+    if Shuffle_Active()
+        shuffleState = Shuffle_Run()
+        shuffleState.video = nxt.video.id
+        St_Set(Shuffle_Key(), shuffleState)
+    end if
     m.ctx.bingePrefer = ""
     if m.ctx.playingStream <> invalid then m.ctx.bingePrefer = Str_Of(m.ctx.playingStream.binge)
     m.ctx.nextAuto = true
@@ -2063,6 +2072,7 @@ end sub
 
 function NextUp_Pick() as dynamic
     nxt = nextEpisode()
+    if Shuffle_Active() then return nxt
     if not Bool_Of(St_Pref("cwFurthest"), true) then return nxt
     bs = ToInt(m.ctx.epSeason, -1)
     be = ToInt(m.ctx.epEpisode, -1)
