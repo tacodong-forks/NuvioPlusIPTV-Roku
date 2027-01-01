@@ -1,6 +1,18 @@
-' uses: components/Util.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/KeyIndex.brs components/views/LivePlaylists.brs components/views/LiveGroups.brs
+' uses: components/Util.brs components/LiveAccess.brs components/Iptv.brs components/Catch.brs components/CatchData.brs components/KeyIndex.brs components/views/LivePlaylists.brs components/views/LiveGroups.brs
 function L(t as string) as string
     return t
+end function
+
+function Iptv_Store(name as string) as object
+    return {}
+end function
+
+function Iptv_Prefs() as object
+    return {}
+end function
+
+function Order_Apply(list as object, runs as dynamic) as object
+    return list
 end function
 
 sub Order_Stop()
@@ -27,6 +39,15 @@ function Chan(lst as string, id as string, guide as string, grp as string) as ob
 end function
 
 sub Main()
+    one = Chan("A", "one", "", "US: News")
+    two = Chan("A", "two", "", "US: News")
+    three = Chan("A", "three", "", "UK: News")
+    one.n = "US: News One HD"
+    two.n = "US: News One FHD"
+    three.n = "UK: News One HD"
+    inferred = Iptv_Merge([one, two, three], true)
+    if inferred.Count() <> 3 or one.a.Count() <> 2 or two.a.Count() <> 2 or three.a.Count() <> 1 then stop
+
     pack = Iptv_Pack({ ok: true, errors: [], channels: Iptv_Merge([Chan("A", "1", "cnn", "News"), Chan("A", "2", "cnn", "News"), Chan("A", "3", "", "Kids"), Chan("B", "1", "CNN", "News"), Chan("B", "2", "fox", "Sports")]) })
     ' The copy inside A is a backup. B keeps its own, and each has the other's as backup.
     if pack.count <> 4 or pack.lists.Count() <> 2 then stop
@@ -47,6 +68,8 @@ sub Main()
     m.gLists = pack.lists
     m.plist = ""
     m.plShut = {}
+    m.prefs = {}
+    m.unlocked = {}
     m.plNames = { A: "First", B: "Second" }
     m.hidden = {}
     m.hiddenGroups = {}
@@ -80,6 +103,17 @@ sub Main()
     m.plShut = {}
     Live_BuildGroups()
     if Ids() <> "search fav recent all list:First Kids list:Second Sports" or m.groups[3].count <> 2 then stop
+
+    ' Hiding a group in one playlist leaves the other's alone, and a PIN locks adult groups.
+    m.hiddenGroups = {}
+    m.hiddenGroups[LiveAccess_Key("A", "News")] = true
+    Live_BuildGroups()
+    if Ids() <> "search fav recent all list:First Kids list:Second News Sports" then stop
+    if Groups_GroupAllowed("A", "News") or not Groups_GroupAllowed("B", "News") then stop
+    if not Groups_GroupAllowed("A", "XXX") then stop
+    m.prefs = { pin: "1234" }
+    Live_BuildGroups()
+    if Groups_GroupAllowed("A", "XXX") or not Groups_GroupAllowed("A", "Adult Swim") then stop
     print "ALL PASSED"
 end sub
 

@@ -149,6 +149,8 @@ sub onInfo()
     info = m.top.info
     m.exInfo = info
     if info = invalid then return
+    m.optCaptionRestore = false
+    m.optPause = false
     m.audioApplied = false
     m.subsApplied = false
     m.subsMatchedPref = false
@@ -180,8 +182,8 @@ sub onInfo()
     m.started = false
     m.loadPct.text = ""
     m.bufPct = -1
-    m.loadScreen.visible = true
-    m.loadSpin.control = "start"
+    m.loadScreen.visible = Bool_Of(info.loadOverlay, true)
+    if m.loadScreen.visible then m.loadSpin.control = "start" else m.loadSpin.control = "stop"
     paintLoadText()
     logo = Str_Of(info.logo)
     m.logo.visible = false
@@ -218,7 +220,7 @@ end sub
 
 sub onBufTimer()
     m.global.setField("uiAct", "PlayerScreen.onBufTimer")
-    if m.video.state <> "buffering" or not m.started or m.postBox.visible then return
+    if m.video.state <> "buffering" or not m.started or m.postBox.visible or not Bool_Of(Ex_Info("loadOverlay", true), true) then return
     m.bufPct = -1
     paintLoadText()
     m.loadScreen.visible = true
@@ -424,6 +426,11 @@ sub buildButtons(isSeries as boolean)
     if isSeries
         defs.Push({ id: "next", icon: "pkg:/images/ic_next.png", hint: L("Siguiente episodio") })
         defs.Push({ id: "episodes", icon: "pkg:/images/ic_episodes.png", hint: L("Episodios") })
+    end if
+    if m.top.speedAvailable or Bool_Of(m.top.info.replay, false)
+        hint = L("Velocidad de reproducción")
+        if Bool_Of(m.top.info.replay, false) then hint = L("Opciones de video")
+        defs.Push({ id: "playOptions", icon: "pkg:/images/ic_settings.png", hint: hint })
     end if
     defs.Push({ id: "sleep", icon: "pkg:/images/ic_sleep.png", hint: L("Temporizador de apagado") })
     if m.top.partyEnabled then defs.Push({ id: "party", icon: "pkg:/images/ic_party.png", hint: "Watch Party" })
@@ -1072,6 +1079,7 @@ sub onState_Run()
         end if
     end if
     if state = "playing"
+        Opt_OnPlaying()
         Subs_Again()
         m.pauseScreen.visible = false
         m.pauseTimer.control = "stop"
@@ -1183,6 +1191,8 @@ sub activate(id as string)
         openSources()
     else if id = "screen"
         openScreen()
+    else if id = "playOptions"
+        Opt_Open()
     else if id = "next"
         m.top.event = { type: "next" }
     else if id = "episodes"
@@ -1204,6 +1214,11 @@ sub openPanel(kind as string, title as string, items as object, values as object
     if kind = "sources" then width = 1400
     if kind = "subSyncCue" then width = 1280
     cfg = { title: title, subtitle: subtitle, items: items, focus: focus, style: "cards", width: width, leftAction: leftAction, compact: compact, previewBottom: compact }
+    if kind = "playOptions" or kind = "subStyleReset"
+        cfg.side = true
+        cfg.style = ""
+        cfg.width = 720
+    end if
     if panelY >= 0 then cfg.y = panelY
     m.panel.config = cfg
     m.panel.visible = true
@@ -1222,14 +1237,20 @@ end sub
 
 sub onPanelClosed()
     m.global.setField("uiAct", "PlayerScreen.onPanelClosed")
-    if m.panel.visible then closePanel()
+    if m.panel.visible and m.panelKind = "subStyleReset"
+        Opt_EndStyleReset(false)
+    else if m.panel.visible
+        closePanel()
+    end if
 end sub
 
 sub onPanelChosen()
     m.global.setField("uiAct", "PlayerScreen.onPanelChosen")
     choiceStr = Str_Of(m.panel.chosen)
     if choiceStr = "__back__"
-        if m.panelKind = "subSyncCue"
+        if m.panelKind = "subStyleReset"
+            Opt_EndStyleReset(false)
+        else if m.panelKind = "subSyncCue"
             m.panel.visible = false
             m.panel.setFocus(false)
             m.top.setFocus(true)
@@ -1279,6 +1300,10 @@ sub onRails()
     else if ev.type = "timing"
         Rails_Close(false)
         Ex_SubSyncOpen()
+    else if ev.type = "styleReset"
+        m.resetStyleLang = Str_Of(ev.lang)
+        Rails_Close(false)
+        openPanel("subStyleReset", L("Restablecer el estilo de subtítulos"), [{ id: "0", label: L("Cancelar") }, { id: "1", label: L("Restablecer") }], ["cancel", "reset"], 0)
     else if ev.type = "style"
         Ex_SetSubStyleProp(ev.key, ev.value)
     else if ev.type = "off"
@@ -1455,7 +1480,14 @@ sub choosePanel(index as integer)
     if not m.panel.visible then return
     if index < 0 or index >= m.panelValues.Count() then return
     value = m.panelValues[index]
-    if m.panelKind = "subSyncCue"
+    if m.panelKind = "subStyleReset"
+        Opt_EndStyleReset(value = "reset")
+        return
+    else if m.panelKind = "playOptions"
+        closePanel()
+        Opt_Choose(value)
+        return
+    else if m.panelKind = "subSyncCue"
         if Left(value, 4) = "cue:"
             cueIdx = ToInt(Mid(value, 5), -1)
             if cueIdx >= 0 and cueIdx < m.cues.Count()

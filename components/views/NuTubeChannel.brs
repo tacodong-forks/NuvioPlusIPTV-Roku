@@ -1,6 +1,6 @@
 ' One line of the channel list beside Subscriptions: 284 x 60.
 sub init()
-    for each id in ["back", "round", "face", "name"]
+    for each id in ["back", "round", "face", "name", "allIcon"]
         m[id] = m.top.findNode(id)
     end for
     m.name.font.size = 25
@@ -15,6 +15,7 @@ sub onContent()
     m.face.uri = pic
     x = 24
     if pic <> "" then x = 64
+    m.allIcon.visible = pic = ""
     m.name.translation = [x, 0]
     m.name.width = 266 - x
     Cjk_Text(m.name, Str_Glyphs(item.title, true))
@@ -31,6 +32,10 @@ sub onFocus()
         fill = "0xF5F5F5FF"
         if m.global.hasField("accent") then fill = m.global.accent
     end if
+    wide = m.top.listHasFocus
+    m.name.visible = wide
+    m.back.width = 60
+    if wide then m.back.width = 284
     m.back.visible = on or item.chosen
     m.back.blendColor = fill
     if on
@@ -40,4 +45,5 @@ sub onFocus()
     else
         m.name.color = "0xC8C8D0FF"
     end if
+    m.allIcon.color = m.name.color
 end sub

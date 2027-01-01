@@ -15,23 +15,47 @@
     <script type="text/brightscript" uri="pkg:/components/Store.brs" />
     <script type="text/brightscript" uri="pkg:/components/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
+    <script type="text/brightscript" uri="pkg:/components/DirectRank.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeBuild.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionSearchData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionSearchUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionTv.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionTvData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/HomeTitleVisibility.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/Pages.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseSearch.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SearchSuggestions.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseVod.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseVodPages.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseLibrary.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PersonalLists.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseLibraryData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/Discover.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PersonPage.brs" />
     <script type="text/brightscript" uri="pkg:/components/Playback.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PlaybackOptions.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PlaybackSettings.brs" />
+    <script type="text/brightscript" uri="pkg:/components/EpisodeShuffle.brs" />
     <script type="text/brightscript" uri="pkg:/components/Menus.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileActions.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileAccountUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileParityUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileParityData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileWatchingUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileAccountData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfilePayload.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileCatalogUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileWelcome.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileMenuUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileMenuOrder.brs" />
     <script type="text/brightscript" uri="pkg:/components/Party.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sheet.brs" />
     <script type="text/brightscript" uri="pkg:/components/Auth.brs" />
     <script type="text/brightscript" uri="pkg:/components/Settings.brs" />
+    <script type="text/brightscript" uri="pkg:/components/TrackSettings.brs" />
     <script type="text/brightscript" uri="pkg:/components/Debrid.brs" />
     <script type="text/brightscript" uri="pkg:/components/Servers.brs" />
     <script type="text/brightscript" uri="pkg:/components/Plex.brs" />
@@ -42,16 +66,27 @@
     <script type="text/brightscript" uri="pkg:/components/CloudUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvLists.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LivePlayerMenu.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveOptionsPlus.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveMembership.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveMembershipUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceDraft.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceForm.brs" />
     <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncLeagues.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SetupSyncUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SetupSyncSections.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SetupFavorites.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SetupReceiveUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SetupReceiveStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/Catch.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatchUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrderUi.brs" />
@@ -68,6 +103,7 @@
     <script type="text/brightscript" uri="pkg:/components/SportsMore.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsTables.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsArrange.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGameUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsFix.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsFixUi.brs" />
@@ -79,11 +115,15 @@
     <script type="text/brightscript" uri="pkg:/components/NuTubeStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLocal.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLocalUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicAccountUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/CalendarUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarSelections.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarSelectionUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLangUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveSearchMain.brs" />
@@ -130,6 +170,7 @@
             <Group id="emptyState" visible="false">
                 <Label id="emptyTitle" translation="[160,200]" width="1100" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
                 <Label id="emptyBody" translation="[160,290]" width="1100" wrap="true" maxLines="12" font="font:MediumSystemFont" color="0xC9C9D6FF" />
+                <BrowseBar id="homeRetry" translation="[160,820]" visible="false" />
                 <Poster id="emptyQr" translation="[1380,200]" width="400" height="400" loadDisplayMode="scaleToFit" />
             </Group>
         </Group>
@@ -173,6 +214,7 @@
                 rowFocusAnimationStyle="floatingFocus"
                 vertFocusAnimationStyle="floatingFocus"
                 drawFocusFeedback="false" />
+            <BrowseBar id="searchRetry" translation="[800,550]" visible="false" />
             <Group id="browseSearchKeyboardLayer" visible="false">
                 <Rectangle width="1920" height="1080" color="0x000000CC" />
                 <Group id="keyboardHolder" translation="[148,146]" />
@@ -241,6 +283,7 @@
         <SettingsScreen id="settings" visible="false" />
         <NavRail id="nav" />
         <DetailsScreen id="details" visible="false" />
+        <PersonScreen id="personScreen" visible="false" />
         <ListScreen id="list" visible="false" />
         <StreamsScreen id="streamsScreen" visible="false" />
         <ProfilePicker id="profiles" visible="false" />

@@ -738,21 +738,24 @@ sub Ex_StyleSubs()
     if size = invalid then size = 42
     font = "font:MediumSystemFont"
     if Bool_Of(style.bold, false) then font = "font:MediumBoldSystemFont"
-    for each lbl in [m.subText, m.subShadow]
+    Opt_Outline(Str_Of(style.edge) = "outline")
+    labels = [m.subText, m.subShadow]
+    labels.Append(m.subOutline)
+    for each lbl in labels
         lbl.font = font
         lbl.font.size = size
         lbl.lineSpacing = 4
+        lbl.opacity = Opt_Opacity(style.textOpacity, 100) / 100.0
     end for
     colors = { white: "0xFFFFFFFF", yellow: "0xFFE14DFF", cyan: "0x6FE3FFFF", green: "0x7CFF8AFF", gray: "0xCFCFCFFF" }
     c = colors[Str_Of(style.color)]
     if c = invalid then c = "0xFFFFFFFF"
     m.subText.color = c
-    m.subShadow.visible = Str_Of(style.edge) <> "none"
-    bgs = { none: "0x00000000", soft: "0x00000088", solid: "0x000000E6" }
-    b = bgs[Str_Of(style.bg)]
-    if b = invalid then b = "0x00000000"
-    m.subBg.blendColor = b
-    m.subBg.visible = b <> "0x00000000"
+    m.subShadow.visible = Str_Of(style.edge) <> "none" and Str_Of(style.edge) <> "outline"
+    bgOpacity = Opt_BackOpacity(style)
+    m.subBg.blendColor = "0x000000FF"
+    m.subBg.opacity = bgOpacity / 100.0
+    m.subBg.visible = bgOpacity > 0
     m.subBottom = 1000 - ToInt(style.offset, 0) * 20
     m.subDirty = true
     Ex_NativeCaptionStyle(style)
@@ -795,10 +798,11 @@ end sub
 
 sub Ex_SetSubStyleProp(fieldKey as string, value as dynamic)
     if type(m.subStyleLocal) <> "roAssociativeArray" then m.subStyleLocal = {}
-    mapField = { subSize: "size", subColor: "color", subBg: "bg", subEdge: "edge", subBold: "bold", subOffset: "offset" }
+    mapField = Opt_StyleKeys()
     localKey = Str_Of(mapField[fieldKey])
     if localKey <> ""
         m.subStyleLocal[localKey] = value
+        if fieldKey = "subBg" then m.subStyleLocal.bgOpacity = -1
         Ex_StyleSubs()
         m.top.event = { type: "subStyle", key: fieldKey, value: value }
     end if
@@ -1206,6 +1210,7 @@ sub Ex_Subs(at0 as float)
             m.subText.height = h
             m.subShadow.height = h
             m.subShadow.translation = [163, bottom - h + 3]
+            Opt_OutlineText(displayText, bottom - h, h)
             m.subBg.width = w + 48
             m.subBg.height = h + 20
             m.subBg.translation = [960 - Int((w + 48) / 2), bottom - h - 10]

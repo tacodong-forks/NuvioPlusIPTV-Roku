@@ -57,6 +57,10 @@ function Source_SportsOnly(lst as object) as boolean
     return Bool_Of(lst.sportsonly, false)
 end function
 
+function Source_ImportVod(lst as object) as boolean
+    return not Source_SportsOnly(lst) and Bool_Of(lst.importVod, true)
+end function
+
 function Source_LineupUrl(lst as object) as string
     if not Source_IsXtream(lst) then return ""
     return Str_Of(lst.lineup).Trim()
@@ -66,8 +70,15 @@ end function
 function Source_Sig(lst as object) as string
     out = ""
     if Source_SportsOnly(lst) then out = "|sports"
+    if not Bool_Of(lst.importVod, true) then out = out + "|novod"
     if Str_Of(lst.type) = "addon" then out = out + "|" + Str_Of(lst.addontype) + "|" + Str_Of(lst.addoncat)
+    if lst.guideMatch = false then out = out + "|nomatch"
     if Source_LineupUrl(lst) <> "" then out = out + "|" + Source_LineupUrl(lst)
+    if Str_Of(lst.userAgent) <> "" then out = out + "|agent=" + FormatJson(lst.userAgent)
+    if lst.liveEnabled = false then out = out + "|nolive"
+    if IsBool(lst.builtInGuide) then out = out + "|builtin=" + lst.builtInGuide.ToStr()
+    if Str_Of(lst.streamFormat) <> "" then out = out + "|format=" + lst.streamFormat
+    if ToInt(lst.guideShift, 0) <> 0 then out = out + "|shift=" + Str_Any(lst.guideShift)
     return out
 end function
 
@@ -166,4 +177,21 @@ function Source_CleanUrl(text as string) as string
     if url <> "" and Instr(1, url, "://") = 0 then url = "http://" + url
     if CreateObject("roRegex", "^https?://[^\s/]+\S*$", "i").IsMatch(url) then return url
     return ""
+end function
+
+' Only switch recognized HTTP stream suffixes; leave opaque URLs alone.
+function Source_StreamFormat(url as string, wanted as string) as string
+    if wanted <> "ts" and wanted <> "m3u8" then return url
+    if m.sourceFormatRx = invalid then m.sourceFormatRx = CreateObject("roRegex", "\.(?:m3u8|ts)(?=[?#]|$)", "i")
+    cut = Instr(1, url, "?")
+    hash = Instr(1, url, "#")
+    if hash > 0 and (cut = 0 or hash < cut) then cut = hash
+    if cut > 0 then return m.sourceFormatRx.Replace(Left(url, cut - 1), "." + wanted) + Mid(url, cut)
+    return m.sourceFormatRx.Replace(url, "." + wanted)
+end function
+
+function Source_BuiltIn(lst as object) as boolean
+    if IsBool(lst.builtInGuide) then return lst.builtInGuide
+    if lst.type = "stalker" then return true
+    return Str_Of(lst.epg).Trim() = "" or Bool_Of(lst.epgAdd, false)
 end function

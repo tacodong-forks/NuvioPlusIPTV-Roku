@@ -48,7 +48,7 @@ function Set_SubLangs() as object
 end function
 
 function Set_Toggles() as object
-    return { forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, clock24: true, fullDate: true, seasonPosters: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
+    return { loadOverlay: true, forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, clock24: true, fullDate: true, seasonPosters: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
 end function
 
 function Set_Minutes(v as integer) as string
@@ -237,7 +237,7 @@ function Settings_Model() as object
     if logged
         email = integ.nuvioEmail
         if email = "" then email = L("Sesión iniciada")
-        account.rows.Push(Set_Info("nuvioUser", L("Cuenta de Nuvio"), L("Conectada."), email))
+        account.rows.Push(Set_Row("nuvioUser", L("Cuenta de Nuvio"), L("Conectada."), email))
         lastSync = integ.nuvioLastSync
         if lastSync = "" then lastSync = L("Nunca")
         account.rows.Push(Set_Row("nuvioSync", L("Sincronizar ahora"), L("Vuelve a traer perfiles, addons, biblioteca, progreso y ajustes."), lastSync))
@@ -273,10 +273,13 @@ function Settings_Model() as object
     if not langs.DoesExist(uiLang) then uiLang = "auto"
     appearance.rows.Push(Set_Row("uiLang", L("Idioma de la aplicación"), L("El idioma del canal. Automático usa el idioma de tu Roku."), langs[uiLang]))
 
+    Prof_ParityBlack(appearance.rows)
+
     appearance.rows.Push(Set_Header(L("Modo ambiente")))
     ambientOn = Bool_Of(Set_Pref(prefs, defaults, "ambientOn"), false)
     appearance.rows.Push(Set_Toggle("ambientOn", L("Modo ambiente"), L("Si no tocas el control por un rato, muestra fondos de tus catálogos en pantalla completa. Cualquier botón lo cierra."), ambientOn))
     if ambientOn then appearance.rows.Push(Set_Row("ambientMinutes", L("Empezar después de"), L("El protector de pantalla de tu Roku puede aparecer antes si su tiempo es menor."), Set_Minutes(ToInt(Set_Pref(prefs, defaults, "ambientMinutes"), 5))))
+    Prof_ParityAmbient(appearance.rows, ambientOn)
 
     layout = { id: "layout", label: L("Diseño"), subtitle: L("Estructura de inicio y estilos de pósteres"), rows: [] }
     layout.rows.Push(Set_Header(L("Diseño de inicio")))
@@ -301,6 +304,7 @@ function Settings_Model() as object
     layout.rows.Push(Set_Header(L("Contenido de inicio")))
     layout.rows.Push(Set_Toggle("posterLabels", L("Nombres debajo de los pósteres"), L("Muestra el título debajo de los pósteres en las filas, la cuadrícula y Ver todo."), Bool_Of(Set_Pref(prefs, defaults, "posterLabels"), false)))
     layout.rows.Push(Set_Toggle("hideUnreleased", L("Ocultar lo que no se ha estrenado"), L("Oculta películas y series que todavía no se estrenan."), Bool_Of(Set_Pref(prefs, defaults, "hideUnreleased"), false)))
+    Home_HiddenRow(layout)
     layout.rows.Push(Set_Toggle("homeRatings", L("Calificaciones generales"), L("Muestra la calificación de IMDb en la portada del inicio. Las de MDBList siguen su propio ajuste."), Bool_Of(Set_Pref(prefs, defaults, "homeRatings"), true)))
     layout.rows.Push(Set_Header(L("Seguir viendo")))
     layout.rows.Push(Set_Toggle("cw", L("Seguir viendo"), L("Muestra la fila de lo que estás viendo."), prefs.continueWatching))
@@ -353,12 +357,15 @@ function Settings_Model() as object
 
     content = { id: "content", label: L("Contenido y descubrimiento"), subtitle: L("Addons, catálogos y colecciones"), rows: [] }
     content.rows.Push(Set_Row("addons", "Addons", L("Agrega, ordena o elimina addons."), St_Addons().Count().ToStr()))
+    content.rows.Push(Set_Row("refreshAddons", L("Actualizar addons"), "", ""))
+    content.rows.Push(Set_Toggle("followAddonOrder", L("Seguir el orden de los addons"), "", Bool_Of(prefs.followAddonOrder, false)))
     content.rows.Push(Set_Row("catalogs", L("Catálogos"), L("Muestra, oculta y reordena las filas del inicio."), m.catalogs.Count().ToStr()))
     content.rows.Push(Set_Row("collection", L("Importar colección"), L("Dirección de un .json con una lista de addons."), ""))
     content.rows.Push(Set_Row("reload", L("Recargar catálogos"), "", ""))
     cols = St_ReadFile("collections_" + profile.id)
     content.rows.Push(Set_Header(L("Colecciones")))
-    content.rows.Push(Set_Row("collectionsEdit", L("Crear y editar colecciones"), L("Desde la página del celular, en la pestaña Colecciones. Si iniciaste sesión, se guardan en tu cuenta de Nuvio."), ""))
+    content.rows.Push(Set_Row("collectionsEdit", L("Crear y editar colecciones"), "", ""))
+    content.rows.Push(Set_Row("collectionsPhone", L("Configurar desde el celular"), "", ""))
     if type(cols) = "roArray" and cols.Count() > 0
         hiddenRows = prefs.hidden
         for each col in cols
@@ -415,6 +422,7 @@ function Settings_Model() as object
     playback.rows.Push(Set_Toggle("stereoOnly", L("Solo audio estéreo (2.0)"), L("Para Roku o TV sin sonido envolvente: salta las fuentes marcadas como 5.1, 7.1, Atmos, Dolby o DTS, salvo que también digan 2.0 o estéreo."), Bool_Of(Set_Pref(prefs, defaults, "stereoOnly"), false)))
     playback.rows.Push(Set_Toggle("parentalGuide", L("Avisos de contenido"), L("Al empezar muestra si tiene violencia, desnudez, lenguaje soez, drogas o terror."), Bool_Of(Set_Pref(prefs, defaults, "parentalGuide"), true)))
     playback.rows.Push(Set_Header(L("Pantalla de carga")))
+    playback.rows.Push(Set_Toggle("loadOverlay", L("Pantalla de carga"), "", Bool_Of(Set_Pref(prefs, defaults, "loadOverlay"), true)))
     playback.rows.Push(Set_Toggle("loadDetails", L("Mostrar lo que está pasando"), L("Debajo del logo dice si está buscando o eligiendo fuente, revisando el enlace, cargando o probando otra forma de abrirlo. Apágalo para ver solo el fondo y el logo."), Bool_Of(Set_Pref(prefs, defaults, "loadDetails"), true)))
     playback.rows.Push(Set_Header(L("Saltar segmentos")))
     playback.rows.Push(Set_Toggle("skipIntro", L("Botón para saltar"), L("Usa introdb.app y AniSkip para encontrar intros, resúmenes y créditos."), Bool_Of(Set_Pref(prefs, defaults, "skipIntro"), true)))
@@ -455,7 +463,7 @@ function Settings_Model() as object
     sizeNames = { small: L("Pequeño"), normal: L("Normal"), large: L("Grande"), xlarge: L("Muy grande") }
     colorNames = { white: L("Blanco"), yellow: L("Amarillo"), cyan: L("Cian"), green: L("Verde"), gray: L("Gris") }
     bgNames = { none: L("Sin fondo"), soft: L("Semitransparente"), solid: L("Negro") }
-    edgeNames = { shadow: L("Sombra"), none: L("Ninguno") }
+    edgeNames = { shadow: L("Sombra"), none: L("Ninguno"), outline: L("Contorno") }
     playback.rows.Push(Set_Row("subSize", L("Tamaño"), "", Str_Of(sizeNames[Str_Of(Set_Pref(prefs, defaults, "subSize"))])))
     playback.rows.Push(Set_Row("subColor", L("Color del texto"), "", Str_Of(colorNames[Str_Of(Set_Pref(prefs, defaults, "subColor"))])))
     playback.rows.Push(Set_Row("subBg", L("Fondo"), "", Str_Of(bgNames[Str_Of(Set_Pref(prefs, defaults, "subBg"))])))
@@ -463,12 +471,22 @@ function Settings_Model() as object
     playback.rows.Push(Set_Toggle("subBold", L("Negritas"), "", Bool_Of(Set_Pref(prefs, defaults, "subBold"), false)))
     playback.rows.Push(Set_Row("subOffset", L("Altura"), L("Sube los subtítulos desde la parte de abajo."), ToInt(Set_Pref(prefs, defaults, "subOffset"), 0).ToStr()))
 
+    Set_PlaybackExtraRows(playback, prefs)
     sources = playback
     sources.rows.Push(Set_Header(L("Reproducción automática")))
-    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex") }
+    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex"), quality: L("Mejor resolución"), ranked: L("Mejor calidad") }
     mode = Str_Of(Set_Pref(prefs, defaults, "autoplayMode"))
     if not modes.DoesExist(mode) then mode = "manual"
     sources.rows.Push(Set_Row("autoplayMode", L("Selección automática"), L("Manual siempre muestra la lista de fuentes."), modes[mode]))
+    scope = Str_Of(Set_Pref(prefs, defaults, "autoplayLocalScope"))
+    scopeLabel = L("Predeterminado")
+    if scope = "all" then scopeLabel = L("Todas las fuentes")
+    if scope = "addons" then scopeLabel = L("Solo addons instalados")
+    sources.rows.Push(Set_Row("autoplayLocalScope", L("Fuentes de reproducción automática"), "", scopeLabel))
+    sortLabel = L("Predeterminado")
+    if Set_Pref(prefs, defaults, "sourceSort") = "quality" then sortLabel = L("Mejor resolución")
+    if Set_Pref(prefs, defaults, "sourceSort") = "ranked" then sortLabel = L("Mejor calidad primero")
+    sources.rows.Push(Set_Row("sourceSort", L("Orden de fuentes"), "", sortLabel))
     regex = Str_Of(Set_Pref(prefs, defaults, "autoplayRegex"))
     regexValue = L("Sin patrón")
     if regex <> "" then regexValue = Set_Short(regex, 26)
@@ -490,6 +508,7 @@ function Settings_Model() as object
     sources.rows.Push(Set_Header(L("Si una fuente falla")))
     failover = Bool_Of(Set_Pref(prefs, defaults, "sourceFailover"), false)
     sources.rows.Push(Set_Toggle("sourceFailover", L("Probar otra fuente"), L("Si la fuente no abre, el canal elige otra compatible de los resultados, sin repetir las que ya fallaron, mientras sigue la pantalla de carga."), failover))
+    if failover then sources.rows.Push(Set_Row("sourceStartupTimeout", L("Tiempo para iniciar una fuente"), "", Set_Seconds(Opt_StartupTimeout(prefs.sourceStartupTimeout, true))))
     if failover then sources.rows.Push(Set_Row("failoverCount", L("Fuentes que puede probar"), L("Después de esas, te muestra la lista para que elijas tú."), ToInt(Set_Pref(prefs, defaults, "failoverCount"), 2).ToStr()))
     fusion = { id: "fusion", label: L("Estilo Fusion"), subtitle: L("Badges de calidad, HDR, códec, audio y tamaño en las fuentes"), rows: [] }
     sources = fusion
@@ -514,32 +533,7 @@ function Settings_Model() as object
     trailers.rows.Push(Set_Row("trailerDelay", L("Espera del tráiler"), "", Set_Seconds(ToInt(Set_Pref(prefs, defaults, "trailerDelay"), 7))))
 
     tracking = { id: "tracking", label: L("Seguimiento"), subtitle: L("Conecta proveedores de seguimiento para registrar lo que ves"), rows: [] }
-    traktValue = L("Conectar")
-    if integ.traktToken <> ""
-        traktValue = integ.traktUser
-        if traktValue = "" then traktValue = L("Conectado")
-    end if
-    tracking.rows.Push(Set_Row("trakt", "Trakt", L("Vincula tu cuenta de Trakt con un código."), traktValue))
-    simklValue = L("Conectar")
-    if integ.simklToken <> ""
-        simklValue = integ.simklUser
-        if simklValue = "" then simklValue = L("Conectado")
-    end if
-    tracking.rows.Push(Set_Row("simkl", "Simkl", L("Vincula tu cuenta de Simkl con un código."), simklValue))
-    accDesc = L("Conecta tu cuenta con un código QR, como en Nuvio. Con la cuenta no hace falta la clave.")
-    if Str_Of(integ.mdbLast) <> "" then accDesc = accDesc + chr(10) + L("Última respuesta de MDBList: ") + integ.mdbLast
-    tracking.rows.Push(Set_Row("mdbAccount", "MDBList", accDesc, mdbAccount))
-    tracking.rows.Push(Set_Toggle("scrobble", L("Registrar lo que veo"), L("Envía inicio, pausa y fin de cada título."), integ.scrobble))
-    tracking.rows.Push(Set_Header(L("Fuentes")))
-    tracking.rows.Push(Set_Row("cwSource", L("Seguir viendo desde"), L("De dónde sale la fila Seguir viendo. Trakt, MDBList y Simkl aparecen cuando conectas su cuenta."), Track_SourceName(Track_Pick(integ, "cw"))))
-    tracking.rows.Push(Set_Row("libSource", L("Biblioteca desde"), L("De dónde salen las listas de la biblioteca. Con Trakt o MDBList, agregar a Mi lista guarda en su watchlist."), Track_SourceName(Track_Pick(integ, "lib"))))
-    tracking.rows.Push(Set_Row("rateSource", L("Calificaciones"), L("Dónde se guardan y de dónde se muestran tus calificaciones. Califica desde la ficha de cada título."), Rate_Name(Rate_Source(integ))))
-    moreNames = { tmdb: "TMDB", trakt: "Trakt", simkl: "Simkl" }
-    moreName = moreNames[Str_Of(St_Pref("moreSource"))]
-    if moreName = invalid then moreName = "TMDB"
-    tracking.rows.Push(Set_Row("moreSource", L("Fuente de Más como esto"), L("De dónde salen las recomendaciones en la ficha y al terminar de ver algo."), moreName))
-    tracking.rows.Push(Set_Toggle("traktComments", L("Comentarios de Trakt"), L("Muestra comentarios de Trakt en la ficha."), Bool_Of(integ.traktComments, true)))
-    tracking.rows.Push(Set_Toggle("traktTranslate", L("Traducir comentarios"), L("Traduce al idioma del canal los comentarios que están en otro idioma."), Bool_Of(integ.traktTranslate, true)))
+    TrackSet_Rows(tracking, integ, mdbAccount)
 
     advanced = { id: "advanced", label: L("Avanzado"), subtitle: L("Rendimiento, navegación, caché y diagnósticos"), rows: [] }
     cornerNames = { auto: L("Automático"), full: L("Normal"), hd: L("Pantalla HD"), off: L("Tapar esquinas") }
@@ -553,6 +547,8 @@ function Settings_Model() as object
     if App_LiteZip() then perfValue = perfNames.light
     advanced.rows.Push(Set_Row("perfMode", L("Modo de rendimiento"), L("Ligero descarga menos cosas a la vez y prepara menos pósters por adelantado, para Roku más lentos. No cambia la calidad de imagen ni de video. Automático lo activa solo si tu Roku se traba seguido."), perfValue))
     advanced.rows.Push(Set_Toggle("playerStats", L("Datos técnicos en el reproductor"), L("Muestra resolución, códec, audio y bitrate mientras ves algo."), Bool_Of(Set_Pref(prefs, defaults, "playerStats"), false)))
+    advanced.rows.Push(Set_Toggle("startupSplash", L("Pantalla de carga al iniciar"), "", Bool_Of(prefs.startupSplash, true)))
+    advanced.rows.Push(Set_Row("clearTemporaryCache", L("Borrar archivos temporales"), L("Conserva el historial y los ajustes."), ""))
     advanced.rows.Push(Set_Row("clearHistory", L("Borrar historial de Seguir viendo"), L("Solo de este perfil."), ""))
 
     about = { id: "about", label: L("Acerca de"), subtitle: L("Información de la app, actualizaciones y enlaces legales"), rows: [] }
@@ -560,6 +556,7 @@ function Settings_Model() as object
     verText = App_Version()
     if App_LiteZip() then verText = verText + " · Lite"
     about.rows.Push(Set_Info("version", App_Name(L("Nuvio TV para Roku")), L("Fork no oficial de Nuvio para Roku"), verText))
+    Prof_AboutRows(about.rows)
     about.rows.Push(Set_Info("license", L("Licencia"), L("Basado en Nuvio, licencia GPL-3.0."), "GPL-3.0"))
     dev = Set_DeviceInfo()
     yes = L("Sí")
@@ -592,7 +589,7 @@ function Settings_Model() as object
     appearance.divider = true
     extras.divider = true
     advanced.divider = true
-    sections.Append([extras, integration, tracking, advanced, about])
+    sections.Append([Prof_MenuSection(), extras, integration, tracking, advanced, about])
     return { sections: sections }
 end function
 
@@ -632,6 +629,12 @@ end sub
 sub closeSettings()
     m.settingsOpen = false
     m.settings.visible = false
+    if m.welcomeSettings = true
+        m.welcomeSettings = false
+        showProfiles()
+        Prof_WelcomeOpen()
+        return
+    end if
     m.nav.active = m.page
     if m.needsReload
         m.area = "page"
@@ -659,6 +662,8 @@ sub onSettingsEvent()
     ev = m.settings.event
     if ev = invalid or m.busy then return
     row = Str_Of(ev.row)
+    if Prof_ParityRow(row) then return
+    if Prof_MenuEvent(row) then return
     integ = St_Integrations()
     if Left(row, 8) = "profile:"
         Profile_Sheet(Mid(row, 9), 0)
@@ -692,8 +697,10 @@ sub onSettingsEvent()
     end if
     if row = "nuvioLogin"
         Auth_Open("settings")
-    else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone"
+    else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone" or row = "collectionsPhone"
         openMenu("phone", {})
+    else if row = "nuvioUser"
+        Prof_AccountRun()
     else if row = "nuvioSync"
         ' Every profile is read, which can take a minute: not in front of the screen.
         m.syncToast = true
@@ -704,15 +711,12 @@ sub onSettingsEvent()
     else if row = "diagnostics"
         Diag_Open()
     else if row = "nuvioLogout"
-        integ.nuvioAccess = ""
-        integ.nuvioRefresh = ""
-        integ.nuvioEmail = ""
-        St_SaveIntegrations(integ)
-        refreshSettings()
+        Prof_SignOut()
     else if row = "newProfile"
         showKeyboard("newProfile", L("Nombre del perfil"), "", {})
     else if row = "profileColor"
         p = St_ActiveProfile()
+        if not Prof_CanEdit() then return
         St_SetProfileColor(p.id, Set_Cycle(St_ProfileColors(), St_ProfileColor(St_ActiveProfileIndex())))
         applyTheme()
         refreshSettings()
@@ -803,10 +807,14 @@ sub onSettingsEvent()
         applyTheme()
         m.needsReload = true
         refreshSettings()
+    else if row = "followAddonOrder"
+        St_SetPref(row, not Bool_Of(St_Pref(row), false))
+        m.needsReload = true
+        refreshSettings()
     else if row = "addons"
         openMenu("addons", {})
     else if row = "collectionsEdit"
-        openMenu("phone", {})
+        ColTv_Task({ op: "read" })
     else if row = "catalogs"
         openMenu("catalogs", {})
     else if row = "collection"
@@ -835,7 +843,9 @@ sub onSettingsEvent()
         m.metaCache = {}
         refreshSettings()
     else if row = "mdbAccount"
-        if (Str_Of(integ.mdbRefresh) <> "" or Str_Of(integ.mdbAccess) <> "")
+        if Tracking_Missing("mdblist", integ)
+            return
+        else if (Str_Of(integ.mdbRefresh) <> "" or Str_Of(integ.mdbAccess) <> "")
             Tracking_Connected("mdblist", Str_Of(integ.mdbUser))
         else
             startLogin("mdblist")
@@ -851,6 +861,8 @@ sub onSettingsEvent()
         refreshSettings()
     else if row = "audioLang"
         Set_OpenLangPicker("audioLang", L("Idioma de audio preferido"), ["system", "original"])
+    else if row = "hiddenTitles"
+        Home_ShowHidden()
     else if row = "audioLang2"
         Set_OpenLangPicker("audioLang2", L("Idioma de audio secundario"), ["none", "original"])
     else if row = "subLang"
@@ -862,8 +874,18 @@ sub onSettingsEvent()
         applyTheme()
         refreshSettings()
     else if row = "autoplayMode"
-        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex"], Str_Of(St_Pref("autoplayMode"))))
+        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex", "quality", "ranked"], Str_Of(St_Pref("autoplayMode"))))
         refreshSettings()
+    else if row = "sourceSort"
+        St_SetPref("sourceSort", Set_Cycle(["default", "quality", "ranked"], Str_Of(St_Pref("sourceSort"))))
+        refreshSettings()
+    else if row = "autoplayLocalScope"
+        scope = Str_Of(St_Pref(row))
+        items = [{ id: "default", label: L("Predeterminado"), checked: scope = "" }, { id: "all", label: L("Todas las fuentes"), checked: scope = "all" }, { id: "addons", label: L("Solo addons instalados"), checked: scope = "addons" }]
+        focus = 0
+        if scope = "all" then focus = 1
+        if scope = "addons" then focus = 2
+        Sheet_Open({ title: L("Fuentes de reproducción automática"), items: items, side: true, focus: focus }, "autoScope", invalid)
     else if row = "autoplayRegex"
         showKeyboard("regex", L("Patrón regex (vacío para quitarlo)"), Str_Of(St_Pref("autoplayRegex")), {})
     else if row = "regexPreset"
@@ -901,19 +923,31 @@ sub onSettingsEvent()
         St_SetPref("subColor", Set_Cycle(["white", "yellow", "cyan", "green", "gray"], Str_Of(St_Pref("subColor"))))
         refreshSettings()
     else if row = "subBg"
-        St_SetPref("subBg", Set_Cycle(["none", "soft", "solid"], Str_Of(St_Pref("subBg"))))
+        Set_SaveCaptionStyle("subBg", Set_Cycle(["none", "soft", "solid"], Str_Of(St_Pref("subBg"))))
         refreshSettings()
     else if row = "subEdge"
-        St_SetPref("subEdge", Set_Cycle(["shadow", "none"], Str_Of(St_Pref("subEdge"))))
+        St_SetPref("subEdge", Set_Cycle(["shadow", "outline", "none"], Str_Of(St_Pref("subEdge"))))
+        refreshSettings()
+    else if row = "subStyleReset"
+        Sheet_Open({ title: L("Restablecer el estilo de subtítulos"), items: [{ id: "cancel", label: L("Cancelar") }, { id: "reset", label: L("Restablecer") }], side: true, focus: 0 }, "subStyleReset", invalid)
+    else if row = "subTextOpacity" or row = "subBgOpacity"
+        style = Opt_StyleLocal(St_Prefs())
+        current = Opt_BackOpacity(style)
+        if row = "subTextOpacity" then current = Opt_Opacity(style.textOpacity, 100)
+        current = Int((current + 2) / 5) * 5
+        Set_SaveCaptionStyle(row, Set_Cycle(Opt_PercentValues(5), current))
+        refreshSettings()
+    else if row = "sourceStartupTimeout"
+        St_SetPref(row, Set_Cycle([5, 10, 15, 20, 25, 30, 35, 40, 45], Opt_StartupTimeout(St_Pref(row), true)))
         refreshSettings()
     else if row = "subOffset"
         St_SetPref("subOffset", Set_Cycle([0, 1, 2, 3, 4, 5, 6, 8, 10], ToInt(St_Pref("subOffset"), 0)))
         refreshSettings()
     else if row = "failoverCount"
-        St_SetPref("failoverCount", Set_Cycle([1, 2, 3, 4, 5], ToInt(St_Pref("failoverCount"), 2)))
+        St_SetPref("failoverCount", Set_Cycle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ToInt(St_Pref("failoverCount"), 2)))
         refreshSettings()
     else if row = "reuseHours"
-        St_SetPref("reuseHours", Set_Cycle([1, 3, 6, 12, 24, 48, 72, 168], ToInt(St_Pref("reuseHours"), 24)))
+        St_SetPref("reuseHours", Set_Cycle([1, 2, 3, 6, 12, 24, 48, 72, 168], ToInt(St_Pref("reuseHours"), 24)))
         refreshSettings()
     else if row = "trailerTarget"
         if St_Pref("trailerTarget") = "card" then St_SetPref("trailerTarget", "hero") else St_SetPref("trailerTarget", "card")
@@ -932,13 +966,17 @@ sub onSettingsEvent()
     else if row = "customPoster"
         showKeyboard("customPoster", L("Patrón del póster (vacío para quitarlo)"), Str_Of(St_Pref("customPoster")), {})
     else if row = "trakt"
-        if integ.traktToken <> ""
+        if Tracking_Missing("trakt", integ)
+            return
+        else if integ.traktToken <> ""
             Tracking_Connected("trakt", Str_Of(integ.traktUser))
         else
             startLogin("trakt")
         end if
     else if row = "simkl"
-        if integ.simklToken <> ""
+        if Tracking_Missing("simkl", integ)
+            return
+        else if integ.simklToken <> ""
             Tracking_Connected("simkl", Str_Of(integ.simklUser))
         else
             startLogin("simkl")
@@ -982,6 +1020,8 @@ sub onSettingsEvent()
         if cur = "" then cur = "tmdb"
         items = [{ id: "tmdb", label: "TMDB", desc: L("Recomendaciones de TMDB. Necesita tu clave de TMDB."), checked: cur = "tmdb" }, { id: "trakt", label: "Trakt", desc: L("Títulos relacionados de Trakt."), checked: cur = "trakt" }, { id: "simkl", label: "Simkl", desc: L("Recomendaciones de la comunidad de Simkl."), checked: cur = "simkl" }]
         Sheet_Open({ title: L("Fuente de Más como esto"), items: items }, "moreSource", invalid)
+    else if row = "traktWindow" or row = "simklWatched" or row = "mdbWatched" or row = "mdbLists"
+        TrackSet_Open(row, integ)
     else if row = "traktTranslate"
         integ["traktTranslate"] = not Bool_Of(integ.traktTranslate, true)
         St_SaveIntegrations(integ)
@@ -990,10 +1030,7 @@ sub onSettingsEvent()
         integ["traktComments"] = not Bool_Of(integ.traktComments, true)
         St_SaveIntegrations(integ)
         refreshSettings()
-    else if row = "clearHistory"
-        St_ClearProgress()
-        refreshContinueRow()
-        showMessage(L("Listo"), L("Se borró el historial de Seguir viendo de este perfil."))
+
     end if
 end sub
 
@@ -1008,6 +1045,7 @@ sub startLogin(service as string)
     if service = "trakt" or service = "simkl" or service = "mdblist" or service = "torbox" or service = "plex"
         names = { trakt: "Trakt", simkl: "Simkl", mdblist: "MDBList", torbox: "TorBox", plex: "Plex" }
         m.login.dialog = true
+        m.trackAuth.retry = false
         m.trackAuth.info = { service: service }
         m.trackAuth.status = L("Iniciando la conexión con {p}...").Replace("{p}", names[service])
         m.trackAuth.visible = true
@@ -1032,6 +1070,7 @@ sub onLoginStarted(event as object)
     if Bool_Of(m.login.dialog, false)
         if not Bool_Of(r.ok, false)
             m.trackAuth.status = Str_Of(r.error)
+            m.trackAuth.retry = true
             return
         end if
     else if not Bool_Of(r.ok, false)
@@ -1117,6 +1156,7 @@ sub onLoginPolled(event as object)
     end if
     if status = "failed" and Bool_Of(m.login.dialog, false)
         m.trackAuth.status = Str_Of(r.error)
+        m.trackAuth.retry = true
         m.loginTimer.control = "stop"
         return
     end if
@@ -1170,7 +1210,7 @@ end sub
 sub startQuietSync(force = false as boolean)
     if St_Integrations().nuvioAccess = "" then return
     if not force and m.syncClock <> invalid and m.syncClock.TotalSeconds() < 120 then return
-    if m.accountTask <> invalid
+    if m.accountTask <> invalid or m.pushTask <> invalid or m.pinTask <> invalid or m.profTask <> invalid
         if force then m.pendingSync = true
         return
     end if
@@ -1216,6 +1256,8 @@ sub Sync_Handle(task as object)
         return
     end if
     if toast then Toast_Show(L("Sincronizado con Nuvio"))
+    Prof_ShowNotice(r)
+    if Prof_AfterRestore(r) then return
     m.needsReload = true
     m.metaCache = {}
     m.watchedCache = invalid
@@ -1245,46 +1287,16 @@ sub onTrackAuthEvent()
         focusCurrent()
         return
     end if
+    service = ""
+    if m.login <> invalid then service = Str_Of(m.login.service)
     TrackAuth_Hide()
     m.loginTask = invalid
     cancelLogin()
+    if Str_Of(ev.type) = "retry" and service <> ""
+        startLogin(service)
+        return
+    end if
     focusCurrent()
-end sub
-
-sub Tracking_Connected(service as string, user as string)
-    names = { trakt: "Trakt", simkl: "Simkl", mdblist: "MDBList" }
-    if user = "" then user = names[service]
-    text = L("Conectado como {u}").Replace("{u}", user) + chr(10)
-    if service = "mdblist"
-        text = text + L("Las calificaciones y las listas de MDBList usan tu cuenta.")
-    else if service = "trakt"
-        text = text + L("Sincroniza tu lista de seguimiento, progreso, seguir viendo, scrobbles y listas personales con Trakt.")
-    else
-        text = text + L("Conecta Simkl para sincronizar listas, historial, progreso de reproducción y scrobbles.")
-    end if
-    items = [{ id: service, label: L("Desconectar"), danger: true }, { id: "close", label: L("Cerrar") }]
-    Sheet_Open({ title: names[service], subtitle: text, items: items, focus: 1 }, "tracking", invalid)
-end sub
-
-sub Tracking_Disconnect(service as string)
-    integ = St_Integrations()
-    if service = "trakt"
-        integ.traktToken = ""
-        integ.traktRefresh = ""
-        integ.traktUser = ""
-    else if service = "simkl"
-        integ.simklToken = ""
-        integ.simklUser = ""
-    else if service = "mdblist"
-        integ["mdbAccess"] = ""
-        integ["mdbRefresh"] = ""
-        integ["mdbExpires"] = 0
-        integ["mdbUser"] = ""
-        if integ.mdbKey = "" then integ["mdbEnabled"] = false
-        m.metaCache = {}
-    end if
-    St_SaveIntegrations(integ)
-    refreshSettings()
 end sub
 
 sub UiLang_Apply(choice as string)
@@ -1317,7 +1329,7 @@ function Track_Options(integ as object, which as string) as object
     if which = "lib" then out = ["local"]
     if Str_Of(integ.traktToken) <> "" then out.Push("trakt")
     if Str_Of(integ.mdbAccess) <> "" or Str_Of(integ.mdbRefresh) <> "" then out.Push("mdblist")
-    if which = "cw" and Str_Of(integ.simklToken) <> "" then out.Push("simkl")
+    if Str_Of(integ.simklToken) <> "" then out.Push("simkl")
     return out
 end function
 

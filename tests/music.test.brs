@@ -48,6 +48,7 @@ sub Main()
     q = Chr(34)
     text = "#EXTM3U|#EXT-X-MEDIA:URI='poor',TYPE=AUDIO,GROUP-ID='233',DEFAULT=YES|#EXT-X-MEDIA:URI='good',TYPE=AUDIO,GROUP-ID='234',DEFAULT=YES|#EXT-X-MEDIA:URI='subs',TYPE=SUBTITLES,GROUP-ID='s'".Replace("'", q).Replace("|", Chr(10))
     ok = Check("sound", Mu_Sound(text) + Mu_Sound(text.Replace("234", "235")).Len().ToStr() + Mu_Sound("#EXTM3U"), "good4") and ok
+    ok = Check("low rendition and fallback", Mu_Sound(text, "low") + Mu_Sound(text.Replace("233", "unknown"), "low"), "poorgood") and ok
 
     ' What's kept when the Roku clears its files: the newest that fit
     ok = Check("kept", St_KeepText([{ id: "a" }, { id: "b" }, { id: "c" }], 24) + St_KeepText([], 24), FormatJson([{ id: "a" }, { id: "b" }])) and ok

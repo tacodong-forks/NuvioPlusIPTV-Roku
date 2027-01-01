@@ -7,13 +7,71 @@ function NuA_Key(pid as string) as string
 end function
 
 function NuA_Get(pid as string) as dynamic
+    sec = NuA_Vault(pid)
+    if sec.Exists("current")
+        key = sec.Read("current")
+        return NuA_Read(pid, key)
+    end if
+    return NuA_Legacy(pid)
+end function
+
+function NuA_Vault(pid as string) as object
+    return CreateObject("roRegistrySection", "youtube_local_" + pid)
+end function
+
+function NuA_Legacy(pid as string) as dynamic
     sec = CreateObject("roRegistrySection", "nuviotv")
     if not sec.Exists(NuA_Key(pid)) then return invalid
     acc = ParseJson(sec.Read(NuA_Key(pid)))
     if type(acc) <> "roAssociativeArray" or Str_Of(acc.refresh) = "" then return invalid
-    ' Signed out while a task was still renewing it.
     if sec.Exists("nutubeOut_" + pid) and sec.Read("nutubeOut_" + pid) = Str_Of(acc.key) then return invalid
     return acc
+end function
+
+function NuA_Read(pid as string, key as string) as dynamic
+    if key = "" then return invalid
+    sec = NuA_Vault(pid)
+    if sec.Exists("a_" + key)
+        acc = ParseJson(sec.Read("a_" + key))
+        if type(acc) = "roAssociativeArray" and Str_Of(acc.refresh) <> "" then return acc
+    end if
+    acc = NuA_Legacy(pid)
+    if acc <> invalid and Str_Of(acc.key) = key then return acc
+    return invalid
+end function
+
+' Only noncredential fields leave this helper for the picker.
+function NuA_Accounts(pid as string) as object
+    sec = NuA_Vault(pid)
+    current = NuA_KeyOf(pid)
+    ids = []
+    old = NuA_Legacy(pid)
+    if old <> invalid then ids.Push(Str_Of(old.key))
+    for each name in sec.GetKeyList()
+        if Left(name, 2) = "a_" then ids.Push(Mid(name, 3))
+    end for
+    out = []
+    for each key in ids
+        acc = NuA_Read(pid, key)
+        if acc <> invalid then out.Push({ key: key, name: Str_Of(acc.name), pic: Str_Of(acc.pic), active: current = key })
+    end for
+    return out
+end function
+
+function NuA_Select(pid as string, key as string) as boolean
+    if NuA_Read(pid, key) = invalid then return false
+    sec = NuA_Vault(pid)
+    return sec.Write("current", key) and sec.Flush()
+end function
+
+function NuA_Add(pid as string, acc as object) as boolean
+    sec = NuA_Vault(pid)
+    name = "a_" + Str_Of(acc.key)
+    if not sec.Write(name, FormatJson(acc)) then return false
+    if NuA_Select(pid, acc.key) then return true
+    sec.Delete(name)
+    sec.Flush()
+    return false
 end function
 
 ' Every sign-in has a key of its own, so that an answer or a menu from an earlier
@@ -26,12 +84,17 @@ end function
 
 ' Ends one sign-in, but not a newer one.
 sub NuA_End(pid as string, key as string)
-    sec = CreateObject("roRegistrySection", "nuviotv")
-    sec.Write("nutubeOut_" + pid, key)
-    acc = invalid
-    if sec.Exists(NuA_Key(pid)) then acc = ParseJson(sec.Read(NuA_Key(pid)))
-    if type(acc) = "roAssociativeArray" and Str_Of(acc.key) = key then sec.Delete(NuA_Key(pid))
-    sec.Flush()
+    if key = "" then return
+    vault = NuA_Vault(pid)
+    acc = NuA_Legacy(pid)
+    if acc <> invalid and Str_Of(acc.key) = key
+        sec = CreateObject("roRegistrySection", "nuviotv")
+        sec.Write("nutubeOut_" + pid, key)
+        sec.Delete(NuA_Key(pid))
+        sec.Flush()
+    end if
+    vault.Delete("a_" + key)
+    vault.Flush()
 end sub
 
 ' The account's channels are one text, "key|id|id|": tables are slow to copy
@@ -45,8 +108,15 @@ function NuA_Subscribed(subs as dynamic, key as string, id as string) as boolean
 end function
 
 sub NuA_Save(pid as string, acc as object)
-    sec = CreateObject("roRegistrySection", "nuviotv")
-    sec.Write(NuA_Key(pid), FormatJson(acc))
+    ' Renewals never create accounts or change the selected account.
+    if NuA_Read(pid, Str_Of(acc.key)) = invalid then return
+    sec = NuA_Vault(pid)
+    name = "a_" + Str_Of(acc.key)
+    if not sec.Exists(name)
+        sec = CreateObject("roRegistrySection", "nuviotv")
+        name = NuA_Key(pid)
+    end if
+    sec.Write(name, FormatJson(acc))
     sec.Flush()
 end sub
 
@@ -144,8 +214,11 @@ function NuA_Tile(v as dynamic) as dynamic
     kind = Str_Of(v.contentType)
     if kind = "TILE_CONTENT_TYPE_VIDEO"
         id = Str_Of(Nu_At(v, "onSelectCommand.watchEndpoint.videoId"))
-        if id = "" or Instr(1, style, "SHORTS") > 0 or Instr(1, style, "UPCOMING") > 0 then return invalid
+        short = Instr(1, style, "SHORTS") > 0
+        if id = "" and short then id = Str_Of(Nu_At(Nu_Find(v, "reelWatchEndpoint"), "videoId"))
+        if id = "" or Instr(1, style, "UPCOMING") > 0 then return invalid
         it = Nu_Item("video", id, title)
+        it.short = short
         if words.Count() > 0 then it.c = Left(words.Shift(), 120)
         it.live = Instr(1, style, "LIVE") > 0
         if not it.live and Nu_IsClock(length) then it.l = length
@@ -496,4 +569,44 @@ function Nu_Versions(text as string, top as integer, light as boolean) as object
         end if
     end for
     return { text: "#EXTM3U" + Chr(10) + first.Join(Chr(10)) + Chr(10) + out.Join(Chr(10)) + Chr(10), count: count }
+end function
+
+function Nu_TabOrder(saved as dynamic, hidden as dynamic, includeHidden = false as boolean) as object
+    base = [{ id: "home", t: L("Inicio") }, { id: "subscriptions", t: L("Suscripciones") }, { id: "history", t: L("Historial") }, { id: "playlists", t: L("Listas") }]
+    base.Append(Nu_Topics())
+    if type(saved) <> "roArray" then saved = []
+    if type(hidden) <> "roArray" then hidden = []
+    labels = {}
+    for each entry in base
+        labels[entry.id] = entry
+    end for
+    omit = {}
+    for each id in hidden
+        if IsStr(id) and id <> "home" then omit[id] = true
+    end for
+    out = []
+    for each id in saved
+        if IsStr(id) and labels.DoesExist(id)
+            if includeHidden or not omit.DoesExist(id) then out.Push(labels[id])
+            labels.Delete(id)
+        end if
+    end for
+    for each entry in base
+        if labels.DoesExist(entry.id) and (includeHidden or not omit.DoesExist(entry.id)) then out.Push(entry)
+    end for
+    return out
+end function
+
+function Nu_VisibleTab(id as string, prefs as object) as string
+    for each entry in Nu_TabOrder(prefs.tabOrder, prefs.hiddenTabs)
+        if entry.id = id then return id
+    end for
+    return "home"
+end function
+
+function Nu_PosterColumns(value as dynamic, rail as boolean) as integer
+    n = ToInt(value, 5)
+    if n < 3 or n > 5 then n = 5
+    if rail then n = n - 1
+    return n
 end function

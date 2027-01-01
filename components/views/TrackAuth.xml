@@ -3,6 +3,7 @@
     <interface>
         <field id="info" type="assocarray" onChange="onInfo" />
         <field id="status" type="string" onChange="onStatus" />
+        <field id="retry" type="boolean" value="false" alwaysNotify="true" onChange="onRetry" />
         <field id="event" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />

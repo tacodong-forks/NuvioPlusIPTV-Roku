@@ -205,13 +205,71 @@ function Vod_CatKey(g as object) as string
     return key
 end function
 
+function Vod_HiddenKey(g as object) as string
+    return LiveAccess_Key(Str_Of(g.lst), Str_Of(g.kind) + ":" + Str_Of(g.name))
+end function
+
+function Vod_Access() as object
+    pid = Vod_Pid()
+    prefs = St_Get("iptvPrefs_" + pid, {})
+    if type(prefs) <> "roAssociativeArray" then prefs = {}
+    hidden = St_Get("iptvVodHidden_" + pid, {})
+    if type(hidden) <> "roAssociativeArray" then hidden = {}
+    locked = Str_Of(prefs.pin) <> "" and Bool_Of(prefs.lockAdult, true)
+    if locked and m.global <> invalid and m.global.hasField("vodUnlocked") then locked = m.global.vodUnlocked <> pid
+    excluded = {}
+    includes = {}
+    lists = St_Get("iptvLists", [])
+    if type(lists) = "roArray"
+        for each lst in lists
+            src = Str_Of(lst.id)
+            if src = "" then continue for
+            includes[src] = true
+            owner = Str_Of(lst.owner)
+            visible = owner = "" or owner = pid
+            if not visible and lst.shared = true
+                if type(lst.shareto) <> "roArray"
+                    visible = true
+                else
+                    for each share in lst.shareto
+                        if share = pid then visible = true
+                    end for
+                end if
+            end if
+            if not visible or lst.on = false or lst.importVod = false or lst.sportsonly = true then excluded[src] = true
+        end for
+    end if
+    sorts = St_Get("iptvVodGroupSort_" + pid, {})
+    if type(sorts) <> "roAssociativeArray" then sorts = {}
+    return { locked: locked, hidden: hidden, excluded: excluded, includes: includes, sorts: sorts, merge: Bool_Of(prefs.vodMerge, true), sort: Str_Of(prefs.vodDefaultSort) }
+end function
+
+function Vod_AdultValue(value as dynamic) as boolean
+    text = LCase(Str_Any(value).Trim())
+    return Bool_Of(value, false) or text = "1" or text = "true" or text = "yes"
+end function
+
+function Vod_LockedRow(fields as object, access as object) as boolean
+    return access.locked and fields[fields.Count() - 1] = "@adult"
+end function
+
+function Vod_Allowed(group as object, access as object) as boolean
+    src = Str_Of(group.lst)
+    if access.excluded.DoesExist(src) then return false
+    if src <> "" and type(access.includes) = "roAssociativeArray" and not access.includes.DoesExist(src) then return false
+    if access.hidden.DoesExist(Vod_HiddenKey(group)) then return false
+    return not (access.locked and LiveAccess_Adult(Str_Of(group.name)))
+end function
+
 function Vod_Catalogs(hidden as object) as object
     out = []
     info = Vod_Info()
     if info = invalid then return out
+    access = Vod_Access()
     for each g in info.groups
+        if not Vod_Allowed(g, access) then continue for
         key = Vod_CatKey(g)
-        out.Push({ key: key, name: "IPTV - " + Str_Of(g.name), kind: g.kind, id: Str_Any(g.id), lst: Str_Of(g.lst), twin: Bool_Of(g.twin, false), addon: "IPTV", base: "iptv:", hidden: hidden.DoesExist(key), status: "ok", count: ToInt(g.n, 0), genres: [], skip: true, filter: "", needsExtra: false })
+        out.Push({ key: key, name: "IPTV - " + Str_Of(g.name), kind: g.kind, id: Str_Any(g.id), lst: Str_Of(g.lst), hiddenKey: Vod_HiddenKey(g), twin: Bool_Of(g.twin, false), addon: "IPTV", base: "iptv:", hidden: hidden.DoesExist(key), status: "ok", count: ToInt(g.n, 0), genres: [], skip: true, filter: "", needsExtra: false })
     end for
     return out
 end function
@@ -220,13 +278,20 @@ function Vod_Row(cat as object, limit as integer) as object
     row = { key: cat.key, name: cat.name, kind: cat.kind, shape: "poster", items: [] }
     g = Vod_Group(ToInt(cat.id, -1))
     if g = invalid then return row
+    access = Vod_Access()
+    if not Vod_Allowed(g, access) then return row
     if limit < 10 then limit = 20
     seen = {}
-    for each ln in Vod_ReadGroup(ToInt(g.id, 0), 65536)
+    lines = Vod_ReadGroup(ToInt(g.id, 0), 65536)
+    sort = access.sort
+    key = Vod_HiddenKey(g)
+    if access.sorts.DoesExist(key) then sort = Str_Of(access.sorts[key])
+    if sort <> "" then lines = Vod_Sorted(Vod_Lines(ToInt(g.id, 0)), sort)
+    for each ln in lines
         f = Vod_Split(ln)
-        if f.Count() >= 4
+        if f.Count() >= 4 and not Vod_LockedRow(f, access)
             meta = Vod_ItemMeta(g, f)
-            if not seen.DoesExist(meta.id)
+            if not access.merge or not seen.DoesExist(meta.id)
                 seen[meta.id] = true
                 it = Catalog_ItemData(meta, g.kind, "")
                 it.background = ""
@@ -241,7 +306,7 @@ end function
 
 ' "az" or "new" (by year). Otherwise the playlist's own order.
 function Vod_Sorted(lines as object, sort as string) as object
-    if sort <> "az" and sort <> "new" then return lines
+    if sort <> "az" and sort <> "za" and sort <> "new" and sort <> "old" then return lines
     list = []
     for each ln in lines
         f = Vod_Split(ln)
@@ -249,10 +314,15 @@ function Vod_Sorted(lines as object, sort as string) as object
             k = LCase(f[1])
             if sort = "new" then k = (10000 - ToInt(f[2], 0)).ToStr() + k
             if sort = "new" and ToInt(f[2], 0) > 0 then k = "0" + k
+            if sort = "old"
+                year = f[2]
+                if ToInt(year, 0) = 0 then year = "9999"
+                k = year + k
+            end if
             list.Push({ k: k, ln: ln })
         end if
     end for
-    list.SortBy("k")
+    if sort = "za" then list.SortBy("k", "r") else list.SortBy("k")
     out = []
     for each it in list
         out.Push(it.ln)
@@ -264,13 +334,15 @@ function Vod_Page(gid as integer, skip as integer, limit as integer, sort = "" a
     out = { items: [], count: 0 }
     g = Vod_Group(gid)
     if g = invalid then return out
+    access = Vod_Access()
+    if not Vod_Allowed(g, access) then return out
     seen = {}
     u = 0
     for each ln in Vod_Sorted(Vod_Lines(gid), sort)
         f = Vod_Split(ln)
-        if f.Count() >= 4
+        if f.Count() >= 4 and not Vod_LockedRow(f, access)
             meta = Vod_ItemMeta(g, f)
-            if not seen.DoesExist(meta.id)
+            if not access.merge or not seen.DoesExist(meta.id)
                 seen[meta.id] = true
                 if u >= skip
                     it = Catalog_ItemData(meta, g.kind, "")
@@ -290,6 +362,14 @@ function Vod_ScanIndex(needle as string, limitEach as integer, mode as string, o
     out = { movie: [], series: [] }
     info = Vod_Info()
     if info = invalid or needle = "" then return out
+    access = Vod_Access()
+    allowed = {}
+    for each g in info.groups
+        gs = Str_Any(g.id)
+        if only <> invalid and not only.DoesExist(gs) then continue for
+        if Vod_Allowed(g, access) then allowed[gs] = true
+    end for
+    if allowed.Count() = 0 then return out
     path = info.dir + "idx.tsv"
     st = CreateObject("roFileSystem").Stat(path)
     if st = invalid or st.size = invalid then return out
@@ -333,14 +413,14 @@ function Vod_ScanIndex(needle as string, limitEach as integer, mode as string, o
             if f.Count() >= 4
                 okKey = true
                 if mode = "contains" then okKey = Instr(1, f[0], needle) > 0
-                if only <> invalid and not only.DoesExist(f[2]) then okKey = false
+                if not allowed.DoesExist(f[2]) or Vod_LockedRow(f, access) then okKey = false
                 if okKey
                     kind = "movie"
                     if f[1] = "s" then kind = "series"
                     if out[kind].Count() < limitEach
                         tilde = Instr(1, f[0], "~")
                         ref = Vod_RefOf(kind, Left(f[0], tilde - 1), Mid(f[0], tilde + 1))
-                        if mode <> "contains" or not seen.DoesExist(ref)
+                        if mode <> "contains" or not access.merge or not seen.DoesExist(ref)
                             seen[ref] = true
                             out[kind].Push({ key: f[0], kind: kind, gid: ToInt(f[2], 0), line: ToInt(f[3], 0), name: invalid, logo: "", ref: ref })
                         end if
@@ -585,11 +665,16 @@ function Vod_Episodes(hit as object) as object
         api = Str_Of(x.base) + "/player_api.php?username=" + Str_Of(x.user).EncodeUriComponent() + "&password=" + Str_Of(x.pass).EncodeUriComponent()
         j = Http_FetchJson(Source_Url(api + "&action=get_series_info&series_id=" + f[4]), 20000)
         if type(j) <> "roAssociativeArray" or type(j.episodes) <> "roAssociativeArray" then return out
+        locked = Vod_Access().locked
         for each sk in j.episodes
             list = j.episodes[sk]
             if type(list) = "roArray"
                 for each ep in list
                     if type(ep) = "roAssociativeArray"
+                        if locked
+                            if Vod_AdultValue(ep.is_adult) or Vod_AdultValue(ep.adult) then continue for
+                            if type(ep.info) = "roAssociativeArray" and Vod_AdultValue(ep.info.is_adult) then continue for
+                        end if
                         ext = Str_Of(ep.container_extension)
                         if ext = "" then ext = "mp4"
                         thumb = ""
@@ -601,11 +686,12 @@ function Vod_Episodes(hit as object) as object
         end for
         return out
     end if
+    access = Vod_Access()
     want = hit.key.Split("~")[0]
     for each ln in Vod_Lines(hit.gid)
         f = Vod_Split(ln)
         if f.Count() >= 7
-            if Vod_Key(f[1]) = want then out.Push({ s: ToInt(f[5], 1), e: ToInt(f[6], 0), title: "", thumb: "", url: Vod_Unpack(g, "ub", f[4]) })
+            if Vod_Key(f[1]) = want and not Vod_LockedRow(f, access) then out.Push({ s: ToInt(f[5], 1), e: ToInt(f[6], 0), title: "", thumb: "", url: Vod_Unpack(g, "ub", f[4]) })
         end if
     end for
     return out
@@ -698,7 +784,9 @@ function Vod_Streams(title as string, kind as string, ids as object) as object
     for each r in refs
         Vod_AddHits(hits, seenHit, Vod_Find(r))
     end for
+    if refs.Count() > 0 and Bool_Of(m.vodDirect, false) and hits.Count() = 0 then return out
     for each t in tmdbIds
+        if Bool_Of(m.vodDirect, false) then exit for
         Vod_AddHits(hits, seenHit, Vod_FindTmdb(t, k))
     end for
     if hits.Count() = 0 and title <> "" then Vod_AddHits(hits, seenHit, Vod_FindByTitle(title, k, ""))

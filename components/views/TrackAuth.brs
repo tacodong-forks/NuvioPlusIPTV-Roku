@@ -115,6 +115,16 @@ sub onTick()
     m.expires.text = L("El código expira en {t}").Replace("{t}", mins.ToStr() + ":" + s)
 end sub
 
+' After a failure OK asks for a new code; Back leaves.
+sub onRetry()
+    if m.top.retry then m.buttonText.text = L("Reintentar") else m.buttonText.text = L("Cancelar")
+    if not m.top.retry then return
+    m.tick.control = "stop"
+    m.expires.text = ""
+    m.spin.visible = false
+    m.spin.control = "stop"
+end sub
+
 sub onStatus()
     m.global.setField("uiAct", "TrackAuth.onStatus")
     m.statusText.text = m.top.status
@@ -125,7 +135,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return true
     if key = "OK" or key = "back"
         m.tick.control = "stop"
-        m.top.event = { type: "cancel" }
+        if key = "OK" and m.top.retry then m.top.event = { type: "retry" } else m.top.event = { type: "cancel" }
     end if
     return true
 end function

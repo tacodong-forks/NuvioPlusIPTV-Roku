@@ -6,7 +6,9 @@ sub execute()
     mode = m.top.mode
     p = m.top.params
     if p = invalid then p = {}
-    if mode = "load"
+    if mode = "sourceCheck"
+        m.top.result = { ok: Source_CheckDraft(p.row) }
+    else if mode = "load"
         m.iptvGen = ToInt(p.gen, 0)
         m.vodTaskPid = Str_Of(p.pid)
         force = Bool_Of(p.force, false)
@@ -16,7 +18,18 @@ sub execute()
         if pack = invalid then pack = { ok: Bool_Of(r.ok, false), errors: r.errors, count: 0 }
         pack.errors = r.errors
         count = ToInt(pack.count, 0)
-        if count > 0 then pack.index = Key_Build(Str_Of(pack.keys).Split(Chr(10)))
+        if count > 0
+            pack.index = Key_Build(Str_Of(pack.keys).Split(Chr(10)))
+            groupIndex = {}
+            labels = Str_Of(pack.groups).Split(Chr(10))
+            for index = 0 to labels.Count() - 1
+                name = labels[index]
+                if not groupIndex.DoesExist(name) then groupIndex[name] = []
+                groupIndex[name].Push(index)
+                Task_Yield(index, 300)
+            end for
+            pack.groupIndex = groupIndex
+        end if
         m.top.channels = pack
         pack = invalid
         if count > 0 and App_Lite()
@@ -81,7 +94,8 @@ sub execute()
         guide = Iptv_Guide(ids, shift)
         none = []
         keys = p.keys
-        if type(keys) = "roAssociativeArray" and keys.Count() > 0 and Iptv_AsksGuide()
+        ' While the guides come in one by one, the next playlist's aren't there yet.
+        if type(keys) = "roAssociativeArray" and keys.Count() > 0 and (Bool_Of(p.loading, false) or Iptv_AsksGuide())
             reqs = []
             now = CreateObject("roDateTime").AsSeconds()
             for each id in ids

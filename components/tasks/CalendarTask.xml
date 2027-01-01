@@ -11,12 +11,18 @@
     <script type="text/brightscript" uri="pkg:/components/Util.brs" />
     <script type="text/brightscript" uri="pkg:/components/Store.brs" />
     <script type="text/brightscript" uri="pkg:/components/Http.brs" />
+    <script type="text/brightscript" uri="pkg:/components/TrackTokens.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ForkConfig.brs" />
     <script type="text/brightscript" uri="pkg:/components/Addon.brs" />
     <script type="text/brightscript" uri="pkg:/components/Account.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionCase.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfilePayload.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mdb.brs" />
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
+    <script type="text/brightscript" uri="pkg:/components/DirectRank.brs" />
     <script type="text/brightscript" uri="pkg:/components/Track.brs" />
     <script type="text/brightscript" uri="pkg:/components/Calendar.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarSelections.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/CalendarTask.brs" />
 </component>

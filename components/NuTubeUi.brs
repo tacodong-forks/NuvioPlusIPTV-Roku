@@ -14,6 +14,7 @@ sub NuTube_Apply()
     NuTube_SignStop()
     NuTube_Close()
     if m.nutube <> invalid
+        m.nutube.callFunc("NuS_Do", { act: "dispose" })
         m.top.removeChild(m.nutube)
         m.nutube = invalid
         if m.page = "nutube" and on then NuTube_ShowPage(true)
@@ -83,12 +84,15 @@ sub NuTube_Focus()
 end sub
 
 sub NuTube_Play(item as object, queue as object)
+    shorts = invalid
+    if item.short = true and m.nutube <> invalid then shorts = m.nutube.callFunc("NuS_Do", { act: "shorts", item: item })
+    if m.personStack.Count() > 0 then closeDetails(false)
     if m.nutubePlayer = invalid
         m.nutubePlayer = CreateObject("roSGNode", "NuTubePlayer")
         NuTube_Insert(m.nutubePlayer, m.trailerPlayer)
         m.nutubePlayer.observeField("event", "onNuTubePlayer")
     end if
-    m.nutubePlayer.callFunc("NuP_Do", { act: "play", item: item, queue: queue })
+    m.nutubePlayer.callFunc("NuP_Do", { act: "play", item: item, queue: queue, shorts: shorts })
 end sub
 
 sub NuTube_Close()
@@ -109,7 +113,7 @@ sub onNuTubePlayer()
         NuTube_Close()
         if not overlayOpen() then focusPage()
     else if ev.action = "do"
-        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title, token: ev.menu })
+        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title, token: ev.menu }, Str_Of(ev.key))
     else if ev.action = "newlist"
         m.nutubeVideo = ev.id
         m.nutubeListKey = NuA_KeyOf(m.nutubeFor)
@@ -137,7 +141,7 @@ sub onNuTubeEvent()
     else if ev.action = "toast"
         Toast_Show(ev.text)
     else if ev.action = "account"
-        if NuA_Get(m.nutubeFor) = invalid then NuTube_SignIn() else NuTube_AccountSheet()
+        NuTube_AccountOpen()
     else if ev.action = "settings"
         openSettings()
         if m.settings.hasField("section") then m.settings.section = "live"
@@ -156,6 +160,35 @@ sub onNuTubeEvent()
 end sub
 
 function NuTube_Keyboard(kind as string, text as string) as boolean
+    if kind = "nutubeKeyword"
+        if m.keywordPid = Str_Of(St_ActiveProfile().id)
+            word = Nu_Keyword(text)
+            words = NuTube_Keywords()
+            if word <> "" and words.Count() < 25 and not NuTube_HasKind(words, word)
+                words.Push(word)
+                NuSt_SetPref("keywords", words)
+                NuTube_TabSave()
+            end if
+        end if
+        m.keywordPid = invalid
+        focusCurrent()
+        return true
+    end if
+    if kind = "nutubeRegion"
+        code = Nu_Region(text)
+        if text.Trim() = "" or code <> ""
+            NuSt_SetPref("region", code)
+            if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "region" })
+            refreshSettings()
+        end if
+        focusCurrent()
+        return true
+    end if
+    if kind = "musicLocal"
+        Music_LocalKeyboard(text)
+        focusCurrent()
+        return true
+    end if
     if kind = "musicList"
         if m.musicNewList <> invalid and text.Trim() <> ""
             data = m.musicNewList
@@ -230,27 +263,39 @@ sub onNuTubeSign(event as object)
 end sub
 
 sub NuTube_AccountChanged()
+    if m.nutubeSubsTask <> invalid
+        m.nutubeSubsTask.unobserveField("result")
+        m.nutubeSubsTask.control = "STOP"
+        m.nutubeSubsTask = invalid
+    end if
     if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "account" })
     NuTube_LoadSubs()
     Music_AccountChanged()
     refreshSettings()
 end sub
 
-sub NuTube_AccountSheet()
-    acc = NuA_Get(m.nutubeFor)
-    if acc = invalid then return
-    title = Str_Of(acc.name)
-    if title = "" then title = "YouTube"
-    items = [{ id: "close", label: L("Cerrar") }, { id: "out", label: L("Cerrar sesión"), danger: true }]
-    Sheet_Open({ title: title, subtitle: L("La cuenta es solo para este perfil y se queda en este Roku."), items: items }, "nutubeAccount", invalid)
+sub NuTube_AccountOpen()
+    if NuA_Accounts(m.nutubeFor).Count() = 0 then NuTube_SignIn() else NuTube_AccountSheet()
 end sub
 
-' Forgotten here first, whether or not Google can be told.
+sub NuTube_AccountSheet()
+    items = []
+    for each acc in NuA_Accounts(m.nutubeFor)
+        title = acc.name
+        if title = "" then title = "YouTube"
+        if acc.active then title = title + "  ·  " + L("Conectado")
+        items.Push({ id: "pick:" + acc.key, label: title })
+    end for
+    items.Push({ id: "add", label: L("Añadir otra cuenta") })
+    if NuA_KeyOf(m.nutubeFor) <> "" then items.Push({ id: "out", label: L("Cerrar sesión"), danger: true })
+    Sheet_Open({ title: L("Cuenta de YouTube"), side: true, subtitle: L("La cuenta es solo para este perfil y se queda en este Roku."), items: items }, "nutubeAccount", { pid: m.nutubeFor })
+end sub
+
+' A local sign-out must not revoke another sign-in for the same Google account.
 sub NuTube_SignOut()
     acc = NuA_Get(m.nutubeFor)
     if acc = invalid then return
     NuA_End(m.nutubeFor, Str_Of(acc.key))
-    NuTube_Run({ kind: "signout", token: acc.refresh })
     Toast_Show(L("Se cerró la sesión de YouTube."))
     NuTube_AccountChanged()
 end sub
@@ -302,8 +347,9 @@ sub NuTube_LoadSubs()
     m.nutubeSubsTask.control = "RUN"
 end sub
 
-sub onNuTubeSubs()
+sub onNuTubeSubs(event as object)
     m.lastAct = "onNuTubeSubs"
+    if m.nutubeSubsTask = invalid or not event.getRoSGNode().isSameNode(m.nutubeSubsTask) then return
     m.nutubeSubsTask = invalid
     if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "subs" })
 end sub
@@ -430,7 +476,7 @@ sub NuTube_CardSheet(ev as object)
     end if
     if items.Count() = 0 then return
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: title, items: items }, "nutubeCard", it)
+    Sheet_Open({ title: title, items: items }, "nutubeCard", { item: it, key: NuA_KeyOf(m.nutubeFor) })
 end sub
 
 function NuTube_QualityName(top as integer) as string
@@ -449,15 +495,58 @@ end sub
 
 function NuTube_Sheet(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 6) <> "nutube" then return false
-    if handler = "nutubeQuality"
+    if handler = "nutubeKeywords"
+        if data.pid <> Str_Of(St_ActiveProfile().id) then return true
+        if choice = "add"
+            m.keywordPid = data.pid
+            showKeyboard("nutubeKeyword", L("Añadir palabra"), "", {})
+            return true
+        else if Left(choice, 5) = "word:"
+            word = Mid(choice, 6)
+            Sheet_Open({ title: word, side: true, focus: 0, items: [{ id: "cancel", label: L("Cancelar") }, { id: "yes", label: L("Quitar") }] }, "nutubeKeywordRemove", { pid: data.pid, word: word })
+            return true
+        end if
+    else if handler = "nutubeKeywordRemove"
+        if choice = "yes" and data.pid = Str_Of(St_ActiveProfile().id)
+            out = []
+            for each word in NuTube_Keywords()
+                if word <> data.word then out.Push(word)
+            end for
+            NuSt_SetPref("keywords", out)
+            NuTube_TabSave()
+        end if
+    else if handler = "nutubeTabs"
+        if choice = "reset"
+            NuSt_SetPref("tabOrder", [])
+            NuSt_SetPref("hiddenTabs", [])
+            NuTube_TabSave()
+        else if choice <> ""
+            NuTube_TabEdit(choice)
+        end if
+    else if handler = "nutubeTabEdit"
+        if data.pid <> Str_Of(St_ActiveProfile().id) then return true
+        NuTube_TabChange(data.id, choice)
+    else if handler = "nutubeQuality"
         if choice <> ""
             NuSt_SetPref("quality", choice.ToInt())
             refreshSettings()
         end if
     else if handler = "nutubeDelete"
-        if choice = "yes" then NuTube_Do({ act: "deletelist", id: data.id, title: Str_Of(data.t) })
+        if choice = "yes" then NuTube_Do({ act: "deletelist", id: data.item.id, title: Str_Of(data.item.t) }, data.key)
     else if handler = "nutubeAccount"
-        if choice = "out" then NuTube_SignOut()
+        if data.pid <> m.nutubeFor then return true
+        if choice = "add"
+            NuTube_SignIn()
+            return true
+        else if Left(choice, 5) = "pick:"
+            key = Mid(choice, 6)
+            if key <> NuA_KeyOf(m.nutubeFor) and NuA_Select(m.nutubeFor, key) then NuTube_AccountChanged()
+        else if choice = "out"
+            Sheet_Open({ title: L("Cerrar sesión"), side: true, items: [{ id: "cancel", label: L("Cancelar") }, { id: "yes", label: L("Cerrar sesión"), danger: true }] }, "nutubeAccountOut", { pid: m.nutubeFor, key: NuA_KeyOf(m.nutubeFor) })
+            return true
+        end if
+    else if handler = "nutubeAccountOut"
+        if choice = "yes" and data.pid = m.nutubeFor and data.key = NuA_KeyOf(m.nutubeFor) then NuTube_SignOut()
     else if handler = "nutubeBlocked"
         if choice <> "" and choice <> "close"
             NuSt_SaveList("Blocked", Nu_Without(NuSt_List("Blocked"), choice))
@@ -477,6 +566,12 @@ function NuTube_Sheet(handler as string, choice as string, data as dynamic) as b
             end if
         end for
     else if handler = "nutubeCard"
+        key = data.key
+        data = data.item
+        if key <> NuA_KeyOf(m.nutubeFor)
+            focusCurrent()
+            return true
+        end if
         if choice = "play"
             NuTube_Play(data, [])
         else if choice = "start"
@@ -516,7 +611,7 @@ function NuTube_Sheet(handler as string, choice as string, data as dynamic) as b
             end if
             m.nutube.callFunc("NuS_Do", { act: "changed" })
         else if choice = "delete"
-            Sheet_Open({ title: L("Eliminar la lista"), subtitle: L("¿Eliminar {c} de tu cuenta de YouTube? No se puede deshacer.").Replace("{c}", Str_Of(data.t)), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar la lista"), danger: true }] }, "nutubeDelete", data)
+            Sheet_Open({ title: L("Eliminar la lista"), subtitle: L("¿Eliminar {c} de tu cuenta de YouTube? No se puede deshacer.").Replace("{c}", Str_Of(data.t)), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar la lista"), danger: true }] }, "nutubeDelete", { item: data, key: key })
             return true
         end if
     end if
@@ -545,6 +640,20 @@ function NuTube_Section() as object
     sec.rows.Push(Set_Row("nutube:account", L("Cuenta de YouTube"), L("Para ver tu inicio, suscripciones, historial y listas. Es solo para este perfil y se queda en este Roku."), text))
     sec.rows.Push(Set_Row("nutube:quality", L("Calidad"), L("La más alta que NuTube puede usar."), NuTube_QualityName(ToInt(p.quality, 0))))
     sec.rows.Push(Set_Toggle("nutube:autoplay", L("Reproducir el siguiente video"), L("Al terminar un video sigue el próximo de la lista o uno relacionado."), Bool_Of(p.autoplay, true)))
+    sec.rows.Push(Set_Toggle("nutube:autoSubs", L("Seleccionar subtítulos automáticamente"), "", Bool_Of(p.autoSubs, false)))
+    region = Str_Of(p.region)
+    if region = "" then region = L("Automático")
+    sec.rows.Push(Set_Row("nutube:region", L("Región del contenido"), L("Código de país de dos letras; vacío para automático."), region))
+    sec.rows.Push(Set_Toggle("nutube:clock", L("Reloj"), "", Bool_Of(p.clock, true)))
+    sec.rows.Push(Set_Row("nutube:columns", L("Columnas de pósteres"), "", Nu_PosterColumns(p.posterColumns, false).ToStr()))
+    sec.rows.Push(Set_Row("nutube:tabs", L("Pestañas de NuTube"), "", ">"))
+    sec.rows.Push(Set_Toggle("nutube:rememberTab", L("Abrir en la última pestaña"), "", Bool_Of(p.rememberTab, true)))
+    sec.rows.Push(Set_Toggle("nutube:brandTitles", L("Títulos de DeArrow"), L("Envía solo el ID del video a DeArrow."), Bool_Of(p.brandTitles, false)))
+    sec.rows.Push(Set_Toggle("nutube:brandThumbs", L("Miniaturas de DeArrow"), "", Bool_Of(p.brandThumbs, false)))
+    sec.rows.Push(Set_Toggle("nutube:previews", L("Vistas previas en silencio"), "", Bool_Of(p.previews, false)))
+    sec.rows.Push(Set_Toggle("nutube:hideWatched", L("Ocultar videos vistos"), "", Bool_Of(p.hideWatched, false)))
+    sec.rows.Push(Set_Toggle("nutube:hideShorts", L("Ocultar Shorts"), "", Bool_Of(p.hideShorts, false)))
+    sec.rows.Push(Set_Row("nutube:keywords", L("Palabras ocultas"), L("Oculta videos por título o canal."), NuTube_Keywords().Count().ToStr()))
     sec.rows.Push(Set_Row("nutube:blocked", L("Canales que no se muestran"), L("Elige uno para volver a mostrarlo."), NuSt_List("Blocked").Count().ToStr()))
     sec.rows.Push(Set_Toggle("nutube:light", L("Usar solo video H.264"), L("Actívalo si los videos se congelan o no empiezan. La calidad llega hasta 1080p."), Bool_Of(p.light, false)))
     sec.rows.Push(Set_Header(L("Historial")))
@@ -554,6 +663,8 @@ function NuTube_Section() as object
     sponsor = Bool_Of(p.sponsor, false)
     sec.rows.Push(Set_Toggle("nutube:sponsor", L("Saltar patrocinios (SponsorBlock)"), L("Salta partes marcadas por otras personas. El servicio no recibe qué video ves, solo una parte de un código."), sponsor))
     if sponsor
+        sec.rows.Push(Set_Toggle("nutube:sponsorAsk", L("Preguntar antes de saltar"), "", Bool_Of(p.sponsorAsk, false)))
+        sec.rows.Push(Set_Toggle("nutube:sponsorNotice", L("Mostrar aviso al saltar"), "", Bool_Of(p.sponsorNotice, true)))
         names = NuTube_KindNames()
         for each k in Nu_SponsorKinds()
             sec.rows.Push(Set_Toggle("nutube:kind:" + k, names[k], "", NuTube_HasKind(p.kinds, k)))
@@ -578,10 +689,39 @@ function NuTube_Row(row as string) as boolean
     name = Mid(row, 8)
     p = NuSt_Prefs()
     if name = "account"
-        if NuA_Get(m.nutubeFor) = invalid then NuTube_SignIn() else NuTube_AccountSheet()
+        NuTube_AccountOpen()
+        return true
+    else if name = "columns"
+        n = Nu_PosterColumns(p.posterColumns, false) + 1
+        if n > 5 then n = 3
+        NuSt_SetPref("posterColumns", n)
+        NuTube_TabSave()
+        return true
+    else if name = "tabs"
+        items = []
+        for each entry in Nu_TabOrder(p.tabOrder, p.hiddenTabs, true)
+            label = entry.t
+            if Nu_VisibleTab(entry.id, p) <> entry.id then label = "× " + label
+            items.Push({ id: entry.id, label: label })
+        end for
+        items.Push({ id: "reset", label: L("Restablecer") })
+        Sheet_Open({ title: L("Pestañas de NuTube"), side: true, items: items }, "nutubeTabs", invalid)
+        return true
+    else if name = "region"
+        showKeyboard("nutubeRegion", L("Región del contenido"), Str_Of(p.region), {})
         return true
     else if name = "quality"
         NuTube_QualitySheet("nutubeQuality")
+        return true
+    else if name = "keywords"
+        words = NuTube_Keywords()
+        items = []
+        if words.Count() < 25 then items.Push({ id: "add", label: L("Añadir palabra") })
+        for each word in words
+            items.Push({ id: "word:" + word, label: word })
+        end for
+        items.Push({ id: "close", label: L("Cerrar") })
+        Sheet_Open({ title: L("Palabras ocultas"), side: true, items: items }, "nutubeKeywords", { pid: Str_Of(St_ActiveProfile().id) })
         return true
     else if name = "blocked"
         items = []
@@ -604,7 +744,7 @@ function NuTube_Row(row as string) as boolean
         if not NuTube_HasKind(p.kinds, kind) then out.Push(kind)
         NuSt_SetPref("kinds", out)
     else
-        NuSt_SetPref(name, not Bool_Of(p[name], false))
+        NuSt_SetPref(name, not Bool_Of(p[name], name = "sponsorNotice" or name = "clock" or name = "rememberTab"))
         if name = "on"
             NuTube_Apply()
             ' The page behind the settings may be the one that was turned off.
@@ -612,7 +752,62 @@ function NuTube_Row(row as string) as boolean
             m.nav.active = "settings"
         end if
     end if
-    if (name = "clear" or name = "history") and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
+    if (name = "clear" or name = "history" or name = "hideShorts" or name = "hideWatched" or name = "clock" or name = "previews" or name = "brandTitles" or name = "brandThumbs") and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
     refreshSettings()
     return true
+end function
+
+sub NuTube_TabSave()
+    if m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
+    refreshSettings()
+end sub
+
+sub NuTube_TabEdit(id as string)
+    p = NuSt_Prefs()
+    order = Nu_TabOrder(p.tabOrder, p.hiddenTabs, true)
+    at = Nu_IndexOf(order, id)
+    if at < 0 then return
+    items = [{ id: "cancel", label: L("Cancelar") }]
+    if at > 0 then items.Push({ id: "up", label: L("Subir") })
+    if at < order.Count() - 1 then items.Push({ id: "down", label: L("Bajar") })
+    if id <> "home"
+        title = L("Ocultar pestaña")
+        if Nu_VisibleTab(id, p) <> id then title = L("Mostrar pestaña")
+        items.Push({ id: "toggle", label: title })
+    end if
+    Sheet_Open({ title: order[at].t, side: true, focus: 0, items: items }, "nutubeTabEdit", { id: id, pid: Str_Of(St_ActiveProfile().id) })
+end sub
+
+sub NuTube_TabChange(id as string, choice as string)
+    p = NuSt_Prefs()
+    if choice = "toggle" and id <> "home"
+        hidden = []
+        if type(p.hiddenTabs) = "roArray"
+            for each entry in p.hiddenTabs
+                if entry <> id then hidden.Push(entry)
+            end for
+        end if
+        if Nu_VisibleTab(id, p) = id then hidden.Push(id)
+        NuSt_SetPref("hiddenTabs", hidden)
+    else if choice = "up" or choice = "down"
+        order = Nu_TabOrder(p.tabOrder, p.hiddenTabs, true)
+        at = Nu_IndexOf(order, id)
+        offset = 1
+        if choice = "up" then offset = -1
+        if not Mu_LocalMove(order, at, offset) then return
+        ids = []
+        for each entry in order
+            ids.Push(entry.id)
+        end for
+        NuSt_SetPref("tabOrder", ids)
+    else
+        return
+    end if
+    NuTube_TabSave()
+end sub
+
+function NuTube_Keywords() as object
+    words = NuSt_Prefs().keywords
+    if type(words) = "roArray" then return words
+    return []
 end function

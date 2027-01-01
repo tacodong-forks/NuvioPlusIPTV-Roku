@@ -6,6 +6,15 @@ sub execute()
     kind = m.top.kind
     ids = m.top.videoIds
     if type(ids) <> "roArray" then ids = []
+    if m.top.providerOnly
+        m.vodDirect = true
+        streams = []
+        for each x in Vod_Streams("", kind, ids)
+            streams.Push(Stream_Build({ name: x.name, title: x.desc }, Source_Url(x.url), { name: "IPTV", logo: "", order: -1 }, [], false))
+        end for
+        m.top.streams = streams
+        return
+    end if
     targets = []
     urls = []
     order = 0
@@ -14,7 +23,7 @@ sub execute()
             if not Vod_IsRef(Str_Of(vid)) and Addon_Supports(entry.manifest, "stream", kind, vid)
                 logo = ""
                 if type(entry.manifest) = "roAssociativeArray" then logo = Str_Of(entry.manifest.logo)
-                targets.Push({ name: entry.name, logo: logo, order: order })
+                targets.Push({ name: entry.name, logo: logo, order: order, sourceType: "addon" })
                 urls.Push(Addon_ResourceUrl(entry.base, "stream", kind, vid))
                 exit for
             end if

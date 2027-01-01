@@ -16,9 +16,9 @@ sub execute()
     else if mode = "mdbPoll"
         result = Mdb_Poll(Str_Of(p.deviceCode))
     else if mode = "simklPin"
-        result = Simkl_Pin()
+        result = Simkl_Code()
     else if mode = "simklPoll"
-        result = Simkl_Poll(Str_Of(p.userCode))
+        result = Simkl_Poll(Str_Of(p.deviceCode))
     else if mode = "rateLoad"
         result = Rate_Load(Bool_Of(p.force, false))
     else if mode = "rateSend"
@@ -40,7 +40,11 @@ sub execute()
         result = { ok: false }
         if St_Integrations().nuvioAccess <> "" then result = Nuvio_ProgressRefresh()
         tracked = Track_Refresh()
+        if type(St_ReadFile("trackops_" + St_ActiveProfile().id)) = "roArray" then Watch_Push()
         if Bool_Of(tracked.ok, false) then result = { ok: true }
+    else if mode = "trackSync"
+        Watch_Push()
+        result = Track_Refresh(true)
     else if mode = "debTbStart"
         result = Deb_TorboxStart()
     else if mode = "debTbPoll"
@@ -70,6 +74,16 @@ sub execute()
     else if mode = "srvRefresh"
         Srv_Refresh(Str_Of(p.id))
         result = { ok: true }
+    else if mode = "profileOverview"
+        result = Prof_AccountOverviewRpc()
+    else if mode = "profileCatalog"
+        result = Prof_Catalog(Str_Of(p.kind))
+    else if mode = "profileCopy"
+        result = Prof_Copy(p)
+    else if mode = "profileBackground"
+        result = Prof_BackgroundAsset(Str_Of(p.id), Str_Of(p.path))
+    else if mode = "setPin" or mode = "removePin"
+        result = Prof_MutatePin(mode, p)
     else if mode = "verifyPin"
         result = Nuvio_VerifyPin(ToInt(p.remote, 0), Str_Of(p.pin))
     else if mode = "nuvioPush"
@@ -77,6 +91,7 @@ sub execute()
     else if mode = "nuvioServer"
         result = Nuvio_Discover(Str_Of(p.url))
     end if
+    if mode = "verifyPin" or mode = "setPin" or mode = "removePin" then m.top.params = {}
     result.mode = mode
     m.top.result = result
 end sub

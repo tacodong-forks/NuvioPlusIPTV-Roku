@@ -1,71 +1,27 @@
-function Trakt_Headers(integ as object, withAuth as boolean) as object
-    h = { "trakt-api-version": "2", "trakt-api-key": Key_TraktId(integ) }
-    if withAuth and integ.traktToken <> "" then h["Authorization"] = "Bearer " + integ.traktToken
-    return h
-end function
-
 function Trakt_Code() as object
     integ = St_Integrations()
-    if Key_TraktId(integ) = "" or Key_TraktSecret(integ) = "" then return { ok: false, error: L("Trakt no está disponible en esta versión del canal.") }
-    r = Http_Request("POST", "https://api.trakt.tv/oauth/device/code", Trakt_Headers(integ, false), { client_id: Key_TraktId(integ) }, 15000)
+    if Key_TraktId(integ) = "" then return { ok: false, error: L("Trakt no está disponible en esta versión del canal.") }
+    r = Http_Request("POST", "https://auth.trakt.tv/oauth/device/code", Trakt_Headers(integ, false), { client_id: Key_TraktId(integ) }, 15000)
     if r.code <> 200 or type(r.json) <> "roAssociativeArray" then return { ok: false, error: L("Trakt respondió con error ") + r.code.ToStr() + "." }
     return { ok: true, userCode: Str_Of(r.json.user_code), deviceCode: Str_Of(r.json.device_code), url: Str_Of(r.json.verification_url), interval: ToInt(r.json.interval, 5), expires: ToInt(r.json.expires_in, 600) }
 end function
 
 function Trakt_Poll(deviceCode as string) as object
     integ = St_Integrations()
-    body = { code: deviceCode, client_id: Key_TraktId(integ), client_secret: Key_TraktSecret(integ) }
-    r = Http_Request("POST", "https://api.trakt.tv/oauth/device/token", Trakt_Headers(integ, false), body, 15000)
-    if r.code = 200 and type(r.json) = "roAssociativeArray"
-        integ.traktToken = Str_Of(r.json.access_token)
-        integ.traktRefresh = Str_Of(r.json.refresh_token)
-        St_SaveIntegrations(integ)
+    pid = St_ActiveProfile().id
+    body = Trakt_Body(integ, { code: deviceCode })
+    r = Http_Request("POST", "https://auth.trakt.tv/oauth/device/token", Trakt_Headers(integ, false), body, 15000)
+    state = Trakt_PollState(r.code)
+    if state = "approved" and type(r.json) = "roAssociativeArray" and Str_Of(r.json.access_token) <> ""
+        Tok_Put(pid, integ, Trakt_Keep(r.json, ""))
         me = Http_Request("GET", "https://api.trakt.tv/users/settings", Trakt_Headers(integ, true), invalid, 10000)
         if type(me.json) = "roAssociativeArray" and type(me.json.user) = "roAssociativeArray"
-            integ.traktUser = Str_Of(me.json.user.username)
-            St_SaveIntegrations(integ)
+            Tok_Put(pid, integ, { traktUser: Str_Of(me.json.user.username) })
         end if
         return { ok: true, status: "approved" }
     end if
-    if r.code = 400 then return { ok: true, status: "pending" }
-    if r.code = 429 then return { ok: true, status: "slow" }
+    if state = "pending" or state = "slow" then return { ok: true, status: state }
     return { ok: false, status: "failed", error: L("El código expiró o fue rechazado.") }
-end function
-
-function Simkl_Url(path as string, integ as object) as string
-    sep = "?"
-    if Instr(1, path, "?") > 0 then sep = "&"
-    return "https://api.simkl.com" + path + sep + "client_id=" + Key_SimklId(integ) + "&app-name=nuviotv-roku&app-version=2.1"
-end function
-
-function Simkl_Pin() as object
-    integ = St_Integrations()
-    if Key_SimklId(integ) = "" then return { ok: false, error: L("Simkl no está disponible en esta versión del canal.") }
-    r = Http_Request("GET", Simkl_Url("/oauth/pin", integ), {}, invalid, 15000)
-    if r.code <> 200 or type(r.json) <> "roAssociativeArray" then return { ok: false, error: L("Simkl respondió con error ") + r.code.ToStr() + "." }
-    url = Str_Of(r.json.verification_url)
-    if url = "" then url = Str_Of(r.json.verification_uri)
-    return { ok: true, userCode: Str_Of(r.json.user_code), url: url, interval: ToInt(r.json.interval, 5), expires: ToInt(r.json.expires_in, 900) }
-end function
-
-function Simkl_Poll(userCode as string) as object
-    integ = St_Integrations()
-    r = Http_Request("GET", Simkl_Url("/oauth/pin/" + userCode, integ), {}, invalid, 15000)
-    if type(r.json) = "roAssociativeArray"
-        token = Str_Of(r.json.access_token)
-        if token <> ""
-            integ.simklToken = token
-            St_SaveIntegrations(integ)
-            me = Http_Request("POST", Simkl_Url("/users/settings", integ), { Authorization: "Bearer " + token }, {}, 10000)
-            if type(me.json) = "roAssociativeArray" and type(me.json.user) = "roAssociativeArray"
-                integ.simklUser = Str_Of(me.json.user.name)
-                St_SaveIntegrations(integ)
-            end if
-            return { ok: true, status: "approved" }
-        end if
-        return { ok: true, status: "pending" }
-    end if
-    return { ok: true, status: "pending" }
 end function
 
 sub Scrobble_Send(action as string, p as object)
@@ -86,10 +42,10 @@ sub Scrobble_Send(action as string, p as object)
         body.movie = { ids: { imdb: imdb } }
     end if
     if integ.traktToken <> ""
-        Http_Request("POST", "https://api.trakt.tv/scrobble/" + action, Trakt_Headers(integ, true), body, 10000)
+        Trakt_Send("POST", "/scrobble/" + action, integ, body)
     end if
     if integ.simklToken <> ""
-        Http_Request("POST", Simkl_Url("/scrobble/" + action, integ), { Authorization: "Bearer " + integ.simklToken }, body, 10000)
+        Simkl_Send("POST", "/scrobble/" + action + "?min_progress=" + Track_Threshold(integ.simklWatched).ToStr(), integ, body)
     end if
     if Str_Of(integ.mdbAccess) <> "" or Str_Of(integ.mdbRefresh) <> ""
         token = Mdb_Token(integ)
@@ -100,7 +56,7 @@ sub Scrobble_Send(action as string, p as object)
             else
                 mdb.movie = { ids: { imdb: imdb } }
             end if
-            Http_Request("POST", "https://api.mdblist.com/scrobble/" + action, { Authorization: "Bearer " + token }, mdb, 10000)
+            Http_Request("POST", "https://api.mdblist.com/v2/scrobble/" + action + "?min_progress=" + Track_Threshold(integ.mdbWatched).ToStr(), { Authorization: "Bearer " + token }, mdb, 10000)
         end if
     end if
 end sub
@@ -313,9 +269,13 @@ function Nuvio_Sync() as object
     Nuvio_Ensure()
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
+    m.profileNotice = ""
+    m.profileCollisionSlots = invalid
     if St_SyncDirty(St_ActiveProfile().id).Count() > 0 or St_Get("profilesDirty", false) = true then Nuvio_Push()
     rows = Nuvio_Rpc("sync_pull_profiles", {})
-    if type(rows) <> "roArray" then return { ok: false, error: L("No se pudieron leer tus perfiles de Nuvio.") }
+    local = St_Profiles()
+    knownRows = type(rows) = "roArray"
+    if not knownRows then rows = []
     profiles = []
     usesPrimary = {}
     avatars = Nuvio_Avatars()
@@ -330,12 +290,20 @@ function Nuvio_Sync() as object
                 avatar = Str_Of(row.avatar_url).Trim()
                 avatarId = Str_Any(row.avatar_id)
                 if avatar = "" and avatarId <> "" and IsStr(avatars[avatarId]) then avatar = avatars[avatarId]
-                profiles.Push({ id: "n" + index.ToStr(), name: Left(name, 24), color: UCase(Left(color, 6)), remote: index, avatar: avatar, primaryAddons: Bool_Of(row.uses_primary_addons, false) and index <> 1 })
+                profiles.Push({ id: "n" + index.ToStr(), name: Left(name, 24), color: UCase(Left(color, 6)), remote: index, avatar: avatar, avatarId: avatarId, backgroundId: Str_Any(row.profile_background_id), backgroundUrl: Str_Of(row.profile_background_url), primaryAddons: Bool_Of(row.uses_primary_addons, false) and index <> 1 })
                 usesPrimary["n" + index.ToStr()] = Bool_Of(row.uses_primary_addons, false)
             end if
         end if
     end for
-    if profiles.Count() = 0
+    if not knownRows
+        for each p in local
+            if ToInt(p.remote, 0) > 0 then profiles.Push(p)
+        end for
+    end if
+    pending = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    if profiles.Count() = 0 and (not knownRows or pending.dirty)
+        ' A failed/new profile-list request must not invent or erase profiles.
+    else if profiles.Count() = 0
         current = St_ActiveProfile()
         if type(current) <> "roAssociativeArray" then current = {}
         name = Str_Of(current.name)
@@ -370,26 +338,32 @@ function Nuvio_Sync() as object
     known = ""
     if m.ownerSure then known = owner
     before = Str_Of(St_Get("nutubeOwner", ""))
-    for each p in St_Profiles()
+    shown = Prof_Overlay(profiles, local, pending)
+    if shown.Count() = 0 then shown = local
+    for each p in local
         ' Removed elsewhere, or these are now another person's profiles.
-        if (rows.Count() > 0 and St_ProfileIndex(profiles, p.id) < 0) or (before <> "" and known <> "" and before <> known) then St_ForgetNutube(p.id)
+        if (rows.Count() > 0 and St_ProfileIndex(shown, p.id) < 0) or (before <> "" and known <> "" and before <> known) then St_ForgetNutube(p.id)
     end for
     if known <> "" and known <> before then St_Set("nutubeOwner", known)
-    St_Set("profiles", profiles)
+    St_Set("profiles", shown)
     s = St_Settings()
-    s.shared = false
-    if St_ProfileIndex(profiles, s.active) < 0
-        s.active = profiles[0].id
+    if knownRows and profiles.Count() > 0 then s.shared = false
+    if St_ProfileIndex(shown, s.active) < 0
+        s.active = shown[0].id
         carry = St_Get("integ_" + prevActive, invalid)
         if prevActive <> "" and type(carry) = "roAssociativeArray" and type(St_Get("integ_" + s.active, invalid)) <> "roAssociativeArray" then St_Set("integ_" + s.active, carry)
     end if
     St_SaveSettings(s)
     counts = { addons: 0, library: 0, progress: 0 }
+    addonsKnown = profiles.Count() > 0
     for each p in profiles
+        edit = pending.edits[ToInt(p.remote, 0).ToStr()]
+        if not knownRows and type(edit) = "roAssociativeArray" and edit.create = true then continue for
         addonProfile = p.remote
         if usesPrimary[p.id] then addonProfile = 1
         addons = Nuvio_PullAddons(owner, addonProfile)
-        if addons <> invalid
+        if addons = invalid then addonsKnown = false
+        if addons <> invalid and not Bool_Of(St_SyncDirty(p.id).addons, false)
             St_Set("addons_" + p.id, addons)
             counts.addons = counts.addons + addons.Count()
         end if
@@ -424,7 +398,7 @@ function Nuvio_Sync() as object
     now = CreateObject("roDateTime")
     now.ToLocalTime()
     St_SetIntegration("nuvioLastSync", now.AsDateString("short-month-short-weekday") + " " + Fmt_Clock(now))
-    return { ok: true, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
+    return { ok: true, profileNotice: m.profileNotice, setupKnown: knownRows and addonsKnown, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
 end function
 
 function Nuvio_Avatars() as object
@@ -546,11 +520,11 @@ function Nuvio_PullAddons(owner as string, index as integer) as dynamic
             url = Str_Of(row.url)
             if url = "" then url = Str_Of(row.base_url)
             enabled = Bool_Of(row.enabled, true)
-            if url <> "" and enabled
+            if url <> ""
                 clean = St_NormalizeUrl(url)
                 if not seen.DoesExist(clean)
                     seen[clean] = true
-                    items.Push({ url: clean, order: ToInt(row.sort_order, ToInt(row.position, items.Count())) })
+                    items.Push({ url: clean, enabled: enabled, order: ToInt(row.sort_order, ToInt(row.position, items.Count())) })
                 end if
             end if
         end if
@@ -562,7 +536,7 @@ function Nuvio_PullAddons(owner as string, index as integer) as dynamic
         for i = 1 to items.Count() - 1
             if items[i].order < items[best].order then best = i
         end for
-        sorted.Push(items[best].url)
+        sorted.Push({ url: items[best].url, enabled: items[best].enabled })
         items.Delete(best)
     end while
     return sorted
@@ -648,7 +622,7 @@ function Nuvio_PullLibrary(index as integer) as dynamic
     for each row in rows
         if type(row) = "roAssociativeArray"
             id = Str_Of(row.content_id)
-            if id <> "" then out.Push({ id: id, kind: Str_Of(row.content_type), name: Left(Str_Of(row.name), 80), poster: Str_Of(row.poster) })
+            if id <> "" then out.Push({ id: id, kind: Str_Of(row.content_type), name: Left(Str_Of(row.name), 80), poster: Str_Of(row.poster), released: Str_Of(row.release_info), genres: row.genres })
         end if
     end for
     return out
@@ -1144,21 +1118,20 @@ function Nuvio_NowMs() as dynamic
     return CreateObject("roDateTime").AsSeconds() * 1000&
 end function
 
-function Nuvio_Push() as object
+function Nuvio_Push(includeProfiles = true as boolean) as object
     Nuvio_Ensure()
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
     profilesDone = false
-    if St_Get("profilesDirty", false) = true and Nuvio_PushProfiles()
-        St_Set("profilesDirty", false)
-        St_Set("profilesGone", [])
-        profilesDone = true
-    end if
+    m.profileNotice = ""
+    m.profileCollisionSlots = invalid
+    if includeProfiles and St_Get("profilesDirty", false) = true then profilesDone = Nuvio_PushProfiles()
     profile = St_ActiveProfile()
     index = ToInt(profile.remote, 0)
-    if index <= 0
-        if profilesDone then return { ok: true, pushed: ["profiles"] }
-        return { ok: false, error: L("Este perfil no está vinculado a Nuvio.") }
+    pending = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    edit = pending.edits[index.ToStr()]
+    if index <= 0 or (type(edit) = "roAssociativeArray" and edit.create = true) or (m.profileCollisionSlots <> invalid and m.profileCollisionSlots.DoesExist(index.ToStr()))
+        return { ok: profilesDone, profileNotice: m.profileNotice, pushed: [] }
     end if
     pid = profile.id
     dirty = St_SyncDirty(pid)
@@ -1176,7 +1149,7 @@ function Nuvio_Push() as object
     if Bool_Of(dirty.settings, false) and Nuvio_PushSettings(pid, index) then done.Push("settings")
     if Bool_Of(dirty.catalogs, false) and Nuvio_PushCatalogs(pid, index) then done.Push("catalogs")
     St_ClearDirty(pid, done)
-    return { ok: true, pushed: done }
+    return { ok: true, pushed: done, profileNotice: m.profileNotice }
 end function
 
 function Nuvio_PushAddons(index as integer) as boolean
@@ -1198,31 +1171,54 @@ function Nuvio_PushAddons(index as integer) as boolean
     end for
     items = []
     used = {}
-    for each url in St_Addons()
-        clean = St_NormalizeUrl(url)
+    removed = St_Get(St_AddonsKey() + "_removed", {})
+    if type(removed) <> "roAssociativeArray" then removed = {}
+    changed = St_Get(St_AddonsKey() + "_enabled", {})
+    if type(changed) <> "roAssociativeArray" then changed = {}
+    for each addon in St_AddonEntries()
+        clean = addon.url
         if not used.DoesExist(clean)
             used[clean] = true
-            entry = { url: Addon_Url(clean, "/manifest.json"), sort_order: items.Count(), enabled: true }
+            entry = { url: Addon_Url(clean, "/manifest.json"), sort_order: items.Count(), enabled: addon.enabled }
             row = byUrl[clean]
             if row <> invalid
+                entry.enabled = Bool_Of(changed[LCase(clean)], Bool_Of(row.enabled, true))
                 if Str_Of(row.url) <> "" then entry.url = row.url
                 if Str_Of(row.name) <> "" then entry.name = row.name
             end if
             items.Push(entry)
         end if
     end for
-    for each clean in byUrl
-        row = byUrl[clean]
-        if not used.DoesExist(clean) and not Bool_Of(row.enabled, true)
-            entry = { url: Str_Of(row.url), sort_order: items.Count(), enabled: false }
+    for each row in remote
+        if type(row) <> "roAssociativeArray" then continue for
+        url = Str_Of(row.url)
+        if url = "" then url = Str_Of(row.base_url)
+        clean = St_NormalizeUrl(url)
+        if clean <> "" and not used.DoesExist(clean) and not removed.DoesExist(LCase(clean))
+            used[clean] = true
+            entry = { url: Str_Of(row.url), sort_order: items.Count(), enabled: Bool_Of(row.enabled, true) }
             if entry.url = "" then entry.url = Addon_Url(clean, "/manifest.json")
             if Str_Of(row.name) <> "" then entry.name = row.name
             items.Push(entry)
         end if
     end for
     r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_addons", { p_profile_id: index, p_addons: items, p_origin_client_id: St_ClientId() })
-    return r.code >= 200 and r.code < 300
+    if r.code < 200 or r.code >= 300 then return false
+    Nuvio_AddonsSent("_removed", removed)
+    Nuvio_AddonsSent("_enabled", changed)
+    return true
 end function
+
+' Forgets what was sent, but keeps a change made while it was being sent.
+sub Nuvio_AddonsSent(name as string, sent as object)
+    if sent.Count() = 0 then return
+    now = St_Get(St_AddonsKey() + name, {})
+    if type(now) <> "roAssociativeArray" then return
+    for each url in sent
+        if now.DoesExist(url) and Bool_Of(now[url], false) = Bool_Of(sent[url], false) then now.Delete(url)
+    end for
+    if now.Count() = 0 then St_Remove(St_AddonsKey() + name) else St_Set(St_AddonsKey() + name, now)
+end sub
 
 function Nuvio_PushLibrary(pid as string, index as integer) as boolean
     ops = St_Get("libops_" + pid, invalid)
@@ -1248,7 +1244,9 @@ function Nuvio_PushLibrary(pid as string, index as integer) as boolean
                 if kind = "" then kind = "movie"
                 name = Str_Of(o.name)
                 if name = "" then name = "Untitled"
-                items.Unshift({ content_id: id, content_type: kind, name: name, poster: Str_Of(o.poster), poster_shape: "POSTER", background: invalid, description: "", release_info: "", imdb_rating: invalid, genres: [], addon_base_url: invalid, added_at: Nuvio_NowMs() })
+                genres = o.genres
+                if type(genres) <> "roArray" then genres = []
+                items.Unshift({ content_id: id, content_type: kind, name: name, poster: Str_Of(o.poster), poster_shape: "POSTER", background: invalid, description: "", release_info: Str_Any(o.released), imdb_rating: invalid, genres: genres, addon_base_url: invalid, added_at: Nuvio_NowMs() })
             end if
         end if
     end for
@@ -2041,7 +2039,7 @@ function Nuvio_ProgressRefresh() as object
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false }
     p = St_ActiveProfile()
     if p = invalid then return { ok: false }
-    if St_SyncDirty(p.id).Count() > 0 then Nuvio_Push()
+    if St_SyncDirty(p.id).Count() > 0 then Nuvio_Push(false)
     index = ToInt(p.remote, 0)
     if index <= 0 then return { ok: false }
     progress = Nuvio_PullProgress(index)
@@ -2052,63 +2050,40 @@ function Nuvio_ProgressRefresh() as object
 end function
 
 function Nuvio_PushProfiles() as boolean
-    rows = Nuvio_Rpc("sync_pull_profiles", {})
-    if type(rows) <> "roArray" then return false
-    keys = ["avatar_color_hex", "uses_primary_addons", "uses_primary_plugins", "avatar_id", "avatar_url", "profile_background_id", "profile_background_url"]
-    remote = {}
-    for each row in rows
-        if type(row) = "roAssociativeArray"
-            i = ToInt(row.profile_index, 0)
-            if i > 0 then remote[i.ToStr()] = row
-        end if
-    end for
-    gone = {}
-    list = St_Get("profilesGone", invalid)
-    if type(list) = "roArray"
-        for each g in list
-            gone[ToInt(g, 0).ToStr()] = true
-        end for
+    pending = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    rows = invalid
+    if pending.dirty then rows = Nuvio_Rpc("sync_pull_profiles", {})
+    plan = Prof_Plan(rows, pending)
+    code = 0
+    if plan.out <> invalid
+        r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profiles", { p_client_max_profiles: 6, p_profiles: plan.out, p_origin_client_id: St_ClientId() })
+        code = r.code
     end if
-    out = []
-    mine = {}
-    for each p in St_Profiles()
-        i = ToInt(p.remote, 0)
-        if i > 0 and i <= 6 and not mine.DoesExist(i.ToStr())
-            mine[i.ToStr()] = true
-            entry = { profile_index: i, name: Str_Of(p.name), avatar_color_hex: "#3185F5", uses_primary_addons: false, uses_primary_plugins: false, avatar_id: invalid, avatar_url: invalid, profile_background_id: invalid, profile_background_url: invalid }
-            row = remote[i.ToStr()]
-            if type(row) = "roAssociativeArray"
-                for each k in keys
-                    if row.DoesExist(k) then entry[k] = row[k]
-                end for
-            else if Str_Of(p.avatar) <> ""
-                entry.avatar_url = Str_Of(p.avatar)
+    latest = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    nextState = Prof_Reconcile(pending, Prof_AfterPost(plan, code), latest)
+    Prof_SavePending(nextState)
+    if plan.issue = "incomplete" then m.profileNotice = "incomplete"
+    if plan.collision
+        m.profileNotice = "collision"
+        local = St_Profiles()
+        keep = []
+        for each p in local
+            if not plan.collisionSlots.DoesExist(ToInt(p.remote, 0).ToStr()) or nextState.edits.DoesExist(ToInt(p.remote, 0).ToStr())
+                keep.Push(p)
+            else
+                St_Set("syncdirty_" + p.id, {})
+                St_Set("touched_" + p.id, {})
             end if
-            color = Str_Of(p.color)
-            if Len(color) = 6 then entry.avatar_color_hex = "#" + color
-            out.Push(entry)
-        end if
-    end for
-    for each k in remote
-        if not mine.DoesExist(k) and not gone.DoesExist(k)
-            row = remote[k]
-            entry = { profile_index: ToInt(k, 0), name: Str_Of(row.name) }
-            for each f in keys
-                if row.DoesExist(f) then entry[f] = row[f]
-            end for
-            out.Push(entry)
-        end if
-    end for
-    if out.Count() = 0 then return false
-    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profiles", { p_client_max_profiles: 6, p_profiles: out, p_origin_client_id: St_ClientId() })
-    ok = r.code >= 200 and r.code < 300
-    Dbg_Log("nuvio push profiles " + out.Count().ToStr() + " code=" + r.code.ToStr())
-    return ok
+        end for
+        if keep.Count() > 0 then St_Set("profiles", keep)
+    end if
+    m.profileCollisionSlots = plan.collisionSlots
+    return not nextState.dirty
 end function
 
 function Nuvio_PushCollections(pid as string, index as integer) as boolean
     raw = Coll_Raw(pid)
-    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_collections", { p_profile_id: index, p_collections_json: raw, p_origin_client_id: St_ClientId() })
+    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_collections", { p_profile_id: index, p_collections_json: Coll_Cased(raw, Coll_Names()), p_origin_client_id: St_ClientId() })
     Dbg_Log("nuvio push collections " + raw.Count().ToStr() + " code=" + r.code.ToStr())
     return r.code >= 200 and r.code < 300
 end function

@@ -21,6 +21,9 @@ sub Groups_Init()
         icon = g.createChild("Poster")
         icon.width = 26
         icon.height = 26
+        flag = g.createChild("Poster")
+        flag.width = 24
+        flag.height = 24
         lb = g.createChild("Label")
         lb.vertAlign = "center"
         lb.maxLines = 1
@@ -29,7 +32,7 @@ sub Groups_Init()
         cnt.vertAlign = "center"
         cnt.horizAlign = "right"
         Iptv_SetFont(cnt, 22, false)
-        m.gpNodes.Push({ g: g, ring: ring, bg: bg, icon: icon, lb: lb, cnt: cnt })
+        m.gpNodes.Push({ g: g, ring: ring, bg: bg, icon: icon, flag: flag, lb: lb, cnt: cnt })
     end for
     Groups_Place("watch")
 end sub
@@ -78,6 +81,8 @@ sub Groups_Place(kind as string)
         n.bg.width = w
         n.bg.height = rh
         n.icon.translation = [20, Int(rh / 2) - 13]
+        n.flag.translation = [62, Int(rh / 2) - 12]
+        n.groupWidth = w - 160
         n.lb.translation = [62, 0]
         n.lb.width = w - 160
         n.lb.height = rh
@@ -90,6 +95,9 @@ end sub
 
 sub Live_BuildGroups()
     Order_Stop()
+    m.groupAllowed = {}
+    m.groupHasPin = Str_Of(m.prefs.pin) <> ""
+    m.groupAutoLock = m.groupHasPin and Bool_Of(m.prefs.lockAdult, true)
     parts = Plist_Parts()
     total = 0
     for each p in parts
@@ -102,54 +110,69 @@ sub Live_BuildGroups()
         if p <> invalid
             g = m.allGroups[at]
             if g = invalid then g = ""
-            if g = "" or not m.hiddenGroups.DoesExist(g) then p.total = p.total - 1
+            p.total = p.total - 1
             if g <> "" and p.counts.DoesExist(g) then p.counts[g] = p.counts[g] - 1
         end if
     end for
-    counts = {}
-    order = []
-    for each g in Order_Groups(m.gOrder)
-        n = 0
-        for each p in parts
-            here = ToInt(p.counts[g], 0)
-            n = n + here
-            if m.hiddenGroups.DoesExist(g) then p.total = p.total - here
-        end for
-        if n > 0 and not m.hiddenGroups.DoesExist(g)
-            counts[g] = n
-            order.Push(g)
-        end if
-    end for
+    names = Iptv_Store("GroupNames")
+    order = Order_Groups(m.gOrder)
+    if Str_Of(m.prefs.groupSort) = "az" or Str_Of(m.prefs.groupSort) = "za"
+        order = []
+        order.Append(m.gOrder)
+        if m.prefs.groupSort = "az" then order.Sort("i") else order.Sort("ir")
+    end if
+    stars = []
+    rest = []
+    m.groupVisibility = []
+    scoped = Iptv_Store("ScopedGroupOrder")
     for each p in parts
+        src = Str_Of(p.id)
+        isAddon = m.plAddons <> invalid and Bool_Of(m.plAddons[src], false)
+        shut = (parts.Count() > 1 or isAddon) and m.plShut.DoesExist(src)
+        section = []
+        per = Order_Apply(order, scoped[src])
+        for each g in per
+            n = ToInt(p.counts[g], 0)
+            if n < 1 then continue for
+            id = LiveAccess_Key(src, g)
+            title = Str_Of(names[id])
+            if title = "" then title = g
+            hide = LiveAccess_GroupFlag(m.hiddenGroups, src, g)
+            if hide then p.total = p.total - n
+            label = title
+            if parts.Count() > 1 then label = title + "  ·  " + Plist_Name(src)
+            m.groupVisibility.Push({ src: src, group: g, title: label, shown: not hide })
+            if hide then continue for
+            fav = LiveAccess_GroupFlag(m.favGroups, src, g)
+            grp = { id: "g", src: src, label: g, title: title, count: n, star: fav, locked: Groups_Locked(src, g) }
+            if fav
+                grp.title = label
+                stars.Push(grp)
+            else if not shut or (g = Str_Of(m.groupLabel) and src = Str_Of(m.groupSrc))
+                section.Push(grp)
+            end if
+        end for
+        if p.total < 0 then p.total = 0
         total = total + p.total
+        if parts.Count() > 1 or isAddon then rest.Push({ id: "list", src: src, label: Plist_Name(src), count: p.total, shut: shut })
+        rest.Append(section)
     end for
     favCount = 0
     for each k in m.favOrder
-        if Key_Has(k) and not m.hidden.DoesExist(k) then favCount = favCount + 1
+        if Groups_VisibleKey(k) then favCount = favCount + 1
     end for
     recentCount = 0
     for each k in Live_Recent()
-        if Key_Has(k) and not m.hidden.DoesExist(k) then recentCount = recentCount + 1
+        if Groups_VisibleKey(k) then recentCount = recentCount + 1
     end for
-    m.groups = [{ id: "fav", label: L("Favoritos"), count: favCount }, { id: "recent", label: L("Vistos recientemente"), count: recentCount }, { id: "all", label: L("Todos"), count: total }]
-    m.groups.Unshift(LiveSearch_Group())
-    for each g in order
-        if m.favGroups.DoesExist(g) then m.groups.Push({ id: "g", label: g, count: counts[g], star: true, locked: m.locks.DoesExist(g) })
+    m.groups = [LiveSearch_Group(), { id: "fav", label: L("Favoritos"), count: favCount }, { id: "recent", label: L("Vistos recientemente"), count: recentCount }, { id: "all", label: L("Todos"), count: total }]
+    m.customGroups = Iptv_Store("CustomGroups")
+    for each id in m.customGroups
+        group = m.customGroups[id]
+        m.groups.Push({ id: "custom", label: id, title: group.name, count: group.keys.Count() })
     end for
-    for each p in parts
-        shut = false
-        src = ""
-        if parts.Count() > 1
-            src = p.id
-            shut = m.plShut.DoesExist(src)
-            m.groups.Push({ id: "list", src: src, label: Plist_Name(src), count: p.total, shut: shut })
-        end if
-        for each g in order
-            ' The group on screen stays in a closed playlist.
-            show = not shut or (g = Str_Of(m.groupLabel) and src = Str_Of(m.groupSrc))
-            if show and ToInt(p.counts[g], 0) > 0 and not m.favGroups.DoesExist(g) then m.groups.Push({ id: "g", src: src, label: g, count: p.counts[g], star: false, locked: m.locks.DoesExist(g) })
-        end for
-    end for
+    m.groups.Append(stars)
+    m.groups.Append(rest)
     if m.groupLabel <> invalid
         m.groupIdx = Groups_FindLabel(m.groupLabel, Str_Of(m.groupSrc))
         if m.groupIdx < 0 then m.groupIdx = Groups_Find("all")
@@ -174,6 +197,7 @@ function Groups_FindLabel(label as string, src = "" as string) as integer
             if first < 0 then first = i
         end if
     end for
+    if src <> "" then return -1
     return first
 end function
 
@@ -190,27 +214,37 @@ function Groups_Initial() as integer
 end function
 
 sub Live_ApplyGroup(resetSel as boolean)
+    LiveView_Stop()
+    m.liveViewRequest = invalid
     Order_Stop()
     m.view = []
     if m.groups.Count() = 0 then Live_BuildGroups()
     if m.groupIdx >= m.groups.Count() then m.groupIdx = Groups_Find("all")
     grp = m.groups[m.groupIdx]
+    if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(LiveAccess_Key(Str_Of(grp.src), grp.label))
+        m.groupIdx = Groups_Find("all")
+        grp = m.groups[m.groupIdx]
+    end if
     m.groupLabel = grp.label
     m.groupSrc = Str_Of(grp.src)
-    if grp.id = "fav"
+    if grp.id = "custom"
+        for each key in m.customGroups[grp.label].keys
+            if Groups_VisibleKey(key) then m.view.Push(Key_At(key))
+        end for
+    else if grp.id = "fav"
         for each k in m.favOrder
-            if Key_Has(k) and not m.hidden.DoesExist(k) then m.view.Push(Key_At(k))
+            if Groups_VisibleKey(k) then m.view.Push(Key_At(k))
         end for
     else if grp.id = "recent"
         for each k in Live_Recent()
-            if Key_Has(k) and not m.hidden.DoesExist(k) then m.view.Push(Key_At(k))
+            if Groups_VisibleKey(k) then m.view.Push(Key_At(k))
         end for
     else
         hasHidden = m.hidden.Count() > 0
         keys = m.allKeys
         groups = m.allGroups
         if grp.id = "all"
-            plain = not hasHidden and m.hiddenGroups.Count() = 0 and m.locks.Count() = 0
+            plain = not hasHidden and m.hiddenGroups.Count() = 0 and m.locks.Count() = 0 and not Groups_AutoLock()
             first = 0
             last = m.all.Count() - 1 - Source_ExtraCount()
             now = Plist_Now()
@@ -218,28 +252,18 @@ sub Live_ApplyGroup(resetSel as boolean)
                 first = now.from
                 last = now.to
             end if
-            for i = first to last
-                if plain
-                    m.view.Push(i)
-                else if not (hasHidden and m.hidden.DoesExist(keys[i]))
-                    g = groups[i]
-                    if g = "" or (not m.hiddenGroups.DoesExist(g) and not (m.locks.DoesExist(g) and not m.unlocked.DoesExist(g))) then m.view.Push(i)
-                end if
-            end for
-        else
-            if m.gIndex = invalid
-                idx = {}
-                for i = 0 to groups.Count() - 1
-                    g = groups[i]
-                    list = idx[g]
-                    if list = invalid
-                        list = []
-                        idx[g] = list
-                    end if
-                    list.Push(i)
-                end for
-                m.gIndex = idx
+            if resetSel
+                m.sel = 0
+                m.top0 = 0
             end if
+            if last >= first
+                m.status.text = L("Cargando canales...")
+                m.status.visible = Bool_Of(m.prefs.updateBanners, true)
+                LiveView_Start(first, last, plain)
+                Live_Render()
+                return
+            end if
+        else
             list = m.gIndex[grp.label]
             if list <> invalid
                 src = Str_Of(grp.src)
@@ -254,13 +278,18 @@ sub Live_ApplyGroup(resetSel as boolean)
         m.sel = 0
         m.top0 = 0
     end if
+    LiveView_Render()
+end sub
+
+sub LiveView_Render()
+    grp = m.groups[m.groupIdx]
     if m.sel >= m.view.Count() then m.sel = m.view.Count() - 1
     if m.sel < 0 then m.sel = 0
     Live_ClampTop()
     m.status.visible = false
     if not m.loaded
         m.status.text = L("Cargando canales...")
-        m.status.visible = true
+        m.status.visible = Bool_Of(m.prefs.updateBanners, true)
     else if m.all.Count() = 0
         m.status.text = L("Todavía no hay canales. Agrega una lista M3U o una cuenta Xtream en Ajustes → TV en vivo.")
         m.status.visible = true
@@ -336,7 +365,9 @@ sub Groups_Render()
         else
             grp = m.groups[i]
             node.g.visible = true
-            groupLabel = Str_Group(Str_Of(grp.label))
+            text = Str_Of(grp.title)
+            if text = "" then text = Str_Of(grp.label)
+            groupLabel = Str_Group(text)
             head = grp.id = "list"
             if head then groupLabel = UCase(groupLabel)
             node.cnt.text = ToInt(grp.count, 0).ToStr()
@@ -346,9 +377,19 @@ sub Groups_Render()
                 if keep = 1 then groupLabel = L("Buscar")
                 icon = "pkg:/images/ic_search.png"
             end if
+            flag = ""
+            if grp.id = "g" and Bool_Of(m.prefs.modern_flags, true) then flag = Groups_Flag(grp.label)
+            node.flag.visible = flag <> ""
+            node.lb.translation = [62, 0]
+            node.lb.width = node.groupWidth
+            if flag <> ""
+                node.flag.uri = "pkg:/images/flags/" + flag + ".png"
+                node.lb.translation = [93, 0]
+                node.lb.width = node.groupWidth - 31
+            end if
             Cjk_Text(node.lb, groupLabel)
             if grp.id = "fav" or Bool_Of(grp.star, false) then icon = "pkg:/images/ic_star.png"
-            if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label) then icon = "pkg:/images/ic_lock.png"
+            if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(LiveAccess_Key(Str_Of(grp.src), grp.label)) then icon = "pkg:/images/ic_lock.png"
             if grp.id = "recent" then icon = "pkg:/images/ic_replay.png"
             if head
                 icon = "pkg:/images/chev_down.png"
@@ -410,8 +451,8 @@ function Groups_Key(key as string) as boolean
         Groups_Close()
     else if key = "options"
         grp = m.groups[m.gpSel]
-        if grp.id = "g"
-            m.top.event = { action: "groupOptions", group: grp.label, fav: Bool_Of(grp.star, false), locked: Bool_Of(grp.locked, false), moved: Order_HasRuns(m.groupOrder, "list"), hasPin: Str_Of(m.prefs.pin) <> "" }
+        if grp.id <> "search"
+            m.top.event = { action: "groupOptions", group: grp.label, title: grp.title, kind: grp.id, src: Str_Of(grp.src), fav: Bool_Of(grp.star, false), locked: Bool_Of(grp.locked, false), auto: Groups_AutoLock() and LiveAccess_Adult(grp.label), moved: Order_HasRuns(Iptv_Store("ScopedGroupOrder"), Str_Of(grp.src)), hasPin: Str_Of(m.prefs.pin) <> "" }
         end if
     end if
     return true
@@ -428,8 +469,8 @@ sub Groups_Pick(idx as integer)
         Plist_Toggle(grp)
         return
     end if
-    if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(grp.label)
-        m.top.event = { action: "pin", group: grp.label }
+    if Bool_Of(grp.locked, false) and not m.unlocked.DoesExist(LiveAccess_Key(Str_Of(grp.src), grp.label))
+        m.top.event = { action: "pin", group: grp.label, src: Str_Of(grp.src), title: grp.title }
         return
     end if
     m.groupIdx = idx
@@ -445,42 +486,105 @@ sub Groups_Pick(idx as integer)
     end if
 end sub
 
+function Groups_AutoLock() as boolean
+    return Str_Of(m.prefs.pin) <> "" and Bool_Of(m.prefs.lockAdult, true)
+end function
+
+function Groups_Locked(src as string, label as string) as boolean
+    if Str_Of(m.prefs.pin) = "" then return false
+    if LiveAccess_GroupFlag(m.locks, src, label) then return true
+    if not Groups_AutoLock() then return false
+    if m.adultGroups = invalid then m.adultGroups = {}
+    if not m.adultGroups.DoesExist(label) then m.adultGroups[label] = LiveAccess_Adult(label)
+    return m.adultGroups[label]
+end function
+
+function Groups_VisibleAt(at as integer) as boolean
+    label = Str_Of(m.allGroups[at])
+    if label = "" then return true
+    src = ""
+    part = Plist_PartOf(m.gLists, at)
+    if part <> invalid then src = Str_Of(part.id)
+    return Groups_GroupAllowed(src, label)
+end function
+
+function Groups_GroupAllowed(src as string, label as string) as boolean
+    if m.groupAllowed = invalid then m.groupAllowed = {}
+    return LiveAccess_GroupAllowed(m.groupAllowed, src, label, m.hiddenGroups, m.locks, m.unlocked, m.groupAutoLock, m.groupHasPin)
+end function
+
+function Groups_VisibleKey(k as string) as boolean
+    return Key_Has(k) and not m.hidden.DoesExist(k) and Groups_VisibleAt(Key_At(k))
+end function
+
 sub Groups_Command(cmd as object)
     what = Str_Of(cmd.what)
     label = Str_Of(cmd.group)
-    if label = "" then return
-    if what = "fav"
-        st = Iptv_Store("FavGroups")
-        if st.DoesExist(label) then st.Delete(label) else st[label] = true
-        Iptv_SaveStore("FavGroups", st)
-        m.favGroups = st
+    src = Str_Of(cmd.src)
+    id = LiveAccess_Key(src, label)
+    if what = "clearRecent"
+        St_Set("iptvRecent_" + Iptv_Pid(), [])
+        m.top.event = { action: "channels" }
+    else if what = "manage"
+        Groups_EmitVisibility(ToInt(cmd.at, 0))
+        return
+    else if label = ""
+        return
+    else if what = "fav"
+        m.favGroups[id] = not LiveAccess_GroupFlag(m.favGroups, src, label)
+        Iptv_SaveStore("FavGroups", m.favGroups)
     else if what = "hide"
-        st = Iptv_Store("HiddenGroups")
-        if st.DoesExist(label) then st.Delete(label) else st[label] = true
-        Iptv_SaveStore("HiddenGroups", st)
-        m.hiddenGroups = st
+        m.hiddenGroups[id] = not LiveAccess_GroupFlag(m.hiddenGroups, src, label)
+        Iptv_SaveStore("HiddenGroups", m.hiddenGroups)
     else if what = "lock"
-        st = Iptv_Store("Locks")
-        if st.DoesExist(label)
-            st.Delete(label)
-        else
-            st[label] = true
-            m.unlocked.Delete(label)
+        m.locks[id] = not LiveAccess_GroupFlag(m.locks, src, label)
+        if m.locks[id] then m.unlocked.Delete(id)
+        Iptv_SaveStore("Locks", m.locks)
+    else if what = "rename"
+        names = Iptv_Store("GroupNames")
+        text = Str_Of(cmd.name).Trim()
+        if text = "" then names.Delete(id) else names[id] = text
+        Iptv_SaveStore("GroupNames", names)
+    else if what = "up" or what = "down" or what = "top" or what = "bottom"
+        scoped = Iptv_Store("ScopedGroupOrder")
+        peers = []
+        for each item in m.groupVisibility
+            if item.src = src then peers.Push(item.group)
+        end for
+        move = LiveAccess_Move(peers, label, what)
+        if move <> invalid
+            scoped[src] = Order_Drop(m.gOrder, scoped[src], label, move.before, move.next)
+            Order_Save("ScopedGroupOrder", scoped)
         end if
-        Iptv_SaveStore("Locks", st)
-        m.locks = st
     end if
     keep = m.groupLabel
-    from = m.gpSel
+    oldSrc = Str_Of(m.groupSrc)
+    oldKind = ""
+    if m.groups[m.groupIdx] <> invalid then oldKind = Str_Of(m.groups[m.groupIdx].id)
     Live_BuildGroups()
     idx = Groups_FindLabel(keep, Str_Of(m.groupSrc))
-    if idx < 0 or (Bool_Of(m.groups[idx].locked, false) and not m.unlocked.DoesExist(keep)) then idx = Groups_Find("all")
+    if idx < 0
+        idx = Groups_Find("all")
+    else if Bool_Of(m.groups[idx].locked, false) and not m.unlocked.DoesExist(LiveAccess_Key(Str_Of(m.groupSrc), keep))
+        idx = Groups_Find("all")
+    end if
     m.groupIdx = idx
-    Live_ApplyGroup(false)
+    ' A rename or reorder never rebuilds the channel view for an unchanged group.
+    if (what = "hide" or what = "lock") and (oldKind <> "g" or (label = keep and src = oldSrc)) then Live_ApplyGroup(false)
+    if what = "clearRecent" and oldKind = "recent" then Live_ApplyGroup(false)
     if m.zone = "groups"
-        grp = m.groups[from]
-        if grp <> invalid and grp.label = label then m.gpSel = from else m.gpSel = Groups_FindLabel(label)
+        m.gpSel = Groups_FindLabel(label, src)
         if m.gpSel < 0 then m.gpSel = m.groupIdx
         Groups_Render()
     end if
+    if Bool_Of(cmd.manage, false) then Groups_EmitVisibility(ToInt(cmd.at, 0))
+end sub
+
+sub Groups_EmitVisibility(at as integer)
+    names = {}
+    for each key in m.hidden
+        index = Key_At(key)
+        if index >= 0 then names[key] = Live_Name(Live_Rec(index))
+    end for
+    m.top.event = { action: "groupVisibility", items: m.groupVisibility, at: at, names: names, live: true }
 end sub

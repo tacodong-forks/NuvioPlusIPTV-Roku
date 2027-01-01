@@ -69,11 +69,12 @@ function Order_Command(action as string, cmd as object) as boolean
             Order_Start(kind, m.sel, c.k)
         end if
     else if what = "resetGroups"
-        m.groupOrder = {}
-        Order_Save("GroupOrder", {})
+        scoped = Iptv_Store("ScopedGroupOrder")
+        scoped.Delete(Str_Of(cmd.src))
+        Order_Save("ScopedGroupOrder", scoped)
         label = Str_Of(cmd.group)
         Live_BuildGroups()
-        m.gpSel = Groups_FindLabel(label)
+        m.gpSel = Groups_FindLabel(label, Str_Of(cmd.src))
         if m.gpSel < 0 then m.gpSel = 0
         Groups_Render()
     else if what = "reset"
@@ -107,9 +108,11 @@ sub Order_SortFavs()
     Order_SaveFavs(out)
 end sub
 
-sub Order_SaveFavs(list as object)
+sub Order_SaveFavs(list as object, edited = "" as string)
     m.favOrder = list
-    St_Set("iptvFavs_" + St_ActiveProfile().id, list)
+    pid = Str_Of(St_ActiveProfile().id)
+    SCR_LocalMembership(pid, "favs", list, edited)
+    St_Set("iptvFavs_" + pid, list)
     m.top.event = { action: "channels" }
 end sub
 
@@ -117,9 +120,8 @@ end sub
 sub Order_Refresh(c as dynamic)
     Live_ApplyGroup(false)
     if c = invalid then return
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = Key_At(c.k) then m.sel = i
-    end for
+    viewAt = LiveView_Pos(Key_At(c.k))
+    if viewAt >= 0 then m.sel = viewAt
     Live_ClampTop()
     Live_AskGuide()
     Live_Render()
@@ -230,7 +232,7 @@ sub Order_Shift(by as integer)
         if nxt < 0 or nxt >= list.Count() then exit for
         if m.order.kind = "group"
             ' Favorite groups stay together at the top.
-            if list[nxt].id <> "g" or Bool_Of(list[nxt].star, false) <> Bool_Of(list[at].star, false) then exit for
+            if list[nxt].id <> "g" or list[nxt].src <> list[at].src or Bool_Of(list[nxt].star, false) <> Bool_Of(list[at].star, false) then exit for
         end if
         other = list[nxt]
         list[nxt] = list[at]
@@ -269,12 +271,14 @@ sub Order_Finish()
         before = ""
         nxt = ""
         prev = m.groups[m.gpSel - 1]
-        if prev <> invalid and prev.id = "g" and Bool_Of(prev.star, false) = star then before = prev.label
+        if prev <> invalid and prev.id = "g" and prev.src = m.groups[m.gpSel].src and Bool_Of(prev.star, false) = star then before = prev.label
         after = m.groups[m.gpSel + 1]
-        if after <> invalid and after.id = "g" then nxt = after.label
+        if after <> invalid and after.id = "g" and after.src = m.groups[m.gpSel].src then nxt = after.label
         src = Str_Of(m.groups[m.gpSel].src)
-        m.groupOrder = { list: Order_Drop(m.gOrder, m.groupOrder["list"], o.key, before, nxt) }
-        Order_Save("GroupOrder", m.groupOrder)
+        if before = "" and nxt = "" then return
+        scoped = Iptv_Store("ScopedGroupOrder")
+        scoped[src] = Order_Drop(m.gOrder, scoped[src], o.key, before, nxt)
+        Order_Save("ScopedGroupOrder", scoped)
         Live_BuildGroups()
         m.gpSel = Groups_FindLabel(o.key, src)
         if m.gpSel < 0 then m.gpSel = 0
@@ -286,7 +290,7 @@ sub Order_Finish()
     if m.sel > 0 then before = m.allKeys[m.view[m.sel - 1]]
     if m.sel + 1 < m.view.Count() then nxt = m.allKeys[m.view[m.sel + 1]]
     if o.kind = "fav"
-        Order_SaveFavs(Order_Place(m.favOrder, o.key, before, nxt))
+        Order_SaveFavs(Order_Place(m.favOrder, o.key, before, nxt), o.key)
     else
         label = m.groups[m.groupIdx].label
         runs = Order_Drop(Order_Keys(m.gIndex[label]), m.chanOrder[label], o.key, before, nxt)

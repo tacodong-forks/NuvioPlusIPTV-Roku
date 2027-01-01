@@ -307,6 +307,7 @@ sub Cloud_Play(index as integer, fileIndex as integer, fromStart as boolean)
     videoId = Cloud_VideoId(it, f)
     line = Deb_Name(provider)
     if it.files.Count() > 1 then line = line + "  ·  " + L("Archivo") + " " + (fileIndex + 1).ToStr() + "/" + it.files.Count().ToStr()
+    if m.personStack.Count() > 0 then closeDetails(false)
     m.ctx = {
         kind: "movie"
         metaId: "cloud:" + provider + ":" + Str_Of(it.id)

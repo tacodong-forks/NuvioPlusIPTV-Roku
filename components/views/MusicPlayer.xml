@@ -14,11 +14,13 @@
     <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
     <script type="text/brightscript" uri="pkg:/components/NuTubeAccount.brs" />
     <script type="text/brightscript" uri="pkg:/components/Music.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MusicLocal.brs" />
     <script type="text/brightscript" uri="pkg:/components/MusicStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/MusicPlayer.brs" />
     <children>
         <Audio id="audio" />
         <Timer id="slow" duration="25" repeat="false" />
+        <Timer id="musicSleep" duration="900" repeat="false" />
         <Timer id="seekTimer" duration="0.7" repeat="false" />
     </children>
 </component>

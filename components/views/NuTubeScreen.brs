@@ -1,7 +1,7 @@
 ' NuTube's pages: the tabs of the start page, search, channel and playlist. Each
 ' page is a small record in m.pages; Back returns to the one before.
 sub init()
-    for each id in ["backdrop", "title", "note", "clip", "chips", "actions", "lower", "pinned", "extra", "rows", "rail", "busy", "status", "avatar", "avatarMask"]
+    for each id in ["backdrop", "title", "note", "clip", "chips", "actions", "lower", "pinned", "extra", "rows", "rail", "busy", "status", "avatar", "avatarMask", "clock", "clockTick", "brandingDelay"]
         m[id] = m.top.findNode(id)
     end for
     m.backdrop.color = Mui_Color("bg")
@@ -11,6 +11,11 @@ sub init()
     m.pinned.font.size = 25
     m.status.color = "0xB3B3B3FF"
     Mask_Apply(m.avatarMask, 64, 64)
+    m.brandingCache = {}
+    m.brandingDelay.observeField("fire", "NuS_BrandingStart")
+    m.top.observeField("focusedChild", "NuS_BrandingFocus")
+    m.clockTick.observeField("fire", "onNuClock")
+    m.top.observeField("visible", "onNuClockVisible")
     m.rail.observeField("itemSelected", "onRail")
     m.title.font.size = 38
     m.note.font.size = 24
@@ -31,6 +36,10 @@ sub init()
     m.find.observeField("event", "onFind")
     m.tabs = {}
     m.subChannels = []
+    m.previews = Bool_Of(NuSt_Prefs().previews, false)
+    m.keywords = NuSt_Prefs().keywords
+    m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
+    NuS_WatchedPrefs()
     m.blocked = NuSt_List("Blocked")
     m.pages = []
     m.limit = 400
@@ -47,9 +56,26 @@ end function
 
 ' The commands of the main scene.
 function NuS_Do(c as object) as dynamic
-    if c.act = "home"
+    if c.act = "dispose"
+        NuS_BrandingStop()
+        NuS_StopTask()
+    else if c.act = "shorts"
+        list = []
+        if m.rows.content <> invalid
+            for each row in m.rows.content.getChildren(m.rows.content.getChildCount(), 0)
+                for each card in row.getChildren(row.getChildCount(), 0)
+                    if card.hasField("nu") and card.nu.short = true then list.Push(card.nu)
+                end for
+            end for
+        end if
+        return Nu_ShortsQueue(list, c.item)
+    else if c.act = "home"
         if m.pages.Count() = 0
-            NuS_Push({ kind: "home", id: "", tab: "home" })
+            tabId = "home"
+            p = NuSt_Prefs()
+            if Bool_Of(p.rememberTab, true) and Str_Of(p.lastTab) <> "" then tabId = p.lastTab
+            NuS_Push({ kind: "home", id: "", tab: Nu_VisibleTab(tabId, p) })
+            onNuClockVisible()
         else if NuS_Page().kind = "home"
             NuS_Tab(false)
         end if
@@ -62,10 +88,34 @@ function NuS_Do(c as object) as dynamic
         page = NuS_Page()
         if page <> invalid and page.kind = c.act and page.id = c.id then return invalid
         NuS_Push({ kind: c.act, id: c.id, title: Str_Of(c.title), pic: Str_Of(c.pic), tab: "videos", own: c.own = true })
+    else if c.act = "region"
+        m.tabs = {}
+        if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Tab(true)
     else if c.act = "played" or c.act = "changed"
         ' History or followed channels may be different now.
+        NuS_BrandingStop()
+        m.previews = Bool_Of(NuSt_Prefs().previews, false)
+        m.keywords = NuSt_Prefs().keywords
+        m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
+        NuS_WatchedPrefs()
+        onNuClockVisible()
         m.blocked = NuSt_List("Blocked")
-        if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Home() else NuS_Chips()
+        page = NuS_Page()
+        if page <> invalid
+            if page.kind = "home"
+                tabId = Nu_VisibleTab(page.tab, NuSt_Prefs())
+                if tabId <> page.tab
+                    page.tab = tabId
+                    page.chip = 0
+                    m.zone = "chips"
+                    NuS_Tab(false)
+                else
+                    NuS_Home()
+                end if
+            else
+                NuS_Load()
+            end if
+        end if
     else if c.act = "account"
         ' Signed in or out: the tabs are someone else's now.
         m.acc = invalid
@@ -185,7 +235,7 @@ sub NuS_Tab(fresh as boolean)
         NuS_Status()
     end if
     m.parts = []
-    NuS_Ask({ kind: "tab", tab: page.tab, own: own, pid: NuS_Pid(), key: NuS_Acc().key })
+    NuS_Ask({ kind: "tab", tab: page.tab, region: Str_Of(NuSt_Prefs().region), own: own, pid: NuS_Pid(), key: NuS_Acc().key })
 end sub
 
 function NuS_Back() as boolean
@@ -344,10 +394,15 @@ end sub
 
 sub NuS_Card(row as object, it as object)
     c = row.createChild("ContentNode")
-    c.addFields({ nu: it })
+    c.addFields({ nu: it, branding: NuS_BrandingOf(it), previewEnabled: m.previews and Nu_CanPreview(it) })
 end sub
 
 function NuS_Blocked(it as object) as boolean
+    if NuS_Page().tab <> "history" and Nu_KeywordBlocked(it, m.keywords) then return true
+    if m.hideShorts and it.short = true and NuS_Page().tab <> "history" then return true
+    if m.hideWatched and it.kind = "video" and NuS_Page().tab <> "history"
+        if Nu_MostlyWatched(it.at, it.d) or m.watched.DoesExist(it.id) then return true
+    end if
     for each b in m.blocked
         if it.kind = "channel" and it.id = b.id then return true
         if Str_Of(it.ci) <> "" and it.ci = b.id then return true
@@ -617,10 +672,13 @@ end sub
 
 ' ---- The buttons at the top ----
 
-function NuS_Columns() as integer
+function NuS_HasRail() as boolean
     page = NuS_Page()
-    if page.split = true or (page.kind = "home" and page.tab = "subscriptions" and NuS_Acc().on) then return 4
-    return 5
+    return page.split = true or (page.kind = "home" and page.tab = "subscriptions" and NuS_Acc().on)
+end function
+
+function NuS_Columns() as integer
+    return Nu_PosterColumns(NuSt_Prefs().posterColumns, NuS_HasRail())
 end function
 
 function NuS_ChipList(page as object) as object
@@ -628,11 +686,9 @@ function NuS_ChipList(page as object) as object
     if page.kind = "home" or page.split = true
         active = page.tab
         if page.split = true then active = "subscriptions"
-        for each c in [["home", L("Inicio")], ["subscriptions", L("Suscripciones")], ["history", L("Historial")], ["playlists", L("Listas")]]
-            out.Push({ id: "t:" + c[0], t: c[1], on: active = c[0] })
-        end for
-        for each topic in Nu_Topics()
-            out.Push({ id: "t:" + topic.id, t: topic.t, on: active = topic.id })
+        p = NuSt_Prefs()
+        for each entry in Nu_TabOrder(p.tabOrder, p.hiddenTabs)
+            out.Push({ id: "t:" + entry.id, t: entry.t, on: active = entry.id })
         end for
     end if
     search = L("Buscar")
@@ -722,11 +778,11 @@ sub NuS_Chips()
     y = 144
     if m.extraList.Count() > 0 then y = 222
     x = 152
-    if m.rail.visible then x = 456
     m.rows.translation = [x, y]
     m.rows.itemSize = [1864 - x, m.rows.itemSize[1]]
     m.rail.translation = [152, y + 6]
     m.rail.numRows = Int((1060 - y) / 65)
+    NuS_RailWidth()
     NuS_PaintChips()
 end sub
 
@@ -750,6 +806,7 @@ sub NuS_PaintChips()
     if page.chip >= m.chipList.Count() then page.chip = 0
     if page.extra >= m.extraList.Count() then page.extra = 0
     x = 1856
+    if m.clock.visible then x = 1700
     for i = m.chipList.Count() - 1 to 0 step -1
         c = m.chipList[i]
         if c.icon = invalid then exit for
@@ -789,9 +846,23 @@ sub NuS_PaintRow(group as object, list as object, at as integer, width as intege
     group.translation = [8 - scroll, 8]
 end sub
 
+sub NuS_RailWidth()
+    x = 152
+    if m.rail.visible
+        x = 224
+        if m.zone = "rail" then x = 456
+    end if
+    m.rows.translation = [x, m.rows.translation[1]]
+    m.rows.itemSize = [1864 - x, m.rows.itemSize[1]]
+    n = NuS_Columns()
+    size = Int((1856 - x - 28 * (n - 1)) / n)
+    if size > 428 then size = 428
+    m.rows.rowItemSize = [[size, 264]]
+end sub
+
 sub NuS_Rail()
     page = NuS_Page()
-    shown = NuS_Columns() = 4
+    shown = NuS_HasRail()
     m.rail.visible = shown
     if not shown then return
     channels = [{ id: "", t: L("Todos") }]
@@ -867,6 +938,7 @@ sub NuS_ChipPressed()
         end if
         same = page.tab = Mid(c.id, 3)
         page.tab = Mid(c.id, 3)
+        if Bool_Of(NuSt_Prefs().rememberTab, true) then NuSt_SetPref("lastTab", page.tab)
         if page.kind = "home"
             if not same then m.rows.content = invalid
             m.toTop = true
@@ -918,6 +990,8 @@ sub onSelected()
     if row = invalid then return
     card = row.getChild(at[1])
     if card = invalid then return
+    NuS_BrandingStop()
+    card.previewEnabled = false
     it = card.nu
     if it.kind <> "video"
         NuS_Do({ act: it.kind, id: it.id, title: it.t, pic: it.p, own: it.own })
@@ -929,6 +1003,15 @@ sub onSelected()
 end sub
 
 sub onFocused()
+    NuS_BrandingFocus()
+    at = m.rows.rowItemFocused
+    if m.rows.content <> invalid and type(at) = "roArray" and at.Count() >= 2 and at[0] >= 0 and at[1] >= 0
+        row = m.rows.content.getChild(at[0])
+        if row <> invalid
+            card = row.getChild(at[1])
+            if card <> invalid then card.previewEnabled = m.previews and Nu_CanPreview(card.nu)
+        end if
+    end if
     page = NuS_Page()
     if page = invalid or page.more = "" or m.task <> invalid then return
     at = m.rows.rowItemFocused
@@ -952,7 +1035,9 @@ function NuS_Focus(unused = invalid as dynamic) as dynamic
         m.rows.setFocus(false)
         m.top.setFocus(true)
     end if
+    NuS_RailWidth()
     NuS_PaintChips()
+    NuS_BrandingFocus()
     return invalid
 end function
 
@@ -1065,4 +1150,97 @@ end sub
 sub NuS_Leave()
     m.top.event = { action: "nav" }
     NuS_PaintChips()
+end sub
+
+sub NuS_WatchedPrefs()
+    m.hideWatched = Bool_Of(NuSt_Prefs().hideWatched, false)
+    m.watched = {}
+    if not m.hideWatched then return
+    for each it in NuSt_VisibleHistory()
+        if Nu_MostlyWatched(it.at, it.d) then m.watched[it.id] = true
+    end for
+end sub
+
+sub onNuClockVisible()
+    if not m.top.visible then NuS_BrandingStop()
+    m.clock.visible = m.top.visible and Bool_Of(NuSt_Prefs().clock, true)
+    m.clockTick.control = "stop"
+    if m.clock.visible
+        onNuClock()
+        m.clockTick.control = "start"
+    end if
+    if m.chipList <> invalid then NuS_PaintChips()
+end sub
+
+sub onNuClock()
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    m.clock.text = Fmt_Clock(dt)
+end sub
+
+function NuS_BrandingOf(it as object) as object
+    out = { title: "", thumb: "" }
+    if it.kind <> "video" or m.brandingCache[it.id] = invalid then return out
+    p = NuSt_Prefs()
+    found = m.brandingCache[it.id]
+    if p.brandTitles = true then out.title = Str_Of(found.title)
+    if p.brandThumbs = true then out.thumb = Str_Of(found.thumb)
+    return out
+end function
+
+function NuS_BrandingCard() as dynamic
+    if not m.top.visible or not m.rows.isInFocusChain() or m.rows.content = invalid then return invalid
+    at = m.rows.rowItemFocused
+    if type(at) <> "roArray" or at.Count() < 2 or at[0] < 0 or at[1] < 0 then return invalid
+    row = m.rows.content.getChild(at[0])
+    if row = invalid then return invalid
+    return row.getChild(at[1])
+end function
+
+sub NuS_BrandingFocus()
+    if m.brandingDelay = invalid then return
+    card = NuS_BrandingCard()
+    if card <> invalid and m.brandingCard <> invalid and card.isSameNode(m.brandingCard) then return
+    NuS_BrandingStop()
+    if card = invalid then return
+    p = NuSt_Prefs()
+    if p.brandTitles <> true and p.brandThumbs <> true then return
+    it = card.nu
+    if it.kind <> "video" or not Nu_BrandingId(it.id) then return
+    if m.brandingCache[it.id] <> invalid
+        card.branding = NuS_BrandingOf(it)
+        return
+    end if
+    m.brandingCard = card
+    m.brandingDelay.control = "start"
+end sub
+
+sub NuS_BrandingStart()
+    card = NuS_BrandingCard()
+    if card = invalid or m.brandingCard = invalid or not card.isSameNode(m.brandingCard) then return
+    m.brandingTask = CreateObject("roSGNode", "NuTubeTask")
+    m.brandingTask.params = { kind: "branding", id: card.nu.id }
+    m.brandingTask.observeField("result", "NuS_BrandingReady")
+    m.brandingTask.control = "RUN"
+end sub
+
+sub NuS_BrandingReady(event as object)
+    if m.brandingTask = invalid or not event.getRoSGNode().isSameNode(m.brandingTask) then return
+    m.brandingTask.unobserveField("result")
+    m.brandingTask = invalid
+    card = NuS_BrandingCard()
+    if card = invalid or m.brandingCard = invalid or not card.isSameNode(m.brandingCard) then return
+    if m.brandingCache.Count() >= 120 then m.brandingCache = {}
+    m.brandingCache[card.nu.id] = event.getData()
+    card.branding = NuS_BrandingOf(card.nu)
+end sub
+
+sub NuS_BrandingStop()
+    m.brandingDelay.control = "stop"
+    m.brandingCard = invalid
+    if m.brandingTask <> invalid
+        m.brandingTask.unobserveField("result")
+        m.brandingTask.control = "STOP"
+        m.brandingTask = invalid
+    end if
 end sub

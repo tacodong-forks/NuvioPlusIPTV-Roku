@@ -7,7 +7,7 @@ function Http_Transfer(url as string, port as object, ua = "" as string) as obje
     t.AddHeader("Accept", "application/json")
     if ua <> ""
         t.AddHeader("User-Agent", ua)
-    else if Instr(1, url, "api.trakt.tv") > 0
+    else if Instr(1, url, ".trakt.tv/") > 0
         t.AddHeader("User-Agent", "Nuvio/" + CreateObject("roAppInfo").GetVersion())
     else
         t.AddHeader("User-Agent", "Mozilla/5.0 (Roku) NuvioTV/1.0")
@@ -155,6 +155,7 @@ function Http_Request(method as string, url as string, headers as object, body a
     if not started then return result
     msg = wait(timeoutMs, port)
     if type(msg) = "roUrlEvent"
+        result.headers = msg.GetResponseHeaders()
         result.code = msg.GetResponseCode()
         result.body = msg.GetString()
         if result.body <> "" then result.json = Json_Parse(result.body)

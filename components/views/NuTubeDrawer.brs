@@ -336,7 +336,7 @@ sub NuK_Comments(newest as boolean)
     m.asked_ = ""
     if newest then token = m.newestToken else token = m.details.comments
     NuK_Open("comments", { title: L("Comentarios"), items: [], wide: true, cards: true, busy: true, empty: L("Este video no tiene comentarios.") })
-    NuP_Ask("comments", { kind: "comments", token: token })
+    NuP_Ask("comments", { kind: "comments", pid: m.pid, key: m.key, token: token })
 end sub
 
 function NuK_CommentRow(c as object) as object
@@ -347,7 +347,13 @@ function NuK_CommentRow(c as object) as object
         words.Push(L("{n} me gusta").Replace("{n}", c.likes))
     end if
     if c.count <> "" then words.Push(L("{n} respuestas").Replace("{n}", c.count))
+    if (m.level = "comments" or m.level = "replies") and m.key <> "" and NuK_CommentAction(c) <> "" then words.Push(L("Pulsa Derecha para cambiar Me gusta"))
     return { id: "comment", t: c.t, d: Nu_Join(words), lines: 6 }
+end function
+
+function NuK_CommentAction(c as object) as string
+    if c.liked then return Str_Of(c.unlikeAction)
+    return Str_Of(c.likeAction)
 end function
 
 function NuK_SortRow() as object
@@ -379,6 +385,7 @@ sub NuK_Thread(r as object)
         m.replies.more = part.more
         rows = []
         for each c in part.items
+            m.replies.items.Push(c)
             rows.Push(NuK_CommentRow(c))
         end for
         m.panel.callFunc("NuL_Do", { act: "more", items: rows })
@@ -397,10 +404,10 @@ sub NuK_Thread(r as object)
 end sub
 
 sub NuK_Replies(c as object)
-    m.replies = { more: "" }
+    m.replies = { more: "", items: [], parent: c }
     m.asked_ = ""
     NuK_Open("replies", { title: L("Respuestas"), subtitle: c.who + ": " + c.t, items: [], wide: true, cards: true, busy: true })
-    NuP_Ask("replies", { kind: "replies", token: c.open })
+    NuP_Ask("replies", { kind: "replies", pid: m.pid, key: m.key, token: c.open })
 end sub
 
 ' ---- The account's lists ----
@@ -461,11 +468,11 @@ sub onPanel(event as object)
         NuP_Toggle()
     else if ev.act = "near"
         if m.level = "comments" and m.tasks.comments = invalid and m.thread.more <> ""
-            NuP_Ask("comments", { kind: "comments", token: m.thread.more })
+            NuP_Ask("comments", { kind: "comments", pid: m.pid, key: m.key, token: m.thread.more })
             m.asked_ = m.thread.more
             m.thread.more = ""
         else if m.level = "replies" and m.tasks.replies = invalid and m.replies.more <> ""
-            NuP_Ask("replies", { kind: "replies", token: m.replies.more })
+            NuP_Ask("replies", { kind: "replies", pid: m.pid, key: m.key, token: m.replies.more })
             m.asked_ = m.replies.more
             m.replies.more = ""
         end if
@@ -474,6 +481,16 @@ sub onPanel(event as object)
         if ev.act = "left" then by = -1
         if m.level = "chatstyle" and ev.id <> "done" then NuK_ChatNext(ev.id, by)
         if ev.id = "sort" and m.newest <> (by > 0) then NuK_Comments(by > 0)
+        if ev.act = "right" and ev.id = "comment" and m.key <> "" and (m.level = "comments" or m.level = "replies") and m.tasks.commentlike = invalid
+            at = ev.index
+            list = m.thread.items
+            if m.level = "replies" then list = m.replies.items
+            if m.level = "comments" and m.newestToken <> "" then at = at - 1
+            if at >= 0 and at < list.Count()
+                token = NuK_CommentAction(list[at])
+                if token <> "" then NuP_Ask("commentlike", { kind: "do", act: "commentlike", id: m.item.id, pid: m.pid, key: m.key, token: token })
+            end if
+        end if
     else if ev.act = "pick"
         NuK_Pick(ev.id, ev.index)
     end if
@@ -579,7 +596,7 @@ sub NuK_PickDetail(id as string)
         end if
         act = id
         if m.mine = UCase(id) then act = "removelike"
-        m.top.event = { action: "do", act: act, id: m.item.id, title: "" }
+        m.top.event = { action: "do", act: act, id: m.item.id, title: "", key: m.key }
     else if id = "subscribe" or id = "unsubscribe"
         m.top.event = { action: "do", act: id, id: m.item.ci, title: Str_Of(m.item.c) }
     else if id = "lists"

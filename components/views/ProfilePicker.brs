@@ -101,6 +101,7 @@ sub build()
 end sub
 
 sub paint()
+    if m.items.Count() > 0 then m.top.highlight = m.items[m.index].id
     for i = 0 to m.items.Count() - 1
         focused = i = m.index
         m.items[i].ring.visible = focused
@@ -123,6 +124,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "right"
         if m.index < m.items.Count() - 1 then m.index = m.index + 1
         paint()
+        return true
+    else if key = "options"
+        if m.items.Count() > 0 then m.top.manage = m.items[m.index].id
         return true
     else if key = "OK"
         if m.items.Count() > 0 then m.top.selected = m.items[m.index].id

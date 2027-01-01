@@ -962,6 +962,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.top.selected = id
         end if
         return true
+    else if key = "play"
+        stopTrailer()
+        m.top.selected = "play"
+        return true
     else if key = "options"
         if m.buttons.Count() > 0 and (m.buttons[m.index].id = "play" or m.buttons[m.index].id = "restart")
             stopTrailer()
@@ -1024,6 +1028,17 @@ sub Opts_Build()
         acts.Push({ id: "seasonon", icon: "ic_episodes", label: L("Marcar temporada como vista") })
     end if
     if m.epIndex > 0 then acts.Push({ id: "prev", icon: "ic_check", label: L("Marcar anteriores de esta temporada como vistos") })
+    if ToInt(e.s, 0) > 1
+        for each prior in seasons
+            if prior.episodes.Count() > 0
+                n = ToInt(prior.episodes[0].s, 0)
+                if n > 0 and n < ToInt(e.s, 0)
+                    acts.Push({ id: "prevseasons", icon: "ic_check", label: L("Marcar temporadas anteriores como vistas") })
+                    exit for
+                end if
+            end if
+        end for
+    end if
     if m.top.extra.rateEp = true
         if ToInt(e.mine, 0) > 0
             acts.Push({ id: "rate", icon: "ic_star", label: L("Tu calificación") + "  " + ToInt(e.mine, 0).ToStr() + "/10" })
@@ -1031,6 +1046,7 @@ sub Opts_Build()
             acts.Push({ id: "rate", icon: "ic_star", label: L("Calificar episodio") })
         end if
     end if
+    if m.top.extra.episodeComments = true and ToInt(e.s, -1) >= 0 then acts.Push({ id: "comments", icon: "ic_comment", label: L("Comentarios") })
     acts.Push({ id: "play", icon: "ic_play", label: L("Reproducir") })
     acts.Push({ id: "manual", icon: "ic_sources", label: L("Reproducir manualmente") })
     if e.progress <> invalid and e.progress > 0.01 then acts.Push({ id: "restart", icon: "ic_replay", label: L("Desde el inicio") })
@@ -1263,4 +1279,22 @@ sub Det_Focus()
     if m.trClip <> invalid and not Tr_Allowed() then stopTrailer()
     paint()
     paintLower()
+end sub
+
+function Det_SavePersonReturn(at as integer) as object
+    return { cast: at, season: m.seasonIndex, episode: m.epIndex, button: m.index, tab: m.tabIndex }
+end function
+
+sub Det_RestorePersonReturn(state as object)
+    m.seasonIndex = state.season
+    m.epIndex = state.episode
+    m.index = state.button
+    m.tabIndex = state.tab
+    if m.seasonNodes.Count() > 0 then buildEpisodes()
+    at = state.cast
+    if at < 0 or at >= m.castNodes.Count() then return
+    m.zone = "cast"
+    m.castIndex = at
+    paintLower()
+    paint()
 end sub

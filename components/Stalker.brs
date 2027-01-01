@@ -108,7 +108,7 @@ end function
 
 function Stalker_Headers(lst as object, endpoint as string, token as string) as object
     u = Stalker_Url(endpoint)
-    out = { "X-User-Agent": "Model: MAG250; Link: Ethernet", "Referer": Stalker_Base(endpoint) + "c/" }
+    out = { "X-User-Agent": "Model: " + Stalker_Or(lst.box, "MAG250") + "; Link: Ethernet", "Referer": Stalker_Base(endpoint) + "c/" }
     if u <> invalid then out["Origin"] = u.origin
     out["Cookie"] = "mac=" + Stalker_Mac(Str_Of(lst.mac)).EncodeUriComponent() + "; stb_lang=" + Stalker_Or(lst.lang, "en").EncodeUriComponent() + "; timezone=" + Stalker_Or(lst.tz, "UTC").EncodeUriComponent()
     if Str_Of(lst.sn) <> "" then out["SN"] = Str_Of(lst.sn)
@@ -418,7 +418,7 @@ end function
 
 ' A new playlist from what was typed: { err, lst }.
 function Stalker_Entry(form as object, pid as string) as object
-    lst = { id: CreateObject("roDeviceInfo").GetRandomUUID(), type: "stalker", name: Str_Of(form.name).Trim(), url: "", server: Stalker_Address(Str_Of(form.server)), mac: Stalker_Mac(Str_Of(form.mac)), user: Str_Of(form.user).Trim(), pass: Str_Of(form.pass), epg: "", on: true, owner: pid, shared: false }
+    lst = { id: CreateObject("roDeviceInfo").GetRandomUUID(), type: "stalker", name: Str_Of(form.name).Trim(), url: "", server: Stalker_Address(Str_Of(form.server)), mac: Stalker_Mac(Str_Of(form.mac)), user: Str_Of(form.user), pass: Str_Of(form.pass), epg: "", on: true, owner: pid, shared: false }
     if lst.server = "" then return { err: "address", lst: lst }
     if lst.mac = "" then return { err: "mac", lst: lst }
     if lst.name = "" then lst.name = Stalker_Url(lst.server).host

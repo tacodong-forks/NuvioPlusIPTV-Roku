@@ -9,6 +9,9 @@ sub execute()
     clock = CreateObject("roTimespan")
     prefs = Iptv_Prefs()
     p = { query: Str_Of(q.query), limit: ToInt(q.limit, LiveSearch_Max()), rows: Iptv_RowsText(), guideDir: Iptv_EpgDir(), shift: ToInt(prefs.epgShift, 0) * 60, now: CreateObject("roDateTime").AsSeconds(), hidden: Iptv_Store("Hidden"), hiddenGroups: Iptv_Store("HiddenGroups"), locks: Iptv_Store("Locks"), names: Iptv_Store("Names") }
+    p.scoped = true
+    p.pin = Str_Of(prefs.pin) <> ""
+    p.auto = Bool_Of(prefs.lockAdult, true)
     names = LiveSearch_Names(p)
     m.top.result = { query: p.query, names: names, programs: [], done: false }
     shows = LiveSearch_Guide(p)

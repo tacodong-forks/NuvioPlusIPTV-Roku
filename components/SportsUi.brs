@@ -215,7 +215,7 @@ sub Sports_View()
     if d.loaded and d.events.Count() > 0 and not d.matched then note = L("Buscando en tus canales...")
     ' Without the guide few channels are found: say that more may come.
     if note = "" and Bool_Of(d.noGuide, false) and Str_Of(m.guideDone) <> Str_Of(d.pid) then note = L("Cargando guía...")
-    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, followedLeagues: followedLeagues, mine: mine, sports: sports, leagues: Sports_LeagueList(saved, follow), dayStart: today, dayEnd: tomorrow }
+    m.sportsPage.view = { events: events, found: d.found, days: days, offset: m.sportsDay, from: -7, upto: 60, message: message, note: note, hide: Bool_Of(saved.hide, false), matched: d.matched, hasFollows: not Sf_Empty(follow), follow: follow, myOrder: saved.myRowOrder, followedLeagues: followedLeagues, mine: mine, sports: sports, leagues: Sports_LeagueList(saved, follow), dayStart: today, dayEnd: tomorrow }
     Sports_GameView()
 end sub
 
@@ -440,12 +440,26 @@ sub Sports_OptionsSheet(id = "" as string)
     saved = Iptv_Store("Sports")
     items = [{ id: "leagues", label: L("Elegir ligas") }]
     items.Append(Sf_Options(id))
+    items.Push({ id: "arrange", label: L("Ordenar Mis deportes"), chevron: true })
+    items.Push({ id: "region", label: L("Ligas de") })
     items.Push({ id: "mine", label: L("Solo los que están en mis canales"), checked: Bool_Of(saved.mine, false) })
     items.Push({ id: "hide", label: L("Ocultar marcadores"), checked: Bool_Of(saved.hide, false) })
     items.Push({ id: "probe", label: L("Comprobar si los canales funcionan"), checked: Bool_Of(saved.probe, false) })
     items.Push({ id: "refresh", label: L("Actualizar") })
     items.Push({ id: "close", label: L("Cerrar") })
     Sheet_Open({ title: L("Deportes"), items: items }, "sportsOpts", {})
+end sub
+
+sub Sports_RegionSheet()
+    names = { US: L("Estados Unidos"), UK: L("Reino Unido"), IE: L("Irlanda"), CA: L("Canadá"), AU: L("Australia y Nueva Zelanda"), OTHER: L("Otra región") }
+    current = UCase(Str_Of(Iptv_Store("Sports").region))
+    items = [{ id: "r:", label: L("Automático") + "  ·  " + names[Sp_Region()], checked: current = "" }]
+    focus = 0
+    for each code in ["US", "UK", "IE", "CA", "AU", "OTHER"]
+        if code = current then focus = items.Count()
+        items.Push({ id: "r:" + code, label: names[code], checked: code = current })
+    end for
+    Sheet_Open({ title: L("Ligas de"), items: items, focus: focus }, "sportsRegion", {})
 end sub
 
 function Sports_SportName(sport as string) as string
@@ -546,7 +560,13 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
             Sports_Load(false)
         end if
     else if handler = "sportsOpts"
-        if choice = "leagues"
+        if choice = "arrange"
+            Sports_Arrange(0)
+            return true
+        else if choice = "region"
+            Sports_RegionSheet()
+            return true
+        else if choice = "leagues"
             Sports_SportsSheet(0)
             return true
         else if choice = "hide" or choice = "mine"
@@ -557,6 +577,48 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
         else if choice = "refresh"
             Sports_Load(true)
         end if
+    else if handler = "sportsArrange"
+        if Left(choice, 2) = "m:"
+            Sports_ArrangeMove(data.rows, Mid(choice, 3).ToInt())
+        else if choice = "reset"
+            saved = Iptv_Store("Sports")
+            saved.Delete("myRowOrder")
+            Iptv_SaveStore("Sports", saved)
+            Sports_View()
+            Sports_Arrange(0)
+        else
+            Sports_OptionsSheet()
+        end if
+        return true
+    else if handler = "sportsArrangeMove"
+        at = data.at
+        target = at
+        if choice = "up" then target = at - 1
+        if choice = "down" then target = at + 1
+        if target >= 0 and target < data.rows.Count() and target <> at
+            row = data.rows[target]
+            data.rows[target] = data.rows[at]
+            data.rows[at] = row
+            ids = []
+            for each item in data.rows
+                ids.Push(item.id)
+            end for
+            saved = Iptv_Store("Sports")
+            saved.myRowOrder = ids
+            Iptv_SaveStore("Sports", saved)
+            Sports_View()
+        end if
+        Sports_Arrange(target)
+        return true
+    else if handler = "sportsRegion"
+        if Left(choice, 2) = "r:"
+            saved = Iptv_Store("Sports")
+            saved.region = Mid(choice, 3)
+            Iptv_SaveStore("Sports", saved)
+            Sports_Load(true)
+        end if
+        Sports_OptionsSheet()
+        return true
     else if handler = "sportsPick"
         if choice = "__back__"
             Sports_OptionsSheet()
@@ -581,12 +643,14 @@ function Sports_Sheet(handler as string, choice as string, data as dynamic) as b
                 keep = []
                 had = false
                 picks = saved.leagues
+                if Str_Of(saved.region) <> "" then picks = Sp_Picked(saved)
                 if not SSL_Valid(picks) then picks = Sp_Picked(saved)
                 for each id in picks
                     if id = choice then had = true else keep.Push(id)
                 end for
                 if not had then keep.Push(choice)
                 saved.leagues = keep
+                saved.region = ""
                 Iptv_SaveStore("Sports", saved)
                 if SSL_Primary(Iptv_Pid()) then SSync_Changed()
                 Sports_LeagueSheet(data.sport, i)

@@ -18,7 +18,7 @@ sub execute()
     res = Http_Fetch([Addon_Url(m.top.base, path + ".json")], 20000, 0)
     data = res.data[0]
     if type(data) <> "roAssociativeArray" or type(data.metas) <> "roArray"
-        m.top.result = { items: [], count: 0, error: res.diag[0] }
+        m.top.result = { items: [], count: 0, failed: true, error: res.diag[0] }
         return
     end if
     pattern = Poster_Pattern("search")

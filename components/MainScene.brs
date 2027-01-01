@@ -1,4 +1,5 @@
 sub init()
+    Person_Init()
     m.top.backgroundColor = "0x0C0C0FFF"
     m.top.backgroundUri = ""
     m.hero = m.top.findNode("hero")
@@ -8,6 +9,9 @@ sub init()
     m.emptyState = m.top.findNode("emptyState")
     m.emptyTitle = m.top.findNode("emptyTitle")
     m.emptyBody = m.top.findNode("emptyBody")
+    m.homeRetry = m.top.findNode("homeRetry")
+    m.homeRetry.observeField("event", "onHomeRetry")
+    m.homeRetry.buttons = [{ id: "retry", label: L("Reintentar"), w: 300 }]
     m.emptyQr = m.top.findNode("emptyQr")
     m.searchPage = m.top.findNode("searchPage")
     m.searchText = m.top.findNode("searchText")
@@ -189,6 +193,8 @@ sub init()
     m.list.observeField("selected", "onListSelected")
     m.list.observeField("back", "onListBack")
     m.profiles.observeField("selected", "onProfileChosen")
+    m.profiles.observeField("manage", "onProfManage")
+    m.profiles.observeField("highlight", "onProfHighlight")
     m.pinPad = m.top.findNode("pinPad")
     m.pinPad.observeField("pin", "onPinEntered")
     m.pinPad.observeField("cancel", "onPinCancel")
@@ -204,11 +210,7 @@ sub init()
     startServer()
 
     applyTheme()
-    if Auth_ShouldGate()
-        Auth_Open("onboarding")
-    else
-        Profile_Startup()
-    end if
+    Prof_StartFirstRun()
     if m.auth.visible or m.profiles.visible then Launch_Done()
     startQuietSync()
     Update_Start()
@@ -259,7 +261,8 @@ end sub
 
 sub onPushTimer()
     m.lastAct = "onPushTimer"
-    if m.accountTask <> invalid or m.pushTask <> invalid
+    if not St_NuvioLinked() then return
+    if m.accountTask <> invalid or m.pushTask <> invalid or m.pinTask <> invalid or m.profTask <> invalid
         m.pushTimer.control = "start"
         return
     end if
@@ -269,9 +272,16 @@ sub onPushTimer()
     m.pushTask.control = "RUN"
 end sub
 
-sub onPushDone()
+sub onPushDone(event as object)
     m.lastAct = "onPushDone"
+    result = event.getData()
+    Prof_ShowNotice(result)
+    if type(result) = "roAssociativeArray" and result.profileNotice = "collision" then m.pendingSync = true
     m.pushTask = invalid
+    if m.pendingSync = true
+        m.pendingSync = false
+        startQuietSync(true)
+    end if
 end sub
 
 sub startServer()
@@ -301,6 +311,10 @@ sub onServerState()
 end sub
 
 sub applyTheme()
+    amoled = Bool_Of(St_Pref("amoled"), false)
+    if amoled then m.top.backgroundColor = "0x000000FF" else m.top.backgroundColor = "0x0C0C0FFF"
+    m.settings.amoled = amoled
+    m.settings.blackSurfaces = Bool_Of(St_Pref("blackSurfaces"), false)
     m.prefs = St_Prefs()
     NuTube_Apply()
     Music_Apply()
@@ -313,6 +327,7 @@ sub applyTheme()
     m.settings.accent = m.accent
     m.details.accent = m.accent
     m.player.accent = m.accent
+    Prof_MenuApply()
     m.nav.accent = m.accent
     m.nav.modern = Bool_Of(St_Pref("navModern"), false)
     m.nav.blur = Bool_Of(St_Pref("navBlur"), false)
@@ -339,6 +354,7 @@ sub applyTheme()
 end sub
 
 sub showProfiles()
+    if m.personStack.Count() > 0 then closeDetails(false)
     list = []
     profiles = St_Profiles()
     for i = 0 to profiles.Count() - 1
@@ -347,6 +363,7 @@ sub showProfiles()
     m.profiles.profiles = list
     m.profiles.visible = true
     if not m.pinPad.visible then m.profiles.setFocus(true)
+    onProfHighlight()
 end sub
 
 sub Profile_Startup()
@@ -383,6 +400,9 @@ end sub
 
 sub Pin_Open(profile as object)
     m.pinProfile = profile
+    m.pinPad.localPin = false
+    m.pinPad.digits = 4
+    m.pinPad.prompt = ""
     m.pinPad.name = Str_Of(profile.name)
     m.pinPad.error = ""
     m.pinPad.working = false
@@ -392,24 +412,61 @@ end sub
 
 sub Pin_Close()
     m.pinPad.visible = false
+    m.pinPad.working = false
     m.pinTask = invalid
-    m.profiles.setFocus(true)
+    focusCurrent()
 end sub
 
 sub onPinCancel()
     m.lastAct = "onPinCancel"
     if Live_PinCancel() then return
-    Pin_Close()
+    if m.pinPad.working then return
+    Prof_PinCancel()
 end sub
 
 sub onPinEntered()
     m.lastAct = "onPinEntered"
-    if Live_PinEntered() then return
-    if m.pinProfile = invalid or m.pinPad.pin = "" then return
+    if Live_PinEntered()
+        if m.pinPad.pin <> "" then m.pinPad.pin = ""
+        return
+    end if
+    pin = m.pinPad.pin
+    if pin = "" then return
+    m.pinPad.pin = ""
+    if m.pinProfile = invalid or m.pinPad.working then return
+    action = Str_Of(m.profPinAction)
     m.pinPad.working = true
     m.pinTask = CreateObject("roSGNode", "AccountTask")
-    m.pinTask.mode = "verifyPin"
-    m.pinTask.params = { remote: ToInt(m.pinProfile.remote, 0), pin: m.pinPad.pin }
+    mode = "verifyPin"
+    if action = "set"
+        m.profNewPin = pin
+        m.profPinAction = "confirm"
+        m.pinPad.working = false
+        m.pinTask = invalid
+        m.pinPad.error = ""
+        Prof_PinHeading("confirm")
+        return
+    end if
+    if action = "confirm"
+        mode = "setPin"
+        if Str_Of(m.profNewPin) <> pin
+            m.profNewPin = ""
+            m.profPinAction = "set"
+            m.pinPad.working = false
+            m.pinTask = invalid
+            Prof_PinHeading("set")
+            m.pinPad.error = L("Los PIN no coinciden.")
+            return
+        end if
+        m.profNewPin = ""
+    end if
+    if action = "remove" then mode = "removePin"
+    params = { remote: ToInt(m.pinProfile.remote, 0), pin: pin }
+    if action = "change" then m.profCurrentPin = pin
+    if action = "confirm" then params.current = Str_Of(m.profCurrentPin)
+    if action = "remove" then params.current = pin
+    m.pinTask.mode = mode
+    m.pinTask.params = params
     m.pinTask.observeField("result", "onPinVerified")
     m.pinTask.control = "RUN"
 end sub
@@ -420,6 +477,10 @@ sub onPinVerified(event as object)
     if m.pinTask = invalid or not task.isSameNode(m.pinTask) then return
     m.pinTask = invalid
     r = task.result
+    if Str_Of(m.profPinAction) <> "" and r <> invalid
+        Prof_PinDone(r)
+        return
+    end if
     m.pinPad.working = false
     if r = invalid or r.ok <> true
         msg = L("No se pudo verificar el PIN. Intenta de nuevo.")
@@ -442,6 +503,8 @@ end sub
 
 sub Profile_Enter(pid as string)
     changed = St_Settings().active <> pid or not m.homeLoaded
+    m.settingsOpen = false
+    m.settings.visible = false
     St_SetActiveProfile(pid)
     m.profiles.visible = false
     applyTheme()
@@ -464,7 +527,8 @@ end sub
 
 sub loadHome()
     applyTheme()
-    if not Bool_Of(m.homeLoaded, false) then Progress_Soon()
+    startup = not Bool_Of(m.homeLoaded, false)
+    if startup then Progress_Soon()
     m.homeLoaded = true
     m.needsReload = false
     m.emptyState.visible = false
@@ -473,7 +537,7 @@ sub loadHome()
     if not hasRows
         m.homeRows.visible = false
         m.hero.visible = false
-        m.skeleton.visible = m.page = "home"
+        m.skeleton.visible = m.page = "home" and (not startup or Bool_Of(St_Pref("startupSplash"), true))
     end if
     if m.catalogTask <> invalid
         m.catalogTask.unobserveField("content")
@@ -804,11 +868,13 @@ end sub
 sub showEmptyState(addonCount as integer, failed as integer)
     if Live_HomeOnly() then return
     url = Net_ServerUrl()
+    retry = false
     if addonCount = 0
         m.emptyTitle.text = L("Aún no tienes addons")
         body = L("Conecta tu celular al mismo wifi que el Roku, abre el navegador y entra a:") + chr(10) + url + chr(10) + chr(10)
         body = body + L("Desde ahí puedes agregar addons, importar colecciones y configurar todo.")
     else if failed >= addonCount
+        retry = true
         m.emptyTitle.text = L("No se pudo conectar con tus addons")
         body = L("Ninguno de tus ") + addonCount.ToStr() + L(" addons respondió. Revisa que el Roku tenga internet y que las direcciones sean correctas.") + chr(10) + chr(10)
         body = body + L("Configuración desde el celular: ") + url
@@ -819,6 +885,7 @@ sub showEmptyState(addonCount as integer, failed as integer)
             if status <> "" and status <> "ok" and problems.Count() < 4 then problems.Push(c.name + " (" + TypePlural(c.kind) + "): " + status)
         end for
         if problems.Count() > 0
+            retry = true
             m.emptyTitle.text = L("Tus catálogos no cargaron")
             body = problems.Join(chr(10)) + chr(10) + chr(10)
         else
@@ -830,10 +897,12 @@ sub showEmptyState(addonCount as integer, failed as integer)
     m.emptyBody.text = body
     if url <> "" then m.emptyQr.uri = Net_QrUri(url)
     m.emptyState.visible = true
+    m.homeRetry.visible = retry
+    if retry and m.page = "home" and m.area = "page" and not overlayOpen() then m.homeRetry.setFocus(true)
 end sub
 
 function overlayOpen() as boolean
-    return m.ambient.active or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen or m.nutubePlayer <> invalid or m.musicNow <> invalid
+    return m.ambient.active or m.personScreen.visible or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen or m.nutubePlayer <> invalid or m.musicNow <> invalid
 end function
 
 sub focusCurrent()
@@ -847,7 +916,9 @@ sub focusCurrent()
         m.ratePanel.setFocus(true)
         return
     end if
-    if m.sheet.visible
+    if m.pinPad.visible
+        m.pinPad.setFocus(true)
+    else if m.sheet.visible
         m.sheet.setFocus(true)
     else if m.updatePrompt.visible
         m.updatePrompt.setFocus(true)
@@ -867,6 +938,8 @@ sub focusCurrent()
         m.streamsScreen.setFocus(true)
     else if m.profiles.visible
         m.profiles.setFocus(true)
+    else if m.personScreen.visible
+        Person_ControlsFocus()
     else if m.stack.Count() > 0
         m.list.setFocus(true)
     else if m.settingsOpen
@@ -887,6 +960,7 @@ sub Toast_Show(text as string)
 end sub
 
 sub focusNav()
+    if m.personStack.Count() > 0 then closeDetails(false)
     hideExpanded()
     m.area = "nav"
     m.nav.setFocus(true)
@@ -910,6 +984,7 @@ end sub
 sub onNavChosen()
     m.lastAct = "onNavChosen"
     choice = m.nav.chosen
+    if m.personStack.Count() > 0 then closeDetails(false)
     if m.settingsOpen and choice <> "settings"
         m.settingsOpen = false
         m.settings.visible = false
@@ -1239,7 +1314,7 @@ function heroData(item as object, meta as dynamic) as object
         ratings = meta.ratings
         if Str_Of(meta.logo) <> "" then logo = meta.logo
         if item.background = "" and Str_Of(meta.background) <> "" then background = meta.background
-        if rating = "" then rating = Str_Of(meta.imdbRating)
+        if rating = "" then rating = Str_Rating(meta.imdbRating)
         if description = "" or item.videoId <> "" then description = Str_OneLine(meta.description)
         if title = "" or title = L("Sin título") then title = Cjk_Title(meta.name, title)
         line = Meta_Line(item.itemType, meta)
@@ -1400,6 +1475,7 @@ sub Deep_Try()
     item = CreateObject("roSGNode", "ContentNode")
     item.title = ""
     item.addFields({ itemType: kind, metaId: base, videoId: "", background: "", metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: "" })
+    if m.streamsOpen then closeStreams(false)
     closeDetails(false)
     openDetails(item)
 end sub
@@ -1448,6 +1524,11 @@ sub onServerChanged()
         startQuietSync(true)
         return
     end if
+    if what = "iptvNotices"
+        Live_PrefsChanged()
+        if m.settingsOpen then refreshSettings()
+        return
+    end if
     if what = "iptv"
         if m.livePage <> invalid then m.livePage.reload = true
         SSync_Changed()
@@ -1476,12 +1557,13 @@ sub showKeyboard(kind as string, title as string, text as string, data as object
     dlg.observeFieldScoped("wasClosed", "onDialogClosed")
     Gif_Hide()
     m.top.dialog = dlg
-    dlg.text = text
     editBox = dlg.textEditBox
     if editBox <> invalid
+        if kind = "livePinSet" or kind = "srcEdit:pass" then editBox.secureMode = true
         editBox.maxTextLength = 600
-        editBox.cursorPosition = Len(text)
     end if
+    dlg.text = text
+    if editBox <> invalid then editBox.cursorPosition = Len(text)
 end sub
 
 sub onKeyboardButton()
@@ -1491,12 +1573,15 @@ sub onKeyboardButton()
     choice = dlg.buttonSelected
     text = Kb_Text(dlg)
     dlg.close = true
-    if choice <> 0 then return
+    if choice <> 0
+        if Left(m.kbKind, 8) = "srcEdit:" then Source_FormShow()
+        return
+    end if
     if m.kbKind = "browseVodSearch"
         BrowseVod_Search(text)
         return
     end if
-    if text = "" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" and not Stalker_EmptyKeyboard(m.kbKind) then return
+    if text = "" and m.kbKind <> "srcShift" and Left(m.kbKind, 8) <> "srcEdit:" and m.kbKind <> "livePinSet" and m.kbKind <> "colTv" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" then return
     handleKeyboard(m.kbKind, text, m.kbData)
 end sub
 
@@ -1516,6 +1601,7 @@ sub onDialogClosed(event as object)
     current = m.top.dialog
     if current <> invalid and not current.isSameNode(closed) then return
     m.top.dialog = invalid
+    if Left(m.kbKind, 8) = "srcEdit:" and m.sourceForm <> invalid and not m.sheet.visible then Source_FormShow()
     focusCurrent()
 end sub
 
@@ -1842,7 +1928,10 @@ sub onLogoFound(event as object)
     m.hero.data = d
 end sub
 
-sub Update_Start()
+sub Update_Start(manual = false as boolean)
+    if m.updateTask <> invalid then return
+    if not manual and not Bool_Of(St_Get("updateBanner", true), true) then return
+    m.updateManual = manual
     store = not CreateObject("roAppInfo").IsDev()
     if store
         cur = CreateObject("roAppInfo").GetVersion()
@@ -1852,6 +1941,7 @@ sub Update_Start()
     end if
     m.updateTask = CreateObject("roSGNode", "UpdateTask")
     m.updateTask.store = store
+    m.updateTask.manual = manual
     m.updateTask.lang = Str_Of(m.global.uiLang)
     m.updateTask.seen = Str_Of(St_Get("updateSeen", ""))
     m.updateTask.observeField("result", "onUpdateResult")
@@ -1862,6 +1952,21 @@ sub onUpdateResult()
     m.lastAct = "onUpdateResult"
     r = m.updateTask.result
     m.updateTask = invalid
+    if m.updateManual
+        m.updateManual = false
+        if not m.settingsOpen or m.sheet.visible then return
+        if Str_Of(r.version) <> ""
+            m.updateInfo = r
+            m.updatePrompt.info = r
+            m.updatePrompt.visible = true
+            m.updatePrompt.setFocus(true)
+        else if r.failed = true
+            Toast_Show(L("No se pudo buscar actualizaciones."))
+        else
+            Toast_Show(L("No hay una versión nueva."))
+        end if
+        return
+    end if
     if type(r) <> "roAssociativeArray" or Str_Of(r.version) = "" then return
     m.updateInfo = r
     m.updateTimer = CreateObject("roSGNode", "Timer")
@@ -1875,6 +1980,11 @@ end sub
 sub onUpdateTimer()
     m.lastAct = "onUpdateTimer"
     if m.updateInfo = invalid or m.updatePrompt.visible then return
+    if not Bool_Of(St_Get("updateBanner", true), true) then
+        m.updateTimer.control = "stop"
+        m.updateInfo = invalid
+        return
+    end if
     if overlayOpen() or m.top.dialog <> invalid or m.page <> "home" then return
     m.updateTimer.control = "stop"
     m.updatePrompt.info = m.updateInfo
@@ -1935,7 +2045,7 @@ end sub
 sub onProgressTimer()
     m.lastAct = "onProgressTimer"
     if m.progressTask <> invalid then return
-    if m.accountTask <> invalid or m.pushTask <> invalid or m.player.visible or m.busy
+    if m.accountTask <> invalid or m.pushTask <> invalid or m.pinTask <> invalid or m.profTask <> invalid or m.player.visible or m.busy
         m.progressSoon.control = "stop"
         m.progressSoon.control = "start"
         return
@@ -2025,10 +2135,16 @@ sub Ambient_Close()
     focusCurrent()
 end sub
 
-function Ambient_Slides() as object
+function Ambient_Slides(useChoices = true as boolean) as object
     root = m.homeRows.content
     groups = []
     order = []
+    wanted = {}
+    if useChoices
+        for each k in Prof_AmbientKeys()
+            wanted[k] = true
+        end for
+    end if
     if root <> invalid
         for i = 0 to root.getChildCount() - 1
             row = root.getChild(i)
@@ -2036,6 +2152,7 @@ function Ambient_Slides() as object
                 key = Home_RowKey(row)
                 cut = Instr(1, key, "#")
                 if cut > 0 then key = Left(key, cut - 1)
+                if wanted.Count() > 0 and not wanted.DoesExist(Hero_Key(key)) then continue for
                 index = -1
                 for j = 0 to order.Count() - 1
                     if order[j] = key then index = j
@@ -2075,6 +2192,7 @@ function Ambient_Slides() as object
         picked[i] = picked[j]
         picked[j] = tmp
     end for
+    if picked.Count() = 0 and wanted.Count() > 0 then return Ambient_Slides(false)
     return picked
 end function
 

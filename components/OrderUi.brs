@@ -23,7 +23,7 @@ function Order_Sheet(choice as string, data as dynamic) as boolean
     if choice = "orderMoveGroup" then what = "moveGroup"
     if choice = "orderResetGroups" then what = "resetGroups"
     if what = "" then return false
-    m.livePage.command = { action: "order", what: what, group: Str_Of(data.group) }
+    m.livePage.command = { action: "order", what: what, group: Str_Of(data.group), src: Str_Of(data.src) }
     Live_FocusBack()
     return true
 end function

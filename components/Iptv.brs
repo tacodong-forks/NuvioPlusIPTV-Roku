@@ -36,7 +36,9 @@ end function
 function Iptv_Fetch(url as string, timeoutMs as integer, direct = false as boolean) as object
     if not direct then return Source_Fetch(url, timeoutMs)
     port = CreateObject("roMessagePort")
-    t = Http_Transfer(url, port, "VLC/3.0.20 LibVLC/3.0.20")
+    ua = Str_Of(m.iptvAgent)
+    if ua = "" then ua = "VLC/3.0.20 LibVLC/3.0.20"
+    t = Http_Transfer(url, port, ua)
     out = { code: 0, body: "" }
     if not t.AsyncGetToString() then return out
     msg = wait(timeoutMs, port)
@@ -52,7 +54,9 @@ end function
 function Iptv_FetchFile(url as string, path as string, timeoutMs as integer, info = invalid as dynamic, maxMb = 0 as integer, direct = false as boolean) as integer
     if not direct then return Source_FetchFile(url, path, timeoutMs, info, maxMb)
     port = CreateObject("roMessagePort")
-    t = Http_Transfer(url, port, "VLC/3.0.20 LibVLC/3.0.20")
+    ua = Str_Of(m.iptvAgent)
+    if ua = "" then ua = "VLC/3.0.20 LibVLC/3.0.20"
+    t = Http_Transfer(url, port, ua)
     if not t.AsyncGetToFile(path) then return 0
     clock = CreateObject("roTimespan")
     fs = CreateObject("roFileSystem")
@@ -102,7 +106,7 @@ function Iptv_ParseM3u(path as string, lst as object, out as object, epgs as obj
     ba = CreateObject("roByteArray")
     ba.ReadFile(path, 0, 2)
     if ba.Count() >= 2 and ba[0] = 31 and ba[1] = 139 then return -1
-    state = { pending: invalid, count: 0, seen: false, lid: Str_Of(lst.id), group: L("Sin grupo") }
+    state = { pending: invalid, count: 0, seen: false, lid: Str_Of(lst.id), group: L("Sin grupo"), liveEnabled: Bool_Of(lst.liveEnabled, true), format: Str_Of(lst.streamFormat) }
     offset = 0
     chunk = 262144
     while offset < size and (state.count < Iptv_MaxChannels() or (Vod_Building() and m.vod.total < Vod_MaxItems()))
@@ -155,7 +159,7 @@ end function
 sub Iptv_VodAgain(lists as object)
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
-        if lst.on <> false and Str_Of(lst.type) = "xtream" and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
+        if lst.on <> false and Str_Of(lst.type) = "xtream" and Source_ImportVod(lst) then Vod_QueueXtream(lst)
     end for
 end sub
 
@@ -204,7 +208,8 @@ sub Iptv_M3uLines(lines as object, state as object, out as object, epgs as objec
             if comma > 0 then name = Mid(last, comma + 1).Trim()
             tvgName = Iptv_Attr(line, "tvg-name")
             if name = "" then name = tvgName
-            state.pending = { n: name, l: Iptv_Attr(line, "tvg-logo"), g: Iptv_Attr(line, "group-title"), e: Iptv_Attr(line, "tvg-id"), t: Iptv_Attr(line, "tvg-id") }
+            state.pending = { n: name, l: Iptv_Attr(line, "tvg-logo"), g: Iptv_Attr(line, "group-title"), e: Iptv_Attr(line, "tvg-id"), t: Iptv_Attr(line, "tvg-id"), adult: Iptv_Attr(line, "is-adult"), language: Iptv_Attr(line, "tvg-language") }
+            if state.pending.adult = "" then state.pending.adult = Iptv_Attr(line, "adult")
             if state.pending.e = "" then state.pending.e = tvgName
             if m.srcNames = true then state.pending.tn = tvgName
             cu = Catch_FromM3u(line)
@@ -216,8 +221,9 @@ sub Iptv_M3uLines(lines as object, state as object, out as object, epgs as objec
             state.pending = invalid
             if Iptv_IsVod(line)
                 if Vod_Building() then Vod_AddM3u(pending, line)
-            else if state.count < Iptv_MaxChannels()
+            else if Bool_Of(state.liveEnabled, true) and state.count < Iptv_MaxChannels()
                 pending.u = line
+                if state.format <> "" and state.format <> invalid then pending.u = Source_StreamFormat(line, state.format)
                 key = pending.e
                 if key = "" then key = pending.n
                 pending.k = state.lid + ":" + key + ":" + state.count.ToStr()
@@ -231,19 +237,23 @@ sub Iptv_M3uLines(lines as object, state as object, out as object, epgs as objec
     state.ln = ln
 end sub
 
+' The names of an Xtream account's groups by ID, or invalid if it didn't answer.
+function Iptv_XtreamGroups(api as string, wait as integer) as dynamic
+    j = ParseJson(Iptv_Fetch(api + "&action=get_live_categories", wait).body)
+    if type(j) <> "roArray" then return invalid
+    cats = {}
+    for each c in j
+        if type(c) = "roAssociativeArray" then cats[Str_Any(c.category_id)] = Str_Of(c.category_name)
+    end for
+    return cats
+end function
+
 function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
     base = Iptv_Server(Str_Of(lst.server))
     user = Str_Of(lst.user).EncodeUriComponent()
     pass = Str_Of(lst.pass).EncodeUriComponent()
     api = base + "/player_api.php?username=" + user + "&password=" + pass
-    cats = {}
-    r = Iptv_Fetch(api + "&action=get_live_categories", 30000)
-    j = ParseJson(r.body)
-    if type(j) = "roArray"
-        for each c in j
-            if type(c) = "roAssociativeArray" then cats[Str_Any(c.category_id)] = Str_Of(c.category_name)
-        end for
-    end if
+    cats = Iptv_XtreamGroups(api, 30000)
     r = Iptv_Fetch(api + "&action=get_live_streams", 90000)
     Lp_Step("download")
     Lp_Add("listkb", Int(Len(r.body) / 1024))
@@ -255,14 +265,26 @@ function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
     Lp_Low()
     r = invalid
     if type(j) <> "roArray" then return -1
+    ' A busy server can miss the first request. Without the names every channel
+    ' would be in "No group", so ask again now that it's answering.
+    if cats = invalid and j.Count() > 0 then cats = Iptv_XtreamGroups(api, 60000)
+    if cats = invalid
+        cats = {}
+        if j.Count() > 0
+            m.iptvNoGroups = true
+            Dbg_Log("iptv xtream groups missing")
+        end if
+    end if
     lid = Str_Of(lst.id)
     count = 0
+    format = Str_Of(lst.streamFormat)
     for each s in j
         if type(s) = "roAssociativeArray"
             sid = Str_Any(s.stream_id)
             g = cats[Str_Any(s.category_id)]
             if g = invalid or g = "" then g = L("Sin grupo")
             ch = { k: lid + ":" + sid, n: Str_Of(s.name), l: Str_Of(s.stream_icon), g: g, e: Str_Of(s.epg_channel_id), t: Str_Of(s.epg_channel_id), s: lid, u: base + "/live/" + Str_Of(lst.user) + "/" + Str_Of(lst.pass) + "/" + sid + ".m3u8" }
+            if format <> "" then ch.u = Source_StreamFormat(ch.u, format)
             if ToInt(s.tv_archive, 0) = 1 then ch.cu = Catch_Pack("xtream", ToInt(s.tv_archive_duration, 0), "", 0, "")
             out.Push(ch)
             count = count + 1
@@ -311,7 +333,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
             raw = ""
             vodOk = false
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
-            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 5 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
+            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 6 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
                 pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, lists: j.lists, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
                 own = ""
                 if ToInt(j.own, 0) > 0 then own = Iptv_RowsText("_s")
@@ -329,6 +351,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
                         end for
                     end if
                     m.epgPast = j.past
+                    m.guideSource = j.guideSource
                     Lp_Add("shown", pack.count)
                     Lp_Step("cache")
                     return { ok: true, pack: pack, wanted: wanted, epgs: j.epgs, errors: [] }
@@ -340,6 +363,9 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     epgs = []
     errors = []
     listEpg = {}
+    m.iptvNoGroups = false
+    m.guideSource = {}
+    m.guideSource.SetModeCaseSensitive()
     Source_Check()
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
@@ -348,17 +374,18 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
             extra = []
             n = 0
             short = false
+            m.iptvAgent = Str_Of(lst.userAgent)
             if Stalker_Is(lst)
-                n = Stalker_Load(lst, Source_Into(lst, channels))
+                if Bool_Of(lst.liveEnabled, true) then n = Stalker_Load(lst, Source_Into(lst, channels))
                 short = true
             else if Str_Of(lst.type) = "xtream"
-                n = Source_Xtream(lst, channels, extra)
+                if Bool_Of(lst.liveEnabled, true) then n = Source_Xtream(lst, channels, extra)
                 if App_Lite()
                     short = true
                     extra = []
                 end if
                 if App_Lite() then Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + " short=" + short.ToStr() + Dbg_Mem()) else Dbg_Log("iptv xtream " + Str_Of(lst.name) + " channels=" + n.ToStr() + Dbg_Mem())
-                if n >= 0 and not Source_SportsOnly(lst) then Vod_QueueXtream(lst)
+                if n >= 0 and Source_ImportVod(lst) then Vod_QueueXtream(lst)
             else if Str_Of(lst.type) = "addon"
                 n = Source_Addon(lst, channels)
             else
@@ -371,6 +398,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
                 DeleteFile(tmp)
                 Dbg_Log("iptv list " + Str_Of(lst.name) + " code=" + code.ToStr() + " channels=" + n.ToStr() + Dbg_Mem())
             end if
+            m.iptvAgent = ""
             Lp_Step("parse")
             Lp_Add("found", n)
             if n < 0 then Lp_Add("failed", 1)
@@ -382,7 +410,10 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
                 for each prev in epgs
                     if prev = e then dup = true
                 end for
-                if not dup then epgs.Push(e)
+                if not dup
+                    epgs.Push(e)
+                    if ToInt(lst.guideShift, 0) <> 0 or Str_Of(lst.userAgent) <> "" then m.guideSource[e] = { "id": "own", "shift": ToInt(lst.guideShift, 0), "userAgent": Str_Of(lst.userAgent) }
+                end if
             end for
         end if
     end for
@@ -391,7 +422,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
         return { ok: false, errors: [], epgs: [], wanted: {} }
     end if
     if App_Lite() then Dbg_Log("iptv merge" + Dbg_Mem())
-    channels = Iptv_Merge(channels)
+    channels = Iptv_Merge(channels, Bool_Of(Iptv_Prefs().mergeStations, false))
     Lp_Step("merge")
     if App_Lite() then Dbg_Log("iptv pack " + channels.Count().ToStr() + Dbg_Mem())
     pack = Iptv_Pack({ ok: true, errors: errors, channels: channels })
@@ -412,8 +443,8 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     WriteAsciiFile(base + "_g.txt", pack.groups)
     ' Kept to show, but tried again at the next start if a playlist failed.
     savedAt = CreateObject("roDateTime").AsSeconds()
-    if errors.Count() > 0 then savedAt = 0
-    WriteAsciiFile(cache, FormatJson({ fmt: 5, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, lists: pack.lists, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    if errors.Count() > 0 or m.iptvNoGroups = true then savedAt = 0
+    WriteAsciiFile(cache, FormatJson({ fmt: 6, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, "guideSource": m.guideSource, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, lists: pack.lists, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
@@ -450,8 +481,18 @@ function Iptv_Pack(r as object) as object
         k = Iptv_Clean(Str_Of(c.k))
         g = Iptv_Clean(Str_Of(c.g))
         cu = Str_Of(c.cu)
-        if cu <> "" then alts = alts + sep + Iptv_Clean(cu)
-        lines.Push(k + sep + Iptv_Clean(Str_Of(c.n)) + sep + g + sep + Iptv_Clean(Str_Of(c.l)) + sep + Iptv_Clean(Str_Of(c.u)) + sep + Iptv_Clean(Str_Of(c.e)) + sep + alts)
+        tvg = Str_Of(c.t)
+        exactName = Str_Of(c.n)
+        if c.syncCollision = true or Iptv_Clean(tvg) <> tvg or Iptv_Clean(exactName) <> exactName then exactName = ""
+        ' The last two columns only when they say something the others don't:
+        ' with tens of thousands of channels every letter counts.
+        tail = ""
+        if exactName = "" or tvg <> Str_Of(c.e)
+            tail = sep + Iptv_Clean(cu) + sep + Iptv_Clean(tvg) + sep + exactName
+        else if cu <> ""
+            tail = sep + Iptv_Clean(cu)
+        end if
+        lines.Push(k + sep + Iptv_Clean(Str_Of(c.n)) + sep + g + sep + Iptv_Clean(Str_Of(c.l)) + sep + Iptv_Clean(Str_Of(c.u)) + sep + Iptv_Clean(Str_Of(c.e)) + sep + alts + tail)
         keys.Push(k)
         groups.Push(g)
         if part = invalid or part.id <> Str_Of(c.s)
@@ -501,7 +542,7 @@ end function
 
 ' The same channel twice in a playlist is one channel with a backup. Each playlist
 ' keeps its own copy, so it can be shown by itself, with the others' as backups.
-function Iptv_Merge(channels as object) as object
+function Iptv_Merge(channels as object, equivalents = false as boolean) as object
     merged = []
     byId = {}
     twins = {}
@@ -512,15 +553,25 @@ function Iptv_Merge(channels as object) as object
         i = i + 1
         Task_Yield(i, 300)
         gid = LCase(Str_Of(c.t).Trim())
+        if equivalents
+            station = Iptv_NameKey(Str_Of(c.n))
+            area = Iptv_GuideArea(gid)
+            if area = "" then area = Iptv_TagArea(Str_Of(c.n))
+            if area = "" then area = Iptv_TagArea(Str_Of(c.g))
+            ' Only infer equivalence for feeds without explicit guide IDs.
+            if gid = "" and Len(station) >= 3 then gid = "@name:" + Str_Of(c.s) + Chr(1) + Str_Of(c.g) + Chr(1) + area + ":" + station
+        end if
         at = invalid
         if gid <> "" then at = byId[gid]
-        if at <> invalid and several and Str_Of(merged[at].s) <> Str_Of(c.s)
+        if at <> invalid and ((several and Str_Of(merged[at].s) <> Str_Of(c.s)) or (equivalents and Left(gid, 6) = "@name:"))
             if not twins.DoesExist(gid) then twins[gid] = [at]
             twins[gid].Push(merged.Count())
             at = invalid
         end if
         if at <> invalid
-            merged[at].a.Push({ u: c.u, n: c.n })
+            prior = merged[at]
+            if prior.s = c.s and prior.n = c.n and prior.t = c.t then prior.syncCollision = true
+            prior.a.Push({ u: c.u, n: c.n })
             if Str_Of(c.cu) <> "" and Str_Of(merged[at].cu) = "" then merged[at].cu = Str_Of(c.cu) + c.u
         else
             c.a = [{ u: c.u, n: c.n }]
@@ -549,7 +600,9 @@ end function
 
 function Iptv_Sig(lists as object) as string
     ' v4: channel numbers above 10 million were cut short in saved lists.
-    parts = ["v4"]
+    parts = ["v5"]
+    if Iptv_Prefs().vod_hide_non_english = true then parts.Push("vod-en")
+    if Bool_Of(Iptv_Prefs().mergeStations, false) then parts.Push("stations")
     for each lst in lists
         portal = ""
         if Stalker_Is(lst) then portal = "|stalker:" + Stalker_Sig(lst)
@@ -615,6 +668,12 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
     stamp = base + "at.json"
     now = CreateObject("roDateTime").AsSeconds()
     sig = "v2," + epgs.Join(",")
+    if type(m.guideSource) = "roAssociativeArray"
+        for each url in epgs
+            custom = m.guideSource[url]
+            if custom <> invalid then sig = sig + "|" + FormatJson([url, custom.shift, custom.userAgent])
+        end for
+    end if
     ram = Iptv_EpgInRam()
     ramDir = "tmp:/iptv_epg_" + Iptv_Pid() + "_a/"
     if Iptv_EpgDir() = ramDir then ramDir = "tmp:/iptv_epg_" + Iptv_Pid() + "_b/"
@@ -676,6 +735,11 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
     for each g in Iptv_SetupGuides()
         if type(g) = "roAssociativeArray" then guides[Str_Of(g.url)] = g
     end for
+    if type(m.guideSource) = "roAssociativeArray"
+        for each url in m.guideSource
+            if not guides.DoesExist(url) then guides[url] = m.guideSource[url]
+        end for
+    end if
     st = { dir: dir, spare: "", spares: [], i: 0, id: "", n: {}, links: {}, names: invalid, picks: {}, wanted: wanted }
     if not App_Lite() and rows <> ""
         chosen = ParseJson(ReadAsciiFile("cachefs:/iptv_picks_" + Iptv_Pid() + ".json"))
@@ -710,7 +774,9 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
             code = -23
             bigs[url] = big0[url]
         else
+            if guides[url] <> invalid then m.iptvAgent = Str_Of(guides[url].userAgent)
             code = Iptv_FetchFile(Iptv_RawUrl(url), file, 900000, { step: "get", i: i, n: nUrls }, capMb)
+            m.iptvAgent = ""
             if code = -23 then bigs[url] = now
         end if
         Lp_Step("guide-download")
@@ -1331,7 +1397,7 @@ function Iptv_EpgNames(rows as string, chosen as object) as object
     i = 0
     for each line in rows.Split(Chr(10))
         f = line.Split(Chr(9))
-        if f.Count() >= 6
+        if f.Count() >= 6 and Left(f[5], 16) <> "addon-unmatched:"
             i = i + 1
             Task_Yield(i, 150)
             eid = LCase(f[5])
@@ -1615,7 +1681,7 @@ function Iptv_ShortEpg(reqs as object, shift as integer) as object
     byId = {}
     Source_Check()
     for each lst in Iptv_Lists()
-        if Str_Of(lst.type) = "xtream" then byId[Str_Of(lst.id)] = lst
+        if Str_Of(lst.type) = "xtream" and Bool_Of(lst.builtInGuide, true) and Bool_Of(lst.liveEnabled, true) then byId[Str_Of(lst.id)] = lst
     end for
     jobs = []
     for each q in reqs
@@ -1626,7 +1692,7 @@ function Iptv_ShortEpg(reqs as object, shift as integer) as object
             sid = Source_StreamId(Mid(k, c + 1))
             if lst <> invalid and sid <> ""
                 api = Iptv_Server(Str_Of(lst.server)) + "/player_api.php?username=" + Str_Of(lst.user).EncodeUriComponent() + "&password=" + Str_Of(lst.pass).EncodeUriComponent()
-                jobs.Push({ id: Str_Of(q.id), url: Source_Url(api + "&action=get_short_epg&stream_id=" + sid.EncodeUriComponent() + "&limit=12") })
+                jobs.Push({ id: Str_Of(q.id), shift: shift + ToInt(lst.guideShift, 0) * 60, agent: Str_Of(lst.userAgent), url: Source_Url(api + "&action=get_short_epg&stream_id=" + sid.EncodeUriComponent() + "&limit=12") })
             end if
         end if
     end for
@@ -1640,9 +1706,11 @@ function Iptv_ShortEpg(reqs as object, shift as integer) as object
         while nextJob < jobs.Count() and running.Count() < 5
             job = jobs[nextJob]
             nextJob = nextJob + 1
-            t = Http_Transfer(job.url, port, "VLC/3.0.20 LibVLC/3.0.20")
+            ua = job.agent
+            if ua = "" then ua = "VLC/3.0.20 LibVLC/3.0.20"
+            t = Http_Transfer(job.url, port, ua)
             if t.AsyncGetToString()
-                running[t.GetIdentity().ToStr()] = { t: t, id: job.id, at: clock.TotalMilliseconds() }
+                running[t.GetIdentity().ToStr()] = { t: t, id: job.id, shift: job.shift, at: clock.TotalMilliseconds() }
             else
                 out.none.Push(job.id)
             end if
@@ -1654,7 +1722,7 @@ function Iptv_ShortEpg(reqs as object, shift as integer) as object
             if job <> invalid
                 running.Delete(rid)
                 list = []
-                if msg.GetResponseCode() = 200 then list = Iptv_ShortParse(msg.GetString(), shift, oldest)
+                if msg.GetResponseCode() = 200 then list = Iptv_ShortParse(msg.GetString(), job.shift, oldest)
                 if list.Count() > 0 then out.guide[job.id] = list else out.none.Push(job.id)
             end if
         end if

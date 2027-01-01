@@ -15,6 +15,7 @@
         <MaskGroup id="round" maskUri="pkg:/images/c/d64.png" translation="[8,8]">
             <Poster id="face" width="44" height="44" loadWidth="44" loadHeight="44" loadDisplayMode="scaleToZoom" />
         </MaskGroup>
+        <Label id="allIcon" translation="[8,0]" width="44" height="60" vertAlign="center" horizAlign="center" text="≡" font="font:SmallSystemFont" />
         <Label id="name" height="60" vertAlign="center" maxLines="1" font="font:SmallestSystemFont" />
     </children>
 </component>

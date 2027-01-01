@@ -1,5 +1,5 @@
 function Iptv_PrefDefaults() as object
-    return { size: "normal", nums: true, logos: true, names: true, twoLine: false, times: true, preview: true, nowLine: true, markPlaying: true, lastGroup: true, startLast: false, reverseZap: false, barSecs: 5, reconnect: true, backup: true, epgShift: 0, listHours: 12, epgHours: 6, rememberTracks: true, tmdbArt: true, pin: "" }
+    return { size: "normal", nums: true, logos: true, names: true, twoLine: false, times: true, preview: true, nowLine: true, markPlaying: true, lastGroup: true, startLast: false, reverseZap: false, barSecs: 5, reconnect: true, backup: true, epgShift: 0, listHours: 12, epgHours: 6, rememberTracks: true, tmdbArt: true, "on_demand_addon_posters": true, "updateBanners": true, "modern_flags": true, watchBar: "dark", watchCaptions: false, watchCatchHls: true, watchClock: "controls", watchClockPos: "tr", watchClockSize: "normal", watchClockOpacity: 70, watchClockBg: true, pin: "" }
 end function
 
 function Iptv_Prefs() as object
@@ -65,4 +65,9 @@ function Iptv_ReminderMap() as object
         out[Str_Of(r.k) + "|" + ToInt(r.a, 0).ToStr()] = true
     end for
     return out
+end function
+
+function Iptv_LoginsLocked() as boolean
+    prefs = Iptv_Prefs()
+    return Str_Of(prefs.pin) <> "" and Bool_Of(prefs.lock_logins, false)
 end function

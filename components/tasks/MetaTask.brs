@@ -3,11 +3,23 @@ sub init()
 end sub
 
 sub execute()
+    if type(m.top.person) = "roAssociativeArray" and m.top.person.Count() > 0
+        m.top.personResult = Person_Fetch(m.top.person)
+        return
+    end if
+    if type(m.top.episodeComments) = "roAssociativeArray" and m.top.episodeComments.Count() > 0
+        EpComments_Fetch(m.top.episodeComments)
+        return
+    end if
     kind = m.top.kind
     id = m.top.metaId
     iptvRef = ""
     if Vod_IsRef(id)
         iptvRef = id
+        if Vod_Find(id).Count() = 0
+            m.top.meta = { id: id, kind: kind, detailLoadFailed: true }
+            return
+        end if
         resolved = ""
         if m.top.withComments or m.top.match then resolved = Vod_Resolve(id, LCase(kind))
         if resolved = ""
@@ -38,9 +50,13 @@ sub execute()
     if Left(id, 2) = "tt" then urls.Push(Addon_ResourceUrl("https://v3-cinemeta.strem.io", "meta", kind, id))
     results = Http_FetchJsonAll(urls, 15000)
     merged = { id: id, kind: kind }
+    loaded = false
+    addonPoster = ""
     for each data in results
         if type(data) = "roAssociativeArray" and type(data.meta) = "roAssociativeArray"
             Meta_Merge(merged, data.meta)
+            if addonPoster = "" then addonPoster = Str_Of(data.meta.poster)
+            if data.meta.Count() > 0 then loaded = true
         end if
     end for
     imdb = Addon_ImdbId(merged.raw)
@@ -49,7 +65,7 @@ sub execute()
     merged.Delete("raw")
     integ = St_Integrations()
     if integ.tmdbEnabled and Key_Tmdb(integ) <> ""
-        Tmdb_Enrich(merged, integ, kind, origId)
+        if Tmdb_Enrich(merged, integ, kind, origId) then loaded = true
     end if
     if Str_Of(merged.logo) = "" then merged.logo = Img_Logo(merged.imdb)
     if Str_Of(merged.background) = "" then merged.background = Img_Background(merged.imdb)
@@ -67,9 +83,19 @@ sub execute()
         merged.name = one[0].title
     end if
     if iptvRef <> ""
+        prefs = St_Get("iptvPrefs_" + Vod_Pid(), {})
+        preferAddon = true
+        if type(prefs) = "roAssociativeArray" then preferAddon = Bool_Of(prefs.on_demand_addon_posters, true)
+        if preferAddon and addonPoster <> ""
+            merged.poster = addonPoster
+        else
+            provider = Vod_Find(iptvRef)
+            if provider.Count() > 0 then merged.poster = provider[0].logo
+        end if
         merged.iptv = iptvRef
         Vod_Link(iptvRef, [Str_Of(merged.imdb), origId])
     end if
+    merged.detailLoadFailed = not loaded
     merged = Str_CleanDeep(merged, true)
     m.top.meta = merged
     if m.top.withComments and Bool_Of(integ.traktComments, true) and Key_TraktId(integ) <> "" and Str_Of(merged.imdb) <> ""
@@ -574,9 +600,13 @@ function Trakt_Comments(integ as object, kind as string, imdb as string) as obje
     if LCase(kind) <> "movie" then media = "shows"
     headers = { "trakt-api-version": "2", "trakt-api-key": Key_TraktId(integ) }
     r = Http_Request("GET", "https://api.trakt.tv/" + media + "/" + imdb + "/comments/likes?limit=20", headers, invalid, 10000)
+    return Comments_Parse(r.json)
+end function
+
+function Comments_Parse(raw as dynamic) as object
     out = []
-    if type(r.json) <> "roArray" then return out
-    for each c in r.json
+    if type(raw) <> "roArray" then return out
+    for each c in raw
         if type(c) = "roAssociativeArray"
             text = Str_Of(c.comment).Trim()
             if text <> ""
@@ -588,7 +618,7 @@ function Trakt_Comments(integ as object, kind as string, imdb as string) as obje
                 if user = "" then user = "Trakt"
                 rating = 0
                 if type(c.user_stats) = "roAssociativeArray" then rating = ToInt(c.user_stats.rating, 0)
-                out.Push({ user: user, text: text, spoiler: Bool_Of(c.spoiler, false), review: Bool_Of(c.review, false), likes: ToInt(c.likes, 0), rating: rating, date: Left(Str_Of(c.created_at), 10) })
+                out.Push({ id: Str_Any(c.id), user: user, text: text, spoiler: Bool_Of(c.spoiler, false) or Instr(1, LCase(text), "[spoiler]") > 0, review: Bool_Of(c.review, false), likes: ToInt(c.likes, 0), rating: rating, date: Left(Str_Of(c.created_at), 10) })
             end if
         end if
     end for
@@ -707,3 +737,61 @@ sub Comments_Fallback(list as object, failed as object, lang as string)
         jobs[key].t.AsyncCancel()
     end for
 end sub
+
+sub EpComments_Fetch(ep as object)
+    integ = St_Integrations()
+    headers = { "trakt-api-version": "2", "trakt-api-key": Key_TraktId(integ) }
+    page = ToInt(ep.page, 1)
+    path = "/movies/"
+    if ep.kind <> "movie" then path = "/shows/"
+    path = path + Str_Of(ep.imdb).EncodeUriComponent()
+    if ToInt(ep.episode, 0) > 0 then path = path + "/seasons/" + ToInt(ep.season, 0).ToStr() + "/episodes/" + ToInt(ep.episode, 0).ToStr()
+    response = Http_Request("GET", "https://api.trakt.tv" + path + "/comments/likes?limit=20&page=" + page.ToStr(), headers, invalid, 10000)
+    if response.code = 404
+        m.top.episodeCommentsResult = { list: [], failed: false, more: false }
+        return
+    end if
+    failed = response.code <> 200 or type(response.json) <> "roArray"
+    comments = Comments_Parse(response.json)
+    total = page
+    if type(response.headers) = "roAssociativeArray"
+        for each k in response.headers
+            if LCase(k) = "x-pagination-page-count" then total = ToInt(response.headers[k], page)
+        end for
+    end if
+    if comments.Count() > 0 and Bool_Of(integ.traktTranslate, true) then Comments_Translate(comments)
+    m.top.episodeCommentsResult = { list: Str_CleanDeep(comments), failed: failed, more: not failed and page < total }
+
+end sub
+
+function Person_Fetch(person as object) as object
+    key = Key_Tmdb(St_Integrations())
+    if key = "" then return { failed: true }
+    query = "?api_key=" + key + "&language=" + Tmdb_Lang()
+    api = "https://api.themoviedb.org/3"
+    id = ToInt(person.id, 0)
+    if id <= 0
+        data = Http_FetchJson(api + "/search/person" + query + "&query=" + Str_Of(person.name).EncodeUriComponent(), 10000)
+        if type(data) <> "roAssociativeArray" or type(data.results) <> "roArray" then return { failed: true }
+        for each hit in data.results
+            if LCase(Str_Of(hit.name)) = LCase(Str_Of(person.name))
+                id = ToInt(hit.id, 0)
+                exit for
+            end if
+        end for
+    end if
+    if id <= 0 then return { failed: true }
+    data = Http_FetchJson(api + "/person/" + id.ToStr() + query + "&append_to_response=combined_credits", 12000)
+    if type(data) <> "roAssociativeArray" or ToInt(data.id, 0) <= 0 then return { failed: true }
+    credits = data.combined_credits
+    if type(credits) <> "roAssociativeArray" then credits = {}
+    credits = Person_Credits(credits, Str_Of(data.known_for_department))
+    movies = false
+    series = false
+    for each credit in credits
+        if credit.kind = "movie" then movies = true else series = true
+    end for
+    photo = Str_Of(data.profile_path)
+    if photo <> "" then photo = "https://image.tmdb.org/t/p/w342" + photo
+    return Str_CleanDeep({ name: Str_Of(data.name), photo: photo, bio: Str_Of(data.biography), bioPages: Person_BioPages(Str_Of(data.biography)), born: Str_Of(data.birthday), died: Str_Of(data.deathday), credits: credits, hasMovies: movies, hasSeries: series })
+end function

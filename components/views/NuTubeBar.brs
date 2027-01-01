@@ -120,7 +120,7 @@ function NuB_List() as object
             if on then text = L("Suscrito")
             out.Push({ id: "subscribe", t: text, on: on, part: 0 })
         end if
-        if not live then out.Push({ id: "back", icon: "ic_jump_back", num: "10", t: L("Retroceder 10"), part: 1 })
+        if not live or NuP_LiveWindow() then out.Push({ id: "back", icon: "ic_jump_back", num: "10", t: L("Retroceder 10"), part: 1 })
         if m.past.Count() > 0 then out.Push({ id: "previous", icon: "ic_prev", t: L("Video anterior"), part: 1 })
     end if
     icon = "ic_pause"
@@ -132,6 +132,7 @@ function NuB_List() as object
     out.Push({ id: "play", icon: icon, t: text, part: 1 })
     if m.info = invalid then return out
     if NuP_NextItem() <> invalid then out.Push({ id: "next", icon: "ic_next", t: L("Siguiente"), part: 1 })
+    if live and NuP_LiveWindow() then out.Push({ id: "golive", icon: "ic_jump_ahead", t: L("Volver al directo"), part: 1 })
     if not live then out.Push({ id: "forward", icon: "ic_jump_ahead", num: "30", t: L("Adelantar 30"), part: 1 })
     if m.key <> ""
         likes = ""

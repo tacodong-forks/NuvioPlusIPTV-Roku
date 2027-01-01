@@ -28,6 +28,18 @@ The app only talks to the services you use. Each one receives what it needs to w
 
 While the app is open, it runs a small page at `http://YOUR_ROKU_IP:8888` that only works inside your home network. It's used to add addons and change settings from your phone. It isn't reachable from the internet.
 
+## In Nuvio+IPTV for Roku
+
+This copy of the app is a fork, [tacodong-forks/NuvioPlusIPTV-Roku](https://github.com/tacodong-forks/NuvioPlusIPTV-Roku). Everything above applies to it, and it also connects to these services, only for the features you use:
+
+- **Your TV providers:** the playlists, portals and guides you add. They get your login for that provider.
+- **Setup Sync (optional, off until you turn it on):** keeps your playlists and their logins online for your other devices, under your Nuvio account. You can delete the saved copy in Settings.
+- **Sports:** ESPN, MLB and TheSportsDB for games, scores and pictures.
+- **NuTube and Music (off until you turn them on):** YouTube and Google. If you sign in, the sign-in stays on your Roku. SponsorBlock gets a shortened code of the video, so it can't tell exactly which one you watch. DeArrow, off until you turn it on, gets the ID of each video you highlight. LRCLIB gets the name and artist of a song to find its lyrics.
+- **New versions:** GitHub, to see if there is one.
+
+For questions about this fork, open an issue at [github.com/tacodong-forks/NuvioPlusIPTV-Roku/issues](https://github.com/tacodong-forks/NuvioPlusIPTV-Roku/issues).
+
 ## Children
 
 The app is not directed to children and doesn't knowingly collect information from children.

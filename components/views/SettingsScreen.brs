@@ -65,6 +65,29 @@ sub onSection()
     render()
 end sub
 
+sub onSetupRow()
+    list = sections()
+    if m.sectionIndex >= list.Count() then return
+    section = list[m.sectionIndex]
+    target = m.top.setupRow
+    for each row in section.rows
+        if row.id = target
+            Set_Jump({ section: section.id, group: "", row: target })
+            m.searchJump = false
+            return
+        end if
+        if row.kind = "group"
+            for each child in row.rows
+                if child.id = target
+                    Set_Jump({ section: section.id, group: row.id, row: target })
+                    m.searchJump = false
+                    return
+                end if
+            end for
+        end if
+    end for
+end sub
+
 sub onModel()
     m.global.setField("uiAct", "SettingsScreen.onModel")
     model = m.top.model
@@ -642,4 +665,11 @@ sub Set_Match(found as object, query as string, label as string, path as string,
         found[i] = found[i - 1]
     end for
     found[lo] = { sortKey: sortKey, label: label, path: path, section: section, group: group, row: row }
+end sub
+
+sub onBlackTheme()
+    bg = m.top.findNode("settingsBg")
+    panel = m.top.findNode("settingsPanel")
+    if m.top.amoled then bg.color = "0x000000FF" else bg.color = "0x0D0D0DFF"
+    if m.top.amoled and m.top.blackSurfaces then panel.blendColor = "0x000000FF" else panel.blendColor = "0x1A1A1AFF"
 end sub

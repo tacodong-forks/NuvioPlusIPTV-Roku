@@ -7,7 +7,14 @@ sub readPage()
     if p = invalid then p = {}
     if m.top.groupsProfile <> ""
         m.vodTaskPid = m.top.groupsProfile
-        m.top.result = { pid: m.vodTaskPid, groups: Vod_Catalogs({}) }
+        locked = false
+        info = Vod_Info()
+        if info <> invalid and Vod_Access().locked
+            for each g in info.groups
+                if LiveAccess_Adult(Str_Of(g.name)) or g.adult = true then locked = true
+            end for
+        end if
+        m.top.result = { pid: m.vodTaskPid, groups: Vod_Catalogs({}), locked: locked, cached: info <> invalid }
         return
     end if
     root = CreateObject("roSGNode", "ContentNode")

@@ -5,6 +5,7 @@ function Home_Build(rows as object, prefs as object, withCollections as boolean)
     end for
     hidden = prefs.hidden
     if type(hidden) <> "roAssociativeArray" then hidden = {}
+    hiddenTitles = Home_HiddenTitles()
     today = ""
     if Bool_Of(St_Pref("hideUnreleased"), false) then today = Left(CreateObject("roDateTime").ToISOString(), 10)
     for each r in rows
@@ -14,7 +15,9 @@ function Home_Build(rows as object, prefs as object, withCollections as boolean)
             if type(prefs.titles) = "roAssociativeArray" and IsStr(prefs.titles[r.key]) then row.title = Str_Glyphs(prefs.titles[r.key]).Trim()
             row.addFields({ key: Str_Of(r.key), shape: Str_Of(r.shape) })
             for each item in r.items
-                if today = "" or not Item_Unreleased(item, today) then Content_Item(row, item)
+                if not hiddenTitles.DoesExist(Home_TitleKey(Str_Of(item.kind), Str_Of(item.metaId)))
+                    if today = "" or not Item_Unreleased(item, today) then Content_Item(row, item)
+                end if
             end for
             if row.getChildCount() = 0 then root.removeChild(row)
         end if
@@ -59,7 +62,7 @@ sub Collections_Rows(root as object, prefs as object)
                             episodeLabel: ""
                             progress: 0.0
                         })
-                        item.addFields({ gif: Img_Fix(Str_Of(folder.gif)), heroVideo: Str_Of(folder.video), colTitle: Str_Glyphs(Str_Of(col.title), true).Trim(), hideTitle: Bool_Of(folder.hideTitle, false), folder: { title: Str_Of(folder.title), sources: folder.sources, backdrop: Str_Of(folder.backdrop) } })
+                        item.addFields({ folderEmoji: Str_Of(folder.emoji), gif: Img_Fix(Str_Of(folder.gif)), heroVideo: Str_Of(folder.video), colTitle: Str_Glyphs(Str_Of(col.title), true).Trim(), hideTitle: Bool_Of(folder.hideTitle, false), folder: { title: Str_Of(folder.title), sources: folder.sources, backdrop: Str_Of(folder.backdrop) } })
                     end if
                 end for
             end if

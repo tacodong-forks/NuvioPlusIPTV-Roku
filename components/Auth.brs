@@ -72,7 +72,7 @@ sub onAuthEvent()
     else if kind = "skip" or kind = "exit"
         St_Set("authSeen", true)
         Auth_Close()
-        showProfiles()
+        if not Prof_WelcomeStart() then showProfiles()
     else if kind = "back"
         Auth_Close()
         focusCurrent()
@@ -85,6 +85,7 @@ sub Auth_Approved()
     Auth_Close()
     refreshSettings()
     if onboarding
+        m.profRestore = (m.profFresh = true)
         showProfiles()
         m.syncToast = true
         startQuietSync(true)

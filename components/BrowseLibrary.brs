@@ -12,7 +12,7 @@ sub buildLibrary()
     pid = St_ActiveProfile().id
     if m.libPid <> pid
         m.libPid = pid
-        m.libState = { mode: "saved", list: "", kind: "", sort: "", watched: "" }
+        m.libState = { mode: "saved", list: "", kind: "", sort: "", watched: "", genre: "", year: "" }
         m.libWasGrid = false
         m.libData = invalid
         m.libraryRows.content = invalid
@@ -45,7 +45,9 @@ sub onBrowseLibData(event as object)
     else
         m.libAsked = ""
     end if
+    clock = CreateObject("roTimespan")
     BrowseLib_Render(true)
+    Dbg_Log("library drawn " + clock.TotalMilliseconds().ToStr() + "ms")
 end sub
 
 sub BrowseLib_Render(update as boolean)
@@ -58,6 +60,7 @@ sub BrowseLib_Render(update as boolean)
     buttons = [{ id: "saved", label: L("Guardados"), on: state.mode = "saved", w: 228 }]
     serverRoot = CreateObject("roSGNode", "ContentNode")
     Srv_LibraryTiles(serverRoot)
+    if Personal_Available() then buttons.Push({ id: "manageLists", label: L("Administrar listas"), w: 360 })
     if Cloud_On() then buttons.Push({ id: "cloud", label: L("Biblioteca en la nube"), w: 300 })
     if serverRoot.getChildCount() > 0
         buttons.Push({ id: "servers", label: L("Tus servidores"), on: state.mode = "servers", w: 280 })
@@ -100,6 +103,10 @@ sub BrowseLib_Render(update as boolean)
                 sorts[0].label = L("Añadidos ↓")
                 sorts.Push({ id: "old", label: L("Añadidos ↑") })
             end if
+            if m.libData.source = "mdblist"
+                sorts.Push({ id: "released_desc", label: L("Estreno más reciente") })
+                sorts.Push({ id: "released_asc", label: L("Estreno más antiguo") })
+            end if
             if BrowseLib_Label(sorts, state.sort) = "" then state.sort = ""
             BrowseLib_Selector(buttons, "sort", L("Orden"), sorts, 400)
         end if
@@ -107,8 +114,14 @@ sub BrowseLib_Render(update as boolean)
             watches = [{ id: "", label: L("Todos") }, { id: "yes", label: L("Visto") }, { id: "no", label: L("No visto") }]
             BrowseLib_Selector(buttons, "watched", L("Visto"), watches, 320)
         end if
+        dims = BrowseLib_Dimensions(items, state)
+        if state.genre <> "" and not dims.genres.DoesExist(state.genre) then state.genre = ""
+        if state.year <> "" and not dims.years.DoesExist(state.year) then state.year = ""
+        dims = BrowseLib_Dimensions(items, state)
+        BrowseLib_Dimension(buttons, "genre", L("Género"), dims.genres, false)
+        BrowseLib_Dimension(buttons, "year", L("Año"), dims.years, true)
         m.libPattern = Poster_Pattern("library")
-        m.libItems = BrowseLib_Filter(items, state.kind, state.watched, state.sort)
+        m.libItems = BrowseLib_Filter(items, state.kind, state.watched, state.sort, state.genre, state.year)
         at = m.libraryRows.rowItemFocused
         keep = 0
         if update and type(at) = "roArray" and at.Count() > 0 then keep = at[0]
@@ -118,7 +131,7 @@ sub BrowseLib_Render(update as boolean)
     m.libBar.buttons = buttons
     at = m.libraryRows.rowItemFocused
     m.libraryRows.content = root
-    m.libraryRows.translation = [148, 238]
+    m.libraryRows.translation = [148, 292]
     m.libraryRows.itemSize = [1732, 410]
     m.libraryRows.rowItemSize = [[252, 378]]
     m.libraryRows.rowItemSpacing = [[24, 0]]
@@ -127,10 +140,10 @@ sub BrowseLib_Render(update as boolean)
     m.libraryRows.rowFocusAnimationStyle = "floatingFocus"
     m.libraryRows.visible = root.getChildCount() > 0
     m.libraryEmpty.visible = not m.libraryRows.visible
-    m.libraryEmpty.translation = [148, 270]
+    m.libraryEmpty.translation = [148, 324]
     m.libraryEmpty.text = L("Tu biblioteca está vacía. Abre cualquier título y elige Mi lista para guardarlo aquí.")
     if m.libData <> invalid and state.list <> "local" then m.libraryEmpty.text = L("No hay elementos para mostrar")
-    if m.libData <> invalid and (state.kind <> "" or state.watched <> "") then m.libraryEmpty.text = L("No hay elementos para mostrar")
+    if m.libData <> invalid and (state.kind <> "" or state.watched <> "" or state.genre <> "" or state.year <> "") then m.libraryEmpty.text = L("No hay elementos para mostrar")
     wait = m.libData = invalid
     ' The tracking service's list has not been fetched yet: that is not an empty one.
     if not wait and m.libData.waiting = true and state.mode <> "servers"
@@ -192,7 +205,14 @@ sub BrowseLib_Selector(buttons as object, id as string, title as string, options
     x = 0
     y = 62
     last = buttons.Peek()
-    if last.y <> invalid then x = last.x + last.w + 16
+    if last.y <> invalid
+        x = last.x + last.w + 16
+        y = last.y
+        if x + w > 1732
+            x = 0
+            y = y + 62
+        end if
+    end if
     buttons.Push({ id: id, label: title + ": " + BrowseLib_Label(options, m.libState[id]), x: x, y: y, w: w })
 end sub
 
@@ -205,6 +225,8 @@ sub onBrowseLibEvent()
         m.libState.mode = id
         m.libBar.cursor = 0
         BrowseLib_Render(false)
+    else if id = "manageLists"
+        Personal_Task({ action: "read" }, { page: "library" })
     else if id = "cloud"
         Cloud_Open()
     else if m.libOptions.DoesExist(id)
@@ -223,6 +245,10 @@ function BrowseLib_Sheet(handler as string, choice as string, data as dynamic) a
     if Left(choice, 2) = "o:" and m.libOptions.DoesExist(data)
         m.libState[data] = Mid(choice, 3)
         if data = "list" then m.libState.kind = ""
+        if data = "list" or data = "kind"
+            m.libState.genre = ""
+            m.libState.year = ""
+        end if
         BrowseLib_Render(false)
     end if
     focusCurrent()
@@ -247,3 +273,14 @@ function BrowseLib_Plain(label as string) as string
     if label = L("Añadidos ↑") then return L("Los primeros añadidos primero")
     return label
 end function
+
+sub BrowseLib_Dimension(buttons as object, id as string, title as string, values as object, reverse as boolean)
+    if values.Count() = 0 then return
+    options = []
+    for each key in values
+        options.Push({ id: key, label: values[key] })
+    end for
+    if reverse then options.SortBy("label", "r") else options.SortBy("label", "i")
+    options.Unshift({ id: "", label: L("Todos") })
+    BrowseLib_Selector(buttons, id, title, options, 280)
+end sub

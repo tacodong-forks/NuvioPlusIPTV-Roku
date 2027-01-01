@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="PersonScreen" extends="Group">
+    <interface>
+        <field id="event" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/views/PersonScreen.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0C0C0FFF" />
+        <Rectangle translation="[96,72]" width="224" height="336" color="0x24242EFF" />
+        <Poster id="portrait" translation="[96,72]" width="224" height="336" loadDisplayMode="scaleToZoom" />
+        <Label id="personName" translation="[368,72]" width="1456" font="font:LargeBoldSystemFont" />
+        <Label id="life" translation="[368,148]" width="1456" color="0xB8B8C4FF" />
+        <Label id="bio" translation="[368,208]" width="1450" height="169" wrap="true" maxLines="4" color="0xD0D0D8FF" />
+        <BrowseBar id="personHero" translation="[368,386]" />
+        <Label id="filmography" translation="[96,484]" width="650" font="font:MediumBoldSystemFont" />
+        <BrowseBar id="personFilters" translation="[96,545]" />
+        <Label id="personStatus" translation="[96,636]" width="1500" color="0xB8B8C4FF" />
+        <RowList id="personCredits" translation="[96,628]" itemComponentName="PosterItem" numRows="1" itemSize="[1728,348]" rowItemSize="[[164,246]]" rowItemSpacing="[[24,0]]" focusXOffset="[8]" rowFocusAnimationStyle="floatingFocus" drawFocusFeedback="false" />
+        <Label id="creditName" translation="[104,910]" width="1712" height="120" wrap="true" maxLines="3" font="font:SmallSystemFont" />
+    </children>
+</component>

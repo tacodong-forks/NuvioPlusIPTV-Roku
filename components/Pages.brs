@@ -75,6 +75,8 @@ sub focusPage()
     if m.page = "home"
         if m.homeRows.visible and m.homeRows.content <> invalid and m.homeRows.content.getChildCount() > 0
             m.homeRows.setFocus(true)
+        else if m.emptyState.visible and m.homeRetry.visible
+            m.homeRetry.setFocus(true)
         else
             Focus_Scene()
         end if
@@ -480,6 +482,7 @@ sub refreshContinueRow_Run()
     at = 0
     first = root.getChild(0)
     if first <> invalid and first.id = "herocar" then at = 1
+    kept = Cw_FocusNow(root)
     while root.getChildCount() > at and Cw_IsRow(root.getChild(at))
         root.removeChildIndex(at)
     end while
@@ -489,7 +492,37 @@ sub refreshContinueRow_Run()
     end for
     applyRowSizes(m.homeRows)
     if root.getChildCount() > 0 and not m.emptyState.visible then m.homeRows.visible = true
+    spot = Cw_FocusSpot(root, kept)
+    if spot <> invalid then m.homeRows.jumpToRowItem = spot
 end sub
+
+' The card of Continue Watching or Up Next in focus. Those rows are made again after
+' watching or closing a title, and the focus would go to their first card.
+function Cw_FocusNow(root as object) as dynamic
+    at = m.homeRows.rowItemFocused
+    if type(at) <> "roArray" or at.Count() < 2 then return invalid
+    row = root.getChild(at[0])
+    if not Cw_IsRow(row) then return invalid
+    item = row.getChild(at[1])
+    if item = invalid or at[1] = 0 then return invalid
+    return { row: row.id, metaId: Str_Of(item.metaId), at: at[1] }
+end function
+
+' Where that card is now. If it's gone, the one that took its place.
+function Cw_FocusSpot(root as object, kept as dynamic) as dynamic
+    if kept = invalid then return invalid
+    for r = 0 to root.getChildCount() - 1
+        row = root.getChild(r)
+        if row.id = kept.row and row.getChildCount() > 0
+            for i = 0 to row.getChildCount() - 1
+                if kept.metaId <> "" and Str_Of(row.getChild(i).metaId) = kept.metaId then return [r, i]
+            end for
+            if kept.at < row.getChildCount() then return [r, kept.at]
+            return [r, row.getChildCount() - 1]
+        end if
+    end for
+    return invalid
+end function
 
 function Cw_IsRow(row as dynamic) as boolean
     if row = invalid then return false
@@ -522,6 +555,8 @@ sub onSearchText()
     m.lastAct = "onSearchText"
     Ambient_Poke()
     m.searchText.text = m.keyboard.text
+    m.searchRetry.visible = false
+    if m.searchRetry.hasFocus() then BrowseSearch_Focus()
     m.searchTimer.control = "stop"
     BrowseSearch_Paint()
     if Len(m.keyboard.text.Trim()) < 2
@@ -553,6 +588,7 @@ sub runSearch(query as string)
     text = query.Trim()
     if Len(text) < 2 then return
     m.lastQuery = text
+    m.searchRetry.visible = false
     m.searchText.text = text
     if m.keyboard.isInFocusChain() then m.searchFocus = "keyboard"
     if m.manifests.Count() = 0 and m.livePage = invalid and not m.nav.vod
@@ -611,9 +647,17 @@ sub onSearchDone(event as object)
     if task.searchable = 0
         m.searchStatus.text = L("Ninguno de tus addons tiene búsqueda. Agrega uno que la tenga, como Cinemeta o TMDB.")
         m.searchStatus.visible = true
+    else if m.searchRoot.getChildCount() = 0 and task.failed > 0
+        m.searchStatus.text = L("No se pudo conectar")
+        m.searchStatus.visible = true
+        m.searchRetry.visible = true
     else if m.searchRoot.getChildCount() = 0
         m.searchStatus.text = L("Sin resultados para ") + Chr(34) + m.lastQuery + Chr(34) + "."
         m.searchStatus.visible = true
     end if
     LiveSearch_Rows()
+end sub
+
+sub onHomeRetry()
+    if m.homeRetry.event = "retry" and m.page = "home" and m.emptyState.visible and m.homeRetry.visible then loadHome()
 end sub

@@ -17,9 +17,13 @@
     <script type="text/brightscript" uri="pkg:/source/LiveMode.brs" />
     <script type="text/brightscript" uri="pkg:/components/Store.brs" />
     <script type="text/brightscript" uri="pkg:/components/Http.brs" />
+    <script type="text/brightscript" uri="pkg:/components/TrackTokens.brs" />
     <script type="text/brightscript" uri="pkg:/components/Addon.brs" />
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
+    <script type="text/brightscript" uri="pkg:/components/DirectRank.brs" />
     <script type="text/brightscript" uri="pkg:/components/Account.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CollectionCase.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfilePayload.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/Hlsp.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvLists.brs" />
@@ -29,6 +33,8 @@
     <script type="text/brightscript" uri="pkg:/components/StalkerSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/Iptv.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceDraft.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SourceCheck.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceLoad.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceAddon.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
@@ -38,6 +44,7 @@
     <script type="text/brightscript" uri="pkg:/components/CatchData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/StalkerData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodBuild.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/ServerTask.brs" />

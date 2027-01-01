@@ -360,7 +360,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if m.global.hasField("activity") then m.global.activity = true
     if key = "options"
-        m.top.event = { action: "refresh" }
+        item = invalid
+        if m.zone = "agenda" and m.sel < m.list.Count() then item = m.list[m.sel]
+        if m.zone = "panel"
+            entries = m.byDay[m.day.ToStr()]
+            if entries <> invalid and m.panelSel < entries.Count() then item = entries[m.panelSel]
+        end if
+        m.top.event = { action: "options", item: item }
     else if key = "back"
         if m.zone = "header"
             m.top.event = { action: "nav" }

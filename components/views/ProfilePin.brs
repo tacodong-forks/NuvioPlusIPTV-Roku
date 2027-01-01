@@ -12,7 +12,7 @@ sub init()
     size = 130
     gap = 26
     x = Int((1920 - (4 * size + 3 * gap)) / 2)
-    for i = 0 to 3
+    for i = 0 to 7
         g = m.boxGroup.createChild("Group")
         g.translation = [x + i * (size + gap), 0]
         bg = g.createChild("Poster")
@@ -29,7 +29,7 @@ sub init()
         dot.height = 32
         dot.translation = [Int((size - 32) / 2), Int((size - 32) / 2)]
         dot.blendColor = "0xFFFFFFFF"
-        m.boxes.Push({ bg: bg, ring: ring, dot: dot })
+        m.boxes.Push({ group: g, bg: bg, ring: ring, dot: dot })
     end for
     labels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "back"]
     m.keys = []
@@ -77,7 +77,10 @@ sub reset()
     m.value = ""
     m.failed = false
     m.keyIndex = 0
+    if m.heading = invalid then return
+    m.top.findNode("forgot").visible = not m.top.localPin
     m.heading.text = L("Ingresa tu PIN para entrar a") + " " + m.top.name + "."
+    if m.top.prompt <> "" then m.heading.text = m.top.prompt
     paint()
     paintSupport()
 end sub
@@ -100,16 +103,24 @@ sub paintSupport()
         m.support.text = m.top.error
         m.support.color = "0xFF8E8EFF"
     else
-        m.support.text = L("Usa las flechas y OK para escribir los 4 dígitos.")
+        if m.top.localPin
+            m.support.text = ""
+        else
+            m.support.text = L("Usa las flechas y OK para escribir los 4 dígitos.")
+        end if
         m.support.color = "0xA9A9B8FF"
     end if
 end sub
 
 sub paint()
-    for i = 0 to 3
+    digits = m.top.digits
+    x = Int((1920 - (digits * 130 + (digits - 1) * 26)) / 2)
+    for i = 0 to 7
         b = m.boxes[i]
         filled = i < Len(m.value)
-        active = i = Len(m.value) and Len(m.value) < 4
+        b.group.visible = i < digits
+        b.group.translation = [x + i * 156, 0]
+        active = i = Len(m.value) and Len(m.value) < digits
         b.dot.visible = filled
         if m.failed
             b.bg.blendColor = "0x311818C2"
@@ -144,7 +155,7 @@ sub padPress(id as string)
     end if
     if id = "del"
         if Len(m.value) > 0 then m.value = Left(m.value, Len(m.value) - 1)
-    else if Len(m.value) < 4
+    else if Len(m.value) < m.top.digits
         if m.failed
             m.failed = false
             m.top.error = ""
@@ -153,7 +164,7 @@ sub padPress(id as string)
     end if
     paint()
     paintSupport()
-    if Len(m.value) = 4
+    if Len(m.value) = m.top.digits
         submitted = m.value
         m.value = ""
         m.top.pin = submitted

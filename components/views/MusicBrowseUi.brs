@@ -7,8 +7,13 @@ sub MuS_AccountChanged(now as string, ended = false as boolean)
     if m.accountKey = now then return
     m.accountKey = now
     m.library = invalid
+    m.homeLists = invalid
+    m.curated = invalid
+    m.home.at = 0
+    if m.task <> invalid and (m.task.params.homeLists = true or m.task.params.kind = "curate") then MuS_StopTask()
     page = MuS_Page()
     if page = invalid then return
+    if page.kind = "home" then MuS_Home()
     if MuS_AccountPage(page) then MuS_StopTask()
     for i = m.pages.Count() - 1 to 1 step -1
         if MuS_AccountPage(m.pages[i]) then m.pages.Delete(i)
@@ -28,6 +33,7 @@ sub MuS_OpenTab(kind as string)
     end while
     saved = m.explore
     if kind = "library" then saved = m.library
+    if kind = "discover" then saved = m.discover
     if saved = invalid
         MuS_Push({ kind: kind, id: "", tab: "playlists" })
         return
@@ -79,9 +85,13 @@ sub MuS_Grid(root as object, title as string, items as object, look as string, c
 end sub
 
 sub MuS_LibraryRows(root as object, page as object)
+    if page.tab = "playlists" then MuS_Cards(root, L("Tus listas de reproducción"), MuS_LocalCards())
     if m.accountKey = "" then return
+    recent = []
+    if page.sortMode = 3 then recent = MuSt_List("Recent")
+    items = Mu_LibraryView(page.items, ToInt(page.sortMode, 0), "", recent)
     if page.tab = "songs"
-        MuS_Lines(root, "", page.items, true)
+        MuS_Lines(root, "", items, true)
         return
     end if
     cards = []
@@ -91,8 +101,8 @@ sub MuS_LibraryRows(root as object, page as object)
         liked.tint = "0x512C82FF"
         cards.Push(liked)
     end if
-    cards.Append(page.items)
-    MuS_Grid(root, "", cards, "card", 5)
+    cards.Append(items)
+    if page.listMode = true then MuS_Lines(root, "", cards, false) else MuS_Grid(root, "", cards, "card", 5)
 end sub
 
 sub MuS_AppendPage(page as object, items as object, from as integer)

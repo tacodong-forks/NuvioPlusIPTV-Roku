@@ -26,13 +26,14 @@ Not tried on a real Roku yet:
 - Playing past programs (catch-up), Stalker portals and backup servers
 - Sports alerts and replays
 - Making a new playlist from Music, and trailers that start by themselves
+- Signing in to Trakt and Simkl, and syncing with them
 - Trailers in Lite, and cheaper, slower Rokus
 
 Known limits:
 
 - Channels with a kind of sound the Roku can't decode don't play. The app says so.
 - Korean and Japanese text doesn't show, and in Lite neither does Chinese.
-- Trakt, Simkl and MDBList sign-in are off in our zips, because we have no app keys for them.
+- Trakt, Simkl and MDBList need app keys at build time. A zip built without them shows those services as unavailable in Settings > Tracking.
 - Roku doesn't offer apps installed this way for its Quick Access row.
 
 - [What we plan to add](../fork/ROADMAP.md)

@@ -68,3 +68,23 @@ function Sl_Weekday(n as integer) as string
     s = Left(names[n], 3)
     return UCase(Left(s, 1)) + Mid(s, 2)
 end function
+
+' Keep new rows in their built-in order after previously arranged rows.
+function Sl_RowOrder(rows as object, ids as dynamic) as object
+    if type(ids) <> "roArray" then return rows
+    byId = {}
+    for each row in rows
+        byId[row.id] = row
+    end for
+    out = []
+    for each id in ids
+        if byId.DoesExist(id)
+            out.Push(byId[id])
+            byId.Delete(id)
+        end if
+    end for
+    for each row in rows
+        if byId.DoesExist(row.id) then out.Push(row)
+    end for
+    return out
+end function

@@ -90,7 +90,7 @@ end function
 
 ' Movies and series of a Sports-only playlist would show in Home and Search.
 function Source_ParseM3u(path as string, lst as object, out as object, epgs as object) as integer
-    if not Source_SportsOnly(lst) then return Iptv_ParseM3u(path, lst, out, epgs)
+    if Source_ImportVod(lst) then return Iptv_ParseM3u(path, lst, out, epgs)
     vod = m.vod
     m.vod = invalid
     n = Iptv_ParseM3u(path, lst, Source_Into(lst, out), epgs)
@@ -150,6 +150,11 @@ function Source_ReadLineup(lst as object, channels as object, epgs as object) as
     end if
     DeleteFile(tmp)
     out = Source_ApplyLineup(entries, channels, Iptv_Server(Str_Of(lst.server)), Str_Of(lst.user), Str_Of(lst.pass))
+    if Str_Of(lst.streamFormat) <> ""
+        for each ch in out
+            ch.u = Source_StreamFormat(Str_Of(ch.u), lst.streamFormat)
+        end for
+    end if
     Dbg_Log("iptv lineup code=" + code.ToStr() + " entries=" + entries.Count().ToStr() + " used=" + out.Count().ToStr() + Dbg_Mem())
     return out
 end function

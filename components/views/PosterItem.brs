@@ -1,4 +1,5 @@
 sub init()
+    m.folderEmoji = m.top.findNode("folderEmoji")
     m.frame = m.top.findNode("frame")
     m.name = m.top.findNode("name")
     m.mask = m.top.findNode("mask")
@@ -115,6 +116,11 @@ sub onContent()
     if item.hasField("channelKey") then m.art.loadDisplayMode = "scaleToFit" else m.art.loadDisplayMode = "scaleToZoom"
     m.art.uri = item.HDPosterUrl
     isFolder = fieldOf(item, "itemType") = "folder"
+    emoji = fieldOf(item, "folderEmoji")
+    m.folderEmoji.visible = isFolder and emoji <> "" and item.HDPosterUrl = ""
+    m.folderEmoji.text = emoji
+    m.folderEmoji.width = m.top.width
+    m.folderEmoji.height = m.top.height - 48
     m.body.visible = not item.hasField("heroCard")
     Under_Paint()
     Gif_Update(m.ring.visible)

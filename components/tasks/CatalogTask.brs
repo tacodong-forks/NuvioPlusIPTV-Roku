@@ -7,7 +7,7 @@ sub execute()
         Folder_Execute()
         return
     end if
-    addons = St_Addons()
+    addons = St_Addons(true)
     prefs = St_Prefs()
     m.prefs = prefs
     m.cachePath = "cachefs:/home_" + St_ActiveProfile().id + ".json"
@@ -89,7 +89,8 @@ sub execute()
     hiddenKeys = prefs.hidden
     if type(hiddenKeys) <> "roAssociativeArray" then hiddenKeys = {}
     all.Append(Vod_Catalogs(hiddenKeys))
-    ordered = St_ApplyOrder(all, prefs.order)
+    ordered = all
+    if not Bool_Of(prefs.followAddonOrder, false) then ordered = St_ApplyOrder(all, prefs.order)
     visible = []
     urls = []
     vodShown = 0
@@ -284,7 +285,7 @@ sub Home_Early(stalled as boolean)
 end sub
 
 function Home_Signature(addons as object) as string
-    return addons.Join("|") + "#" + ToInt(St_Prefs().rowSize, 0).ToStr() + "#" + Str_Of(St_Pref("customPoster"))
+    return addons.Join("|") + "#" + ToInt(St_Prefs().rowSize, 0).ToStr() + "#" + Str_Of(St_Pref("customPoster")) + "#" + FormatJson(Bool_Of(St_Pref("followAddonOrder"), false))
 end function
 
 function Home_ReadCache(addons as object) as dynamic
@@ -665,6 +666,8 @@ end function
 
 function Folder_TraktMedia(src as object) as string
     mt = UCase(Str_Of(src.mediaType))
+    if mt = "BOTH" then return "movie,show"
+
     if mt = "TV" or mt = "SHOW" or mt = "SERIES" then return "show"
     return "movie"
 end function
@@ -689,7 +692,11 @@ function Folder_TraktGet(req as object, auth as boolean) as object
     for each k in req.headers
         headers[k] = req.headers[k]
     end for
-    if auth then headers["Authorization"] = "Bearer " + St_Integrations().traktToken
+    if auth
+        integ = St_Integrations()
+        if Tok_Due(integ.traktExpires, Tok_Now()) then Trakt_Renew(integ)
+        headers["Authorization"] = "Bearer " + Str_Of(integ.traktToken)
+    end if
     return Http_Request("GET", req.url, headers, invalid, 20000)
 end function
 

@@ -997,6 +997,13 @@ function Cjk_Keep(cp as integer) as boolean
 end function
 
 ' Keep the original Font node so recycled labels recover their own face and size.
+' A rating, or nothing when an add-on writes N/A or 0.
+function Str_Rating(value as dynamic) as string
+    text = Str_Any(value)
+    if Val(text) <= 0 then return ""
+    return text
+end function
+
 sub Cjk_Text(label as dynamic, value as dynamic)
     if label = invalid then return
     text = Str_Of(value)

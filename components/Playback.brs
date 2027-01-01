@@ -1,10 +1,12 @@
-sub openDetails(item as object)
+sub openDetails(item as object, keepPerson = false as boolean)
+    if not keepPerson then Person_Leave()
     Poster_Stop()
     m.autoCount = 0
     hideExpanded()
     m.ctx = {
         kind: item.itemType
         metaId: item.metaId
+        providerRef: ""
         videoId: ""
         videoIds: []
         title: item.title
@@ -32,6 +34,7 @@ sub openDetails(item as object)
         originalLang: ""
         nextAuto: false
     }
+    if Left(m.ctx.metaId, 6) = "iptvm:" or Left(m.ctx.metaId, 6) = "iptvs:" then m.ctx.providerRef = m.ctx.metaId
     Trailer_CancelLookup()
     if Left(m.ctx.metaId, 2) = "tt" then m.ctx.imdb = m.ctx.metaId
     m.detailsOpen = true
@@ -44,6 +47,14 @@ sub openDetails(item as object)
     renderDetailButtons()
     m.details.focusIndex = 0
     m.details.setFocus(true)
+    Details_LoadMeta()
+    Rate_Refresh(false)
+end sub
+
+sub Details_LoadMeta()
+    if m.metaTask <> invalid then return
+    m.ctx.metaReady = false
+    m.details.status = L("Cargando información...")
     m.metaTask = CreateObject("roSGNode", "MetaTask")
     m.metaTask.manifests = m.manifests
     m.metaTask.kind = m.ctx.kind
@@ -52,7 +63,6 @@ sub openDetails(item as object)
     m.metaTask.observeField("meta", "onDetailsMeta")
     m.metaTask.observeField("comments", "onDetailsComments")
     m.metaTask.control = "RUN"
-    Rate_Refresh(false)
 end sub
 
 function Details_Poster(item as object) as string
@@ -69,11 +79,22 @@ function Details_Poster(item as object) as string
     return ""
 end function
 
-sub closeDetails(refocus as boolean)
+sub closeDetails(refocus as boolean, keepPerson = false as boolean)
+    if not keepPerson then Person_Leave()
     m.detailsOpen = false
     m.details.visible = false
     m.details.trailer = {}
-    m.metaTask = invalid
+    if m.metaTask <> invalid
+        m.metaTask.unobserveField("meta")
+        m.metaTask.unobserveField("comments")
+        m.metaTask.control = "STOP"
+        m.metaTask = invalid
+    end if
+    if m.commentTask <> invalid
+        m.commentTask.unobserveField("comments")
+        m.commentTask.control = "STOP"
+        m.commentTask = invalid
+    end if
     Trailer_CancelLookup()
     if refocus
         if m.page = "home" then refreshContinueRow()
@@ -89,6 +110,7 @@ sub onDetailsBack()
         cancelBusy()
         return
     end if
+    if Person_CreditBack() then return
     closeDetails(true)
 end sub
 
@@ -100,9 +122,14 @@ sub onDetailsMeta(event as object)
     m.commentTask = task
     meta = task.meta
     if meta = invalid then meta = {}
-    cacheMeta(m.ctx.metaId, meta)
+    m.ctx.detailLoadFailed = meta.detailLoadFailed = true
+    if not m.ctx.detailLoadFailed then cacheMeta(m.ctx.metaId, meta)
     m.ctx.meta = meta
     m.ctx.metaReady = true
+    if m.ctx.providerRef <> "" and Str_Of(meta.iptv) = ""
+        closeDetails(true)
+        return
+    end if
     if Str_Of(meta.imdb) <> "" then m.ctx.imdb = meta.imdb
     if Left(m.ctx.metaId, 4) = "iptv" and Str_Of(meta.iptv) <> ""
         m.ctx.iptv = Str_Of(meta.iptv)
@@ -149,12 +176,13 @@ sub onDetailsMeta(event as object)
         title: m.ctx.title
         logo: m.ctx.logo
         background: m.ctx.background
-        rating: Str_Of(meta.imdbRating)
+        rating: Str_Rating(meta.imdbRating)
         metaLine: Meta_Line(m.ctx.kind, meta, Bool_Of(St_Pref("fullDate"), true))
         description: m.ctx.description
         ratings: meta.ratings
     }
     m.details.status = ""
+    if m.ctx.detailLoadFailed then m.details.status = L("No se pudo conectar")
     renderDetailButtons()
     Details_Extra()
     if m.ctx.pending <> ""
@@ -189,6 +217,8 @@ sub Details_Extra()
     if meta = invalid then return
     rateSrc = Rate_Source(St_Integrations())
     extra = { seasons: [], cast: [], crew: "", seasonIndex: 0, hideSpoilers: Bool_Of(St_Pref("hideSpoilers"), false), rateEp: rateSrc <> "" and Rate_Episodes(rateSrc) }
+    integ = St_Integrations()
+    extra.episodeComments = Left(Str_Of(m.ctx.imdb), 2) = "tt" and Bool_Of(integ.traktComments, true) and Key_TraktId(integ) <> ""
     entry = resumeEntry()
     resumeId = ""
     if entry <> invalid then resumeId = Str_Of(entry.videoId)
@@ -293,6 +323,8 @@ sub renderDetailButtons()
     else
         buttons.Push({ id: "library", icon: "pkg:/images/ic_add.png", label: L("Mi lista") })
     end if
+    if Personal_Available() and (Left(m.ctx.metaId, 2) = "tt" or Left(m.ctx.metaId, 5) = "tmdb:") then buttons.Push({ id: "manageLists", icon: "pkg:/images/ic_add.png", label: L("Administrar listas") })
+    if m.ctx.detailLoadFailed = true then buttons.Push({ id: "retryMeta", icon: "pkg:/images/ic_replay.png", label: L("Reintentar") })
     Ol_Button(buttons)
     m.details.buttons = buttons
 end sub
@@ -304,6 +336,14 @@ sub onDetailsSelected()
 end sub
 
 sub runDetailAction(action as string)
+    if action = "manageLists"
+        Personal_Open(m.ctx.metaId, m.ctx.kind)
+        return
+    end if
+    if action = "retryMeta"
+        Details_LoadMeta()
+        return
+    end if
     if Left(action, 6) = "epact:"
         EpAct_Run(action)
         return
@@ -346,7 +386,12 @@ sub runDetailAction(action as string)
         action = "play"
     end if
     if action = "library"
-        added = St_ToggleLibrary({ id: m.ctx.metaId, kind: m.ctx.kind, name: m.ctx.title, poster: m.ctx.poster })
+        entry = { id: m.ctx.metaId, kind: m.ctx.kind, name: m.ctx.title, poster: m.ctx.poster }
+        if type(m.ctx.meta) = "roAssociativeArray"
+            entry.released = Str_Any(m.ctx.meta.releaseInfo)
+            entry.genres = m.ctx.meta.genres
+        end if
+        added = St_ToggleLibrary(entry)
         renderDetailButtons()
         if added
             m.details.status = L("Agregado a Mi lista.")
@@ -371,29 +416,10 @@ sub runDetailAction(action as string)
         m.ctx.fromStart = action = "restart"
         playMain()
     else if action = "shuffle"
-        Shuffle_Play()
+        Shuffle_Open()
     else if action = "partyPlay"
         Party_PlayMedia()
     end if
-end sub
-
-sub Shuffle_Play()
-    today = CreateObject("roDateTime").ToISOString()
-    today = Left(today, 10)
-    pool = []
-    for each season in m.ctx.seasons
-        for each v in season.episodes
-            released = Left(Str_Of(v.released), 10)
-            if ToInt(v.season, 0) > 0 and (released = "" or released <= today) then pool.Push(v)
-        end for
-    end for
-    if pool.Count() = 0
-        m.details.status = L("No hay episodios para elegir al azar.")
-        return
-    end if
-    pick = pool[Rnd(pool.Count()) - 1]
-    m.ctx.fromStart = true
-    pickEpisodeById(Str_Of(pick.id))
 end sub
 
 sub EpAct_Run(action as string)
@@ -429,17 +455,24 @@ sub EpAct_Run(action as string)
     end for
     if target = invalid then return
     eps = target.season.episodes
+    if act = "comments"
+        v = eps[target.index]
+        EpisodeComments_Load({ titleId: m.ctx.metaId, imdb: m.ctx.imdb, season: v.season, episode: v.episode, label: episodeLabelFor(target.season, v) })
+        return
+    end if
     pick = []
     if act = "watched" or act = "unwatched"
         pick.Push(eps[target.index])
     else if act = "seasonon" or act = "seasonoff"
         pick = eps
+    else if act = "prevseasons"
+        pick = Episode_PreviousSeasons(m.ctx.seasons, eps[target.index])
     else if act = "prev"
         for i = 0 to target.index - 1
             pick.Push(eps[i])
         end for
     end if
-    on = act = "watched" or act = "seasonon" or act = "prev"
+    on = act = "watched" or act = "seasonon" or act = "prev" or act = "prevseasons"
     items = []
     for each v in pick
         if ToInt(v.season, -1) >= 0 and ToInt(v.episode, -1) > 0 then items.Push({ id: m.ctx.metaId, kind: "series", title: m.ctx.title, season: ToInt(v.season, 0), episode: ToInt(v.episode, 0) })
@@ -493,12 +526,16 @@ sub Related_Open(action as string)
     index = ToInt(Mid(action, 6), -1)
     if type(list) <> "roArray" or index < 0 or index >= list.Count() then return
     r = list[index]
+    Related_Title(r)
+end sub
+
+sub Related_Title(r as object, keepPerson = false as boolean)
     item = CreateObject("roSGNode", "ContentNode")
     item.title = Str_Of(r.name)
     item.HDPosterUrl = Str_Of(r.poster)
     item.addFields({ itemType: Str_Of(r.kind), metaId: Str_Of(r.id), videoId: "", background: Str_Of(r.background), metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: Str_Of(r.poster) })
-    closeDetails(false)
-    openDetails(item)
+    closeDetails(false, keepPerson)
+    openDetails(item, keepPerson)
 end sub
 
 sub Cast_Open(index as integer)
@@ -507,12 +544,7 @@ sub Cast_Open(index as integer)
     person = meta.cast[index]
     name = Str_Of(person.name)
     if name = "" then return
-    if Str_Of(person.id) = "" and Key_Tmdb(St_Integrations()) = ""
-        showMessage(name, L("Para ver sus películas y series necesitas TMDB activado."))
-        return
-    end if
-    closeDetails(false)
-    Folder_Load(name, { title: name, sources: [{ provider: "tmdb", tmdbSourceType: "PERSON", tmdbId: Str_Any(person.id), personName: name, title: L("Películas y series") }] })
+    Person_Open(person, index)
 end sub
 
 sub openEpisodes()
@@ -588,6 +620,7 @@ sub playMain()
     ids = [m.ctx.imdb]
     meta = m.ctx.meta
     if meta <> invalid and IsStr(meta.defaultVideoId) then ids.Push(meta.defaultVideoId)
+    if m.ctx.providerRef <> "" then ids.Push(m.ctx.providerRef)
     setVideo(m.ctx.metaId, ids)
     m.ctx.episodeLabel = ""
     m.ctx.epSeason = -1
@@ -617,11 +650,13 @@ sub pickEpisodeVideo(season as object, v as object)
     m.ctx.epSeason = s
     m.ctx.epEpisode = e
     if m.ctx.imdb <> "" and s >= 0 and e >= 0 then ids.Push(m.ctx.imdb + ":" + s.ToStr() + ":" + e.ToStr())
+    if m.ctx.providerRef <> "" and s >= 0 and e >= 0 then ids.Push(m.ctx.providerRef + ":" + s.ToStr() + ":" + e.ToStr())
     setVideo(v.id, ids)
     fetchStreams()
 end sub
 
 function nextEpisode() as dynamic
+    if Shuffle_Active() then return Shuffle_Next()
     found = false
     if type(m.ctx.seasons) <> "roArray" then return invalid
     for each season in m.ctx.seasons
@@ -642,6 +677,8 @@ sub setVideo(primary as string, ids as object)
         all.Push(id)
     end for
     m.ctx.videoId = primary
+    m.ctx.shuffleFinished = ""
+    m.ctx.shuffleNext = invalid
     m.ctx.videoIds = Addon_UniqueIds(all)
 end sub
 
@@ -730,6 +767,7 @@ end function
 sub Streams_Ask(ids as object)
     m.streamTask = CreateObject("roSGNode", "StreamTask")
     m.streamTask.manifests = m.manifests
+    m.streamTask.providerOnly = Bool_Of(m.ctx.vodDirect, false)
     m.streamTask.kind = m.ctx.kind
     m.streamTask.videoIds = ids
     m.streamTask.title = Str_Of(m.ctx.title)
@@ -767,6 +805,7 @@ sub fetchStreams()
     ' From a Reload that hadn't finished: another episode's sources.
     m.ctx.oldPool = invalid
     m.ctx.streams = []
+    m.ctx.autoStreams = []
     m.ctx.loading = true
     m.ctx.decided = false
     m.ctx.reused = invalid
@@ -776,9 +815,14 @@ sub fetchStreams()
     m.ctx.failovers = 0
     m.ctx.tried = {}
     m.autoTimer.control = "stop"
+    m.ctx.vodDirect = false
+    if Str_Of(m.ctx.providerRef) <> ""
+        m.ctx.vodDirect = not Bool_Of(m.ctx.forceManual, false) and Bool_Of(Iptv_Prefs().on_demand_play_direct, false)
+        m.ctx.auto.active = false
+    end if
     pre = m.prefetch
     m.prefetch = invalid
-    if pre <> invalid and pre.videoId = m.ctx.videoId and pre.task <> invalid
+    if not m.ctx.vodDirect and pre <> invalid and pre.videoId = m.ctx.videoId and pre.task <> invalid
         m.streamTask = pre.task
         m.streamTask.observeField("batch", "onStreamBatch")
         m.streamTask.observeField("streams", "onStreamsLoaded")
@@ -797,7 +841,12 @@ sub fetchStreams()
     m.subtitleTask.control = "RUN"
     m.ctx.subsIds = ids
 
-    cached = reusableLink()
+    if m.ctx.vodDirect
+        Loader_Begin()
+        return
+    end if
+    cached = invalid
+    if Str_Of(m.ctx.providerRef) = "" then cached = reusableLink()
     if cached <> invalid
         m.ctx.decided = true
         m.ctx.reused = cached
@@ -841,11 +890,15 @@ function autoplayOptions() as object
         binge = ""
     end if
     timeout = ToInt(St_Pref("autoplayTimeout"), 3)
+    scope = Str_Of(St_Pref("autoplayLocalScope"))
+    explicit = scope <> ""
+    if not explicit then scope = Str_Of(St_Pref("autoplayScope"))
     return {
         mode: mode
         file: Str_Of(m.ctx.partyFile)
         regex: Str_Of(St_Pref("autoplayRegex"))
-        scope: Str_Of(St_Pref("autoplayScope"))
+        scope: scope
+        explicitScope: explicit
         addons: St_Pref("autoplayAddons")
         binge: binge
         noFallback: binge <> "" and m.ctx.nextAuto and not Bool_Of(St_Pref("bingeFallback"), true)
@@ -862,6 +915,7 @@ function reusableLink() as dynamic
     saved = St_Link("v:" + m.ctx.videoId, hours * 3600)
     if saved = invalid or type(saved.stream) <> "roAssociativeArray" then return invalid
     if Str_Of(saved.stream.url) = "" then return invalid
+    if Str_Of(St_Pref("autoplayLocalScope")) <> "" and not Auto_Allowed(saved.stream, autoplayOptions()) then return invalid
     return saved.stream
 end function
 
@@ -924,6 +978,29 @@ sub syncStreams()
     else
         m.ctx.streams = Streams_AudioOrder(m.ctx.pool)
     end if
+    m.ctx.autoStreams = m.ctx.streams
+    if St_Pref("sourceSort") = "quality" then m.ctx.streams = Streams_QualityOrder(m.ctx.streams)
+    if St_Pref("sourceSort") = "ranked"
+        ranked = Rank_Streams(m.ctx.streams)
+        if Str_Of(m.ctx.playingUrl) = ""
+            m.ctx.streams = ranked
+            m.ctx.autoStreams = ranked
+        else
+            ' Keep the active link addressable by the source switcher.
+            for each stream in m.ctx.streams
+                if stream.url = m.ctx.playingUrl
+                    found = false
+                    for each visible in ranked
+                        if visible.url = stream.url then found = true
+                    end for
+                    if not found then ranked.Push(stream)
+                    exit for
+                end if
+            end for
+            m.ctx.streams = ranked
+            m.ctx.autoStreams = ranked
+        end if
+    end if
     playing = Str_Of(m.ctx.playingUrl)
     if playing <> ""
         for i = 0 to m.ctx.streams.Count() - 1
@@ -979,6 +1056,19 @@ sub Streams_Done(task as object)
     m.ctx.pool = final
     syncStreams()
     Subs_FromPool()
+    if Bool_Of(task.providerOnly, false)
+        hideBusy()
+        m.ctx.vodDirect = false
+        if m.ctx.streams.Count() > 0
+            m.ctx.decided = true
+            playStream(0, 0)
+        else
+            if m.player.visible then closePlayer(false)
+            m.ctx.forceManual = true
+            fetchStreams()
+        end if
+        return
+    end if
     if m.streamsOpen then m.streamsScreen.note = noStreamsText()
     if not m.ctx.decided and m.ctx.auto.active then tryAutoPick(true)
 end sub
@@ -990,7 +1080,18 @@ function noStreamsText() as string
 end function
 
 sub tryAutoPick(final as boolean)
-    index = Autoplay_Pick(m.ctx.streams, m.ctx.auto)
+    order = m.ctx.autoStreams
+    if type(order) <> "roArray" then order = m.ctx.streams
+    pick = Autoplay_Pick(order, m.ctx.auto)
+    index = -1
+    if pick >= 0
+        for i = 0 to m.ctx.streams.Count() - 1
+            if m.ctx.streams[i].url = order[pick].url
+                index = i
+                exit for
+            end if
+        end for
+    end if
     if index >= 0
         Load_Status(L("Eligiendo fuente..."))
         m.ctx.decided = true
@@ -1297,7 +1398,11 @@ sub showPlayer(index as integer)
     m.player.partyEnabled = true
     m.player.extraSubs = currentExternalSubs()
     m.player.loadDetails = Bool_Of(St_Pref("loadDetails"), true)
+    m.player.speedRate = "1"
+    m.player.speedAvailable = false
     m.player.info = {
+        replay: Left(Str_Of(m.ctx.metaId), 8) = "catchup:"
+        loadOverlay: Bool_Of(St_Pref("loadOverlay"), true)
         title: title
         logo: Logo_Local(m.ctx.logo)
         metaLine: metaLine
@@ -1332,7 +1437,7 @@ sub showPlayer(index as integer)
         badgeTop: Str_Of(St_Pref("badgePlace")) = "top"
         addonLogo: Bool_Of(St_Pref("addonLogo"), true)
         badges: Player_Badges()
-        subStyle: { size: Str_Of(St_Pref("subSize")), color: Str_Of(St_Pref("subColor")), bg: Str_Of(St_Pref("subBg")), bold: Bool_Of(St_Pref("subBold"), false), edge: Str_Of(St_Pref("subEdge")), offset: ToInt(St_Pref("subOffset"), 0) }
+        subStyle: Opt_StyleLocal(St_Prefs())
     }
     Extras_Start()
     m.player.sources = sourceLabels()
@@ -1345,6 +1450,7 @@ sub showPlayer(index as integer)
     NuTube_Close()
     Music_CloseNow()
     Sound_Take()
+    if m.personScreen.visible then closeDetails(false)
     m.player.visible = true
     m.player.active = true
     if m.sheet.visible or m.top.dialog <> invalid
@@ -1480,6 +1586,12 @@ sub launchAttempt()
     video.control = "stop"
     video.EnableCookies()
     video.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    m.player.speedAvailable = Opt_SpeedAllowed(video.hasField("playbackSpeed"), Str_Of(attempt.fmt), m.player.pipe, Bool_Of(m.player.info.replay, false))
+    if video.hasField("playbackSpeed")
+        rate = 1.0
+        if m.player.speedAvailable then rate = Val(m.player.speedRate)
+        video.playbackSpeed = rate
+    end if
     video.content = content
     video.control = "play"
     m.ctx.launchedAt = CreateObject("roTimespan")
@@ -1488,8 +1600,7 @@ sub launchAttempt()
         m.stallTimer.repeat = false
         m.stallTimer.observeField("fire", "onStallTimer")
     end if
-    m.stallTimer.duration = 20
-    if Bool_Of(St_Pref("sourceFailover"), false) then m.stallTimer.duration = 14
+    m.stallTimer.duration = Opt_StartupTimeout(St_Pref("sourceStartupTimeout"), Bool_Of(St_Pref("sourceFailover"), false))
     m.stallTimer.control = "stop"
     m.stallTimer.control = "start"
     m.ctx.stallChecks = 0
@@ -1626,6 +1737,7 @@ sub Player_Event()
     if CatchNext_Event(kind, ev) then return
     if kind = "close"
         closePlayer(true)
+        Person_CreditBack()
     else if kind = "crash"
         closePlayer(false)
         showMessage(L("Error del reproductor"), Str_Of(ev.message))
@@ -1696,6 +1808,13 @@ sub Player_Event()
         m.ctx.resumeMode = ""
         refreshResume()
         launchAttempt()
+    else if kind = "playOption"
+        value = Str_Of(ev.value)
+        if value <> "replay" and value <> "reload" then m.player.speedRate = value
+        m.ctx.startAt = ToInt(ev.position, 0)
+        m.ctx.resumeMode = ""
+        refreshResume()
+        launchAttempt()
     else if kind = "subsReload"
         reloadWithSubtitle(Str_Of(ev.url), ToInt(ev.position, 0))
     else if kind = "subError"
@@ -1707,9 +1826,11 @@ sub Player_Event()
     else if kind = "trackPick"
         St_SaveTrackMemo(Str_Of(m.ctx.metaId), Str_Of(ev.what), ev.memo)
     else if kind = "subStyle"
-        allowed = { subSize: true, subColor: true, subBg: true, subBold: true, subEdge: true, subOffset: true }
+        allowed = Opt_StyleKeys()
         prefKey = Str_Of(ev.key)
-        if allowed.DoesExist(prefKey) then St_SetPref(prefKey, ev.value)
+        if allowed.DoesExist(prefKey) then Set_SaveCaptionStyle(prefKey, ev.value)
+    else if kind = "subStyleReset"
+        Set_ResetCaptionStyle()
     else if kind = "finished" and not playbackEnded(ToInt(ev.position, 0), ToInt(ev.duration, 0))
         position = ToInt(ev.position, 0)
         if position < 10 and Bool_Of(m.ctx.reusedPlay, false)
@@ -1730,6 +1851,7 @@ sub Player_Event()
     else if kind = "finished"
         St_RemoveProgress(m.ctx.metaId)
         Watched_Finish()
+        Shuffle_Finished()
         NextUp_Save()
         scrobble("stop")
         m.scrobbleState = ""
@@ -1921,6 +2043,11 @@ sub Next_Prefetch()
 end sub
 
 sub playNext(nxt as object)
+    if Shuffle_Active()
+        shuffleState = Shuffle_Run()
+        shuffleState.video = nxt.video.id
+        St_Set(Shuffle_Key(), shuffleState)
+    end if
     m.ctx.bingePrefer = ""
     if m.ctx.playingStream <> invalid then m.ctx.bingePrefer = Str_Of(m.ctx.playingStream.binge)
     m.ctx.nextAuto = true
@@ -2046,6 +2173,7 @@ end sub
 
 function NextUp_Pick() as dynamic
     nxt = nextEpisode()
+    if Shuffle_Active() then return nxt
     if not Bool_Of(St_Pref("cwFurthest"), true) then return nxt
     bs = ToInt(m.ctx.epSeason, -1)
     be = ToInt(m.ctx.epEpisode, -1)
@@ -2230,7 +2358,8 @@ sub onStallTimer()
     if video.position >= 1 then return
     state = video.state
     if state = "error" or state = "finished" then return
-    if state = "buffering"
+    if state = "playing" or state = "paused" then return
+    if state = "buffering" and not Opt_HasStartupTimeout(St_Pref("sourceStartupTimeout"), Bool_Of(St_Pref("sourceFailover"), false))
         pct = -1
         info = video.bufferingStatus
         if type(info) = "roAssociativeArray" and info.percentage <> invalid then pct = ToInt(info.percentage, -1)
@@ -2386,22 +2515,6 @@ function Switch_Name(attempt as object) as string
     return UCase(fmt)
 end function
 
-sub Comment_Open(index as integer)
-    ex = m.details.extra
-    if ex = invalid or type(ex.comments) <> "roArray" or index < 0 or index >= ex.comments.Count() then return
-    c = ex.comments[index]
-    title = Str_Of(c.user)
-    if ToInt(c.rating, 0) > 0 then title = title + "  ·  " + ToInt(c.rating, 0).ToStr() + "/10"
-    text = Str_Of(c.text)
-    if Len(text) > 1400 then text = Left(text, 1400).Trim() + "..."
-    if Bool_Of(c.translated, false) and Len(text) < 900
-        original = Str_Of(c.original)
-        if Len(original) > 600 then original = Left(original, 600).Trim() + "..."
-        text = text + chr(10) + chr(10) + L("Original:") + " " + original
-    end if
-    showMessage(title, text)
-end sub
-
 sub Load_Status(text as string)
     if m.player <> invalid then m.player.loadStatus = text
 end sub
@@ -2489,7 +2602,16 @@ function Failover_Pick(streams as object, tried as object) as integer
     opts = m.ctx.auto
     if type(opts) <> "roAssociativeArray" then opts = {}
     pick = -1
+    if opts.explicitScope = true or opts.mode = "ranked"
+        retry = { mode: opts.mode, regex: opts.regex, addons: opts.addons, scope: opts.scope, explicitScope: opts.explicitScope }
+        if retry.mode = "manual" or retry.mode = "" then retry.mode = "first"
+        pick = Autoplay_Pick(pool, retry)
+        if pick < 0 then return -1
+        return map[pick]
+    end if
     if Str_Of(opts.mode) = "regex" then pick = Autoplay_Pick(pool, { mode: "regex", regex: opts.regex, addons: opts.addons, scope: "", file: "", binge: "" })
+    if Str_Of(opts.mode) = "quality" then pick = Autoplay_Pick(pool, { mode: "quality", addons: opts.addons, scope: opts.scope })
+    if pick < 0 and (opts.mode = "regex" or opts.mode = "quality") then return -1
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", addons: opts.addons, scope: "", file: "", binge: "" })
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", scope: "", file: "", binge: "" })
     if pick < 0 then return -1

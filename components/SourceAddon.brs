@@ -102,7 +102,9 @@ function Source_AddonPage(metas as object, lst as object, group as string, seen 
                 kind = Str_Of(c["type"])
                 if kind = "" then kind = Str_Of(lst.addontype)
                 ' No guide id: programs are matched by the channel's name.
-                out.Push({ k: Str_Of(lst.id) + ":" + id, n: name, l: logo, g: g, e: "", t: "", s: Str_Of(lst.id), u: Source_AddonRef(Str_Of(lst.url), kind, id) })
+                eid = ""
+                if lst.guideMatch = false then eid = "addon-unmatched:" + Str_Of(lst.id) + ":" + id
+                out.Push({ k: Str_Of(lst.id) + ":" + id, n: name, l: logo, g: g, e: eid, t: "", s: Str_Of(lst.id), u: Source_AddonRef(Str_Of(lst.url), kind, id) })
             end if
         end if
     end for
@@ -191,7 +193,7 @@ end function
 ' Every channel list the installed addons offer, to pick from.
 function Source_AddonChoices() as object
     out = []
-    bases = St_Addons()
+    bases = St_Addons(true)
     urls = []
     for each base in bases
         urls.Push(Addon_Url(base, "/manifest.json"))

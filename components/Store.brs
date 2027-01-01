@@ -3,7 +3,7 @@ function St_Section() as object
 end function
 
 function St_Big(key as string) as boolean
-    for each prefix in ["library_", "progress_", "libops_"]
+    for each prefix in ["library_", "progress_", "libops_", "syncReceived_", "calendarReceived_"]
         if Left(key, Len(prefix)) = prefix then return true
     end for
     return false
@@ -122,11 +122,20 @@ function St_Settings() as object
     if type(s) <> "roAssociativeArray" then s = {}
     if not IsBool(s.shared) then s.shared = true
     if not IsStr(s.active) then s.active = ""
-    return s
+    out = {}
+    out.Append(s)
+    return out
 end function
 
 sub St_SaveSettings(s as object)
+    if s.active <> St_Settings().active then St_BumpSetupReceiveEpoch()
     St_Set("settings", s)
+end sub
+
+sub St_BumpSetupReceiveEpoch()
+    sec = St_Section()
+    sec.Write("syncReceiveEpoch", FormatJson(CreateObject("roDeviceInfo").GetRandomUUID()))
+    sec.Flush()
 end sub
 
 function St_Profiles() as object
@@ -137,7 +146,7 @@ function St_Profiles() as object
     if type(list) = "roArray"
         for each p in list
             if type(p) = "roAssociativeArray" and IsStr(p.id) and IsStr(p.name)
-                clean.Push({ id: p.id, name: p.name, color: Str_Of(p.color), remote: ToInt(p.remote, 0), avatar: Str_Of(p.avatar), pin: p.pin = true })
+                clean.Push({ id: p.id, name: p.name, color: Str_Of(p.color), remote: ToInt(p.remote, 0), avatar: Str_Of(p.avatar), avatarId: Str_Of(p.avatarId), backgroundId: Str_Of(p.backgroundId), backgroundUrl: Str_Of(p.backgroundUrl), pin: p.pin = true })
             end if
         end for
     end if
@@ -189,6 +198,12 @@ function St_AddProfile(name as string) as dynamic
     profile = invalid
     if St_NuvioLinked()
         used = {}
+        gone = St_Get("profilesGone", [])
+        if type(gone) = "roArray"
+            for each slot in gone
+                used[ToInt(slot, 0).ToStr()] = true
+            end for
+        end if
         for each p in profiles
             used[ToInt(p.remote, 0).ToStr()] = true
         end for
@@ -205,7 +220,7 @@ function St_AddProfile(name as string) as dynamic
     end if
     profiles.Push(profile)
     St_Set("profiles", profiles)
-    St_ProfilesDirty()
+    St_ProfileEdit(profile, { create: true, name: profile.name })
     return profile
 end function
 
@@ -213,6 +228,22 @@ function St_NuvioLinked() as boolean
     integ = St_Get("integrations", invalid)
     return type(integ) = "roAssociativeArray" and Str_Of(integ.nuvioAccess) <> ""
 end function
+
+sub St_ProfileEdit(profile as object, fields as object)
+    index = ToInt(profile.remote, 0)
+    if index < 1 or not St_NuvioLinked() then return
+    edits = St_Get("profileEdits", {})
+    if type(edits) <> "roAssociativeArray" then edits = {}
+    id = index.ToStr()
+    edit = edits[id]
+    if type(edit) <> "roAssociativeArray" then edit = {}
+    for each k in fields
+        edit[k] = fields[k]
+    end for
+    edits[id] = edit
+    St_Set("profileEdits", edits)
+    St_ProfilesDirty()
+end sub
 
 sub St_ProfilesDirty()
     if not St_NuvioLinked() then return
@@ -230,12 +261,17 @@ function St_RenameProfile(pid as string, name as string) as boolean
     if idx < 0 then return false
     profiles[idx].name = Left(clean, 24)
     St_Set("profiles", profiles)
-    St_ProfilesDirty()
+    St_ProfileEdit(profiles[idx], { name: profiles[idx].name })
     return true
 end function
 
 ' The next profile in the same place must not get this one's YouTube account.
 sub St_ForgetNutube(pid as string)
+    vault = CreateObject("roRegistrySection", "youtube_local_" + pid)
+    for each item in vault.GetKeyList()
+        vault.Delete(item)
+    end for
+    vault.Flush()
     sec = St_Section()
     name = "nutubeAccount_" + pid
     if sec.Exists(name)
@@ -249,6 +285,10 @@ sub St_ForgetNutube(pid as string)
     end for
     St_WriteFile("nutubeHistory_" + pid, [])
     St_Remove("musicPrefs_" + pid)
+    St_Remove("musicHistoryV2_" + pid)
+    St_Remove("musicPlaylists_" + pid)
+    St_Remove("keep_musicRecent_" + pid)
+    St_WriteFile("musicHistoryFull_" + pid, [])
     for each part in ["Queue", "Recent", "Searches"]
         St_WriteFile("music" + part + "_" + pid, [])
     end for
@@ -265,10 +305,18 @@ function St_DeleteProfile(pid as string) as boolean
     profiles.Delete(idx)
     St_Set("profiles", profiles)
     if linked and remote > 0
-        gone = St_Get("profilesGone", invalid)
-        if type(gone) <> "roArray" then gone = []
-        gone.Push(remote)
-        St_Set("profilesGone", gone)
+        edits = St_Get("profileEdits", {})
+        if type(edits) <> "roAssociativeArray" then edits = {}
+        edit = edits[remote.ToStr()]
+        pendingCreate = type(edit) = "roAssociativeArray" and edit.create = true
+        edits.Delete(remote.ToStr())
+        St_Set("profileEdits", edits)
+        if not pendingCreate
+            gone = St_Get("profilesGone", invalid)
+            if type(gone) <> "roArray" then gone = []
+            gone.Push(remote)
+            St_Set("profilesGone", gone)
+        end if
     end if
     St_Remove("addons_" + pid)
     St_Remove("prefs_" + pid)
@@ -291,7 +339,7 @@ end function
 sub St_SetShared(value as boolean)
     s = St_Settings()
     if s.shared = value then return
-    current = St_Addons()
+    current = St_AddonEntries()
     s.shared = value
     St_SaveSettings(s)
     if St_Addons().Count() = 0 and current.Count() > 0 then St_SaveAddons(current)
@@ -302,15 +350,45 @@ function St_AddonsKey() as string
     return "addons_" + St_ActiveProfile().id
 end function
 
-function St_Addons() as object
-    list = St_Get(St_AddonsKey(), invalid)
+function St_AddonEntries() as object
+    return St_ParseAddonEntries(St_Get(St_AddonsKey(), invalid))
+end function
+
+function St_ParseAddonEntries(list as dynamic) as object
     clean = []
-    if type(list) = "roArray"
-        for each u in list
-            if IsStr(u) and u <> "" then clean.Push(St_NormalizeUrl(u))
-        end for
-    end if
+    if type(list) <> "roArray" then return clean
+    for each entry in list
+        url = entry
+        enabled = true
+        if type(entry) = "roAssociativeArray"
+            url = entry.url
+            enabled = Bool_Of(entry.enabled, true)
+        end if
+        url = St_NormalizeUrl(url)
+        if url <> "" then clean.Push({ url: url, enabled: enabled })
+    end for
     return clean
+end function
+
+function St_Addons(activeOnly = false as boolean) as object
+    urls = []
+    for each entry in St_AddonEntries()
+        if entry.enabled or not activeOnly then urls.Push(entry.url)
+    end for
+    return urls
+end function
+
+function St_ToggleAddon(index as integer) as boolean
+    list = St_AddonEntries()
+    if index < 0 or index >= list.Count() then return false
+    list[index].enabled = not list[index].enabled
+    changed = St_Get(St_AddonsKey() + "_enabled", {})
+    if type(changed) <> "roAssociativeArray" then changed = {}
+    ' Names are lowercased on purpose: Roku may do it anyway when they are saved.
+    changed[LCase(list[index].url)] = list[index].enabled
+    St_Set(St_AddonsKey() + "_enabled", changed)
+    St_SaveAddons(list)
+    return true
 end function
 
 sub St_SaveAddons(list as object)
@@ -341,25 +419,29 @@ function St_AddAddon(raw as dynamic) as boolean
     url = St_NormalizeUrl(raw)
     valid = CreateObject("roRegex", "^https?://([^/\s:@]+\.[^/\s:@]+|localhost)(:\d+)?(/|\?|$)", "i")
     if not valid.IsMatch(url) then return false
-    list = St_Addons()
+    list = St_AddonEntries()
     for each u in list
-        if LCase(u) = LCase(url) then return false
+        if LCase(u.url) = LCase(url) then return false
     end for
-    list.Push(url)
+    list.Push({ url: url, enabled: true })
     St_SaveAddons(list)
     return true
 end function
 
 function St_RemoveAddon(index as integer) as boolean
-    list = St_Addons()
+    list = St_AddonEntries()
     if index < 0 or index >= list.Count() then return false
+    removed = St_Get(St_AddonsKey() + "_removed", {})
+    if type(removed) <> "roAssociativeArray" then removed = {}
+    removed[LCase(list[index].url)] = true
+    if St_NuvioLinked() then St_Set(St_AddonsKey() + "_removed", removed)
     list.Delete(index)
     St_SaveAddons(list)
     return true
 end function
 
 function St_MoveAddon(index as integer, delta as integer) as integer
-    list = St_Addons()
+    list = St_AddonEntries()
     target = index + delta
     if index < 0 or index >= list.Count() or target < 0 or target >= list.Count() then return index
     tmp = list[index]
@@ -456,7 +538,7 @@ sub St_LibraryOp(op as string, entry as object)
     for each o in ops
         if type(o) = "roAssociativeArray" and Str_Of(o.id) <> entry.id then out.Push(o)
     end for
-    out.Push({ op: op, id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster) })
+    out.Push({ op: op, id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster), released: entry.released, genres: entry.genres })
     while out.Count() > 30
         out.Shift()
     end while
@@ -795,7 +877,7 @@ function St_ToggleLibrary(entry as object) as boolean
         end if
     end for
     if not found
-        out.Unshift({ id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster) })
+        out.Unshift({ id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster), released: entry.released, genres: entry.genres })
     end if
     St_Set(St_LibraryKey(), out)
     if found then St_LibraryOp("remove", entry) else St_LibraryOp("add", entry)
@@ -861,10 +943,17 @@ function St_IntegDefaults() as object
         traktSecret: ""
         traktToken: ""
         traktRefresh: ""
+        traktExpires: 0
+        traktWindow: 60
         traktUser: ""
         simklClientId: ""
         simklToken: ""
         simklUser: ""
+        simklRefresh: ""
+        simklExpires: 0
+        simklWatched: 80
+        mdbWatched: 80
+        mdbHidden: []
         scrobble: true
         cwSource: "nuvio"
         libSource: "local"
@@ -890,7 +979,7 @@ function St_IntegDefaults() as object
 end function
 
 function St_IntegProfileKeys() as object
-    keys = ["mdbKey","mdbEnabled","mdbAccess","mdbRefresh","mdbExpires","mdbUser","mdbLast","mdbShow","mdbFrom","mdbDiag","traktToken","traktRefresh","traktUser","simklToken","simklUser","scrobble","cwSource","libSource","traktComments","traktTranslate","rateSource"]
+    keys = ["mdbKey","mdbEnabled","mdbAccess","mdbRefresh","mdbExpires","mdbUser","mdbLast","mdbShow","mdbFrom","mdbDiag","traktToken","traktRefresh","traktExpires","traktWindow","traktUser","simklToken","simklRefresh","simklExpires","simklWatched","mdbWatched","mdbHidden","simklUser","scrobble","cwSource","libSource","traktComments","traktTranslate","rateSource"]
     keys.Append(St_IntegCopyKeys())
     return keys
 end function
@@ -1029,6 +1118,10 @@ sub St_SaveIntegrationsFor(pid as string, s as object)
     for each k in s
         if St_IntegIsProfile(k) then ps[k] = s[k] else g[k] = s[k]
     end for
+    if Str_Of(g.nuvioAccess) = ""
+        old = St_Get("integrations", {})
+        if Str_Of(old.nuvioAccess) <> "" then St_BumpSetupReceiveEpoch()
+    end if
     St_Set("integrations", g)
     St_Set("integ_" + pid, ps)
 end sub
@@ -1220,6 +1313,10 @@ sub St_MemoSet(key as string, value as dynamic)
 end sub
 
 function St_ReadFile(name as string) as dynamic
+    if Left(name, 17) = "musicHistoryFull_"
+        current = St_HistorySlot(name)
+        return current.items
+    end if
     ver = St_Ver(St_VerField(name))
     if ver >= 0
         if m.stCache = invalid then m.stCache = {}
@@ -1244,7 +1341,10 @@ function St_ReadFile(name as string) as dynamic
                 end if
                 if text <> ""
                     found = ParseJson(text)
-                    if found <> invalid then St_FileIndexSet(name, path)
+                    if found <> invalid
+                        St_FileRestore(name, path, text)
+                        St_FileIndexSet(name, path)
+                    end if
                 end if
             end if
         end for
@@ -1255,9 +1355,63 @@ function St_ReadFile(name as string) as dynamic
 end function
 
 sub St_WriteFile(name as string, value as dynamic)
+    if Left(name, 17) = "musicHistoryFull_"
+        St_WriteHistory(name, value)
+        return
+    end if
     pt = CreateObject("roTimespan")
     St_WriteFileRun(name, value)
     Perf_Log("write " + name, pt)
+end sub
+
+' Alternate slots so an incomplete write cannot overwrite the current history.
+function St_HistorySlot(name as string) as object
+    best = { seq: 0, path: "", items: invalid }
+    for each path in St_HistoryPaths(name)
+        text = ReadAsciiFile(path)
+        if text = "" then continue for
+        data = ParseJson(text)
+        if type(data) <> "roAssociativeArray" or type(data.items) <> "roArray" then continue for
+        if ToInt(data.seq, 0) > best.seq then best = { seq: data.seq, path: path, items: data.items }
+    end for
+    return best
+end function
+
+function St_HistoryPaths(name as string) as object
+    paths = St_FilePaths(name)
+    paths.Append(St_FilePaths(name + "_alt"))
+    return paths
+end function
+
+sub St_WriteHistory(name as string, value as object)
+    old = St_HistorySlot(name)
+    text = FormatJson({ seq: old.seq + 1, items: value })
+    ' Stay on cachefs where possible, with tmp as a fallback.
+    paths = St_HistoryPaths(name)
+    for each i in [0, 2, 1, 3]
+        path = paths[i]
+        if path = old.path then continue for
+        if WriteAsciiFile(path, text) and ReadAsciiFile(path) = text
+            for each other in paths
+                if path <> other and ReadAsciiFile(other) <> "" then DeleteFile(other)
+            end for
+            St_Bump(name)
+            return
+        end if
+    end for
+end sub
+
+' The Roku empties cachefs:/ while the app runs when something large needs the room,
+' such as a TV guide. My List, the progress and the changes still to be sent would go
+' with it. So there's a second copy in tmp:/, which lasts until the app closes.
+function St_FileTwice(text as string) as boolean
+    return Len(text) <= 400000
+end function
+
+' The first copy is gone: write it again, so it's there when the app opens next.
+sub St_FileRestore(name as string, path as string, text as string)
+    first = St_FilePaths(name)[0]
+    if path <> first then WriteAsciiFile(first, text)
 end sub
 
 sub St_WriteFileRun(name as string, value as dynamic)
@@ -1271,11 +1425,15 @@ sub St_WriteFileRun(name as string, value as dynamic)
                 done = true
                 saved = path
             end if
-        else if fs <> invalid and fs.Exists(path)
-            fs.Delete(path)
+        else if done and St_FileTwice(text) and WriteAsciiFile(path, text)
+            ' The second copy.
+        else if fs <> invalid
+            if fs.Exists(path) then fs.Delete(path)
+        else if done
+            WriteAsciiFile(path, "") ' An old second copy must not come back.
         end if
     end for
-    St_KeepWrite(name, value)
+    if Left(name, 12) <> "musicRecent_" then St_KeepWrite(name, value)
     if done then St_FileIndexSet(name, saved)
     St_Bump(name)
 end sub
@@ -1287,7 +1445,7 @@ function St_KeepMax(name as string) as integer
     if Left(name, 6) = "links_" then return 4000
     if Left(name, 7) = "tracks_" then return 2500
     if Left(name, 9) = "subdelay_" then return 1200
-    if Left(name, 12) = "musicRecent_" then return 1800
+    if Left(name, 12) = "musicRecent_" then return 1800 ' Read old versions only
     return 0
 end function
 
@@ -1525,7 +1683,7 @@ sub St_SetProfileColor(pid as string, hex as string)
     if idx < 0 then return
     profiles[idx].color = hex
     St_Set("profiles", profiles)
-    St_ProfilesDirty()
+    St_ProfileEdit(profiles[idx], { avatar_color_hex: "#" + hex })
 end sub
 
 sub Mask_Global()
@@ -1575,6 +1733,7 @@ function Track_LibSource(integ as object) as string
     v = LCase(Str_Of(integ.libSource))
     if v = "trakt" and Str_Of(integ.traktToken) <> "" then return "trakt"
     if v = "mdblist" and (Str_Of(integ.mdbAccess) <> "" or Str_Of(integ.mdbRefresh) <> "") then return "mdblist"
+    if v = "simkl" and Str_Of(integ.simklToken) <> "" then return "simkl"
     return ""
 end function
 
@@ -1668,6 +1827,7 @@ function Track_ToggleWatchlist(source as string, entry as object) as boolean
         row = { key: "watchlist", title: "Watchlist", items: [] }
         if source = "trakt" then row.title = L("Watchlist de Trakt")
         if source = "mdblist" then row.title = L("Watchlist de MDBList")
+        if source = "simkl" then row.title = L("Por ver")
         cache.rows.Unshift(row)
     end if
     if type(row.items) <> "roArray" then row.items = []

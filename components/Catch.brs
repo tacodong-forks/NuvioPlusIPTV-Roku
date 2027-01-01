@@ -111,7 +111,7 @@ function Catch_Join(url as string, extra as string) as string
 end function
 
 ' The ways to open a replay, best first: [{ url, fmt }]. Empty if there is none.
-function Catch_Attempts(info as dynamic, startAt as integer, endAt as integer, now as integer, offset as dynamic) as object
+function Catch_Attempts(info as dynamic, startAt as integer, endAt as integer, now as integer, offset as dynamic, preferHls = true as boolean) as object
     if info = invalid or info.url = "" then return []
     a = startAt + info.fix
     b = endAt + info.fix
@@ -121,7 +121,7 @@ function Catch_Attempts(info as dynamic, startAt as integer, endAt as integer, n
     source = info.source
     if kind = "xc" or kind = "xtream" or (source = "" and (kind = "default" or kind = "shift" or kind = "timeshift"))
         x = Catch_Xtream(info.url)
-        if x <> invalid then return Catch_XtreamAttempts(x, a, length, now, offset)
+        if x <> invalid then return Catch_XtreamAttempts(x, a, length, now, offset, preferHls)
         if kind = "xc" or kind = "xtream" then return []
     end if
     if kind = "stalkerlink" then return Stream_Attempts(source)
@@ -154,13 +154,17 @@ function Catch_Flussonic(url as string, a as integer, length as integer) as stri
     return f[1] + "/" + f[2] + "/" + file + query
 end function
 
-function Catch_XtreamAttempts(x as object, a as integer, length as integer, now as integer, offset as dynamic) as object
+function Catch_XtreamAttempts(x as object, a as integer, length as integer, now as integer, offset as dynamic, preferHls = true as boolean) as object
     mins = Int(length / 60)
     stamp = Catch_Time("Y-m-d:H-M", a, offset)
     head = x.base + "/timeshift/" + x.user + "/" + x.pass + "/"
     tail = "/" + stamp + "/" + x.id
     out = [{ url: head + mins.ToStr() + tail + ".m3u8" + x.query, fmt: "hls" }]
     out.Push({ url: head + mins.ToStr() + tail + ".ts" + x.query, fmt: "ts" })
+    if not preferHls
+        hls = out.Shift()
+        out.Push(hls)
+    end if
     aired = Int((now - a) / 60)
     if aired < 1 then aired = 1
     if aired < mins then out.Push({ url: head + aired.ToStr() + tail + ".m3u8" + x.query, fmt: "hls" })
@@ -170,4 +174,14 @@ function Catch_XtreamAttempts(x as object, a as integer, length as integer, now 
         if other <> stamp then out.Push({ url: head + mins.ToStr() + "/" + other + "/" + x.id + ".m3u8" + x.query, fmt: "hls" })
     end if
     return out
+end function
+
+function Catch_ReplayFormat(attempts as object, format as string) as object
+    if format = "" then return attempts
+    preferred = []
+    for each attempt in attempts
+        if attempt.fmt = format then preferred.Push(attempt)
+    end for
+    if preferred.Count() = 0 then return attempts
+    return preferred
 end function

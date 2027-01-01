@@ -2,11 +2,15 @@
 <component name="MetaTask" extends="Task">
     <interface>
         <field id="manifests" type="array" />
+        <field id="person" type="assocarray" />
+        <field id="personResult" type="assocarray" />
         <field id="kind" type="string" />
         <field id="metaId" type="string" />
         <field id="meta" type="assocarray" />
         <field id="withComments" type="boolean" value="false" />
         <field id="match" type="boolean" value="false" />
+        <field id="episodeComments" type="assocarray" />
+        <field id="episodeCommentsResult" type="assocarray" />
         <field id="comments" type="array" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
@@ -17,9 +21,11 @@
     <script type="text/brightscript" uri="pkg:/components/Mdb.brs" />
     <script type="text/brightscript" uri="pkg:/components/Names.brs" />
     <script type="text/brightscript" uri="pkg:/components/Addon.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLangData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PersonData.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/MetaTask.brs" />
 </component>

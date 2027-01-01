@@ -44,7 +44,7 @@ function Rate_Load(force as boolean) as object
         end for
     else if source = "simkl"
         for each bucket in [["movies", "movie", "movie"], ["shows", "show", "series"], ["anime", "show", "series"]]
-            r = Http_Request("GET", Simkl_Url("/sync/all-items/" + bucket[0], integ), { Authorization: "Bearer " + integ.simklToken }, invalid, 30000)
+            r = Simkl_Get("/sync/all-items/" + bucket[0], integ)
             if r.code >= 200 and r.code < 300 then ok = true
             if type(r.json) = "roAssociativeArray" and type(r.json[bucket[0]]) = "roArray"
                 for each row in r.json[bucket[0]]
@@ -123,7 +123,7 @@ function Rate_Send(p as object) as object
     if source = "trakt"
         r = Trakt_Send("POST", path, integ, body)
     else if source = "simkl"
-        r = Http_Request("POST", Simkl_Url(path, integ), { Authorization: "Bearer " + integ.simklToken }, body, 15000)
+        r = Simkl_Send("POST", path, integ, body)
     else if source = "mdblist"
         r = Mdb_Send("POST", path, integ, body)
     end if
@@ -152,10 +152,14 @@ function Watch_Push() as object
         St_WriteFile("trackops_" + pid, [])
         return { ok: true, sent: 0 }
     end if
-    adds = Watch_Body(ops, "add")
-    dels = Watch_Body(ops, "del")
     failed = []
     for each t in targets
+        mine = []
+        for each o in ops
+            if type(o) = "roAssociativeArray" and Track_OpFor(o, t) then mine.Push(o)
+        end for
+        adds = Watch_Body(mine, "add")
+        dels = Watch_Body(mine, "del")
         ok = true
         for each job in [{ body: dels, remove: true }, { body: adds, remove: false }]
             if job.body.Count() > 0 and ok
@@ -167,18 +171,19 @@ function Watch_Push() as object
                 else if t = "simkl"
                     path = "/sync/history"
                     if job.remove then path = "/sync/history/remove"
-                    r = Http_Request("POST", Simkl_Url(path, integ), { Authorization: "Bearer " + integ.simklToken }, job.body, 15000)
+                    r = Simkl_Send("POST", path, integ, job.body)
                 else
                     path = "/sync/watched"
                     if job.remove then path = "/sync/watched/remove"
                     r = Mdb_Send("POST", path, integ, job.body)
                 end if
-                if r.code < 200 or r.code >= 300 then ok = false
+                ' A refusal won't change by asking again; no answer or a busy service will.
+                if r.code <= 0 or r.code = 401 or r.code = 429 or r.code >= 500 then ok = false
             end if
         end for
         if not ok then failed.Push(t)
     end for
-    St_WriteFile("trackops_" + pid, [])
+    St_WriteFile("trackops_" + pid, Track_OpsLeft(ops, St_ReadFile("trackops_" + pid), failed))
     return { ok: failed.Count() = 0, failed: failed, sent: ops.Count() }
 end function
 

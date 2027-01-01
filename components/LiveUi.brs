@@ -12,6 +12,7 @@ sub Live_Setup()
         return
     end if
     m.nav.live = true
+    if not m.global.hasField("vodUnlocked") then m.global.addField("vodUnlocked", "string", false)
     Source_Setup()
     Sports_Setup()
     m.livePage.observeField("event", "onLiveEvent")
@@ -57,7 +58,7 @@ sub onLiveEvent()
         if action = "vodRead"
             m.vodPending = false
             if ev.found = 0 then BrowseVod_None()
-            if ev.found > 0 then BrowseVod_ReadGroups()
+            if ev.found > 0 and m.vodMenuTask = invalid then BrowseVod_ReadGroups()
             if ev.found < 0 then BrowseVod_Failed()
             ' Home may have looked before it was read, and an unchanged list isn't announced.
             if ev.found <= 0 or m.needsReload or (m.vodGroups <> invalid and m.vodGroups.Count() > 0) then return
@@ -71,7 +72,10 @@ sub onLiveEvent()
         end if
     else if action = "channels"
         Live_HomeRefresh()
-        if Bool_Of(ev.loaded, false) then Sports_ChannelsIn()
+        if Bool_Of(ev.loaded, false)
+            Sports_ChannelsIn()
+            SCR_ChannelsReady()
+        end if
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.loaded, false) then Progress_Soon()
     else if action = "epg"
@@ -92,7 +96,7 @@ sub onLiveEvent()
         go = Str_Of(ev.go)
         if go = "" or not Live_Sheet("liveOpts", go, ev) then Live_OptionsSheet(ev)
     else if action = "backups"
-        Sheet_Open({ title: L("Respaldos"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", {})
+        Sheet_Open({ title: L("Respaldos"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", ev)
     else if action = "tools"
         Sheet_Open({ title: L("Herramientas"), subtitle: L("TV en vivo"), items: [{ id: "search", label: L("Buscar canales y programas") }, { id: "playlists", label: L("Cambiar de lista") }, { id: "settings", label: L("Ajustes de TV en vivo") }, { id: "refresh", label: L("Actualizar canales y guía") }] }, "liveTools", {})
     else if action = "playlists"
@@ -103,8 +107,14 @@ sub onLiveEvent()
         Catch_Start(ev.catchup, ev.prog)
     else if action = "groupOptions"
         Live_GroupSheet(ev)
+    else if action = "membershipPage"
+        LiveMembership_SheetPage(ev)
+    else if action = "groupVisibility"
+        LivePlus_Visibility(ev)
     else if action = "pin"
-        Live_PinAsk(Str_Of(ev.group))
+        title = Str_Of(ev.title)
+        if title = "" then title = Str_Of(ev.group)
+        Live_PinAsk(title, { action: "unlock", group: Str_Of(ev.group), src: Str_Of(ev.src) })
     end if
 end sub
 
@@ -137,7 +147,7 @@ sub Live_PlaylistPick(choice as string)
             if Str_Of(lst.id) = id and lst.on = false
                 lst.on = true
                 Live_SaveLists(lists)
-                Toast_Show(L("Activando {p}...").Replace("{p}", Str_Of(lst.name)))
+                Live_UpdateNotice(L("Activando {p}...").Replace("{p}", Str_Of(lst.name)))
                 exit for
             end if
         end for
@@ -159,26 +169,21 @@ function Str_Count(n as integer) as string
 end function
 
 sub Live_GroupSheet(ev as object)
-    items = []
-    if Bool_Of(ev.fav, false) then items.Push({ id: "fav", label: L("Quitar de grupos favoritos") }) else items.Push({ id: "fav", label: L("Agregar a grupos favoritos") })
-    Order_GroupItems(items, ev)
-    items.Push({ id: "hide", label: L("Ocultar grupo") })
-    if Bool_Of(ev.locked, false)
-        items.Push({ id: "lock", label: L("Quitar el bloqueo con PIN") })
-    else
-        items.Push({ id: "lock", label: L("Bloquear con PIN") })
-    end if
-    items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Str_Group(Str_Of(ev.group)), items: items }, "liveGroup", ev)
+    LivePlus_Group(ev)
 end sub
 
-sub Live_PinAsk(group as string)
+sub Live_PinAsk(group as string, cmd = invalid as dynamic)
     if Str_Of(Iptv_Prefs().pin) = ""
-        m.livePage.command = { action: "unlock", group: group }
+        if cmd <> invalid and cmd.action = "unlock" then m.livePage.command = cmd
+        Live_FocusBack()
         return
     end if
     m.pinMode = "iptv"
     m.pinGroup = group
+    m.livePinCmd = cmd
+    m.livePinPid = Iptv_Pid()
+    m.pinPad.localPin = true
+    m.pinPad.digits = Len(Str_Of(Iptv_Prefs().pin))
     m.pinPad.name = group
     m.pinPad.error = ""
     m.pinPad.working = false
@@ -189,11 +194,24 @@ end sub
 function Live_PinEntered() as boolean
     if Str_Of(m.pinMode) <> "iptv" then return false
     if m.pinPad.pin = "" then return true
-    if m.pinPad.pin = Str_Of(Iptv_Prefs().pin)
+    if m.livePinPid = Iptv_Pid() and m.pinPad.pin = Str_Of(Iptv_Prefs().pin)
         m.pinPad.visible = false
         m.pinMode = ""
         Live_FocusBack()
-        m.livePage.command = { action: "unlock", group: Str_Of(m.pinGroup) }
+        cmd = m.livePinCmd
+        m.livePinCmd = invalid
+        if cmd = invalid then cmd = { action: "unlock", group: Str_Of(m.pinGroup) }
+        if cmd.action = "sourceLogin"
+            m.sourcePinOnce = true
+            if cmd.handler = "row" then Live_Row(cmd.choice) else Live_Sheet(cmd.handler, cmd.choice, cmd.data)
+            m.sourcePinOnce = false
+        else if cmd.action = "vodAdult"
+            m.global.vodUnlocked = cmd.pid
+            BrowseVod_ReadGroups()
+            m.needsReload = true
+        else
+            m.livePage.command = cmd
+        end if
     else
         m.pinPad.error = L("PIN incorrecto. Intenta de nuevo.")
     end if
@@ -204,6 +222,7 @@ function Live_PinCancel() as boolean
     if Str_Of(m.pinMode) <> "iptv" then return false
     m.pinPad.visible = false
     m.pinMode = ""
+    m.livePinCmd = invalid
     Live_FocusBack()
     return true
 end function
@@ -225,6 +244,7 @@ sub Live_OptionsSheet(ev as object)
     if Bool_Of(ev.watch, false)
         if type(ev.audio) = "roArray" and ev.audio.Count() > 1 then items.Push({ id: "audio", label: L("Audio") })
         items.Push({ id: "subs", label: L("Subtítulos") })
+        Live_PlayerMenuRows(items, ev)
         if Bool_Of(ev.prev, false) then items.Push({ id: "prev", label: L("Canal anterior") })
         items.Push({ id: "screen", label: L("Pantalla") })
         items.Push({ id: "sleep", label: L("Temporizador de apagado") })
@@ -232,6 +252,9 @@ sub Live_OptionsSheet(ev as object)
     if key <> ""
         Order_Items(items, ev)
         items.Push({ id: "rename", label: L("Renombrar canal") })
+        items.Push({ id: "copyGroup", label: L("Copiar a grupo") })
+        if Str_Of(ev.pickKind) <> "" then items.Push({ id: "copySeveral", label: L("Copiar varios canales") })
+        if Str_Of(ev.custom) <> "" then items.Push({ id: "removeCustom", label: L("Quitar del grupo") })
         items.Push({ id: "hide", label: L("Ocultar canal") })
     end if
     items.Push({ id: "search", label: L("Buscar canales y programas") })
@@ -241,7 +264,7 @@ sub Live_OptionsSheet(ev as object)
 end sub
 
 sub Live_FocusBack()
-    if m.livePage <> invalid and m.page = "live" and not overlayOpen()
+    if m.livePage <> invalid and m.page = "live" and not m.settingsOpen and not overlayOpen()
         m.area = "page"
         m.livePage.setFocus(true)
     else
@@ -250,14 +273,17 @@ sub Live_FocusBack()
 end sub
 
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if Source_RequirePin(handler, choice, data) then return true
+    if Source_FormChoice(handler, choice, data) then return true
+    if Live_PlayerMenu(handler, choice, data) then return true
+    if LivePlus_Sheet(handler, choice, data) then return true
     if Catch_Sheet(handler, choice, data) then return true
     if Order_Sheet(choice, data) then return true
     if Sleep_Sheet(handler, choice, data) then return true
     if Source_Sheet(handler, choice, data) then return true
     if Sports_Sheet(handler, choice, data) then return true
-    if Stalker_Sheet(handler, choice, data) then return true
     if handler = "liveAlt"
-        if choice <> "" then m.livePage.command = { action: "alt", idx: choice.ToInt() }
+        if choice <> "" and choice <> "__back__" then m.livePage.command = { action: "alt", idx: choice.ToInt(), key: Str_Of(data.key) }
         Live_FocusBack()
         return true
     end if
@@ -277,7 +303,24 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
         return true
     end if
     if handler = "liveOpts"
-        if choice = "fav"
+        if choice = "copyGroup"
+            LiveMembership_Target([data.key])
+            return true
+        else if choice = "copySeveral"
+            LiveMembership_Ask({ kind: data.pickKind, group: data.pickGroup, src: data.pickSrc }, "copy")
+            return true
+        else if choice = "removeCustom"
+            groups = Iptv_Store("CustomGroups")
+            group = groups[Str_Of(data.custom)]
+            if group <> invalid
+                keep = []
+                for each key in group.keys
+                    if key <> data.key then keep.Push(key)
+                end for
+                group.keys = keep
+                Order_SaveCustom(groups)
+            end if
+        else if choice = "fav"
             m.livePage.command = { action: "fav", key: Str_Of(data.key) }
             if Bool_Of(data.fav, false) then Toast_Show(L("Quitado de favoritos.")) else Toast_Show(L("Agregado a favoritos."))
         else if choice = "search"
@@ -365,21 +408,6 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
         Live_FocusBack()
         return true
     end if
-    if handler = "liveGroup"
-        label = Str_Of(data.group)
-        if choice = "fav" or choice = "hide"
-            m.livePage.command = { action: "group", what: choice, group: label }
-            if choice = "hide" then Toast_Show(L("Grupo oculto. Puedes volver a mostrarlo en Ajustes → TV en vivo."))
-        else if choice = "lock"
-            if Str_Of(Iptv_Prefs().pin) = ""
-                Toast_Show(L("Primero pon un PIN en Ajustes → TV en vivo → PIN."))
-            else
-                m.livePage.command = { action: "group", what: "lock", group: label }
-            end if
-        end if
-        Live_FocusBack()
-        return true
-    end if
     if handler = "liveScreen"
         if choice <> "" and choice <> "close" then m.livePage.command = { action: "screen", mode: choice }
         Live_FocusBack()
@@ -401,11 +429,28 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
         Live_FocusBack()
         return true
     end if
+    if handler = "liveGuideRemove"
+        if choice = "yes" and data.pid = Iptv_Pid()
+            m.sourcePinOnce = true
+            Live_Sheet("liveEpg", data.choice, { id: data.id, confirmed: true })
+            m.sourcePinOnce = false
+        else
+            focusCurrent()
+        end if
+        return true
+    end if
     if handler = "liveEpg"
+        if not Bool_Of(data.confirmed, false) and (choice = "rm1" or choice = "rm2" or choice = "auto")
+            label = L("Quitar guía 1")
+            if choice = "rm2" then label = L("Quitar guía 2")
+            if choice = "auto" then label = L("Usar solo la guía de la lista")
+            LivePlus_Confirm(L("Guía (EPG)"), label, "liveGuideRemove", { id: data.id, choice: choice, pid: Iptv_Pid() })
+            return true
+        end if
         id = Str_Of(data.id)
         lists = Live_Lists()
         for each lst in lists
-            if lst.id = id
+            if lst.id = id and Iptv_Mine(lst)
                 slots = Live_EpgList(Str_Of(lst.epg))
                 if choice = "g1" or choice = "g2"
                     slot = 0
@@ -423,10 +468,13 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
                     end for
                     lst.epg = keep.Join(",")
                 else if choice = "add"
-                    lst.epgAdd = not Bool_Of(lst.epgAdd, false)
+                    useGuide = not Source_BuiltIn(lst)
+                    lst.epgAdd = useGuide
+                    if IsBool(lst.builtInGuide) then lst.builtInGuide = useGuide
                 else if choice = "auto"
                     lst.epg = ""
                     lst.epgAdd = false
+                    lst.Delete("builtInGuide")
                 end if
             end if
         end for
@@ -455,16 +503,14 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
                 else if choice = "epg"
                     out.Push(lst)
                     Live_EpgSheet(lst)
-                else if choice <> "remove"
-                    out.Push(lst)
                 else
-                    SSync_NoteRemoved(lst)
+                    out.Push(lst)
                 end if
             else
                 out.Push(lst)
             end if
         end for
-        if choice = "toggle" or choice = "remove" or choice = "auto"
+        if choice = "toggle" or choice = "auto"
             Live_SaveLists(out)
             refreshSettings()
             focusCurrent()
@@ -537,14 +583,15 @@ function Live_Sections(music as object) as object
         if Stalker_Is(lst) then kind = "Stalker"
         status = L("Activada")
         if lst.on = false then status = L("Desactivada")
-        desc = kind + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
+        desc = kind
+        if not Source_LoginsLocked() then desc = desc + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
         status = Source_Status(lst, status)
         if not Iptv_Mine(lst)
             desc = desc + chr(10) + L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst))
         else if Iptv_ShareNames(lst) <> ""
             desc = desc + chr(10) + L("Compartida con {p}").Replace("{p}", Iptv_ShareNames(lst))
         end if
-        if Str_Of(lst.epg) <> "" then desc = desc + chr(10) + L("Guía: {u}").Replace("{u}", Str_Of(lst.epg))
+        if not Source_LoginsLocked() and Str_Of(lst.epg) <> "" then desc = desc + chr(10) + L("Guía: {u}").Replace("{u}", Str_Of(lst.epg))
         playlists.Push(Set_Row("liveList:" + lst.id, Str_Of(lst.name), desc, status))
     end for
     playlists.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
@@ -599,6 +646,10 @@ function Live_Sections(music as object) as object
     pr = Iptv_Prefs()
     guide.Push(Set_Header(L("Diseño de la guía")))
     guide.Push(Set_Row("liveSet:size", L("Tamaño de la guía"), L("Compacta muestra más canales a la vez; Grande, letras más grandes."), Live_SizeName(Str_Of(pr.size))))
+    bar = L("Degradado")
+    if Str_Of(pr.fullBar) = "panel" then bar = L("Panel")
+    guide.Push(Set_Row("liveSet:fullBar", L("Barra de información a pantalla completa"), "", bar))
+    guide.Push(Set_Toggle("liveSet:modern_flags", L("Banderas de países en las categorías"), "", Bool_Of(pr.modern_flags, true)))
     guide.Push(Set_Toggle("liveSet:nums", L("Números de canal"), "", Bool_Of(pr.nums, true)))
     guide.Push(Set_Toggle("liveSet:logos", L("Logos de los canales"), "", Bool_Of(pr.logos, true)))
     guide.Push(Set_Toggle("liveSet:names", L("Nombres de los canales"), "", Bool_Of(pr.names, true)))
@@ -619,6 +670,7 @@ function Live_Sections(music as object) as object
     watching.Push(Set_Row("liveSet:barSecs", L("Tiempo de la barra del canal"), L("Cuánto se queda la información al cambiar de canal."), ToInt(pr.barSecs, 5).ToStr() + " s"))
     watching.Push(Set_Header(L("Imagen y sonido")))
     watching.Push(Set_Toggle("liveSet:rememberTracks", L("Recordar audio y subtítulos de cada canal"), "", Bool_Of(pr.rememberTracks, true)))
+    Prof_WatchRows(watching, pr)
     guide.Push(Set_Header(L("Programación de la guía")))
     guide.Push(Set_Row("liveSet:listHours", L("Actualizar las listas cada"), "", ToInt(pr.listHours, 12).ToStr() + " h"))
     guide.Push(Set_Row("liveSet:epgHours", L("Actualizar la guía cada"), "", ToInt(pr.epgHours, 6).ToStr() + " h"))
@@ -626,12 +678,14 @@ function Live_Sections(music as object) as object
     guide.Push(Set_Row("liveSet:epgShift", L("Ajustar la hora de la guía"), L("Si los programas salen adelantados o atrasados."), Live_ShiftName(ToInt(pr.epgShift, 0))))
     playlists.Push(Set_Header(L("Canales")))
     parental.Push(Set_Header(L("Control parental")))
-    hid = Iptv_Store("Hidden").Count() + Iptv_Store("HiddenGroups").Count()
-    playlists.Push(Set_Row("liveUnhide", L("Canales y grupos ocultos"), L("Elige para volver a mostrarlos todos. Para ocultar, presiona * en un canal o en un grupo."), hid.ToStr()))
+    playlists.Push(Set_Toggle("liveSet:updateBanners", L("Mostrar avisos de actualización"), "", Bool_Of(pr.updateBanners, true)))
+    playlists.Push(Set_Row("liveUnhide", L("Gestionar visibilidad"), "", LiveAccess_HiddenCount(Iptv_Store("Hidden"), Iptv_Store("HiddenGroups")).ToStr()))
     pinState = L("Sin PIN")
     if Str_Of(pr.pin) <> "" then pinState = L("Activado")
     parental.Push(Set_Row("livePin", L("PIN"), L("Para bloquear grupos. En la lista de grupos, presiona * en un grupo y elige Bloquear con PIN."), pinState))
-    sec.rows = [Set_Group("playlists", L("Canales y listas"), playlists), Set_Group("guide", L("Guía de TV"), guide), Set_Group("watching", L("Viendo"), watching), Sports_SettingsGroup(), music, Set_Group("homeMenu", L("Inicio y menú"), home), Set_Group("parental", L("Control parental"), parental), Set_Group("device", L("Internet y aplicación"), device)]
+    if Str_Of(pr.pin) <> "" then parental.Push(Set_Toggle("liveSet:lock_logins", L("Bloquear credenciales de listas"), "", Bool_Of(pr.lock_logins, false)))
+    if Str_Of(pr.pin) <> "" then parental.Push(Set_Toggle("liveSet:lockAdult", L("Bloquear contenido para adultos automáticamente"), "", Bool_Of(pr.lockAdult, true)))
+    sec.rows = [Set_Group("playlists", L("Canales y listas"), playlists), Set_Group("guide", L("Guía de TV"), guide), Set_Group("watching", L("Viendo"), watching), LivePlus_VodGroup(pr, lists), Sports_SettingsGroup(), music, Set_Group("homeMenu", L("Inicio y menú"), home), Set_Group("parental", L("Control parental"), parental), Set_Group("device", L("Internet y aplicación"), device)]
     return sec
 end function
 
@@ -688,14 +742,24 @@ function Live_Cycle(list as object, cur as dynamic) as dynamic
 end function
 
 function Live_Row(row as string) as boolean
+    if LivePlus_Row(row) then return true
     if SSync_Row(row) then return true
     if Source_AddonRow(row) then return true
-    if Stalker_Row(row) then return true
+
+    if (row = "livePin" or row = "liveSet:lock_logins") and Source_RequirePin("row", row, {}) then return true
     if Left(row, 8) = "liveSet:"
         name = Mid(row, 9)
         pr = Iptv_Prefs()
+        if Prof_WatchOption(name, pr)
+            Live_PrefsChanged()
+            return true
+        end if
         if name = "size"
             Iptv_SetPref(name, Live_Cycle(["compact", "normal", "large"], pr.size))
+        else if name = "fullBar"
+            cur = Str_Of(pr.fullBar)
+            if cur = "" then cur = "fade"
+            Iptv_SetPref(name, Live_Cycle(["fade", "panel"], cur))
         else if name = "barSecs"
             Iptv_SetPref(name, Live_Cycle([3, 5, 8, 10, 15, 30], ToInt(pr.barSecs, 5)))
         else if name = "listHours"
@@ -707,6 +771,12 @@ function Live_Row(row as string) as boolean
         else
             Iptv_SetPref(name, not Bool_Of(pr[name], Bool_Of(Iptv_PrefDefaults()[name], false)))
         end if
+        if name = "watchHomeListings" then m.needsReload = true
+        if name = "vod_hide_non_english" and m.livePage <> invalid then m.livePage.command = { action: "refresh" }
+        if name = "lockAdult" or name = "vodMerge" or name = "on_demand_addon_posters"
+            if name = "lockAdult" then m.global.vodUnlocked = ""
+            LivePlus_VodChanged()
+        end if
         Live_PrefsChanged()
         return true
     end if
@@ -716,14 +786,7 @@ function Live_Row(row as string) as boolean
         return true
     end if
     if row = "liveUnhide"
-        if m.livePage <> invalid
-            m.livePage.command = { action: "unhideAll" }
-        else
-            Iptv_SaveStore("Hidden", {})
-            Iptv_SaveStore("HiddenGroups", {})
-        end if
-        Toast_Show(L("Se muestran otra vez todos los canales y grupos."))
-        refreshSettings()
+        LivePlus_Visibility({ items: [], at: 0 })
         return true
     end if
     if row = "livePin"
@@ -731,13 +794,9 @@ function Live_Row(row as string) as boolean
         return true
     end if
     if Left(row, 8) = "liveAdd:"
+        if Source_RequirePin("row", row, {}) then return true
         kind = Mid(row, 9)
-        m.liveForm = { type: kind }
-        if kind = "xtream"
-            showKeyboard("liveServer", L("Servidor (por ejemplo http://proveedor.com:8080)"), "http://", {})
-        else
-            showKeyboard("liveUrl", L("Dirección de la lista M3U"), "http://", {})
-        end if
+        Source_Form(kind, invalid)
         return true
     end if
     if Left(row, 9) = "liveList:"
@@ -749,8 +808,8 @@ function Live_Row(row as string) as boolean
                     if lst.on = false then toggle = L("Activar")
                     share = L("Compartir con perfiles")
                     items = [{ id: "toggle", label: toggle }, { id: "share", label: share }, { id: "epg", label: L("Cambiar guía (XMLTV)") }, { id: "remove", label: L("Quitar lista"), danger: true }, { id: "close", label: L("Cerrar") }]
+                    items = [items[0], items[1], items[2], { id: "listUp", label: L("Mover arriba") }, { id: "listDown", label: L("Mover abajo") }, items[3], items[4]]
                     Source_Items(items, lst)
-                    Stalker_Items(items, lst)
                     Sheet_Open({ title: Str_Of(lst.name), items: items }, "liveList", { id: id })
                 else
                     Sheet_Open({ title: Str_Of(lst.name), subtitle: L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst)) + chr(10) + L("Solo ese perfil puede cambiarla."), items: [{ id: "close", label: L("Cerrar") }] }, "liveList", { id: id })
@@ -764,6 +823,7 @@ function Live_Row(row as string) as boolean
         for each lst in Live_Lists()
             if lst.id = id
                 if Iptv_Mine(lst)
+                    if Source_RequirePin("row", row, {}) then return true
                     Live_EpgSheet(lst)
                 else
                     showMessage(L("Guía (EPG)"), L("Solo ese perfil puede cambiarla."))
@@ -774,7 +834,7 @@ function Live_Row(row as string) as boolean
     end if
     if row = "liveRefresh"
         if m.livePage <> invalid then m.livePage.command = { action: "refresh" }
-        Toast_Show(L("Actualizando canales y guía..."))
+        Live_UpdateNotice(L("Actualizando canales y guía..."))
         return true
     end if
     return false
@@ -792,8 +852,9 @@ function Live_Host(url as string) as string
 end function
 
 function Live_Keyboard(kind as string, text as string, data as dynamic) as boolean
+    if LivePlus_Keyboard(kind, text, data) then return true
+    if Source_FormText(kind, text) then return true
     if Source_Keyboard(kind, text, data) then return true
-    if Stalker_Keyboard(kind, text) then return true
     if kind = "liveRename"
         m.livePage.command = { action: "rename", key: Str_Of(data.key), name: text }
         Live_FocusBack()
@@ -807,54 +868,18 @@ function Live_Keyboard(kind as string, text as string, data as dynamic) as boole
             if ch < "0" or ch > "9" then ok = false
         end for
         if pin = ""
+            m.global.vodUnlocked = ""
             Iptv_SetPref("pin", "")
             Toast_Show(L("PIN quitado."))
         else if ok
+            m.global.vodUnlocked = ""
             Iptv_SetPref("pin", pin)
             Toast_Show(L("PIN guardado."))
         else
             Toast_Show(L("El PIN debe tener de 4 a 8 números."))
         end if
+        LivePlus_VodChanged()
         Live_PrefsChanged()
-        return true
-    end if
-    if kind = "liveUrl"
-        m.liveForm.url = text.Trim()
-        showKeyboard("liveName", L("Nombre de la lista"), Live_Host(m.liveForm.url), {})
-        return true
-    end if
-    if kind = "liveServer"
-        m.liveForm.server = text.Trim()
-        showKeyboard("liveUser", L("Usuario"), "", {})
-        return true
-    end if
-    if kind = "liveUser"
-        m.liveForm.user = text.Trim()
-        showKeyboard("livePass", L("Contraseña"), "", {})
-        return true
-    end if
-    if kind = "livePass"
-        m.liveForm.pass = text.Trim()
-        showKeyboard("liveName", L("Nombre de la lista"), Live_Host(Str_Of(m.liveForm.server)), {})
-        return true
-    end if
-    if kind = "liveName"
-        f = m.liveForm
-        if f = invalid then return true
-        name = text.Trim()
-        if name = "" then name = L("Mi lista")
-        entry = { id: CreateObject("roDeviceInfo").GetRandomUUID(), type: Str_Of(f.type), name: name, url: Str_Of(f.url), server: Str_Of(f.server), user: Str_Of(f.user), pass: Str_Of(f.pass), epg: "", on: true, owner: Iptv_Pid(), shared: false }
-        if (entry.type = "xtream" and (entry.server = "" or entry.user = "")) or (entry.type <> "xtream" and entry.url = "")
-            showMessage(L("TV en vivo"), L("Faltan datos de la lista."))
-            return true
-        end if
-        lists = Live_Lists()
-        lists.Push(entry)
-        Live_SaveLists(lists)
-        m.liveForm = invalid
-        refreshSettings()
-        Toast_Show(L("Lista agregada. Cargando canales..."))
-        focusCurrent()
         return true
     end if
     if kind = "liveEpgEdit"
@@ -894,8 +919,11 @@ function Live_HomeRows() as object
     if m.livePage = invalid or App_Lite() then return out
     data = m.livePage.callFunc("Live_HomeData", invalid)
     if type(data) <> "roAssociativeArray" then return out
-    if type(data.favs) = "roArray" and data.favs.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales favoritos"), data.favs))
-    if type(data.recent) = "roArray" and data.recent.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales recientes"), data.recent))
+    onlyListings = Bool_Of(Iptv_Prefs().watchHomeListings, false)
+    favs = Prof_HomeListings(data.favs, onlyListings)
+    recent = Prof_HomeListings(data.recent, onlyListings)
+    if favs.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales favoritos"), favs))
+    if recent.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales recientes"), recent))
     return out
 end function
 
@@ -1034,7 +1062,7 @@ sub Live_EpgSheet(lst as object)
         items.Push({ id: "rm1", label: L("Quitar guía 1"), danger: true })
     end if
     if slots.Count() > 0
-        items.Push({ id: "add", label: L("Usar también la guía de la lista"), checked: Bool_Of(lst.epgAdd, false) })
+        items.Push({ id: "add", label: L("Usar también la guía de la lista"), checked: Source_BuiltIn(lst) })
         items.Push({ id: "auto", label: L("Usar solo la guía de la lista") })
     end if
     items.Push({ id: "close", label: L("Cerrar") })
@@ -1043,6 +1071,7 @@ sub Live_EpgSheet(lst as object)
 end sub
 
 function Live_GuideName(url as string) as string
+    if Source_LoginsLocked() then return "••••"
     host = Live_Host(url)
     path = url
     q = Instr(1, path, "?")
@@ -1121,3 +1150,7 @@ function Live_HomeSheet(item as object) as boolean
     return true
 end function
 
+
+sub Live_UpdateNotice(text as string)
+    if Bool_Of(Iptv_Prefs().updateBanners, true) then Toast_Show(text)
+end sub

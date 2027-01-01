@@ -9,6 +9,8 @@ sub Bar_Init()
     m.quickOpen = false
     m.quickIdx = 0
     m.quickTop = 0
+    m.barPanel = Bar_Poster(m.bar, "pkg:/images/card.9.png", 40, 620, 1840, 420)
+    m.barPanel.blendColor = "0x121214ED"
     m.body = m.bar.createChild("Group")
     m.barArtBg = Bar_Poster(m.body, "pkg:/images/card.9.png", 80, 660, 144, 216)
     m.barArtBg.blendColor = Mui_Color("card")
@@ -114,7 +116,7 @@ end function
 
 ' Banner: only what is on.
 sub Watch_ShowBar()
-    m.watchGrad.visible = true
+    m.watchGrad.visible = Str_Of(m.prefs.fullBar) <> "panel"
     m.bar.visible = true
     Watch_Paint()
     m.barTimer.duration = Watch_BarSecs()
@@ -137,6 +139,7 @@ end sub
 sub Watch_HideBar()
     m.watchGrad.visible = false
     m.bar.visible = false
+    Prof_WatchPaintClock()
     m.barTimer.control = "stop"
     m.barAt = invalid
     m.full = false
@@ -236,6 +239,10 @@ end sub
 
 sub Watch_Paint()
     if m.mode <> "watch" then return
+    Prof_WatchPaintClock()
+    m.watchGrad.opacity = 1.0
+    if m.prefs.watchBar = "light" then m.watchGrad.opacity = 0.45
+    if m.prefs.watchBar = "normal" then m.watchGrad.opacity = 0.78
     c = Watch_BarChan()
     if c = invalid then return
     now = Live_Now()
@@ -246,6 +253,9 @@ sub Watch_Paint()
     if m.full then y = 0
     if m.full and m.quickOpen then y = -78
     m.body.translation = [0, y]
+    m.barPanel.visible = Str_Of(m.prefs.fullBar) = "panel"
+    m.barPanel.translation = [40, 620 + y]
+    m.barPanel.height = 420 - y
     m.watchGrad.translation = [0, 480 + y]
     m.watchGrad.height = 600 - y
 
@@ -345,7 +355,7 @@ end sub
 function Quick_List() as object
     out = []
     for each k in Live_Recent()
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.Push(k)
+        if Groups_VisibleKey(k) then out.Push(k)
     end for
     return out
 end function
@@ -473,14 +483,8 @@ sub Bar_Do(id as string)
     else if id = "channels"
         Overlay_Show()
     else if id = "backups" and c <> invalid
-        items = []
-        alts = Live_Alts(c)
-        for i = 0 to alts.Count() - 1
-            label = Str_Shown(Str_Of(alts[i].n), true)
-            if label = "" then label = L("Opción {i} de {n}").Replace("{i}", (i + 1).ToStr()).Replace("{n}", alts.Count().ToStr())
-            items.Push({ id: i.ToStr(), label: label, checked: i = ToInt(m.altIdx, 0) })
-        end for
-        m.top.event = { action: "backups", items: items, focus: ToInt(m.altIdx, 0) }
+        items = Live_FeedRows(c)
+        if items.Count() > 0 then m.top.event = { action: "backups", items: items, focus: ToInt(m.altIdx, 0), key: c.k }
     else if id = "fav" and c <> invalid
         m.top.command = { action: "fav", key: c.k }
         Watch_ShowBar()

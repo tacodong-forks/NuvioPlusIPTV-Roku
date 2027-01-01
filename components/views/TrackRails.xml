@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/TrackRails.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PlaybackOptions.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x00000059" />
         <Poster width="1920" height="1080" uri="pkg:/images/grad_left.png" loadDisplayMode="scaleToFill" blendColor="0x000000FF" />

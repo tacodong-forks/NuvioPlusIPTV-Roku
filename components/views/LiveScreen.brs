@@ -39,6 +39,7 @@ sub init()
     m.retryTimer.observeField("fire", "onRetryTimer")
     Iptv_FontSizes(m.top, { clock: 21, topStatus: 20, chLine: 19, liveText: 16, infoTitle: 37, infoLine: 21, infoDesc: 20, previewHint: 20, dayLabel: 21, nowText: 20, status: 26, ovGroup: 32, ovHint: 22, gpTitle: 32, gpHint: 22 })
     m.liveText.text = L("EN VIVO")
+    m.playSourceOptions = {}
     m.previewHint.text = L("OK reproduce el canal aquí. Otra vez OK lo abre en pantalla completa.")
     m.accent = "0xF5F5F5FF"
     if m.global.hasField("accent") then m.accent = m.global.accent
@@ -194,7 +195,9 @@ sub Live_FavToggle(key as string)
         m.favs[key] = true
         m.favOrder.Push(key)
     end if
-    St_Set("iptvFavs_" + St_ActiveProfile().id, m.favOrder)
+    pid = Str_Of(St_ActiveProfile().id)
+    SCR_LocalMembership(pid, "favs", m.favOrder)
+    St_Set("iptvFavs_" + pid, m.favOrder)
 end sub
 
 function Live_ProfileChanged() as boolean
@@ -202,6 +205,8 @@ function Live_ProfileChanged() as boolean
     if m.loadedPid = invalid then m.loadedPid = pid
     if m.loadedPid = pid then return false
     m.loadedPid = pid
+    LiveView_Stop()
+    m.liveViewRequest = invalid
     m.loaded = false
     m.guide = {}
     m.guideAsked = {}
@@ -292,7 +297,7 @@ sub Live_Load(force as boolean)
     m.vodBusy = true
     m.loadedPid = Str_Of(St_ActiveProfile().id)
     m.status.text = L("Cargando canales...")
-    m.status.visible = true
+    m.status.visible = Bool_Of(m.prefs.updateBanners, true)
     gen = 0
     if App_Lite()
         gen = ToInt(m.global.iptvGen, 0) + 1
@@ -307,7 +312,12 @@ sub Live_Load(force as boolean)
     m.loadTask = CreateObject("roSGNode", "IptvTask")
     m.loadTask.mode = "load"
     ' Handed over, because the task could read them while they're being saved.
-    m.loadTask.params = { force: force, gen: gen, pid: m.loadedPid, lists: Iptv_Lists(), vodFirst: Bool_Of(m.vodRestoring, false) }
+    lists = Iptv_Lists()
+    m.playSourceOptions = {}
+    for each lst in lists
+        if Str_Of(lst.userAgent) <> "" or Str_Of(lst.streamFormat) <> "" then m.playSourceOptions[lst.id] = { userAgent: lst.userAgent, streamFormat: lst.streamFormat }
+    end for
+    m.loadTask.params = { force: force, gen: gen, pid: m.loadedPid, lists: lists, vodFirst: Bool_Of(m.vodRestoring, false) }
     m.loadTask.observeField("channels", "onChannels")
     m.loadTask.observeField("result", "onEpgDone")
     m.loadTask.observeField("progress", "onEpgProgress")
@@ -457,7 +467,9 @@ sub Live_ClockText()
         m.epgText = ""
         m.top.event = { action: "toast", text: L("La guía tardó demasiado en cargar. Revisa el enlace en Ajustes → TV en vivo.") }
     end if
-    if m.epgLoading and m.epgText <> ""
+    if not Bool_Of(m.prefs.updateBanners, true)
+        Cjk_Text(m.topStatus, "")
+    else if m.epgLoading and m.epgText <> ""
         Cjk_Text(m.topStatus, m.epgText)
     else if m.epgLoading
         Cjk_Text(m.topStatus, L("Cargando guía..."))
@@ -490,6 +502,7 @@ sub Live_Unpack(r as dynamic)
     if type(r.lists) = "roArray" then m.gLists = r.lists
     Plist_Names()
     m.keyIndex = r.index
+    if type(r.groupIndex) = "roAssociativeArray" then m.gIndex = r.groupIndex
 end sub
 
 sub Live_ClearAll()
@@ -499,7 +512,7 @@ sub Live_ClearAll()
     m.gOrder = []
     m.gCounts = {}
     m.gLists = []
-    m.gIndex = invalid
+    m.gIndex = {}
     m.recCache = {}
     m.recCount = 0
     m.keyIndex = []
@@ -591,7 +604,7 @@ sub Live_AskGuide()
     m.guideStart = now
     m.guideTask = CreateObject("roSGNode", "IptvTask")
     m.guideTask.mode = "guide"
-    m.guideTask.params = { ids: ids, keys: keys, shift: ToInt(m.prefs.epgShift, 0) * 60 }
+    m.guideTask.params = { ids: ids, keys: keys, shift: ToInt(m.prefs.epgShift, 0) * 60, loading: m.epgLoading = true }
     m.guideTask.observeField("result", "onGuide")
     m.guideTask.control = "RUN"
 end sub
@@ -1114,7 +1127,7 @@ sub onPreviewTimer()
     for each k in Live_Recent()
         if Key_Has(k) and not m.hidden.DoesExist(k)
             c = Live_Rec(Key_At(k))
-            if c <> invalid and not (m.locks.DoesExist(Str_Of(c.g)) and not m.unlocked.DoesExist(Str_Of(c.g)))
+            if c <> invalid and Groups_VisibleKey(k)
                 Live_PlayChannel(c, true)
                 Live_Render()
                 return
@@ -1143,7 +1156,15 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.attempt = 0
     m.retryTimer.control = "stop"
     m.tracksApplied = false
-    Live_StartUrl(Form_First(c.k, Str_Of(alts[idx].u)), Live_Name(c))
+    ' Off leaves captions as the Roku has them, and undoes only what this setting turned on.
+    if Bool_Of(m.prefs.watchCaptions, false)
+        if m.capsBefore = invalid then m.capsBefore = Str_Of(m.video.globalCaptionMode)
+        m.video.globalCaptionMode = "On"
+    else if m.capsBefore <> invalid
+        if m.capsBefore <> "" then m.video.globalCaptionMode = m.capsBefore
+        m.capsBefore = invalid
+    end if
+    Live_StartUrl(Live_SourceUrl(c.k, Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
 end sub
 
@@ -1165,7 +1186,13 @@ sub Live_StartUrl(url as string, title as string)
     else if Instr(1, low, ".m3u8") > 0 or Instr(1, low, ".ts") = 0
         content.streamFormat = "hls"
     end if
-    content.HttpHeaders = Source_LiveHeaders(["User-Agent: VLC/3.0.20 LibVLC/3.0.20"])
+    ua = "VLC/3.0.20 LibVLC/3.0.20"
+    cut = Instr(1, m.playingKey, ":")
+    if cut > 1
+        lst = m.playSourceOptions[Left(m.playingKey, cut - 1)]
+        if lst <> invalid and Str_Of(lst.userAgent) <> "" then ua = lst.userAgent
+    end if
+    content.HttpHeaders = Source_LiveHeaders(["User-Agent: " + ua])
     if m.stalkerHeads <> invalid then content.HttpHeaders = m.stalkerHeads
     Sound_Take()
     m.video.control = "stop"
@@ -1227,7 +1254,7 @@ sub Live_Trouble(isError as boolean)
     alt = Str_Of(alts[idx].u)
     noDecoder = isError and Form_NoDecoder(m.video.errorStr)
     if noDecoder and Bool_Of(m.formRaw, false) then Form_Learn(c.k, true)
-    if isError and m.attempt = 1 and not noDecoder
+    if isError and m.attempt = 1 and not noDecoder and Live_SourceFormat(c.k) = ""
         other = Form_Other(alt)
         if other = "" and Stalker_Again(alt) then other = alt
         if other <> ""
@@ -1236,7 +1263,7 @@ sub Live_Trouble(isError as boolean)
         end if
     end if
     if Source_LiveNext(isError)
-        Live_StartUrl(Form_First(c.k, alt), Live_Name(c))
+        Live_StartUrl(Live_SourceUrl(c.k, alt), Live_Name(c))
         return
     end if
     now = Live_Now()
@@ -1363,16 +1390,15 @@ sub Live_PlayKey(key as string)
     Source_AddExtra(key)
     if not Key_Has(key) then return
     idx = Key_At(key)
-    vp = -1
-    for i = 0 to m.view.Count() - 1
-        if m.view[i] = idx then vp = i
-    end for
-    if vp < 0
-        m.groupIdx = Groups_Find("all")
-        Live_ApplyGroup(false)
-        for i = 0 to m.view.Count() - 1
-            if m.view[i] = idx then vp = i
-        end for
+    if not Groups_VisibleKey(key) then return
+    vp = LiveView_Pos(idx)
+    if vp < 0 and (m.viewBuild <> invalid or m.groupIdx <> Groups_Find("all"))
+        if m.groupIdx <> Groups_Find("all")
+            m.groupIdx = Groups_Find("all")
+            Live_ApplyGroup(false)
+        end if
+        if m.viewBuild <> invalid then m.liveViewRequest = { kind: "play", key: key }
+        return
     end if
     if vp < 0 then return
     m.sel = vp
@@ -1453,7 +1479,9 @@ sub onCommand()
         if m.mode = "watch" then Watch_Paint()
     else if action = "prefs"
         old = Str_Of(m.prefs.epgShift)
+        oldPin = Str_Of(m.prefs.pin)
         Live_PrefsLoad()
+        if oldPin <> Str_Of(m.prefs.pin) then m.unlocked = {}
         Live_Layout()
         if old <> Str_Of(m.prefs.epgShift)
             m.guide = {}
@@ -1480,11 +1508,32 @@ sub onCommand()
         m.hidden = hid
         Live_BuildGroups()
         Live_ApplyGroup(false)
+    else if action = "visibilityChanged"
+        m.hidden = Iptv_Store("Hidden")
+        m.hiddenGroups = Iptv_Store("HiddenGroups")
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
+        if cmd.reopen = true then Groups_EmitVisibility(ToInt(cmd.at, 0))
     else if action = "unhideAll"
         Iptv_SaveStore("Hidden", {})
         Iptv_SaveStore("HiddenGroups", {})
         m.hidden = {}
         m.hiddenGroups = {}
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
+    else if action = "membershipPage"
+        LiveMembership_Page(cmd)
+    else if action = "receivedMembership"
+        if m.loadedPid <> Str_Of(St_ActiveProfile().id) then return
+        Live_FavLoad()
+        Live_BuildGroups()
+        Live_ApplyGroup(false)
+        m.top.event = { action: "channels" }
+    else if action = "customChanged" or action = "bulkFavorites"
+        if action = "bulkFavorites"
+            Order_SaveFavs(LiveMembership_Checked(m.favOrder, cmd.edits))
+            Live_FavLoad()
+        end if
         Live_BuildGroups()
         Live_ApplyGroup(false)
     else if action = "group"
@@ -1494,7 +1543,9 @@ sub onCommand()
         Live_Render()
         if m.mode = "watch" and m.bar.visible then Watch_ShowBar()
     else if action = "alt"
-        Bar_Backup(ToInt(cmd.idx, 0))
+        if Str_Of(cmd.key) = "" or Str_Of(cmd.key) = m.playingKey then Bar_Backup(ToInt(cmd.idx, 0))
+    else if action = "reloadStream"
+        if Str_Of(cmd.key) = m.playingKey then Bar_Backup(ToInt(m.altIdx, 0))
     else if action = "stop"
         m.previewTimer.control = "stop"
         Watch_Leave()
@@ -1502,8 +1553,9 @@ sub onCommand()
     else if action = "previous"
         if m.mode = "watch" then Watch_Previous()
     else if action = "unlock"
-        m.unlocked[Str_Of(cmd.group)] = true
-        Groups_Pick(Groups_FindLabel(Str_Of(cmd.group)))
+        m.groupAllowed = {}
+        m.unlocked[LiveAccess_Key(Str_Of(cmd.src), Str_Of(cmd.group))] = true
+        Groups_Pick(Groups_FindLabel(Str_Of(cmd.group), Str_Of(cmd.src)))
     end if
 end sub
 
@@ -1514,10 +1566,10 @@ function Live_HomeData(arg = invalid as dynamic) as object
     if not m.loaded or m.keyIndex = invalid then return out
     now = Live_Now()
     for each k in Live_Recent()
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
+        if Groups_VisibleKey(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     for each k in m.favOrder
-        if Key_Has(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
+        if Groups_VisibleKey(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     return out
 end function
@@ -1551,6 +1603,8 @@ function Live_Options() as object
     grp = ""
     if m.groups.Count() > m.groupIdx then grp = Str_Of(m.groups[m.groupIdx].label)
     if c = invalid then return { action: "options", key: "", name: "", fav: false, watch: false, group: grp }
+    custom = ""
+    if m.groups[m.groupIdx] <> invalid and m.groups[m.groupIdx].id = "custom" then custom = grp
     audio = []
     subs = []
     if m.mode = "watch"
@@ -1572,7 +1626,21 @@ function Live_Options() as object
             end for
         end if
     end if
-    return Order_Options({ action: "options", key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
+    feeds = []
+    stream = invalid
+    if m.mode = "watch"
+        feeds = Live_FeedRows(c)
+        stream = Live_StreamDetails()
+    end if
+    pickKind = ""
+    pickSrc = ""
+    current = m.groups[m.groupIdx]
+    if current <> invalid
+        if current.id = "g" or current.id = "all" then pickKind = current.id
+        pickSrc = Str_Of(current.src)
+        if current.id = "all" and Plist_Now() <> invalid then pickSrc = m.plist
+    end if
+    return Order_Options({ action: "options", pickKind: pickKind, pickGroup: grp, pickSrc: pickSrc, feeds: feeds, feedIndex: ToInt(m.altIdx, 0), stream: stream, key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), custom: custom, alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
 end function
 
 function Live_CatchInfo(c as object) as dynamic
@@ -1780,3 +1848,17 @@ function Live_OptionsData(arg = invalid as dynamic) as object
     return Live_Options()
 end function
 
+
+function Live_SourceFormat(key as string) as string
+    cut = Instr(1, key, ":")
+    if cut > 1
+        src = m.playSourceOptions[Left(key, cut - 1)]
+        if src <> invalid then return Str_Of(src.streamFormat)
+    end if
+    return ""
+end function
+
+function Live_SourceUrl(key as string, url as string) as string
+    if Live_SourceFormat(key) <> "" then return url
+    return Form_First(key, url)
+end function

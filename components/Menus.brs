@@ -162,8 +162,11 @@ function menuAddons() as object
     scope = L("Compartidos entre todos los perfiles")
     if not St_Settings().shared then scope = L("Solo para el perfil ") + St_ActiveProfile().name
     menu = menuOf("Addons", addons.Count().ToStr() + L(" instalados  ·  ") + scope)
-    for i = 0 to addons.Count() - 1
-        addEntry(menu, (i + 1).ToStr() + ".  " + addonName(addons[i]), addons[i], { go: "addon", index: i })
+    entries = St_AddonEntries()
+    for i = 0 to entries.Count() - 1
+        label = (i + 1).ToStr() + ".  " + addonName(addons[i])
+        if not entries[i].enabled then label += "  ·  " + L("Desactivado")
+        addEntry(menu, label, addons[i], { go: "addon", index: i })
     end for
     addEntry(menu, L("+  Agregar addon con el teclado"), L("Escribe la dirección del addon (con o sin /manifest.json)."), { act: "kbAddon" })
     addEntry(menu, L("+  Agregar desde el celular"), L("Más cómodo: pega la dirección desde tu celular."), { go: "phone" })
@@ -175,6 +178,12 @@ function menuAddon(data as object) as object
     index = ToInt(data.index, -1)
     if index < 0 or index >= addons.Count() then return goneMenu()
     menu = menuOf(addonName(addons[index]), addons[index])
+    if not Bool_Of(St_ActiveProfile().primaryAddons, false)
+        entries = St_AddonEntries()
+        label = L("Activar addon")
+        if entries[index].enabled then label = L("Desactivar addon")
+        addEntry(menu, label, "", { act: "addonToggle" })
+    end if
     addEntry(menu, L("Subir"), L("Los addons de arriba aparecen primero."), { act: "addonMove", delta: -1 })
     addEntry(menu, L("Bajar"), "", { act: "addonMove", delta: 1 })
     addEntry(menu, L("Eliminar"), L("Quita este addon y sus catálogos."), { act: "addonRemove" })
@@ -378,6 +387,9 @@ sub runAction(a as object)
         profiles = St_Profiles()
         idx = St_ProfileIndex(profiles, Str_Of(data.id))
         if idx >= 0 then showKeyboard("renameProfile", L("Nuevo nombre"), profiles[idx].name, { id: data.id })
+    else if act = "addonToggle"
+        if not Bool_Of(St_ActiveProfile().primaryAddons, false) and St_ToggleAddon(ToInt(data.index, -1)) then m.needsReload = true
+        refreshMenu()
     else if act = "addonMove"
         data.index = St_MoveAddon(ToInt(data.index, -1), ToInt(a.delta, 0))
         m.needsReload = true
@@ -455,6 +467,15 @@ sub runAction(a as object)
 end sub
 
 sub handleKeyboard(kind as string, text as string, data as object)
+    if kind = "personalListName"
+        data.draft.name = text.Trim()
+        Personal_Show(data)
+        return
+    end if
+    if kind = "colTv"
+        ColTv_Keyboard(text, data)
+        return
+    end if
     if Conn_Keyboard(kind, text, data) then return
     if Live_Keyboard(kind, text, data) then return
     if Sf_Keyboard(kind, text) then return
@@ -511,6 +532,11 @@ sub handleKeyboard(kind as string, text as string, data as object)
         return
     end if
     if kind = "pickerProfile"
+        if not Prof_CanEdit() then return
+        if St_NuvioLinked() and text.Trim() <> ""
+            Prof_CreateSource(text.Trim())
+            return
+        end if
         if St_AddProfile(text) = invalid
             showMessage(L("No se creó"), Profile_Limit())
         end if
@@ -525,6 +551,11 @@ sub handleKeyboard(kind as string, text as string, data as object)
     else if kind = "collection"
         startImport(text)
     else if kind = "newProfile"
+        if not Prof_CanEdit() then return
+        if St_NuvioLinked() and text.Trim() <> ""
+            Prof_CreateSource(text.Trim())
+            return
+        end if
         if St_AddProfile(text) = invalid
             showMessage(L("No se creó"), L("Escribe un nombre.") + " " + Profile_Limit())
         else
@@ -532,6 +563,7 @@ sub handleKeyboard(kind as string, text as string, data as object)
             refreshSettings()
         end if
     else if kind = "renameProfile"
+        if not Prof_CanEdit() then return
         St_RenameProfile(Str_Of(data.id), text)
         applyTheme()
         refreshMenu()
@@ -552,9 +584,20 @@ sub Profile_Sheet(id as string, focus as integer)
     items = []
     if id <> Str_Of(St_ActiveProfile().id) then items.Push({ id: "use", label: L("Usar este perfil") })
     items.Push({ id: "rename", label: L("Cambiar nombre") })
+    if St_NuvioLinked() and ToInt(profiles[idx].remote, 0) > 0
+        items.Push({ id: "avatar", label: L("Elegir avatar") })
+        items.Push({ id: "background", label: L("Elegir fondo") })
+        if profiles[idx].pin <> true then items.Push({ id: "copy", label: L("Copiar ajustes") })
+        if profiles[idx].pin = true
+            items.Push({ id: "change", label: L("Cambiar PIN") })
+            items.Push({ id: "remove", label: L("Quitar PIN") })
+        else
+            items.Push({ id: "set", label: L("Establecer PIN") })
+        end if
+    end if
     items.Push({ id: "delete", label: L("Eliminar perfil"), danger: true })
     if focus < 0 then focus = items.Count() - 1
-    Sheet_Open({ title: profiles[idx].name, items: items, focus: focus, style: "cards", width: 760 }, "profile", { id: id })
+    Sheet_Open({ title: profiles[idx].name, items: items, focus: focus, side: true }, "profile", { id: id })
 end sub
 
 function Profile_Chosen(handler as string, choice as string, data as dynamic) as boolean
@@ -567,20 +610,23 @@ function Profile_Chosen(handler as string, choice as string, data as dynamic) as
     else if handler = "profileDelete"
         if choice <> "yes"
             Profile_Sheet(id, -1)
-        else if Profile_Delete(id)
-            applyTheme()
-            refreshSettings()
-            focusCurrent()
+        else if not Prof_CanEdit()
+            return true
+        else if profiles[idx].pin = true and St_NuvioLinked()
+            Prof_PinOpen(profiles[idx], "delete")
+        else
+            Prof_DeleteConfirmed(id)
         end if
     else if choice = "use"
-        St_SetActiveProfile(id)
-        m.needsReload = true
-        applyTheme()
-        goHome()
+        Prof_Use(profiles[idx])
+    else if choice = "set" or choice = "change" or choice = "remove"
+        if Prof_CanEdit() then Prof_PinOpen(profiles[idx], choice)
+    else if choice = "avatar" or choice = "background" or choice = "copy"
+        Prof_CatalogOpen(choice, profiles[idx])
     else if choice = "rename"
         showKeyboard("renameProfile", L("Nuevo nombre"), profiles[idx].name, { id: id })
     else if choice = "delete"
-        Sheet_Open({ title: L("Eliminar perfil"), subtitle: profiles[idx].name + chr(10) + L("Borra su historial y preferencias."), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar perfil"), danger: true }], style: "cards", width: 760 }, "profileDelete", { id: id })
+        Sheet_Open({ title: L("Eliminar perfil"), subtitle: profiles[idx].name + chr(10) + L("Borra su historial y preferencias."), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar perfil"), danger: true }], focus: 0, side: true }, "profileDelete", { id: id })
     else
         focusCurrent()
     end if

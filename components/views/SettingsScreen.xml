@@ -2,11 +2,14 @@
 <component name="SettingsScreen" extends="Group">
     <interface>
         <field id="model" type="assocarray" onChange="onModel" />
+        <field id="amoled" type="boolean" onChange="onBlackTheme" />
+        <field id="blackSurfaces" type="boolean" onChange="onBlackTheme" />
         <field id="accent" type="string" value="0xF5F5F5FF" onChange="paint" />
         <field id="event" type="assocarray" alwaysNotify="true" />
         <field id="back" type="boolean" alwaysNotify="true" />
         <field id="leave" type="boolean" alwaysNotify="true" />
         <field id="reset" type="boolean" alwaysNotify="true" onChange="onReset" />
+        <field id="setupRow" type="string" alwaysNotify="true" onChange="onSetupRow" />
         <field id="section" type="string" alwaysNotify="true" onChange="onSection" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
@@ -15,8 +18,8 @@
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/SettingsScreen.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
-        <Poster translation="[172,48]" width="1716" height="984" uri="pkg:/images/panel.9.png" blendColor="0x1A1A1AFF" />
+        <Rectangle id="settingsBg" width="1920" height="1080" color="0x0D0D0DFF" />
+        <Poster id="settingsPanel" translation="[172,48]" width="1716" height="984" uri="pkg:/images/panel.9.png" blendColor="0x1A1A1AFF" />
         <Group id="nav" translation="[212,91]" />
         <Poster id="navUp" visible="false" translation="[412,51]" width="40" height="36" uri="pkg:/images/chev_up.png" blendColor="0x9E9E9EFF" />
         <Poster id="navDown" visible="false" translation="[412,987]" width="40" height="36" uri="pkg:/images/chev_down.png" blendColor="0x9E9E9EFF" />

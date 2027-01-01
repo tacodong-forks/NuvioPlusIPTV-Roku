@@ -5,6 +5,7 @@
         <field id="query" type="string" />
         <field id="limit" type="integer" />
         <field id="searchable" type="integer" />
+        <field id="failed" type="integer" />
         <field id="total" type="integer" />
         <field id="row" type="assocarray" alwaysNotify="true" />
         <field id="done" type="boolean" alwaysNotify="true" />
@@ -16,6 +17,7 @@
     <script type="text/brightscript" uri="pkg:/components/Http.brs" />
     <script type="text/brightscript" uri="pkg:/components/Addon.brs" />
     <script type="text/brightscript" uri="pkg:/components/Content.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveAccess.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/SearchTask.brs" />

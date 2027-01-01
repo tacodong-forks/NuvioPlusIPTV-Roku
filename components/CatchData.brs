@@ -46,9 +46,23 @@ function Catch_History(p as object) as object
     x = Catch_Xtream(info.url)
     if x <> invalid
         api = x.base + "/player_api.php?username=" + Catch_Escape(x.user) + "&password=" + Catch_Escape(x.pass)
-        out.offset = Catch_Offset(ParseJson(Iptv_Fetch(api, 10000).body))
+        key = Str_Of(p.channelKey)
+        cut = Instr(1, key, ":")
+        shiftOwn = 0
+        if cut > 1
+            lid = Left(key, cut - 1)
+            for each lst in Iptv_Lists()
+                if lst.id = lid
+                    m.iptvAgent = Str_Of(lst.userAgent)
+                    shiftOwn = ToInt(lst.guideShift, 0) * 60
+                    if lst.catchOffset <> invalid then out.offset = ToInt(lst.catchOffset, 0) * 60
+                    exit for
+                end if
+            end for
+        end if
+        if out.offset = invalid then out.offset = Catch_Offset(ParseJson(Iptv_Fetch(api, 10000).body))
         if Bool_Of(p.offsetOnly, false) then return out
-        found = Iptv_ShortParse(Iptv_Fetch(api + "&action=get_simple_data_table&stream_id=" + x.id, 20000).body, shift, oldest)
+        found = Iptv_ShortParse(Iptv_Fetch(api + "&action=get_simple_data_table&stream_id=" + x.id, 20000).body, shift + shiftOwn, oldest)
     end if
     if Bool_Of(p.offsetOnly, false) then return out
     if found.Count() = 0
