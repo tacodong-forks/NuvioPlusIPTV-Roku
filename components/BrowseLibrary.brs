@@ -58,6 +58,7 @@ sub BrowseLib_Render(update as boolean)
     buttons = [{ id: "saved", label: L("Guardados"), on: state.mode = "saved", w: 228 }]
     serverRoot = CreateObject("roSGNode", "ContentNode")
     Srv_LibraryTiles(serverRoot)
+    if Personal_Available() then buttons.Push({ id: "manageLists", label: L("Administrar listas"), w: 360 })
     if Cloud_On() then buttons.Push({ id: "cloud", label: L("Biblioteca en la nube"), w: 300 })
     if serverRoot.getChildCount() > 0
         buttons.Push({ id: "servers", label: L("Tus servidores"), on: state.mode = "servers", w: 280 })
@@ -222,6 +223,8 @@ sub onBrowseLibEvent()
         m.libState.mode = id
         m.libBar.cursor = 0
         BrowseLib_Render(false)
+    else if id = "manageLists"
+        Personal_Task({ action: "read" }, { page: "library" })
     else if id = "cloud"
         Cloud_Open()
     else if m.libOptions.DoesExist(id)

@@ -455,6 +455,11 @@ sub runAction(a as object)
 end sub
 
 sub handleKeyboard(kind as string, text as string, data as object)
+    if kind = "personalListName"
+        data.draft.name = text.Trim()
+        Personal_Show(data)
+        return
+    end if
     if kind = "colTv"
         ColTv_Keyboard(text, data)
         return

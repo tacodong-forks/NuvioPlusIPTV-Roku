@@ -4,6 +4,10 @@ end sub
 
 sub readLibrary()
     pid = St_ActiveProfile().id
+    if type(m.top.personalLists) = "roAssociativeArray" and m.top.personalLists.Count() > 0
+        m.top.result = Personal_Run(pid, m.top.personalLists)
+        return
+    end if
     if type(m.top.collectionEdit) = "roAssociativeArray" and m.top.collectionEdit.Count() > 0
         m.top.result = ColTv_Run(pid, m.top.collectionEdit)
         return

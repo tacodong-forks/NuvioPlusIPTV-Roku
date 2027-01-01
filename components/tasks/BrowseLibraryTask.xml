@@ -2,6 +2,7 @@
 <component name="BrowseLibraryTask" extends="Task">
     <interface>
         <field id="collectionEdit" type="assocarray" />
+        <field id="personalLists" type="assocarray" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
@@ -16,5 +17,6 @@
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
     <script type="text/brightscript" uri="pkg:/components/Track.brs" />
     <script type="text/brightscript" uri="pkg:/components/CollectionTvData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PersonalListsData.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/BrowseLibraryTask.brs" />
 </component>

@@ -304,6 +304,7 @@ sub renderDetailButtons()
     else
         buttons.Push({ id: "library", icon: "pkg:/images/ic_add.png", label: L("Mi lista") })
     end if
+    if Personal_Available() and (Left(m.ctx.metaId, 2) = "tt" or Left(m.ctx.metaId, 5) = "tmdb:") then buttons.Push({ id: "manageLists", icon: "pkg:/images/ic_add.png", label: L("Administrar listas") })
     if m.ctx.detailLoadFailed = true then buttons.Push({ id: "retryMeta", icon: "pkg:/images/ic_replay.png", label: L("Reintentar") })
     Ol_Button(buttons)
     m.details.buttons = buttons
@@ -316,6 +317,10 @@ sub onDetailsSelected()
 end sub
 
 sub runDetailAction(action as string)
+    if action = "manageLists"
+        Personal_Open(m.ctx.metaId, m.ctx.kind)
+        return
+    end if
     if action = "retryMeta"
         Details_LoadMeta()
         return

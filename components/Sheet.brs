@@ -47,6 +47,7 @@ sub onSheetChosen()
     if BrowseVod_Sheet(handler, choice) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
+    if Personal_Choose(handler, choice, data) then return
     if SearchSuggest_Choose(handler, choice, data) then return
     if ColTv_Choose(handler, choice, data) then return
     if Comment_Choose(handler, choice, data) then return
@@ -149,6 +150,7 @@ function Options_Open() as boolean
         return true
     end if
     items = [{ id: "details", label: L("Ir a detalles") }]
+    if Personal_Available() and (Left(item.metaId, 2) = "tt" or Left(item.metaId, 5) = "tmdb:") then items.Push({ id: "manageLists", label: L("Administrar listas") })
     if St_InLibrary(item.metaId)
         items.Push({ id: "library", label: L("Eliminar de biblioteca") })
     else
@@ -207,6 +209,10 @@ sub Options_RunPoster_Run(choice as string, target as object)
     item = target.item
     if choice = "details"
         openDetails(item)
+        return
+    end if
+    if choice = "manageLists"
+        Personal_Open(item.metaId, item.itemType)
         return
     end if
     if choice = "hidehome"

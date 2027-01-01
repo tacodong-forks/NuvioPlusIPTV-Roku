@@ -1936,5 +1936,9 @@
  "Video de fondo": "Background video",
  "Logo del título": "Title logo",
  "Vertical": "Portrait",
- "Cuadrado": "Square"
+ "Cuadrado": "Square",
+ "Privada": "Private",
+ "Pública": "Public",
+ "Solo amigos": "Friends only",
+ "Nueva lista personal": "New personal list"
 }

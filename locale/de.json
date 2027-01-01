@@ -1936,5 +1936,9 @@
  "Video de fondo": "Hintergrundvideo",
  "Logo del título": "Titellogo",
  "Vertical": "Hochformat",
- "Cuadrado": "Quadratisch"
+ "Cuadrado": "Quadratisch",
+ "Privada": "Privat",
+ "Pública": "Öffentlich",
+ "Solo amigos": "Nur Freunde",
+ "Nueva lista personal": "Neue persönliche Liste"
 }
