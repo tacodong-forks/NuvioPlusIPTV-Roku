@@ -12,7 +12,11 @@
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NuTubeCard.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NuTube.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/TrailerPlayback.brs" />
     <children>
+        <Timer id="previewDelay" duration="1.5" />
+        <Timer id="previewLimit" duration="30" />
         <Group id="body">
             <Poster id="frame" width="316" height="178" uri="pkg:/images/card.9.png" blendColor="0x1A1A20FF" />
             <MaskGroup id="mask" maskUri="pkg:/images/mask_landscape.png">

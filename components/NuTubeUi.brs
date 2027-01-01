@@ -646,6 +646,7 @@ function NuTube_Section() as object
     sec.rows.Push(Set_Row("nutube:columns", L("Columnas de pósteres"), "", Nu_PosterColumns(p.posterColumns, false).ToStr()))
     sec.rows.Push(Set_Row("nutube:tabs", L("Pestañas de NuTube"), "", ">"))
     sec.rows.Push(Set_Toggle("nutube:rememberTab", L("Abrir en la última pestaña"), "", Bool_Of(p.rememberTab, true)))
+    sec.rows.Push(Set_Toggle("nutube:previews", L("Vistas previas en silencio"), "", Bool_Of(p.previews, false)))
     sec.rows.Push(Set_Toggle("nutube:hideWatched", L("Ocultar videos vistos"), "", Bool_Of(p.hideWatched, false)))
     sec.rows.Push(Set_Toggle("nutube:hideShorts", L("Ocultar Shorts"), "", Bool_Of(p.hideShorts, false)))
     sec.rows.Push(Set_Row("nutube:keywords", L("Palabras ocultas"), L("Oculta videos por título o canal."), NuTube_Keywords().Count().ToStr()))
@@ -747,7 +748,7 @@ function NuTube_Row(row as string) as boolean
             m.nav.active = "settings"
         end if
     end if
-    if (name = "clear" or name = "history" or name = "hideShorts" or name = "hideWatched" or name = "clock") and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
+    if (name = "clear" or name = "history" or name = "hideShorts" or name = "hideWatched" or name = "clock" or name = "previews") and m.nutube <> invalid then m.nutube.callFunc("NuS_Do", { act: "changed" })
     refreshSettings()
     return true
 end function

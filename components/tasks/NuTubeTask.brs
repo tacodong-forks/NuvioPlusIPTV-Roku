@@ -34,6 +34,8 @@ sub execute()
             out = NuT_Chat(p)
         else if p.kind = "newest"
             out = NuT_Newest(p)
+        else if p.kind = "preview"
+            out = NuT_Play({ id: p.id, sound: true })
         else if p.kind = "play"
             out = NuT_Play(p)
         else if p.kind = "h264"
@@ -44,7 +46,7 @@ sub execute()
             out = NuT_Captions(p)
         end if
     catch e
-        if p.kind <> "signin" and p.kind <> "do" and p.kind <> "comments" and p.kind <> "replies" and p.own <> true then Dbg_Log("nutube " + Str_Of(p.kind) + " " + Str_Of(e.message))
+        if p.kind <> "signin" and p.kind <> "do" and p.kind <> "comments" and p.kind <> "replies" and p.kind <> "preview" and p.own <> true then Dbg_Log("nutube " + Str_Of(p.kind) + " " + Str_Of(e.message))
         out = { error: L("No se pudo leer la respuesta de YouTube.") }
     end try
     if out = invalid then out = { error: "" }

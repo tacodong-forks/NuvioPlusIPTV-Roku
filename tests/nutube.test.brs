@@ -8,6 +8,7 @@ sub Main()
     if short = invalid or short.short <> true or short.id <> "demo" then print "FAIL: Shorts metadata": stop
 
     ok = true
+    ok = Check("previews are for non-live landscape videos", Nu_CanPreview({ kind: "video", id: "clip" }) and not Nu_CanPreview(short) and not Nu_CanPreview({ kind: "video", id: "clip", live: true }) and not Nu_CanPreview({ kind: "channel", id: "clip" }), true) and ok
     clip = { kind: "video", t: "Quiet evening", c: "Radio One" }
     ok = Check("keyword filters video title or channel", Nu_KeywordBlocked(clip, [" RADIO "]) and Nu_KeywordBlocked(clip, ["quiet"]) and not Nu_KeywordBlocked(clip, ["news", " "]) and not Nu_KeywordBlocked({ kind: "channel", t: "Radio" }, ["radio"]), true) and ok
     order = Nu_TabOrder(["music", "bogus", "music", "news"], ["news", "home"])

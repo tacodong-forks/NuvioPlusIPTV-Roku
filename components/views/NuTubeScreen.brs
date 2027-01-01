@@ -33,6 +33,7 @@ sub init()
     m.find.observeField("event", "onFind")
     m.tabs = {}
     m.subChannels = []
+    m.previews = Bool_Of(NuSt_Prefs().previews, false)
     m.keywords = NuSt_Prefs().keywords
     m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
     NuS_WatchedPrefs()
@@ -86,6 +87,7 @@ function NuS_Do(c as object) as dynamic
         if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Tab(true)
     else if c.act = "played" or c.act = "changed"
         ' History or followed channels may be different now.
+        m.previews = Bool_Of(NuSt_Prefs().previews, false)
         m.keywords = NuSt_Prefs().keywords
         m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
         NuS_WatchedPrefs()
@@ -385,7 +387,7 @@ end sub
 
 sub NuS_Card(row as object, it as object)
     c = row.createChild("ContentNode")
-    c.addFields({ nu: it })
+    c.addFields({ nu: it, previewEnabled: m.previews and Nu_CanPreview(it) })
 end sub
 
 function NuS_Blocked(it as object) as boolean
@@ -980,6 +982,7 @@ sub onSelected()
     if row = invalid then return
     card = row.getChild(at[1])
     if card = invalid then return
+    card.previewEnabled = false
     it = card.nu
     if it.kind <> "video"
         NuS_Do({ act: it.kind, id: it.id, title: it.t, pic: it.p, own: it.own })
@@ -991,6 +994,14 @@ sub onSelected()
 end sub
 
 sub onFocused()
+    at = m.rows.rowItemFocused
+    if m.rows.content <> invalid and type(at) = "roArray" and at.Count() >= 2 and at[0] >= 0 and at[1] >= 0
+        row = m.rows.content.getChild(at[0])
+        if row <> invalid
+            card = row.getChild(at[1])
+            if card <> invalid then card.previewEnabled = m.previews and Nu_CanPreview(card.nu)
+        end if
+    end if
     page = NuS_Page()
     if page = invalid or page.more = "" or m.task <> invalid then return
     at = m.rows.rowItemFocused

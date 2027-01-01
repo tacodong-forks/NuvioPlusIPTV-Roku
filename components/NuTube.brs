@@ -708,3 +708,8 @@ function Nu_KeywordBlocked(it as object, words as dynamic) as boolean
     end for
     return false
 end function
+
+function Nu_CanPreview(it as dynamic) as boolean
+    if not Nu_Obj(it) then return false
+    return it.kind = "video" and Str_Of(it.id) <> "" and it.live <> true and it.short <> true
+end function

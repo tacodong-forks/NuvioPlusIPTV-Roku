@@ -1,8 +1,10 @@
 ' A video, channel or playlist: 316 x 264.
 sub init()
-    for each id in ["body", "frame", "mask", "art", "round", "face", "badgeBg", "badge", "track", "bar", "ring", "cue", "name", "sub"]
+    for each id in ["previewDelay", "previewLimit", "body", "frame", "mask", "art", "round", "face", "badgeBg", "badge", "track", "bar", "ring", "cue", "name", "sub"]
         m[id] = m.top.findNode(id)
     end for
+    m.previewDelay.observeField("fire", "NuCard_PreviewStart")
+    m.previewLimit.observeField("fire", "NuCard_PreviewEnd")
     m.name.font.size = 26
     m.sub.font.size = 21
     m.badge.font.size = 22
@@ -13,6 +15,12 @@ end sub
 sub onContent()
     item = m.top.itemContent
     if item = invalid or not item.hasField("nu") then return
+    if m.previewContent = invalid or not item.isSameNode(m.previewContent)
+        NuCard_PreviewStop()
+        if m.previewContent <> invalid then m.previewContent.unobserveField("previewEnabled")
+        m.previewContent = item
+        if item.hasField("previewEnabled") then item.observeField("previewEnabled", "onFocus")
+    end if
     d = item.nu
     channel = d.kind = "channel"
     m.videoCard = d.kind = "video"
@@ -73,7 +81,13 @@ sub onFocus()
     if on then repeats = -1
     if m.name.repeatCount <> repeats then m.name.repeatCount = repeats
     m.ring.visible = on
-    m.cue.visible = on and m.videoCard = true
+    m.cue.visible = on and m.videoCard = true and (m.video = invalid or not m.video.visible)
+    if not on or not Tr_Allowed()
+        NuCard_PreviewStop()
+    else if Tr_Allowed() and not Sound_Music() and m.previewArmed <> true
+        m.previewArmed = true
+        m.previewDelay.control = "start"
+    end if
     if m.global.hasField("accent")
         m.ring.blendColor = m.global.accent
         m.bar.color = m.global.accent
@@ -84,4 +98,72 @@ sub onSize()
     if m.body = invalid or m.top.width <= 0 then return
     ' Grow the card without growing fixed-height row labels or overlapping rows.
     m.body.scale = [m.top.width / 316, 1]
+end sub
+
+function Tr_Allowed() as boolean
+    node = m.top.itemContent
+    if node = invalid or not node.hasField("previewEnabled") then return false
+    return node.previewEnabled and m.top.itemHasFocus and m.top.rowHasFocus and m.top.rowListHasFocus and Nu_CanPreview(node.nu)
+end function
+
+sub NuCard_PreviewStart()
+    if not Tr_Allowed() or Sound_Music() then return
+    m.previewTask = CreateObject("roSGNode", "NuTubeTask")
+    m.previewTask.params = { kind: "preview", id: m.top.itemContent.nu.id }
+    m.previewTask.observeField("result", "NuCard_PreviewReady")
+    m.previewTask.control = "RUN"
+end sub
+
+sub NuCard_PreviewReady(event as object)
+    task = event.getRoSGNode()
+    if m.previewTask = invalid or not task.isSameNode(m.previewTask) then return
+    m.previewTask.unobserveField("result")
+    m.previewTask = invalid
+    r = event.getData()
+    if not Tr_Allowed() or Sound_Music() or Str_Of(r.url) = "" or r.live = true then return
+    m.video = CreateObject("roSGNode", "Video")
+    m.video.setFields({ width: 316, height: 178, enableUI: false, focusable: false, visible: false })
+    m.body.insertChild(m.video, 2)
+    m.video.observeField("state", "NuCard_PreviewState")
+    m.previewLimit.control = "start"
+    Tr_Start({ url: r.url, source: "youtube", format: "hls", headers: ["User-Agent: " + Nu_Agent()] }, true)
+end sub
+
+sub NuCard_PreviewState(event as object)
+    if m.video = invalid or not event.getRoSGNode().isSameNode(m.video) then return
+    state = event.getData()
+    if Tr_State(state) then return
+    if state = "playing"
+        if Sound_Music() then NuCard_PreviewEnd(): return
+        m.video.visible = true
+        m.cue.visible = false
+    end if
+end sub
+
+sub Tr_Ended(failed as boolean)
+    NuCard_PreviewEnd()
+end sub
+
+sub NuCard_PreviewEnd()
+    NuCard_PreviewStop()
+    m.previewArmed = true ' Do not restart until focus returns.
+    m.cue.visible = m.top.itemHasFocus and m.top.rowHasFocus and m.top.rowListHasFocus and m.videoCard = true
+end sub
+
+sub NuCard_PreviewStop()
+    if m.previewDelay = invalid then return
+    m.previewDelay.control = "stop"
+    m.previewLimit.control = "stop"
+    m.previewArmed = false
+    if m.previewTask <> invalid
+        m.previewTask.unobserveField("result")
+        m.previewTask.control = "STOP"
+        m.previewTask = invalid
+    end if
+    if m.video <> invalid
+        m.video.unobserveField("state")
+        Tr_Stop()
+        m.body.removeChild(m.video)
+        m.video = invalid
+    end if
 end sub
