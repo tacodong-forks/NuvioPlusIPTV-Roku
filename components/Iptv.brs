@@ -1369,7 +1369,7 @@ function Iptv_EpgNames(rows as string, chosen as object) as object
     i = 0
     for each line in rows.Split(Chr(10))
         f = line.Split(Chr(9))
-        if f.Count() >= 6
+        if f.Count() >= 6 and Left(f[5], 16) <> "addon-unmatched:"
             i = i + 1
             Task_Yield(i, 150)
             eid = LCase(f[5])

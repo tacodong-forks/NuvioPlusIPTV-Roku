@@ -152,6 +152,11 @@ sub Main()
     ok = Check("opaque stream does not change", Source_StreamFormat("http://example.test/a?x=1", "m3u8"), "http://example.test/a?x=1") and ok
     ok = Check("legacy guide override unchanged", Iptv_GuideUrls({epg: "http://guide.test/a"}, {list: ["http://guide.test/b"]}).Count(), 1) and ok
     ok = Check("explicit built-in guide adds provider XMLTV", Iptv_GuideUrls({epg: "http://guide.test/a", builtInGuide: true}, {list: ["http://guide.test/b"]}).Count(), 2) and ok
+    sep = Chr(9)
+    matched = ["addon:1", "Example Channel", "Example Group", "", "", ""].Join(sep)
+    unmatched = ["addon:1", "Example Channel", "Example Group", "", "", "addon-unmatched:addon:1"].Join(sep)
+    ok = Check("add-on guide option skips name index", Iptv_EpgNames(unmatched, {}).names.Count(), 0) and ok
+    ok = Check("default add-on still matches by name", Iptv_EpgNames(matched, {}).names.Count() > 0, true) and ok
     if ok then print "ALL PASSED" else print "FAILED"
 end sub
 
