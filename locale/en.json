@@ -2211,5 +2211,7 @@
  "Todas las fuentes": "All sources",
  "Solo addons instalados": "Installed add-ons only",
  "Fuentes de reproducción automática": "Autoplay sources",
- "Mejor calidad primero": "Best quality first"
+ "Mejor calidad primero": "Best quality first",
+ "Favoritos y grupos": "Favorites and groups",
+ "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Receive favorite channels and custom groups. Changes you make on this Roku aren’t sent."
 }

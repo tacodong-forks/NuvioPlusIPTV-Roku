@@ -122,11 +122,20 @@ function St_Settings() as object
     if type(s) <> "roAssociativeArray" then s = {}
     if not IsBool(s.shared) then s.shared = true
     if not IsStr(s.active) then s.active = ""
-    return s
+    out = {}
+    out.Append(s)
+    return out
 end function
 
 sub St_SaveSettings(s as object)
+    if s.active <> St_Settings().active then St_BumpSetupReceiveEpoch()
     St_Set("settings", s)
+end sub
+
+sub St_BumpSetupReceiveEpoch()
+    sec = St_Section()
+    sec.Write("syncReceiveEpoch", FormatJson(CreateObject("roDeviceInfo").GetRandomUUID()))
+    sec.Flush()
 end sub
 
 function St_Profiles() as object
@@ -1109,6 +1118,10 @@ sub St_SaveIntegrationsFor(pid as string, s as object)
     for each k in s
         if St_IntegIsProfile(k) then ps[k] = s[k] else g[k] = s[k]
     end for
+    if Str_Of(g.nuvioAccess) = ""
+        old = St_Get("integrations", {})
+        if Str_Of(old.nuvioAccess) <> "" then St_BumpSetupReceiveEpoch()
+    end if
     St_Set("integrations", g)
     St_Set("integ_" + pid, ps)
 end sub

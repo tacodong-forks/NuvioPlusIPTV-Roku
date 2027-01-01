@@ -8,7 +8,7 @@ function SSync_Now() as dynamic
     if address = "" then return invalid
     integ = St_Integrations()
     if not SSync_CanUse(integ, address, Config_NuvioServer()) then return invalid
-    return { address: address, uid: SSync_Uid(integ.nuvioAccess), pid: Iptv_Pid() }
+    return { address: address, uid: SSync_Uid(integ.nuvioAccess), pid: Iptv_Pid(), epoch: Str_Of(SSync_Stored("syncReceiveEpoch")) }
 end function
 
 function SSync_Is(a as dynamic, b as dynamic) as boolean
@@ -79,6 +79,8 @@ sub SSync_Start()
     s.waits = 0
     s.again = false
     s.who = who
+    m.receiveTask = invalid
+    m.receivePending = invalid
     s.clock = CreateObject("roTimespan")
     all = []
     if state.playlists then all = SSync_Local()
@@ -88,6 +90,7 @@ sub SSync_Start()
     end if
     s.task = CreateObject("roSGNode", "SetupSyncTask")
     s.task.params = { address: who.address, uid: who.uid, pid: who.pid, all: all, base: state.base, gone: SSync_Gone(who.pid), leagues: Iptv_Store("Sports").leagues, leagueBase: state.leagueBase, playlists: state.playlists, sports: state.sports }
+    s.task.params = SSync_ReceiveParams(s.task.params, state)
     s.task.observeField("result", "onSSyncDone")
     s.task.observeField("state", "onSSyncStopped")
     s.task.control = "RUN"
@@ -206,6 +209,10 @@ sub SSync_Finish(r as object)
             if m.page = "sports" then Sports_Load(false)
         end if
     end if
+    if SSC_Current(who, s.who) and state.favorites and r.receive <> invalid
+        SCR_ApplyFavorites(who, r.receive)
+        m.receivePending = { who: who, cloud: r.receive.cloud }
+    end if
     if state.playlists and IsStr(r.text)
         state.base = merged.base
         SSync_SaveState(who.uid, who.pid, state)
@@ -252,6 +259,7 @@ sub SSync_Rows(rows as object)
     end if
     rows.Push(Set_Info("ssyncAccount", L("Cuenta"), St_Integrations().nuvioEmail, ""))
     rows.Push(Set_Toggle("ssyncPlaylists", L("Listas e inicios de sesión"), L("Guarda en línea las listas y contraseñas de este perfil. Lo que agregues o quites cambia en todos tus dispositivos."), state.playlists))
+    rows.Push(Set_Toggle("ssyncFavorites", L("Favoritos y grupos"), L("Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían."), state.favorites))
     rows.Push(Set_Toggle("ssyncSports", L("Deportes"), L("Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal."), state.sports))
     rows.Push(Set_Row("ssyncNow", L("Sincronizar ahora"), SSync_Status(who), ""))
     rows.Push(Set_Row("ssyncOff", L("Desactivar la sincronización de configuración"), L("La copia guardada se conserva."), ""))
@@ -266,7 +274,7 @@ function SSync_Row(row as string) as boolean
         end if
         return true
     end if
-    if row <> "ssyncOn" and row <> "ssyncNow" and row <> "ssyncOff" and row <> "ssyncPlaylists" and row <> "ssyncSports" then return false
+    if row <> "ssyncOn" and row <> "ssyncNow" and row <> "ssyncOff" and row <> "ssyncPlaylists" and row <> "ssyncSports" and row <> "ssyncFavorites" then return false
     who = SSync_Now()
     if who <> invalid
         state = SSync_State(who.uid, who.pid)
@@ -274,8 +282,9 @@ function SSync_Row(row as string) as boolean
         if row = "ssyncOff" then state.on = false
         if row = "ssyncPlaylists" then state.playlists = not state.playlists
         if row = "ssyncSports" then state.sports = not state.sports
+        if row = "ssyncFavorites" then state.favorites = not state.favorites
         SSync_SaveState(who.uid, who.pid, state)
-        SSync_Start()
+        if row <> "ssyncFavorites" then SSync_Start()
     end if
     refreshSettings()
     return true

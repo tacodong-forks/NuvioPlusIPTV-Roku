@@ -108,9 +108,11 @@ sub Order_SortFavs()
     Order_SaveFavs(out)
 end sub
 
-sub Order_SaveFavs(list as object)
+sub Order_SaveFavs(list as object, edited = "" as string)
     m.favOrder = list
-    St_Set("iptvFavs_" + St_ActiveProfile().id, list)
+    pid = Str_Of(St_ActiveProfile().id)
+    SCR_LocalMembership(pid, "favs", list, edited)
+    St_Set("iptvFavs_" + pid, list)
     m.top.event = { action: "channels" }
 end sub
 
@@ -288,7 +290,7 @@ sub Order_Finish()
     if m.sel > 0 then before = m.allKeys[m.view[m.sel - 1]]
     if m.sel + 1 < m.view.Count() then nxt = m.allKeys[m.view[m.sel + 1]]
     if o.kind = "fav"
-        Order_SaveFavs(Order_Place(m.favOrder, o.key, before, nxt))
+        Order_SaveFavs(Order_Place(m.favOrder, o.key, before, nxt), o.key)
     else
         label = m.groups[m.groupIdx].label
         runs = Order_Drop(Order_Keys(m.gIndex[label]), m.chanOrder[label], o.key, before, nxt)

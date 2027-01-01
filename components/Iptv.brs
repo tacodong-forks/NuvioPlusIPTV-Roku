@@ -319,7 +319,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
             raw = ""
             vodOk = false
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
-            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 5 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
+            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 6 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
                 pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, lists: j.lists, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
                 own = ""
                 if ToInt(j.own, 0) > 0 then own = Iptv_RowsText("_s")
@@ -429,7 +429,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     ' Kept to show, but tried again at the next start if a playlist failed.
     savedAt = CreateObject("roDateTime").AsSeconds()
     if errors.Count() > 0 then savedAt = 0
-    WriteAsciiFile(cache, FormatJson({ fmt: 5, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, "guideSource": m.guideSource, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, lists: pack.lists, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    WriteAsciiFile(cache, FormatJson({ fmt: 6, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, "guideSource": m.guideSource, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, lists: pack.lists, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
@@ -466,8 +466,10 @@ function Iptv_Pack(r as object) as object
         k = Iptv_Clean(Str_Of(c.k))
         g = Iptv_Clean(Str_Of(c.g))
         cu = Str_Of(c.cu)
-        if cu <> "" then alts = alts + sep + Iptv_Clean(cu)
-        lines.Push(k + sep + Iptv_Clean(Str_Of(c.n)) + sep + g + sep + Iptv_Clean(Str_Of(c.l)) + sep + Iptv_Clean(Str_Of(c.u)) + sep + Iptv_Clean(Str_Of(c.e)) + sep + alts)
+        tvg = Str_Of(c.t)
+        exactName = Str_Of(c.n)
+        if c.syncCollision = true or Iptv_Clean(tvg) <> tvg or Iptv_Clean(exactName) <> exactName then exactName = ""
+        lines.Push(k + sep + Iptv_Clean(Str_Of(c.n)) + sep + g + sep + Iptv_Clean(Str_Of(c.l)) + sep + Iptv_Clean(Str_Of(c.u)) + sep + Iptv_Clean(Str_Of(c.e)) + sep + alts + sep + Iptv_Clean(cu) + sep + Iptv_Clean(tvg) + sep + exactName)
         keys.Push(k)
         groups.Push(g)
         if part = invalid or part.id <> Str_Of(c.s)
@@ -544,7 +546,9 @@ function Iptv_Merge(channels as object, equivalents = false as boolean) as objec
             at = invalid
         end if
         if at <> invalid
-            merged[at].a.Push({ u: c.u, n: c.n })
+            prior = merged[at]
+            if prior.s = c.s and prior.n = c.n and prior.t = c.t then prior.syncCollision = true
+            prior.a.Push({ u: c.u, n: c.n })
             if Str_Of(c.cu) <> "" and Str_Of(merged[at].cu) = "" then merged[at].cu = Str_Of(c.cu) + c.u
         else
             c.a = [{ u: c.u, n: c.n }]
