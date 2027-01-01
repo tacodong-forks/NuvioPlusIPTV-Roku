@@ -2087,7 +2087,8 @@ function Nuvio_PushProfiles() as boolean
         r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profiles", { p_client_max_profiles: 6, p_profiles: plan.out, p_origin_client_id: St_ClientId() })
         code = r.code
     end if
-    nextState = Prof_AfterPost(plan, code)
+    latest = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    nextState = Prof_Reconcile(pending, Prof_AfterPost(plan, code), latest)
     Prof_SavePending(nextState)
     if plan.issue = "incomplete" then m.profileNotice = "incomplete"
     if plan.collision
@@ -2095,7 +2096,7 @@ function Nuvio_PushProfiles() as boolean
         local = St_Profiles()
         keep = []
         for each p in local
-            if not plan.collisionSlots.DoesExist(ToInt(p.remote, 0).ToStr())
+            if not plan.collisionSlots.DoesExist(ToInt(p.remote, 0).ToStr()) or nextState.edits.DoesExist(ToInt(p.remote, 0).ToStr())
                 keep.Push(p)
             else
                 St_Set("syncdirty_" + p.id, {})

@@ -56,6 +56,13 @@ sub Main()
     Prof_SavePending(Prof_Pending({ "1": { name:"Unsaved" } }, [2]))
     Prof_DiscardPending()
     pass = TestValue("sign-out clears previous account changes", not St_Get("profilesDirty", true) and St_Get("profileEdits", {}).Count() = 0 and St_Get("profilesGone", []).Count() = 0, true) and pass
+    snapshot = Prof_Pending({ "1": { name:"Sent", avatar_id:"sent-avatar" }, "4": { name:"Then deleted" } }, [2])
+    latest = Prof_Pending({ "1": { name:"Phone rename", avatar_id:"sent-avatar", profile_background_id:"new-bg" }, "5": { create:true, name:"Phone created" } }, [2,4])
+    pending = Prof_Reconcile(snapshot, Prof_Pending({}, []), latest)
+    pass = TestValue("in-flight phone fields survive by slot", pending.dirty and pending.edits["1"].Count() = 2 and pending.edits["1"].name = "Phone rename" and pending.edits["1"].profile_background_id = "new-bg" and not pending.edits.DoesExist("4") and pending.edits["5"].create, true) and pass
+    pass = TestValue("only new deletion remains", pending.gone.Count() = 1 and pending.gone[0] = 4, true) and pass
+    pending = Prof_Reconcile(snapshot, snapshot, latest)
+    pass = TestValue("failed upload does not restore removed edits or erase new ones", pending.edits["1"].avatar_id = "sent-avatar" and pending.edits["1"].name = "Phone rename" and not pending.edits.DoesExist("4") and pending.gone.Count() = 2, true) and pass
     if pass then print "PASS profile setup" else print "FAIL profile setup"
 end sub
 

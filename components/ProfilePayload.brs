@@ -174,3 +174,38 @@ end sub
 sub Prof_DiscardPending()
     Prof_SavePending(Prof_Pending({}, []))
 end sub
+
+' A phone edit can arrive during the pull or POST. Acknowledge only fields
+' unchanged since the snapshot, and only deletions the server has accepted.
+function Prof_Reconcile(before as object, after as object, latest as object) as object
+    edits = {}
+    for each id in latest.edits
+        now = latest.edits[id]
+        old = before.edits[id]
+        keep = after.edits[id]
+        if type(now) <> "roAssociativeArray" or type(old) <> "roAssociativeArray"
+            edits[id] = now
+            continue for
+        end if
+        diff = {}
+        for each k in now
+            stillPending = type(keep) = "roAssociativeArray" and keep.DoesExist(k)
+            if stillPending or not old.DoesExist(k) or FormatJson([old[k]]) <> FormatJson([now[k]]) then diff[k] = now[k]
+        end for
+        if diff.Count() > 0 then edits[id] = diff
+    end for
+    cleared = {}
+    retained = {}
+    for each id in before.gone
+        cleared[ToInt(id, 0).ToStr()] = true
+    end for
+    for each id in after.gone
+        retained[ToInt(id, 0).ToStr()] = true
+    end for
+    gone = []
+    for each id in latest.gone
+        slot = ToInt(id, 0).ToStr()
+        if not cleared.DoesExist(slot) or retained.DoesExist(slot) then gone.Push(id)
+    end for
+    return Prof_Pending(edits, gone)
+end function
