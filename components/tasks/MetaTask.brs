@@ -16,6 +16,10 @@ sub execute()
     iptvRef = ""
     if Vod_IsRef(id)
         iptvRef = id
+        if Vod_Find(id).Count() = 0
+            m.top.meta = { id: id, kind: kind, detailLoadFailed: true }
+            return
+        end if
         resolved = ""
         if m.top.withComments or m.top.match then resolved = Vod_Resolve(id, LCase(kind))
         if resolved = ""
@@ -47,9 +51,11 @@ sub execute()
     results = Http_FetchJsonAll(urls, 15000)
     merged = { id: id, kind: kind }
     loaded = false
+    addonPoster = ""
     for each data in results
         if type(data) = "roAssociativeArray" and type(data.meta) = "roAssociativeArray"
             Meta_Merge(merged, data.meta)
+            if addonPoster = "" then addonPoster = Str_Of(data.meta.poster)
             if data.meta.Count() > 0 then loaded = true
         end if
     end for
@@ -77,6 +83,15 @@ sub execute()
         merged.name = one[0].title
     end if
     if iptvRef <> ""
+        prefs = St_Get("iptvPrefs_" + Vod_Pid(), {})
+        preferAddon = true
+        if type(prefs) = "roAssociativeArray" then preferAddon = Bool_Of(prefs.on_demand_addon_posters, true)
+        if preferAddon and addonPoster <> ""
+            merged.poster = addonPoster
+        else
+            provider = Vod_Find(iptvRef)
+            if provider.Count() > 0 then merged.poster = provider[0].logo
+        end if
         merged.iptv = iptvRef
         Vod_Link(iptvRef, [Str_Of(merged.imdb), origId])
     end if

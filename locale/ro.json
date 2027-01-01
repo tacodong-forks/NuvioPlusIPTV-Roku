@@ -2109,5 +2109,11 @@
  "Vistas previas en silencio": "Previzualizări fără sunet",
  "Títulos de DeArrow": "Titluri DeArrow",
  "Miniaturas de DeArrow": "Miniaturi DeArrow",
- "Envía solo el ID del video a DeArrow.": "Trimite către DeArrow doar ID-ul videoclipului."
+ "Envía solo el ID del video a DeArrow.": "Trimite către DeArrow doar ID-ul videoclipului.",
+ "Ocultar títulos que no están en inglés": "Ascunde titlurile care nu sunt în engleză",
+ "Reproducir directamente desde mi proveedor": "Redă direct de la furnizorul meu",
+ "Usar carteles de mis addons": "Folosește posterele din extensiile mele",
+ "Banderas de países en las categorías": "Steaguri de țară în categorii",
+ "Bloquear credenciales de listas": "Blochează datele de autentificare ale listelor",
+ "Ordenar Mis deportes": "Aranjează Sporturile mele"
 }

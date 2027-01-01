@@ -5,6 +5,7 @@ sub openDetails(item as object)
     m.ctx = {
         kind: item.itemType
         metaId: item.metaId
+        providerRef: ""
         videoId: ""
         videoIds: []
         title: item.title
@@ -32,6 +33,7 @@ sub openDetails(item as object)
         originalLang: ""
         nextAuto: false
     }
+    if Left(m.ctx.metaId, 6) = "iptvm:" or Left(m.ctx.metaId, 6) = "iptvs:" then m.ctx.providerRef = m.ctx.metaId
     Trailer_CancelLookup()
     if Left(m.ctx.metaId, 2) = "tt" then m.ctx.imdb = m.ctx.metaId
     m.detailsOpen = true
@@ -111,6 +113,10 @@ sub onDetailsMeta(event as object)
     if not m.ctx.detailLoadFailed then cacheMeta(m.ctx.metaId, meta)
     m.ctx.meta = meta
     m.ctx.metaReady = true
+    if m.ctx.providerRef <> "" and Str_Of(meta.iptv) = ""
+        closeDetails(true)
+        return
+    end if
     if Str_Of(meta.imdb) <> "" then m.ctx.imdb = meta.imdb
     if Left(m.ctx.metaId, 4) = "iptv" and Str_Of(meta.iptv) <> ""
         m.ctx.iptv = Str_Of(meta.iptv)
@@ -605,6 +611,7 @@ sub playMain()
     ids = [m.ctx.imdb]
     meta = m.ctx.meta
     if meta <> invalid and IsStr(meta.defaultVideoId) then ids.Push(meta.defaultVideoId)
+    if m.ctx.providerRef <> "" then ids.Push(m.ctx.providerRef)
     setVideo(m.ctx.metaId, ids)
     m.ctx.episodeLabel = ""
     m.ctx.epSeason = -1
@@ -634,6 +641,7 @@ sub pickEpisodeVideo(season as object, v as object)
     m.ctx.epSeason = s
     m.ctx.epEpisode = e
     if m.ctx.imdb <> "" and s >= 0 and e >= 0 then ids.Push(m.ctx.imdb + ":" + s.ToStr() + ":" + e.ToStr())
+    if m.ctx.providerRef <> "" and s >= 0 and e >= 0 then ids.Push(m.ctx.providerRef + ":" + s.ToStr() + ":" + e.ToStr())
     setVideo(v.id, ids)
     fetchStreams()
 end sub
@@ -750,6 +758,7 @@ end function
 sub Streams_Ask(ids as object)
     m.streamTask = CreateObject("roSGNode", "StreamTask")
     m.streamTask.manifests = m.manifests
+    m.streamTask.providerOnly = Bool_Of(m.ctx.vodDirect, false)
     m.streamTask.kind = m.ctx.kind
     m.streamTask.videoIds = ids
     m.streamTask.title = Str_Of(m.ctx.title)
@@ -797,9 +806,14 @@ sub fetchStreams()
     m.ctx.failovers = 0
     m.ctx.tried = {}
     m.autoTimer.control = "stop"
+    m.ctx.vodDirect = false
+    if Str_Of(m.ctx.providerRef) <> ""
+        m.ctx.vodDirect = not Bool_Of(m.ctx.forceManual, false) and Bool_Of(Iptv_Prefs().on_demand_play_direct, false)
+        m.ctx.auto.active = false
+    end if
     pre = m.prefetch
     m.prefetch = invalid
-    if pre <> invalid and pre.videoId = m.ctx.videoId and pre.task <> invalid
+    if not m.ctx.vodDirect and pre <> invalid and pre.videoId = m.ctx.videoId and pre.task <> invalid
         m.streamTask = pre.task
         m.streamTask.observeField("batch", "onStreamBatch")
         m.streamTask.observeField("streams", "onStreamsLoaded")
@@ -818,7 +832,12 @@ sub fetchStreams()
     m.subtitleTask.control = "RUN"
     m.ctx.subsIds = ids
 
-    cached = reusableLink()
+    if m.ctx.vodDirect
+        Loader_Begin()
+        return
+    end if
+    cached = invalid
+    if Str_Of(m.ctx.providerRef) = "" then cached = reusableLink()
     if cached <> invalid
         m.ctx.decided = true
         m.ctx.reused = cached
@@ -1002,6 +1021,19 @@ sub Streams_Done(task as object)
     m.ctx.pool = final
     syncStreams()
     Subs_FromPool()
+    if Bool_Of(task.providerOnly, false)
+        hideBusy()
+        m.ctx.vodDirect = false
+        if m.ctx.streams.Count() > 0
+            m.ctx.decided = true
+            playStream(0, 0)
+        else
+            if m.player.visible then closePlayer(false)
+            m.ctx.forceManual = true
+            fetchStreams()
+        end if
+        return
+    end if
     if m.streamsOpen then m.streamsScreen.note = noStreamsText()
     if not m.ctx.decided and m.ctx.auto.active then tryAutoPick(true)
 end sub

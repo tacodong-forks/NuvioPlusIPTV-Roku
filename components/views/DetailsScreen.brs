@@ -962,6 +962,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.top.selected = id
         end if
         return true
+    else if key = "play"
+        stopTrailer()
+        m.top.selected = "play"
+        return true
     else if key = "options"
         if m.buttons.Count() > 0 and (m.buttons[m.index].id = "play" or m.buttons[m.index].id = "restart")
             stopTrailer()

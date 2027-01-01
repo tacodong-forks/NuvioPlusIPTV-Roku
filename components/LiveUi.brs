@@ -198,7 +198,11 @@ function Live_PinEntered() as boolean
         cmd = m.livePinCmd
         m.livePinCmd = invalid
         if cmd = invalid then cmd = { action: "unlock", group: Str_Of(m.pinGroup) }
-        if cmd.action = "vodAdult"
+        if cmd.action = "sourceLogin"
+            m.sourcePinOnce = true
+            if cmd.handler = "row" then Live_Row(cmd.choice) else Live_Sheet(cmd.handler, cmd.choice, cmd.data)
+            m.sourcePinOnce = false
+        else if cmd.action = "vodAdult"
             m.global.vodUnlocked = cmd.pid
             BrowseVod_ReadGroups()
             m.needsReload = true
@@ -246,6 +250,7 @@ sub Live_OptionsSheet(ev as object)
         Order_Items(items, ev)
         items.Push({ id: "rename", label: L("Renombrar canal") })
         items.Push({ id: "copyGroup", label: L("Copiar a grupo") })
+        if Str_Of(ev.pickKind) <> "" then items.Push({ id: "copySeveral", label: L("Copiar varios canales") })
         if Str_Of(ev.custom) <> "" then items.Push({ id: "removeCustom", label: L("Quitar del grupo") })
         items.Push({ id: "hide", label: L("Ocultar canal") })
     end if
@@ -265,6 +270,7 @@ sub Live_FocusBack()
 end sub
 
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if Source_RequirePin(handler, choice, data) then return true
     if Live_PlayerMenu(handler, choice, data) then return true
     if LivePlus_Sheet(handler, choice, data) then return true
     if Catch_Sheet(handler, choice, data) then return true
@@ -296,6 +302,9 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if handler = "liveOpts"
         if choice = "copyGroup"
             LiveMembership_Target([data.key])
+            return true
+        else if choice = "copySeveral"
+            LiveMembership_Ask({ kind: data.pickKind, group: data.pickGroup, src: data.pickSrc }, "copy")
             return true
         else if choice = "removeCustom"
             groups = Iptv_Store("CustomGroups")
@@ -551,14 +560,15 @@ function Live_Sections(music as object) as object
         if Stalker_Is(lst) then kind = "Stalker"
         status = L("Activada")
         if lst.on = false then status = L("Desactivada")
-        desc = kind + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
+        desc = kind
+        if not Source_LoginsLocked() then desc = desc + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
         status = Source_Status(lst, status)
         if not Iptv_Mine(lst)
             desc = desc + chr(10) + L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst))
         else if Iptv_ShareNames(lst) <> ""
             desc = desc + chr(10) + L("Compartida con {p}").Replace("{p}", Iptv_ShareNames(lst))
         end if
-        if Str_Of(lst.epg) <> "" then desc = desc + chr(10) + L("Guía: {u}").Replace("{u}", Str_Of(lst.epg))
+        if not Source_LoginsLocked() and Str_Of(lst.epg) <> "" then desc = desc + chr(10) + L("Guía: {u}").Replace("{u}", Str_Of(lst.epg))
         playlists.Push(Set_Row("liveList:" + lst.id, Str_Of(lst.name), desc, status))
     end for
     playlists.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
@@ -616,6 +626,7 @@ function Live_Sections(music as object) as object
     bar = L("Degradado")
     if Str_Of(pr.fullBar) = "panel" then bar = L("Panel")
     guide.Push(Set_Row("liveSet:fullBar", L("Barra de información a pantalla completa"), "", bar))
+    guide.Push(Set_Toggle("liveSet:modern_flags", L("Banderas de países en las categorías"), "", Bool_Of(pr.modern_flags, true)))
     guide.Push(Set_Toggle("liveSet:nums", L("Números de canal"), "", Bool_Of(pr.nums, true)))
     guide.Push(Set_Toggle("liveSet:logos", L("Logos de los canales"), "", Bool_Of(pr.logos, true)))
     guide.Push(Set_Toggle("liveSet:names", L("Nombres de los canales"), "", Bool_Of(pr.names, true)))
@@ -648,6 +659,7 @@ function Live_Sections(music as object) as object
     pinState = L("Sin PIN")
     if Str_Of(pr.pin) <> "" then pinState = L("Activado")
     parental.Push(Set_Row("livePin", L("PIN"), L("Para bloquear grupos. En la lista de grupos, presiona * en un grupo y elige Bloquear con PIN."), pinState))
+    if Str_Of(pr.pin) <> "" then parental.Push(Set_Toggle("liveSet:lock_logins", L("Bloquear credenciales de listas"), "", Bool_Of(pr.lock_logins, false)))
     if Str_Of(pr.pin) <> "" then parental.Push(Set_Toggle("liveSet:lockAdult", L("Bloquear contenido para adultos automáticamente"), "", Bool_Of(pr.lockAdult, true)))
     sec.rows = [Set_Group("playlists", L("Canales y listas"), playlists), Set_Group("guide", L("Guía de TV"), guide), Set_Group("watching", L("Viendo"), watching), LivePlus_VodGroup(pr, lists), Sports_SettingsGroup(), music, Set_Group("homeMenu", L("Inicio y menú"), home), Set_Group("parental", L("Control parental"), parental), Set_Group("device", L("Internet y aplicación"), device)]
     return sec
@@ -710,6 +722,7 @@ function Live_Row(row as string) as boolean
     if SSync_Row(row) then return true
     if Source_AddonRow(row) then return true
     if Stalker_Row(row) then return true
+    if (row = "livePin" or row = "liveSet:lock_logins") and Source_RequirePin("row", row, {}) then return true
     if Left(row, 8) = "liveSet:"
         name = Mid(row, 9)
         pr = Iptv_Prefs()
@@ -730,7 +743,8 @@ function Live_Row(row as string) as boolean
         else
             Iptv_SetPref(name, not Bool_Of(pr[name], Bool_Of(Iptv_PrefDefaults()[name], false)))
         end if
-        if name = "lockAdult" or name = "vodMerge"
+        if name = "vod_hide_non_english" and m.livePage <> invalid then m.livePage.command = { action: "refresh" }
+        if name = "lockAdult" or name = "vodMerge" or name = "on_demand_addon_posters"
             if name = "lockAdult" then m.global.vodUnlocked = ""
             LivePlus_VodChanged()
         end if
@@ -1068,6 +1082,7 @@ sub Live_EpgSheet(lst as object)
 end sub
 
 function Live_GuideName(url as string) as string
+    if Source_LoginsLocked() then return "••••"
     host = Live_Host(url)
     path = url
     q = Instr(1, path, "?")

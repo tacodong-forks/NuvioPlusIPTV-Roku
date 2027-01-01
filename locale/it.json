@@ -2109,5 +2109,11 @@
  "Vistas previas en silencio": "Anteprime senza audio",
  "Títulos de DeArrow": "Titoli DeArrow",
  "Miniaturas de DeArrow": "Miniature DeArrow",
- "Envía solo el ID del video a DeArrow.": "Invia a DeArrow solo l’ID del video."
+ "Envía solo el ID del video a DeArrow.": "Invia a DeArrow solo l’ID del video.",
+ "Ocultar títulos que no están en inglés": "Nascondi i titoli non in inglese",
+ "Reproducir directamente desde mi proveedor": "Riproduci direttamente dal mio fornitore",
+ "Usar carteles de mis addons": "Usa le locandine dei miei componenti aggiuntivi",
+ "Banderas de países en las categorías": "Bandiere dei paesi nelle categorie",
+ "Bloquear credenciales de listas": "Blocca le credenziali delle liste",
+ "Ordenar Mis deportes": "Ordina I miei sport"
 }

@@ -6,6 +6,15 @@ sub execute()
     kind = m.top.kind
     ids = m.top.videoIds
     if type(ids) <> "roArray" then ids = []
+    if m.top.providerOnly
+        m.vodDirect = true
+        streams = []
+        for each x in Vod_Streams("", kind, ids)
+            streams.Push(Stream_Build({ name: x.name, title: x.desc }, Source_Url(x.url), { name: "IPTV", logo: "", order: -1 }, [], false))
+        end for
+        m.top.streams = streams
+        return
+    end if
     targets = []
     urls = []
     order = 0

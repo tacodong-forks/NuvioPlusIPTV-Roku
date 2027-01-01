@@ -392,6 +392,8 @@ sub Sports_Shelves(keep as boolean)
             Sports_Add("today", L("En vivo y hoy"), today)
             Sports_Add("soon", L("Próximos eventos"), soon)
         end if
+        lead = m.shelves
+        m.shelves = []
         for each t in m.view.follow.teams
             list = Sl_Followed(m.view.mine, t.lg, t.id)
             Sports_Add("team:" + Sf_TeamKey(t.lg, t.id), t.name, list, Sl_Anchor(list))
@@ -400,6 +402,8 @@ sub Sports_Shelves(keep as boolean)
             list = Sl_Followed(m.view.mine, lg.id)
             Sports_Add("league:" + lg.id, lg.name, list, Sl_Anchor(list))
         end for
+        lead.Append(Sl_RowOrder(m.shelves, m.view.myOrder))
+        m.shelves = lead
         ' Following a name can yield completed events without a team or league row.
         if m.view.follow.names.Count() > 0 then Sports_Add("past", L("Finalizados"), groups[2])
     else

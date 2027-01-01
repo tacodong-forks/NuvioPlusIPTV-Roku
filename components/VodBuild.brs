@@ -19,7 +19,7 @@ sub Vod_Begin(sig as string)
     dir = root + "_a_"
     if current = dir then dir = root + "_b_"
     Vod_Clear(dir)
-    m.vod = { dir: dir, sig: sig + "|3", groups: [], gidOf: {}, bufs: {}, sizes: {}, counts: {}, shows: {}, idx: [], idxSize: 0, total: 0, tmdb: 0, xtream: [] }
+    m.vod = { dir: dir, sig: sig + "|4", groups: [], gidOf: {}, bufs: {}, sizes: {}, counts: {}, shows: {}, idx: [], idxSize: 0, total: 0, tmdb: 0, xtream: [] }
 end sub
 
 sub Vod_Clear(prefix as string)
@@ -118,13 +118,17 @@ function Vod_Pack(g as object, field as string, value as string) as string
     return value
 end function
 
-sub Vod_Write(gid as integer, kind as string, letter as string, title as string, year as string, logo as string, tail as string, key as string, tmdb as string)
+sub Vod_Write(gid as integer, kind as string, letter as string, title as string, year as string, logo as string, tail as string, key as string, tmdb as string, adult = false as boolean)
     v = m.vod
     if v.total >= Vod_MaxItems() or key = "" then return
     gs = gid.ToStr()
     g = v.groups[gid]
     line = v.counts[gs]
     text = letter + Chr(9) + Vod_Field(title) + Chr(9) + year + Chr(9) + Vod_Field(Vod_Pack(g, "lb", logo)) + Chr(9) + tail
+    if adult
+        text = text + Chr(9) + "@adult"
+        g.adult = true
+    end if
     v.bufs[gs].Push(text)
     v.sizes[gs] = v.sizes[gs] + Len(text) + 1
     v.counts[gs] = line + 1
@@ -132,6 +136,7 @@ sub Vod_Write(gid as integer, kind as string, letter as string, title as string,
     k = "m"
     if kind = "series" then k = "s"
     sk = key + "~" + year
+    if adult then sk = sk + "@adult"
     shows = v.shows[gs]
     isNew = not shows.DoesExist(sk)
     if isNew
@@ -144,6 +149,7 @@ sub Vod_Write(gid as integer, kind as string, letter as string, title as string,
             row = row + Chr(9) + "T" + tmdb
             v.tmdb = v.tmdb + 1
         end if
+        if adult then row = row + Chr(9) + "@adult"
         v.idx.Push(row)
         v.idxSize = v.idxSize + Len(row) + 1
         if v.idxSize > 65536 then Vod_FlushIdx()
@@ -201,6 +207,8 @@ sub Vod_AddM3u(entry as object, url as string)
     if ep <> invalid or seriesUrl then kind = "series"
     group = Str_Of(entry.g)
     if group = "" then group = L("Sin grupo")
+    if Vod_HideLanguage() and Vod_Foreign(Str_Of(entry.language), name, group) then return
+    adult = Vod_AdultValue(entry.adult)
     gid = Vod_GroupId(group, kind, "m3u", invalid)
     g = m.vod.groups[gid]
     if kind = "series"
@@ -213,10 +221,10 @@ sub Vod_AddM3u(entry as object, url as string)
             e = ep.e
         end if
         clean = Vod_Clean(show)
-        Vod_Write(gid, kind, "E", clean.title, clean.year, Str_Of(entry.l), Vod_Field(Vod_Pack(g, "ub", url)) + Chr(9) + s.ToStr() + Chr(9) + e.ToStr() + Chr(9) + Vod_Tag(name), Vod_Key(clean.title), "")
+        Vod_Write(gid, kind, "E", clean.title, clean.year, Str_Of(entry.l), Vod_Field(Vod_Pack(g, "ub", url)) + Chr(9) + s.ToStr() + Chr(9) + e.ToStr() + Chr(9) + Vod_Tag(name), Vod_Key(clean.title), "", adult)
     else
         clean = Vod_Clean(name)
-        Vod_Write(gid, kind, "M", clean.title, clean.year, Str_Of(entry.l), Vod_Field(Vod_Pack(g, "ub", url)) + Chr(9) + Vod_Tag(name) + Chr(9), Vod_Key(clean.title), "")
+        Vod_Write(gid, kind, "M", clean.title, clean.year, Str_Of(entry.l), Vod_Field(Vod_Pack(g, "ub", url)) + Chr(9) + Vod_Tag(name) + Chr(9), Vod_Key(clean.title), "", adult)
     end if
 end sub
 
@@ -270,6 +278,10 @@ sub Vod_Xtream(lst as object)
                                 n = n + 1
                                 Task_Yield(n, 100)
                                 rawName = Str_Of(s.name)
+                                lang = Str_Of(s.original_language)
+                                if lang = "" then lang = Str_Of(s.language)
+                                if Vod_HideLanguage() and Vod_Foreign(lang, rawName, cname) then continue for
+                                adult = Vod_AdultValue(s.is_adult) or Vod_AdultValue(s.adult) or Vod_AdultValue(s.isAdult) or Vod_AdultValue(c.is_adult)
                                 clean = Vod_Clean(rawName)
                                 tmdb = Vod_Digits(Str_Any(s.tmdb))
                                 if tmdb = "" then tmdb = Vod_Digits(Str_Any(s.tmdb_id))
@@ -281,9 +293,9 @@ sub Vod_Xtream(lst as object)
                                     ext = Str_Of(s.container_extension)
                                     if ext = "" then ext = "mp4"
                                     url = base + "/movie/" + x.user + "/" + x.pass + "/" + Str_Any(s.stream_id) + "." + ext
-                                    Vod_Write(gid, kind, "M", clean.title, year, Str_Of(s.stream_icon), Vod_Field(Vod_Pack(g, "ub", url)) + Chr(9) + Vod_Tag(rawName) + Chr(9) + tmdb, key, tmdb)
+                                    Vod_Write(gid, kind, "M", clean.title, year, Str_Of(s.stream_icon), Vod_Field(Vod_Pack(g, "ub", url)) + Chr(9) + Vod_Tag(rawName) + Chr(9) + tmdb, key, tmdb, adult)
                                 else
-                                    Vod_Write(gid, kind, "S", clean.title, year, Str_Of(s.cover), Str_Any(s.series_id) + Chr(9) + Vod_Tag(rawName) + Chr(9) + tmdb, key, tmdb)
+                                    Vod_Write(gid, kind, "S", clean.title, year, Str_Of(s.cover), Str_Any(s.series_id) + Chr(9) + Vod_Tag(rawName) + Chr(9) + tmdb, key, tmdb, adult)
                                 end if
                             end if
                         end for
@@ -376,6 +388,25 @@ end function
 function Vod_Fresh(sig as string) as boolean
     info = Vod_Info()
     if info = invalid then return false
-    if Str_Of(info.sig) <> sig + "|3" then return false
+    if Str_Of(info.sig) <> sig + "|4" then return false
     return Abs(CreateObject("roDateTime").AsSeconds() - ToInt(info.at, 0)) < Iptv_Prefs().listHours * 3600
+end function
+
+function Vod_HideLanguage() as boolean
+    if m.vodHideLang = invalid
+        prefs = St_Get("iptvPrefs_" + Vod_Pid(), {})
+        m.vodHideLang = type(prefs) = "roAssociativeArray" and prefs.vod_hide_non_english = true
+    end if
+    return m.vodHideLang
+end function
+
+function Vod_Foreign(lang as string, title as string, group as string) as boolean
+    if m.vodLang = invalid
+        m.vodLang = CreateObject("roRegex", "^(?:es|spa|fr|fra|fre|de|deu|ger|it|ita|pt|por|ar|ara|hi|hin|ru|rus|tr|tur|ja|jpn|ko|kor|zh|zho|nl|nld|pl|pol|sv|swe|th|tha|vi|vie|uk|ukr|ro|ron|hu|hun)(?:[-_][a-z]{2})?$", "i")
+        m.vodEnglish = CreateObject("roRegex", "^(en|eng|english)(?:[-_][a-z]{2})?$", "i")
+        m.vodLangTag = CreateObject("roRegex", "^\s*[|\[(]?(spanish|espa[nñ]ol|latino|french|fran[cç]ais|german|deutsch|italian|italiano|portuguese|portugu[eê]s|arabic|hindi|russian|turkish|japanese|korean|chinese|dut[ch]+|polish|es|fr|de|it|pt|ar|hi|ru|tr|ja|ko|zh|nl|pl)(?:\s*[|\]):]|\s+-\s+|$)", "i")
+    end if
+    if m.vodEnglish.IsMatch(lang.Trim()) then return false
+    if m.vodLang.IsMatch(lang.Trim()) or m.vodLangTag.IsMatch(lang.Trim()) then return true
+    return m.vodLangTag.IsMatch(title) or m.vodLangTag.IsMatch(group)
 end function

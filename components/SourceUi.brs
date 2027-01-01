@@ -50,7 +50,7 @@ sub Source_HostsSheet(lst as object)
     items = []
     hosts = Source_Backups(lst)
     for i = 0 to hosts.Count() - 1
-        items.Push({ id: "rm:" + i.ToStr(), label: L("Quitar") + "  " + hosts[i], danger: true })
+        items.Push({ id: "rm:" + i.ToStr(), label: L("Quitar") + "  " + Source_CredentialText(hosts[i]), danger: true })
     end for
     if hosts.Count() < Source_MaxBackups() then items.Push({ id: "add", label: L("Agregar servidor") })
     items.Push({ id: "close", label: L("Listo") })
@@ -86,7 +86,7 @@ function Source_Sheet(handler as string, choice as string, data as dynamic) as b
                 Source_AskLineup(lst.id, "http://")
             else
                 items = [{ id: "edit", label: L("Cambiar") }, { id: "clear", label: L("Quitar"), danger: true }, { id: "close", label: L("Cerrar") }]
-                Sheet_Open({ title: L("Orden de canales (M3U)"), subtitle: url, items: items }, "srcLineup", { id: lst.id })
+                Sheet_Open({ title: L("Orden de canales (M3U)"), subtitle: Source_CredentialText(url), items: items }, "srcLineup", { id: lst.id })
             end if
         end if
         return true
@@ -210,3 +210,25 @@ sub Source_AddAddon(pick as dynamic)
     refreshSettings()
     Toast_Show(L("Lista agregada. Cargando canales..."))
 end sub
+
+function Source_LoginsLocked() as boolean
+    prefs = Iptv_Prefs()
+    return Str_Of(prefs.pin) <> "" and Bool_Of(prefs.lock_logins, false)
+end function
+
+function Source_CredentialText(text as string) as string
+    if Source_LoginsLocked() and text <> "" then return "••••"
+    return text
+end function
+
+function Source_RequirePin(handler as string, choice as string, data as dynamic) as boolean
+    if Bool_Of(m.sourcePinOnce, false) or not Source_LoginsLocked() then return false
+    protected = false
+    if handler = "row" then protected = choice = "liveSet:lock_logins" or choice = "livePin"
+    if handler = "liveList" then protected = choice = "stalkerEdit" or choice = "srcEdit" or choice = "srcHosts" or choice = "srcLineup" or choice = "srcAdvanced"
+    if handler = "liveEpg" then protected = choice <> "close" and choice <> "" and choice <> "__back__"
+    if handler = "srcLineup" or handler = "srcHosts" then protected = choice <> "close" and choice <> "" and choice <> "__back__"
+    if not protected then return false
+    Live_PinAsk(L("Bloquear credenciales de listas"), { action: "sourceLogin", handler: handler, choice: choice, data: data })
+    return true
+end function

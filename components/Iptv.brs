@@ -204,7 +204,8 @@ sub Iptv_M3uLines(lines as object, state as object, out as object, epgs as objec
             if comma > 0 then name = Mid(last, comma + 1).Trim()
             tvgName = Iptv_Attr(line, "tvg-name")
             if name = "" then name = tvgName
-            state.pending = { n: name, l: Iptv_Attr(line, "tvg-logo"), g: Iptv_Attr(line, "group-title"), e: Iptv_Attr(line, "tvg-id"), t: Iptv_Attr(line, "tvg-id") }
+            state.pending = { n: name, l: Iptv_Attr(line, "tvg-logo"), g: Iptv_Attr(line, "group-title"), e: Iptv_Attr(line, "tvg-id"), t: Iptv_Attr(line, "tvg-id"), adult: Iptv_Attr(line, "is-adult"), language: Iptv_Attr(line, "tvg-language") }
+            if state.pending.adult = "" then state.pending.adult = Iptv_Attr(line, "adult")
             if state.pending.e = "" then state.pending.e = tvgName
             if m.srcNames = true then state.pending.tn = tvgName
             cu = Catch_FromM3u(line)
@@ -512,10 +513,17 @@ function Iptv_Merge(channels as object, equivalents = false as boolean) as objec
         i = i + 1
         Task_Yield(i, 300)
         gid = LCase(Str_Of(c.t).Trim())
-        if gid = "" and equivalents then gid = "@name:" + LCase(Str_Of(c.n).Trim())
+        if equivalents
+            station = Iptv_NameKey(Str_Of(c.n))
+            area = Iptv_GuideArea(gid)
+            if area = "" then area = Iptv_TagArea(Str_Of(c.n))
+            if area = "" then area = Iptv_TagArea(Str_Of(c.g))
+            ' Only infer equivalence for feeds without explicit guide IDs.
+            if gid = "" and Len(station) >= 3 then gid = "@name:" + Str_Of(c.s) + Chr(1) + Str_Of(c.g) + Chr(1) + area + ":" + station
+        end if
         at = invalid
         if gid <> "" then at = byId[gid]
-        if at <> invalid and several and Str_Of(merged[at].s) <> Str_Of(c.s)
+        if at <> invalid and ((several and Str_Of(merged[at].s) <> Str_Of(c.s)) or (equivalents and Left(gid, 6) = "@name:"))
             if not twins.DoesExist(gid) then twins[gid] = [at]
             twins[gid].Push(merged.Count())
             at = invalid
@@ -550,7 +558,8 @@ end function
 
 function Iptv_Sig(lists as object) as string
     ' v4: channel numbers above 10 million were cut short in saved lists.
-    parts = ["v4"]
+    parts = ["v5"]
+    if Iptv_Prefs().vod_hide_non_english = true then parts.Push("vod-en")
     if Bool_Of(Iptv_Prefs().mergeStations, false) then parts.Push("stations")
     for each lst in lists
         portal = ""

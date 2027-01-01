@@ -2109,5 +2109,11 @@
  "Vistas previas en silencio": "Sessiz önizlemeler",
  "Títulos de DeArrow": "DeArrow başlıkları",
  "Miniaturas de DeArrow": "DeArrow küçük resimleri",
- "Envía solo el ID del video a DeArrow.": "DeArrow’a yalnızca video kimliğini gönderir."
+ "Envía solo el ID del video a DeArrow.": "DeArrow’a yalnızca video kimliğini gönderir.",
+ "Ocultar títulos que no están en inglés": "İngilizce olmayan yapımları gizle",
+ "Reproducir directamente desde mi proveedor": "Doğrudan sağlayıcımdan oynat",
+ "Usar carteles de mis addons": "Eklentilerimin afişlerini kullan",
+ "Banderas de países en las categorías": "Kategorilerde ülke bayrakları",
+ "Bloquear credenciales de listas": "Liste giriş bilgilerini kilitle",
+ "Ordenar Mis deportes": "Sporlarım sırasını düzenle"
 }

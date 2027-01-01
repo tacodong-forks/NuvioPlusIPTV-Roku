@@ -1,6 +1,8 @@
-' uses: components/Util.brs components/I18n.brs components/Iptv.brs components/IptvPrefs.brs components/Catch.brs components/CatchData.brs components/Sports.brs components/SportsMatch.brs
+' uses: components/Util.brs components/I18n.brs components/Iptv.brs components/IptvPrefs.brs components/Catch.brs components/CatchData.brs components/Sports.brs components/SportsMatch.brs components/SportsLayout.brs
 sub Main()
     ok = true
+    arranged = Sl_RowOrder([{ id: "a" }, { id: "b" }, { id: "c" }], ["b", "gone", "b"])
+    if arranged.Count() <> 3 or arranged[0].id <> "b" or arranged[1].id <> "a" or arranged[2].id <> "c" then stop
     ok = Check("words", Sp_Norm("Atlético  vs. N.E.C. & Köln!"), " atletico vs nec and koln ") and ok
     ok = Check("winter day", Sp_EasternDay(Sp_IsoTime("2026-12-29T04:30Z")), "20261228") and ok
     lg = { id: "hockey/nhl" }
