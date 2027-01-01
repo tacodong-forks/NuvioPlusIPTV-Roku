@@ -787,6 +787,7 @@ sub fetchStreams()
     ' From a Reload that hadn't finished: another episode's sources.
     m.ctx.oldPool = invalid
     m.ctx.streams = []
+    m.ctx.autoStreams = []
     m.ctx.loading = true
     m.ctx.decided = false
     m.ctx.reused = invalid
@@ -944,6 +945,7 @@ sub syncStreams()
     else
         m.ctx.streams = Streams_AudioOrder(m.ctx.pool)
     end if
+    m.ctx.autoStreams = m.ctx.streams
     if St_Pref("sourceSort") = "quality" then m.ctx.streams = Streams_QualityOrder(m.ctx.streams)
     playing = Str_Of(m.ctx.playingUrl)
     if playing <> ""
@@ -1011,7 +1013,18 @@ function noStreamsText() as string
 end function
 
 sub tryAutoPick(final as boolean)
-    index = Autoplay_Pick(m.ctx.streams, m.ctx.auto)
+    order = m.ctx.autoStreams
+    if type(order) <> "roArray" then order = m.ctx.streams
+    pick = Autoplay_Pick(order, m.ctx.auto)
+    index = -1
+    if pick >= 0
+        for i = 0 to m.ctx.streams.Count() - 1
+            if m.ctx.streams[i].url = order[pick].url
+                index = i
+                exit for
+            end if
+        end for
+    end if
     if index >= 0
         Load_Status(L("Eligiendo fuente..."))
         m.ctx.decided = true

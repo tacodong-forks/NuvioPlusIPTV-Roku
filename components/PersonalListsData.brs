@@ -110,7 +110,9 @@ function Personal_Membership(source as string, key as string, entry as object, i
             if item.id = entry.id and item.kind = entry.kind then return true
         end for
         if source = "trakt"
-            total = ToInt(Personal_Header(response, "X-Pagination-Page-Count"), -1)
+            total = -1
+            header = Personal_Header(response, "X-Pagination-Page-Count")
+            if header <> "" then total = header.ToInt()
             if total >= 0 and page >= total then return false
             if total < 0 and raw.Count() < 100 then return false
         else
