@@ -133,3 +133,52 @@ function Mdb_Poll(deviceCode as string) as object
     if err = "access_denied" then return { ok: false, status: "failed", error: L("Rechazaste el acceso en MDBList.") }
     return { ok: false, status: "failed", error: L("El código expiró o fue rechazado.") }
 end function
+
+' The ratings to show, from MDBList's answer, in Android TV's order. Numbers and
+' colors are the ones of our Desktop app.
+function Mdb_Row(ratings as dynamic, show as object) as object
+    out = []
+    if type(ratings) <> "roArray" then return out
+    found = {}
+    alias = { popcorn: "audience", tomatoesaudience: "audience" }
+    for each r in ratings
+        if type(r) = "roAssociativeArray"
+            source = LCase(Str_Of(r.source))
+            if alias.DoesExist(source) then source = alias[source]
+            value = Mdb_Num(r.value)
+            if source = "letterboxd" and Mdb_Num(r.score) >= 0 then value = Mdb_Num(r.score) / 20
+            top = 100
+            if source = "imdb" then top = 10
+            if source = "letterboxd" then top = 5
+            if value > 0 and value <= top and not found.DoesExist(source) then found[source] = value
+        end if
+    end for
+    colors = { imdb: "0xF5C518FF", trakt: "0xED1C24FF", tmdb: "0x01B4E4FF", tomatoes: "0xFA320AFF", audience: "0xFA320AFF", letterboxd: "0x00E054FF", metacritic: "0xFFCC33FF" }
+    for each key in ["imdb", "trakt", "tmdb", "tomatoes", "audience", "letterboxd", "metacritic"]
+        if found.DoesExist(key) and Bool_Of(show[key], false)
+            value = found[key]
+            icon = "pkg:/images/s/mdb_" + key + ".png"
+            if key = "tomatoes" and value < 60 then icon = "pkg:/images/s/mdb_tomatoes_rotten.png"
+            if key = "audience" and value < 60 then icon = "pkg:/images/s/mdb_audience_stale.png"
+            text = Mdb_Fmt(value, key = "imdb" or key = "letterboxd")
+            if key = "tomatoes" or key = "audience" then text = text + "%"
+            out.Push({ source: key, icon: icon, value: text, color: colors[key] })
+        end if
+    end for
+    return out
+end function
+
+function Mdb_Num(v as dynamic) as float
+    if v = invalid then return -1
+    t = type(v)
+    if t = "roInt" or t = "Integer" or t = "roInteger" or t = "LongInteger" or t = "roLongInteger" or t = "Float" or t = "roFloat" or t = "Double" or t = "roDouble" then return v
+    if IsStr(v) and v <> "" then return Val(v)
+    return -1
+end function
+
+function Mdb_Fmt(value as float, decimal as boolean) as string
+    if not decimal then return Int(value + 0.5).ToStr()
+    tenths = Int(value * 10 + 0.5)
+    whole = Int(tenths / 10)
+    return whole.ToStr() + "." + (tenths - whole * 10).ToStr()
+end function

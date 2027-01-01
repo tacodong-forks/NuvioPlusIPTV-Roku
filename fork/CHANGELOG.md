@@ -2,6 +2,12 @@
 
 Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 
+## 0.1.1
+
+Not released yet.
+
+- **Ratings on Home**: with MDBList set up, the title at the top of Home shows the ratings from IMDb, Rotten Tomatoes, Metacritic, Letterboxd and the others you turned on, each in its own color. Before, only title pages had them.
+
 ## 0.1.0
 
 The first release, a beta. The [README](../.github/README.md) says how to install it and what hasn't been tried yet.

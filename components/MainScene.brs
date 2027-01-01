@@ -1227,6 +1227,7 @@ end sub
 
 function heroData(item as object, meta as dynamic) as object
     logo = item.logo
+    ratings = invalid
     background = item.background
     if background = "" then background = item.HDPosterUrl
     rating = item.rating
@@ -1235,6 +1236,7 @@ function heroData(item as object, meta as dynamic) as object
     title = item.title
     if Left(item.metaId, 2) = "tt" and logo = "" then logo = Img_Logo(item.metaId)
     if meta <> invalid
+        ratings = meta.ratings
         if Str_Of(meta.logo) <> "" then logo = meta.logo
         if item.background = "" and Str_Of(meta.background) <> "" then background = meta.background
         if rating = "" then rating = Str_Of(meta.imdbRating)
@@ -1252,7 +1254,7 @@ function heroData(item as object, meta as dynamic) as object
     if item.videoId <> "" and item.episodeLabel <> "" then metaLine = item.metaLine
     if item.hasField("badge") and item.badge <> "" then metaLine = Cw_HeroLine(item, meta)
     if not Bool_Of(St_Pref("homeRatings"), true) then rating = ""
-    return { title: title, logo: Img_Sized(Str_Of(logo), "w500"), background: Img_Sized(Str_Of(background), "w1280"), rating: rating, metaLine: metaLine, description: description }
+    return { title: title, logo: Img_Sized(Str_Of(logo), "w500"), background: Img_Sized(Str_Of(background), "w1280"), rating: rating, ratings: ratings, metaLine: metaLine, description: description }
 end function
 
 function Cw_HeroLine(item as object, meta as dynamic) as string
