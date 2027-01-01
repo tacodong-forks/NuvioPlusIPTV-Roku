@@ -617,7 +617,7 @@ sub onSearchDone(event as object)
         m.searchStatus.text = L("Ninguno de tus addons tiene búsqueda. Agrega uno que la tenga, como Cinemeta o TMDB.")
         m.searchStatus.visible = true
     else if m.searchRoot.getChildCount() = 0 and task.failed > 0
-        m.searchStatus.text = L("No se pudo cargar")
+        m.searchStatus.text = L("No se pudo conectar")
         m.searchStatus.visible = true
         m.searchRetry.visible = true
     else if m.searchRoot.getChildCount() = 0

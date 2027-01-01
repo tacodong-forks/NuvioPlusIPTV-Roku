@@ -166,7 +166,7 @@ sub EpisodeComments_List(data as object)
     items = []
     subtitle = Str_Of(data.label)
     if data.failed = true
-        subtitle = L("No se pudo cargar")
+        subtitle = L("No se pudo conectar")
         items.Push({ id: "retry", label: L("Reintentar") })
     else if type(data.list) = "roArray"
         for i = 0 to data.list.Count() - 1

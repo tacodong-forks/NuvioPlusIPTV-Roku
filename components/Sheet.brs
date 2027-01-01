@@ -50,7 +50,9 @@ sub onSheetChosen()
     if Comment_Choose(handler, choice, data) then return
     if Shuffle_Choose(handler, choice, data) then return
     if Profile_Chosen(handler, choice, data) then return
-    if handler = "cw"
+    if handler = "homeHideTitle"
+        if choice = "yes" then Home_HideTitle(data.item) else focusCurrent()
+    else if handler = "cw"
         Options_RunContinue(choice, data)
     else if handler = "poster"
         Options_RunPoster(choice, data)
@@ -150,6 +152,7 @@ function Options_Open() as boolean
     else
         items.Push({ id: "library", label: L("Añadir a biblioteca") })
     end if
+    if m.page = "home" and Home_TitleKey(item.itemType, item.metaId) <> "" then items.Push({ id: "hidehome", label: L("Ocultar del inicio") })
     kind = LCase(item.itemType)
     if kind = "movie" or kind = "series" or kind = "tv"
         if St_IsWatched(item.metaId)
@@ -202,6 +205,10 @@ sub Options_RunPoster_Run(choice as string, target as object)
     item = target.item
     if choice = "details"
         openDetails(item)
+        return
+    end if
+    if choice = "hidehome"
+        Sheet_Open({ title: item.title, items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Ocultar del inicio"), danger: true }], side: true }, "homeHideTitle", target)
         return
     end if
     if choice = "fixmatch"
@@ -292,4 +299,13 @@ sub Watched_Refresh(id as string, watched as boolean)
             end for
         end if
     end for
+end sub
+
+sub Home_HideTitle(item as object)
+    key = Home_TitleKey(item.itemType, item.metaId)
+    if key = "" then return
+    found = Home_HiddenTitles()
+    found[key] = true
+    St_Set("hiddenHomeTitles_" + St_ActiveProfile().id, found)
+    loadHome()
 end sub

@@ -26,5 +26,6 @@
     <script type="text/brightscript" uri="pkg:/components/Vod.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeBuild.brs" />
+    <script type="text/brightscript" uri="pkg:/components/HomeTitleVisibility.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/CatalogTask.brs" />
 </component>
