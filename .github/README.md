@@ -26,6 +26,7 @@ Not tried on a real Roku yet:
 - Playing past programs (catch-up), Stalker portals and backup servers
 - Sports alerts and replays
 - Making a new playlist from Music, and trailers that start by themselves
+- Signing in to Trakt and Simkl, and syncing with them
 - Trailers in Lite, and cheaper, slower Rokus
 
 Known limits:

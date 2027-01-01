@@ -16,6 +16,22 @@ Not released yet.
 - **On Demand while the guide loads**: opening it now loads the movies and series right away. Before, they waited until the whole guide was in, which could take minutes. A very large guide also no longer empties the page: the Roku then clears the folder where the titles were kept.
 - **NuTube**: laid out like our Android TV app. One line at the top with the sections, search, your account and settings; five videos to a row; your channels beside the videos in Subscriptions; pinned playlists as buttons. In the player, the title is at the top, the controls are in one row, the next videos are a strip below, and the gear holds quality, speed, audio and chapters.
 - **Menus**: the highlight in full-screen lists and in On Demand's categories was twice as tall as its row and covered the rows next to it. A profile's options in Settings now open as a panel, and deleting a profile asks first.
+- **Tracking**: Trakt, Simkl and MDBList have their own page in Settings, with what each one does, when something counts as watched, which MDBList lists show, Sync now, and a question before disconnecting. Signing in to Trakt and Simkl now works without storing the app's secret on the Roku. A "watched" mark that couldn't be sent is tried again later.
+- **Library and lists**: filters by genre and year, and your own Trakt and MDBList lists, which you can make, rename and fill from the Roku. Collections can be edited on the TV, with a search for TMDB, Trakt and MDBList sources.
+- **Title pages**: a page for each actor with photo, biography and titles; episode comments with spoilers hidden; shuffle that picks up where you left off; "previous seasons watched"; and Try again when something didn't load. A title can be hidden from Home, and shown again in Settings.
+- **Search** suggests titles while you type.
+- **Choosing a source**: sort by resolution or quality, or start the best one by itself. A new choice says which add-ons may be started automatically, and how long a source gets to start.
+- **Player**: playback speed for more videos, more subtitle style settings, and stream information, reload and backups for live channels.
+- **Playlists**: edit a saved playlist in one form on the TV or the phone, without losing its favorites or hidden groups. Each one can have its own guide and replay shift, stream format and user agent. Playlist logins can be hidden behind your PIN.
+- **Live TV**: hide groups and channels and bring them back, make your own groups, pick several favorites at once, and see country flags on categories. A clock you can place and size.
+- **On Demand**: sort and hide categories, hide titles that aren't in English, play straight from your provider, and lock adult categories and titles with the PIN.
+- **Sports**: choose the order of My Sports and your region.
+- **Profiles**: set a PIN, avatar and background, copy playback and layout settings from another profile, and choose the order of the side menu. A short setup guide after the first start.
+- **Syncing**: a profile change that can't be saved no longer stops everything else from syncing, and changes made on another device at the same time are kept. Setup Sync has separate switches for playlists and sports. An add-on can be switched off without removing it.
+- **NuTube**: several YouTube accounts per profile, a player for Shorts, going back in live videos, likes on comments and replies, your choice of tabs and videos per row, and a filter by words. Silent previews, and clearer titles and thumbnails from DeArrow, are off until you turn them on.
+- **Music**: daily mixes, new releases, radio, a sleep timer, history, sorting, high or low sound quality, and playlists kept on the Roku.
+- **Settings**: a pure black background, clearing only temporary files, and looking for a new version yourself.
+- After this update the Roku loads your playlists once again.
 
 ## 0.1.0
 
