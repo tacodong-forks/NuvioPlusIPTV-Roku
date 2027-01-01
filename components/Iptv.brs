@@ -311,8 +311,8 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
             raw = ""
             vodOk = false
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
-            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 3 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
-                pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
+            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 5 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
+                pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, lists: j.lists, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
                 own = ""
                 if ToInt(j.own, 0) > 0 then own = Iptv_RowsText("_s")
                 ' The Sports only channels are gone from the saved files: load again.
@@ -344,6 +344,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
         if lst.on <> false
+            Vod_From(Str_Of(lst.id))
             extra = []
             n = 0
             short = false
@@ -412,7 +413,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     ' Kept to show, but tried again at the next start if a playlist failed.
     savedAt = CreateObject("roDateTime").AsSeconds()
     if errors.Count() > 0 then savedAt = 0
-    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    WriteAsciiFile(cache, FormatJson({ fmt: 5, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, lists: pack.lists, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
@@ -427,6 +428,9 @@ function Iptv_Pack(r as object) as object
     groups = []
     order = []
     counts = {}
+    ' Where each playlist's channels are, and how many each of its groups has.
+    lists = []
+    part = invalid
     wanted = {}
     past = {}
     list = r.channels
@@ -450,6 +454,11 @@ function Iptv_Pack(r as object) as object
         lines.Push(k + sep + Iptv_Clean(Str_Of(c.n)) + sep + g + sep + Iptv_Clean(Str_Of(c.l)) + sep + Iptv_Clean(Str_Of(c.u)) + sep + Iptv_Clean(Str_Of(c.e)) + sep + alts)
         keys.Push(k)
         groups.Push(g)
+        if part = invalid or part.id <> Str_Of(c.s)
+            part = { id: Str_Of(c.s), from: i - 1, to: i - 1, counts: {} }
+            lists.Push(part)
+        end if
+        part.to = i - 1
         e = Str_Of(c.e)
         if e = "" then e = Str_Of(c.n)
         if e <> "" then wanted[LCase(e)] = true
@@ -463,9 +472,10 @@ function Iptv_Pack(r as object) as object
                 order.Push(g)
             end if
             counts[g] = counts[g] + 1
+            part.counts[g] = ToInt(part.counts[g], 0) + 1
         end if
     end for
-    return { ok: r.ok, errors: r.errors, count: lines.Count(), rows: lines.Join(Chr(10)), keys: keys.Join(Chr(10)), groups: groups.Join(Chr(10)), order: order, counts: counts, wanted: wanted, past: past }
+    return { ok: r.ok, errors: r.errors, count: lines.Count(), rows: lines.Join(Chr(10)), keys: keys.Join(Chr(10)), groups: groups.Join(Chr(10)), order: order, counts: counts, lists: lists, wanted: wanted, past: past }
 end function
 
 function Iptv_Clean(s as string) as string
@@ -489,22 +499,50 @@ function Iptv_RawUrl(url as string) as string
     return u
 end function
 
+' The same channel twice in a playlist is one channel with a backup. Each playlist
+' keeps its own copy, so it can be shown by itself, with the others' as backups.
 function Iptv_Merge(channels as object) as object
     merged = []
     byId = {}
+    twins = {}
+    several = false
+    if channels.Count() > 1 then several = Str_Of(channels[0].s) <> Str_Of(channels[channels.Count() - 1].s)
     i = 0
     for each c in channels
         i = i + 1
         Task_Yield(i, 300)
         gid = LCase(Str_Of(c.t).Trim())
-        if gid <> "" and byId.DoesExist(gid)
-            merged[byId[gid]].a.Push({ u: c.u, n: c.n })
-            if Str_Of(c.cu) <> "" and Str_Of(merged[byId[gid]].cu) = "" then merged[byId[gid]].cu = Str_Of(c.cu) + c.u
+        at = invalid
+        if gid <> "" then at = byId[gid]
+        if at <> invalid and several and Str_Of(merged[at].s) <> Str_Of(c.s)
+            if not twins.DoesExist(gid) then twins[gid] = [at]
+            twins[gid].Push(merged.Count())
+            at = invalid
+        end if
+        if at <> invalid
+            merged[at].a.Push({ u: c.u, n: c.n })
+            if Str_Of(c.cu) <> "" and Str_Of(merged[at].cu) = "" then merged[at].cu = Str_Of(c.cu) + c.u
         else
             c.a = [{ u: c.u, n: c.n }]
             if gid <> "" then byId[gid] = merged.Count()
             merged.Push(c)
         end if
+    end for
+    for each gid in twins
+        i = i + 1
+        Task_Yield(i, 300)
+        own = []
+        for each at in twins[gid]
+            own.Push(merged[at].a)
+        end for
+        for x = 0 to own.Count() - 1
+            joined = []
+            joined.Append(own[x])
+            for y = 0 to own.Count() - 1
+                if y <> x and joined.Count() < 8 then joined.Append(own[y])
+            end for
+            merged[twins[gid][x]].a = joined
+        end for
     end for
     return merged
 end function
@@ -607,7 +645,10 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
     pointer = "tmp:/iptv_epg_dir_" + Iptv_Pid() + ".txt"
     old = Iptv_EpgDir()
     hasOld = Iptv_EpgHasData(old)
-    if hasOld then Iptv_Progress({ step: "ready" })
+    ' Programs can be asked for a few channels at a time while the whole guide comes in.
+    if hasOld or (not App_Lite() and Iptv_AnyXtream()) then Iptv_Progress({ step: "ready" })
+    big0 = Iptv_BigGuides()
+    bigs = {}
     if not fs.Exists(base) then fs.CreateDirectory(base)
     dir = base + "a/"
     if old = dir then dir = base + "b/"
@@ -665,7 +706,13 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
         if App_Lite() then capMb = 40
         if Left(file, 5) = "tmp:/" then capMb = 60
         capMb = Iptv_EpgCap(capMb, Left(file, 5) = "tmp:/")
-        code = Iptv_FetchFile(Iptv_RawUrl(url), file, 900000, { step: "get", i: i, n: nUrls }, capMb)
+        if not force and Iptv_TooBig(big0, url, now)
+            code = -23
+            bigs[url] = big0[url]
+        else
+            code = Iptv_FetchFile(Iptv_RawUrl(url), file, 900000, { step: "get", i: i, n: nUrls }, capMb)
+            if code = -23 then bigs[url] = now
+        end if
         Lp_Step("guide-download")
         Lp_AddFile("guidekb", file)
         if code >= 200 and code < 300 and Iptv_IsGzip(file)
@@ -719,6 +766,7 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
         if old <> dir then Iptv_ClearDir(dir)
         return { ok: false, count: 0, failed: [] }
     end if
+    Iptv_SaveBigGuides(bigs)
     filled = Iptv_EpgFill(st)
     for each d in st.spares
         Iptv_ClearDir(d)
@@ -746,7 +794,46 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object, rows = "" 
     else
         Iptv_ClearDir(dir)
     end if
-    return { ok: true, count: total, failed: failed }
+    return { ok: true, count: total, failed: failed, asks: Iptv_AnyXtream() and Iptv_AsksGuide() }
+end function
+
+' Guides the Roku had no room to save (error -23), with the time of the last try. They
+' are left alone for a day, and the programs are asked for channel by channel.
+function Iptv_BigGuides() as object
+    j = ParseJson(ReadAsciiFile("cachefs:/iptv_epgbig_" + Iptv_Pid() + ".json"))
+    if type(j) = "roAssociativeArray" then return j
+    return {}
+end function
+
+sub Iptv_SaveBigGuides(bigs as object)
+    path = "cachefs:/iptv_epgbig_" + Iptv_Pid() + ".json"
+    if bigs.Count() = 0 then DeleteFile(path) else WriteAsciiFile(path, FormatJson(bigs))
+end sub
+
+function Iptv_TooBig(bigs as object, url as string, now as integer) as boolean
+    at = ToInt(bigs[url], 0)
+    return at > 0 and Abs(now - at) < 86400
+end function
+
+function Iptv_AnyXtream() as boolean
+    for each lst in Iptv_Lists()
+        if Str_Of(lst.type) = "xtream" then return true
+    end for
+    return false
+end function
+
+' Whether the server is asked for the programs of the channels on screen.
+function Iptv_AsksGuide() as boolean
+    return App_Lite() or Iptv_BigGuides().Count() > 0 or not Iptv_EpgHasData(Iptv_EpgDir())
+end function
+
+' Whether a channel's saved programs have all ended, or there are none.
+function Iptv_Ended(list as dynamic, now as integer) as boolean
+    if type(list) <> "roArray" then return true
+    for each pr in list
+        if pr.b > now then return false
+    end for
+    return true
 end function
 
 sub Iptv_Sweep(fs as object)
@@ -758,7 +845,7 @@ sub Iptv_Sweep(fs as object)
     for each name in fs.GetDirectoryListing("cachefs:/")
         pid = ""
         isDir = false
-        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_picks_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", "_s.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
+        for each pre in [["iptv_epgstat_", ".json"], ["iptv_epgs_", ".json"], ["iptv_epgbig_", ".json"], ["iptv_vodmap_", ".json"], ["iptv_picks_", ".json"], ["iptv_channels_", ".json"], ["iptv_rows_", "_k.txt"], ["iptv_rows_", "_g.txt"], ["iptv_rows_", "_s.txt"], ["iptv_rows_", ".txt"], ["iptv_epg_", ""]]
             if pid = "" and Left(name, Len(pre[0])) = pre[0]
                 rest = Mid(name, Len(pre[0]) + 1)
                 if pre[1] = ""
@@ -788,6 +875,8 @@ end sub
 sub Iptv_Progress(info as object)
     Lp_Low()
     if m.top <> invalid and m.top.hasField("progress") then m.top.progress = info
+    ' A light Roku has no memory for both while it reads the guide.
+    if Bool_Of(m.vodMayRun, false) and (info.step = "get" or not App_Lite()) then Vod_IfAsked()
 end sub
 
 sub Iptv_EpgDrop()

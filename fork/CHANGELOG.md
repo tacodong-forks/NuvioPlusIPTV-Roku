@@ -2,6 +2,21 @@
 
 Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 
+## 0.1.1
+
+Not released yet.
+
+- **Ratings on Home**: with MDBList set up, the title at the top of Home shows the ratings from IMDb, Rotten Tomatoes, Metacritic, Letterboxd and the others you turned on, each in its own color. Before, only title pages had them.
+- **Sports**: when the TV guide is renewed while Sports looks for channels, it looks again with the new guide. Before, games could be left without their channels for ten minutes. While a large guide is still loading, games now show the channels of their two teams, and event channels named "no event streaming" are left out.
+- **Channel groups**: groups that a playlist marks with a star, as EPGenius does, now show a dot in front. Roku can't draw the star, so they looked just like the provider's own groups.
+- **TV guide**: a guide too large for the Roku to save no longer leaves the guide empty. With Xtream playlists, the app asks for the programs of the channels on screen instead, also while a large guide is still loading.
+- **Several playlists**: in Live TV, each playlist's groups are now under their own heading, which OK opens and closes, as in our Android TV app. Before, the groups of all playlists were mixed into one list. The new button at the top of Live TV (also in Tools) shows one playlist by itself and turns on one that's off. Channel numbers start at 1 in each playlist, and a channel that two playlists have is in both, each with the other as backup.
+- **On Demand**: a new page that looks like Home: the chosen title at the top, what you were watching, and a row for each category. At the top you can choose the playlist, movies or series, jump to a category, or search. "See all" opens a category as a grid that keeps going as you move down, in the playlist's order, A to Z or newest first. Before, it was a list of categories beside a small grid with page buttons, and categories with the same name in two playlists were mixed.
+- **TVs that cut off the edges**: the side menu and the panels on the right are further in, so their highlight is no longer cut off.
+- **On Demand while the guide loads**: opening it now loads the movies and series right away. Before, they waited until the whole guide was in, which could take minutes. A very large guide also no longer empties the page: the Roku then clears the folder where the titles were kept.
+- **NuTube**: laid out like our Android TV app. One line at the top with the sections, search, your account and settings; five videos to a row; your channels beside the videos in Subscriptions; pinned playlists as buttons. In the player, the title is at the top, the controls are in one row, the next videos are a strip below, and the gear holds quality, speed, audio and chapters.
+- **Menus**: the highlight in full-screen lists and in On Demand's categories was twice as tall as its row and covered the rows next to it. A profile's options in Settings now open as a panel, and deleting a profile asks first.
+
 ## 0.1.0
 
 The first release, a beta. The [README](../.github/README.md) says how to install it and what hasn't been tried yet.

@@ -89,6 +89,7 @@ sub Live_PrefsLoad()
     m.locks = Iptv_Store("Locks")
     m.trackMemory = Iptv_Store("Tracks")
     m.remind = Iptv_ReminderMap()
+    Plist_Load()
     Order_Load()
 end sub
 
@@ -240,7 +241,7 @@ end function
 
 function Live_Number(vp as integer) as string
     if vp < 0 or vp >= m.view.Count() then return ""
-    return (m.view[vp] + 1).ToStr()
+    return Plist_Num(m.view[vp]).ToStr()
 end function
 
 sub onActive()
@@ -323,6 +324,7 @@ sub onVodReady(event as object)
     state = event.getData()
     if state = invalid or not Bool_Of(state.ended, false)
         m.vodRestoring = false
+        m.vodWanted = false
         m.top.event = { action: "vod", pid: pid }
         return
     end if
@@ -341,7 +343,10 @@ end sub
 ' write the same files, so it waits for one that's running.
 sub Live_Restore()
     m.vodWanted = Bool_Of(m.vodBusy, false) and m.loadedPid = Str_Of(St_ActiveProfile().id)
-    if m.vodWanted then return
+    if m.vodWanted
+        if m.vodLoadTask <> invalid then m.vodLoadTask.vodNow = true
+        return
+    end if
     m.vodRestoring = true
     Live_Load(false)
 end sub
@@ -403,11 +408,11 @@ sub onEpgDone_Run(event as object)
     m.epgReady = true
     m.epgText = ""
     r = task.result
-    m.top.event = { action: "epg", done: true }
+    m.top.event = { action: "epg", done: true, fresh: r <> invalid and not Bool_Of(r.cached, false) }
     m.guide = {}
     m.guideAsked = {}
     m.guideMiss = {}
-    if r <> invalid and type(r.failed) = "roArray" and r.failed.Count() > 0 and ToInt(r.count, 0) = 0 then m.top.event = { action: "toast", text: L("No se pudo cargar la guía. Si es un archivo .gz, usa la versión .xml.") }
+    if r <> invalid and type(r.failed) = "roArray" and r.failed.Count() > 0 and ToInt(r.count, 0) = 0 and not Bool_Of(r.asks, false) then m.top.event = { action: "toast", text: L("No se pudo cargar la guía. Si es un archivo .gz, usa la versión .xml.") }
     if not m.top.active then return
     onClockTimer()
     Live_AskGuide()
@@ -482,6 +487,8 @@ sub Live_Unpack(r as dynamic)
     m.allGroups = Str_Of(r.groups).Split(Chr(10))
     if type(r.order) = "roArray" then m.gOrder = r.order
     if type(r.counts) = "roAssociativeArray" then m.gCounts = r.counts
+    if type(r.lists) = "roArray" then m.gLists = r.lists
+    Plist_Names()
     m.keyIndex = r.index
 end sub
 
@@ -491,6 +498,7 @@ sub Live_ClearAll()
     m.allGroups = []
     m.gOrder = []
     m.gCounts = {}
+    m.gLists = []
     m.gIndex = invalid
     m.recCache = {}
     m.recCount = 0
@@ -1000,7 +1008,7 @@ sub Live_RenderInfo()
     name = Live_Name(c)
     head = name
     if Bool_Of(m.prefs.nums, true) then head = Live_Number(m.sel) + "   " + name
-    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Shown(Str_Of(c.g), true)
+    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Group(Str_Of(c.g))
     info = Catch_Unpack(Str_Of(c.cu), Str_Of(c.u))
     if info <> invalid then head = head + "  ·  " + L("Repetición: {n} d").Replace("{n}", info.days.ToStr())
     m.chLine.width = m.infoW
@@ -1393,6 +1401,10 @@ sub onCommand()
         m.srcRow = cmd.row
         Sprobe_Keep(cmd)
         Live_PlayKey(key)
+    else if action = "playlists"
+        m.top.event = Plist_Ask()
+    else if action = "playlist"
+        Plist_Set(key)
     else if action = "search"
         LiveSearch_Open()
     else if action = "find"

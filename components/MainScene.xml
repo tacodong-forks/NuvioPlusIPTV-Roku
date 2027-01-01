@@ -231,14 +231,14 @@
             <Poster id="gifRing" uri="pkg:/images/iring.9.png" />
         </Group>
         <Group id="browseVodPage" visible="false">
-            <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
-            <Label id="browseVodTitle" translation="[148,34]" width="700" height="66" font="font:LargeBoldSystemFont" />
-            <BrowseBar id="browseVodBar" translation="[1000,38]" />
-            <LabelList id="browseVodCategories" translation="[148,174]" itemSize="[310,57]" itemSpacing="[0,10]" numRows="12" focusBitmapUri="pkg:/images/pill60.9.png" focusedColor="0x0D0D0DFF" />
-            <Label id="browseVodCaption" translation="[500,125]" width="1380" height="53" font="font:MediumBoldSystemFont" />
-            <Label id="browseVodStatus" translation="[500,260]" width="1380" height="70" font="font:MediumSystemFont" color="0xB0B0B0FF" />
-            <RowList id="browseVodRows" translation="[500,188]" itemSize="[1380,288]" itemSpacing="[0,14]" numRows="2" rowItemSize="[[178,267]]" rowItemSpacing="[[16,0]]" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" itemComponentName="PosterItem" />
-            <BrowseBar id="browseVodButtons" translation="[500,984]" visible="false" />
+            <Rectangle id="browseVodBack" width="1920" height="1080" color="0x0D0D0DFF" visible="false" />
+            <RowList id="browseVodHome" translation="[152,560]" itemComponentName="PosterItem" numRows="2" itemSize="[1760,380]" itemSpacing="[0,10]" rowItemSize="[[200,300]]" rowItemSpacing="[[26,0]]" showRowLabel="[true]" rowLabelOffset="[[8,18]]" focusXOffset="[8]" rowLabelColor="0xF2F2F7FF" rowFocusAnimationStyle="fixedFocus" vertFocusAnimationStyle="fixedFocus" drawFocusFeedback="false" focusBitmapBlendColor="0xFFFFFFFF" visible="false" />
+            <BrowseBar id="browseVodBar" translation="[160,38]" />
+            <Label id="browseVodTitle" translation="[160,36]" width="1150" height="62" vertAlign="center" font="font:LargeBoldSystemFont" visible="false" />
+            <BrowseBar id="browseVodGridBar" translation="[148,42]" visible="false" />
+            <RowList id="browseVodGrid" translation="[152,130]" itemComponentName="PosterItem" numRows="3" itemSize="[1760,324]" itemSpacing="[0,10]" rowItemSize="[[200,300]]" rowItemSpacing="[[16,0]]" focusXOffset="[8]" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" drawFocusFeedback="false" focusBitmapBlendColor="0xFFFFFFFF" visible="false" />
+            <Label id="browseVodStatus" translation="[160,470]" width="1600" height="60" horizAlign="center" font="font:MediumBoldSystemFont" />
+            <Label id="browseVodHint" translation="[160,534]" width="1600" height="50" horizAlign="center" font="font:SmallSystemFont" color="0xB0B0B0FF" />
         </Group>
         <ExpandedCard id="expanded" />
         <LiveScreen id="livePage" visible="false" />

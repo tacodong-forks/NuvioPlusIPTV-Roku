@@ -12,6 +12,7 @@ sub init()
     if m.kb.hasField("textEditBox") and m.kb.textEditBox <> invalid then m.kb.textEditBox.maxTextLength = 100
     m.holder.appendChild(m.kb)
     m.go = Mui_Button(m.buttons, "pkg:/images/ic_search.png", L("Buscar"), 72)
+    m.clear = Mui_Button(m.buttons, "pkg:/images/ic_backspace.png", L("Borrar búsqueda"), 72)
     m.zone = "keys"
     m.items = []
     m.asked = ""
@@ -54,11 +55,18 @@ sub NuF_Focus()
     if m.zone = "list" and m.items.Count() = 0 then m.zone = "keys"
     r = m.holder.boundingRect()
     m.buttons.translation = [160, Int(r.y + r.height) + 24]
-    Mui_PaintButton(m.go, false, m.zone = "go", true)
+    clear = not m.music and Str_Of(m.kb.text).Trim() <> ""
+    if not clear and m.zone = "clear" then m.zone = "go"
+    w = Mui_PaintButton(m.go, false, m.zone = "go", true)
+    m.clear.g.visible = clear
+    if clear
+        m.clear.g.translation = [w + 22, 0]
+        Mui_PaintButton(m.clear, false, m.zone = "clear")
+    end if
     m.panel.callFunc("NuL_Do", { act: "quiet", on: m.zone <> "list" })
     if m.zone = "list"
         m.panel.setFocus(true)
-    else if m.zone = "go"
+    else if m.zone = "go" or m.zone = "clear"
         ' Its own node: the keyboard would keep the keys if this screen took the focus.
         m.buttons.setFocus(true)
     else
@@ -160,8 +168,19 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.event = { act: "close" }
     else if key = "play" or key = "enter" or (key = "OK" and m.zone = "go")
         NuF_Search(Str_Of(m.kb.text))
+    else if key = "OK" and m.zone = "clear"
+        m.kb.text = ""
+        m.zone = "keys"
+        NuF_Focus()
     else if key = "right"
-        if m.items.Count() > 0 then m.zone = "list"
+        if m.zone = "go" and m.clear.g.visible
+            m.zone = "clear"
+        else if m.items.Count() > 0
+            m.zone = "list"
+        end if
+        NuF_Focus()
+    else if key = "left" and m.zone = "clear"
+        m.zone = "go"
         NuF_Focus()
     else if key = "down"
         m.zone = "go"

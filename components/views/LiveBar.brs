@@ -250,7 +250,7 @@ sub Watch_Paint()
     m.watchGrad.height = 600 - y
 
     name = Live_Name(c)
-    if Bool_Of(m.prefs.nums, true) and Key_Has(c.k) then name = (Key_At(c.k) + 1).ToStr() + "   " + name
+    if Bool_Of(m.prefs.nums, true) and Key_Has(c.k) then name = Plist_Num(Key_At(c.k)).ToStr() + "   " + name
     m.barName.width = 0
     Cjk_Text(m.barName, name)
     w = Int(m.barName.boundingRect().width)
@@ -293,7 +293,7 @@ sub Watch_Paint()
     m.barTrack.visible = pr <> invalid
     m.barFill.visible = pr <> invalid
     if pr = invalid
-        if Str_Of(c.g) <> "" then line.Push(Str_Shown(Str_Of(c.g), true))
+        if Str_Of(c.g) <> "" then line.Push(Str_Group(Str_Of(c.g)))
         line.Push(L("Este canal no tiene guía."))
         nx = Live_After(c, now)
     else
@@ -575,7 +575,7 @@ sub Overlay_Card()
         art = Live_ArtFor(Str_Of(pr.t), Live_Name(c))
         if art <> invalid and Str_Of(art.p) <> "" then icon = Str_Of(art.p)
     else
-        Cjk_Text(k.chan, UCase(Str_Shown(Str_Of(c.g), true)))
+        Cjk_Text(k.chan, UCase(Str_Group(Str_Of(c.g))))
         Cjk_Text(k.title, Live_Name(c))
         k.when.text = ""
         Cjk_Text(k.desc, L("Este canal no tiene guía."))

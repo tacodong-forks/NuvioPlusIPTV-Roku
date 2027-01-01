@@ -3,12 +3,21 @@ function Vod_Pid() as string
     return Str_Of(St_ActiveProfile().id)
 end function
 
-function Vod_Pointer() as string
-    return "cachefs:/iptv_vod_" + Vod_Pid() + ".txt"
+' The titles are used from tmp:/ while the app runs. The copy in cachefs:/ is for the
+' next start: a Roku empties that folder when a big guide fills it.
+function Vod_Pointer(root = "tmp:/" as string) as string
+    return root + "iptv_vod_" + Vod_Pid() + ".txt"
 end function
 
 function Vod_Dir() as string
-    return ReadAsciiFile(Vod_Pointer()).Trim()
+    fs = CreateObject("roFileSystem")
+    for each root in ["tmp:/", "cachefs:/"]
+        if fs.Exists(Vod_Pointer(root))
+            dir = ReadAsciiFile(Vod_Pointer(root)).Trim()
+            if dir <> "" and fs.Exists(dir + "groups.json") then return dir
+        end if
+    end for
+    return ""
 end function
 
 function Vod_Info() as dynamic
@@ -191,7 +200,9 @@ function Vod_ItemMeta(g as object, f as object) as object
 end function
 
 function Vod_CatKey(g as object) as string
-    return "iptv:" + Left(Str_Of(g.kind), 1) + ":" + Str_Of(g.name)
+    key = "iptv:" + Left(Str_Of(g.kind), 1) + ":" + Str_Of(g.name)
+    if Bool_Of(g.twin, false) then key = key + "#" + Str_Of(g.lst)
+    return key
 end function
 
 function Vod_Catalogs(hidden as object) as object
@@ -200,7 +211,7 @@ function Vod_Catalogs(hidden as object) as object
     if info = invalid then return out
     for each g in info.groups
         key = Vod_CatKey(g)
-        out.Push({ key: key, name: "IPTV - " + Str_Of(g.name), kind: g.kind, id: Str_Any(g.id), addon: "IPTV", base: "iptv:", hidden: hidden.DoesExist(key), status: "ok", count: ToInt(g.n, 0), genres: [], skip: true, filter: "", needsExtra: false })
+        out.Push({ key: key, name: "IPTV - " + Str_Of(g.name), kind: g.kind, id: Str_Any(g.id), lst: Str_Of(g.lst), twin: Bool_Of(g.twin, false), addon: "IPTV", base: "iptv:", hidden: hidden.DoesExist(key), status: "ok", count: ToInt(g.n, 0), genres: [], skip: true, filter: "", needsExtra: false })
     end for
     return out
 end function
@@ -228,13 +239,34 @@ function Vod_Row(cat as object, limit as integer) as object
     return row
 end function
 
-function Vod_Page(gid as integer, skip as integer, limit as integer) as object
+' "az" or "new" (by year). Otherwise the playlist's own order.
+function Vod_Sorted(lines as object, sort as string) as object
+    if sort <> "az" and sort <> "new" then return lines
+    list = []
+    for each ln in lines
+        f = Vod_Split(ln)
+        if f.Count() >= 4
+            k = LCase(f[1])
+            if sort = "new" then k = (10000 - ToInt(f[2], 0)).ToStr() + k
+            if sort = "new" and ToInt(f[2], 0) > 0 then k = "0" + k
+            list.Push({ k: k, ln: ln })
+        end if
+    end for
+    list.SortBy("k")
+    out = []
+    for each it in list
+        out.Push(it.ln)
+    end for
+    return out
+end function
+
+function Vod_Page(gid as integer, skip as integer, limit as integer, sort = "" as string) as object
     out = { items: [], count: 0 }
     g = Vod_Group(gid)
     if g = invalid then return out
     seen = {}
     u = 0
-    for each ln in Vod_Lines(gid)
+    for each ln in Vod_Sorted(Vod_Lines(gid), sort)
         f = Vod_Split(ln)
         if f.Count() >= 4
             meta = Vod_ItemMeta(g, f)
@@ -254,7 +286,7 @@ function Vod_Page(gid as integer, skip as integer, limit as integer) as object
     return out
 end function
 
-function Vod_ScanIndex(needle as string, limitEach as integer, mode as string) as object
+function Vod_ScanIndex(needle as string, limitEach as integer, mode as string, only = invalid as dynamic) as object
     out = { movie: [], series: [] }
     info = Vod_Info()
     if info = invalid or needle = "" then return out
@@ -301,6 +333,7 @@ function Vod_ScanIndex(needle as string, limitEach as integer, mode as string) a
             if f.Count() >= 4
                 okKey = true
                 if mode = "contains" then okKey = Instr(1, f[0], needle) > 0
+                if only <> invalid and not only.DoesExist(f[2]) then okKey = false
                 if okKey
                     kind = "movie"
                     if f[1] = "s" then kind = "series"
@@ -325,11 +358,12 @@ function Vod_Year(h as object) as string
     return Mid(h.key, Instr(1, h.key, "~") + 1)
 end function
 
-function Vod_Search(query as string, limit as integer) as object
+' only: the groups to look in, or invalid for all.
+function Vod_Search(query as string, limit as integer, only = invalid as dynamic) as object
     rows = []
     q = Vod_Key(query)
     if Len(q) < 2 then return rows
-    found = Vod_ScanIndex(q, limit, "contains")
+    found = Vod_ScanIndex(q, limit, "contains", only)
     for each kind in ["movie", "series"]
         metas = []
         Vod_Fill(found[kind])

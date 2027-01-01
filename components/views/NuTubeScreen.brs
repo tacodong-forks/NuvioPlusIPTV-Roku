@@ -1,16 +1,24 @@
 ' NuTube's pages: the tabs of the start page, search, channel and playlist. Each
 ' page is a small record in m.pages; Back returns to the one before.
 sub init()
-    m.title = m.top.findNode("title")
-    m.note = m.top.findNode("note")
-    m.chips = m.top.findNode("chips")
-    m.rows = m.top.findNode("rows")
-    m.status = m.top.findNode("status")
+    for each id in ["backdrop", "title", "note", "clip", "chips", "actions", "lower", "pinned", "extra", "rows", "rail", "busy", "status", "avatar", "avatarMask"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.backdrop.color = Mui_Color("bg")
+    m.note.color = Mui_Color("dim")
+    m.pinned.color = "0xB3B3B3FF"
+    m.pinned.text = L("Listas fijadas")
+    m.pinned.font.size = 25
+    m.status.color = "0xB3B3B3FF"
+    Mask_Apply(m.avatarMask, 64, 64)
+    m.rail.observeField("itemSelected", "onRail")
     m.title.font.size = 38
     m.note.font.size = 24
     m.status.font.size = 30
+    m.busy.poster.uri = "pkg:/images/c/spinner56.png"
+    m.busy.poster.width = 56
+    m.busy.poster.height = 56
     m.rows.rowLabelFont.size = 30
-    m.note.text = L("* Opciones")
     m.rows.observeField("rowItemSelected", "onSelected")
     m.rows.observeField("rowItemFocused", "onFocused")
     m.headFont = m.rows.rowLabelFont
@@ -22,6 +30,7 @@ sub init()
     m.find = m.top.findNode("find")
     m.find.observeField("event", "onFind")
     m.tabs = {}
+    m.subChannels = []
     m.blocked = NuSt_List("Blocked")
     m.pages = []
     m.limit = 400
@@ -61,6 +70,7 @@ function NuS_Do(c as object) as dynamic
         ' Signed in or out: the tabs are someone else's now.
         m.acc = invalid
         m.tabs = {}
+        m.subChannels = []
         while m.pages.Count() > 1
             m.pages.Pop()
         end while
@@ -99,6 +109,7 @@ sub NuS_Push(page as object)
     page.from = ""
     page.focus = [0, 0]
     page.chip = 0
+    page.extra = 0
     page.tries = 0
     page.message = ""
     old = NuS_Page()
@@ -107,10 +118,12 @@ sub NuS_Push(page as object)
         old.zone = m.zone
         if old.kind <> "home" then old.content = m.rows.content
     end if
+    if page.split = true and old <> invalid then page.chip = old.chip
     m.pages.Push(page)
     ' Every page keeps its cards: forget the oldest ones, but not the start page.
     if m.pages.Count() > m.depth then m.pages.Delete(1)
     m.zone = "chips"
+    if page.split = true then m.zone = "rail"
     if page.kind = "home"
         NuS_Tab(false)
     else
@@ -282,7 +295,7 @@ sub onResult(event as object)
     end if
     NuS_Chips()
     NuS_Status()
-    if m.zone = "chips" and r.kind <> "more" and page.items.Count() > 0 and m.top.isInFocusChain()
+    if (m.zone = "chips" or m.zone = "extra") and r.kind <> "more" and page.items.Count() > 0 and m.top.isInFocusChain()
         m.zone = "rows"
         NuS_Focus()
     end if
@@ -311,7 +324,7 @@ sub NuS_Fill(page as object, added as boolean)
     NuS_More(page)
 end sub
 
-' Adds cards in rows of four, filling the last one first.
+' Fills the last grid row first.
 sub NuS_Append(page as object, items as object)
     root = m.rows.content
     row = root.getChild(root.getChildCount() - 1)
@@ -323,7 +336,7 @@ sub NuS_Append(page as object, items as object)
         if not NuS_Blocked(it) and not page.seen.DoesExist(it.kind + it.id)
             page.seen[it.kind + it.id] = true
             page.items.Push(it)
-            if row = invalid or row.getChildCount() >= 4 then row = root.createChild("ContentNode")
+            if row = invalid or row.getChildCount() >= NuS_Columns() then row = root.createChild("ContentNode")
             NuS_Card(row, it)
         end if
     end for
@@ -336,6 +349,7 @@ end sub
 
 function NuS_Blocked(it as object) as boolean
     for each b in m.blocked
+        if it.kind = "channel" and it.id = b.id then return true
         if Str_Of(it.ci) <> "" and it.ci = b.id then return true
         ' The account's pages only have the channel's name.
         if Str_Of(it.ci) = "" and Str_Of(it.c) <> "" and it.c = b.t then return true
@@ -373,6 +387,7 @@ sub NuS_TabResult(page as object, r as object)
     end if
     shown = { at: CreateObject("roDateTime").AsSeconds(), shelves: r.shelves, items: r.items, channels: [], more: Str_Of(r.more) }
     if type(r.channels) = "roArray" then shown.channels = r.channels
+    if r.tab = "subscriptions" then m.subChannels = shown.channels
     m.tabs[r.tab] = shown
     page.message = ""
     NuS_Home()
@@ -438,11 +453,6 @@ sub NuS_Home()
     saved = m.tabs[page.tab]
     if NuS_OwnTab(page.tab) and not signed then saved = invalid
     if page.tab = "home"
-        pins = []
-        for each p in NuSt_List("Pins")
-            pins.Push({ kind: "playlist", id: p.id, t: Str_Of(p.t), p: Str_Of(p.p), c: "", n: "", l: "", live: false, own: p.own = true })
-        end for
-        NuS_HomeRow(root, L("Listas fijadas"), pins)
         seen = []
         for each h in NuSt_VisibleHistory()
             if seen.Count() < 20 and Str_Of(h.id) <> ""
@@ -465,7 +475,6 @@ sub NuS_Home()
     end if
     page.more = ""
     if saved <> invalid
-        NuS_HomeRow(root, L("Canales que sigues"), saved.channels)
         for each s in saved.shelves
             NuS_HomeRow(root, s.t, s.items)
         end for
@@ -488,7 +497,7 @@ sub NuS_Home()
         if saved.part <> true then page.message = L("No se encontró nada.")
     end if
     if root.getChildCount() = 0
-        m.zone = "chips"
+        if m.zone = "rows" then m.zone = "chips"
     else
         ' A pressed tab starts at its top, also when its rows come later.
         if m.toTop = true then keep = [0, 0]
@@ -500,7 +509,7 @@ sub NuS_Home()
     if m.top.isInFocusChain() then NuS_Focus()
 end sub
 
-' Cards four across, filling the last such row first. Only the first row has a title.
+' Only the first grid row has a title.
 sub NuS_Grid(root as object, title as string, items as object)
     row = invalid
     if root.getChildCount() > 0
@@ -509,7 +518,7 @@ sub NuS_Grid(root as object, title as string, items as object)
     end if
     for each it in items
         if not NuS_Blocked(it)
-            if row = invalid or row.getChildCount() >= 4
+            if row = invalid or row.getChildCount() >= NuS_Columns()
                 row = root.createChild("ContentNode")
                 row.addFields({ grid: true })
                 row.title = Str_Glyphs(title, true)
@@ -529,7 +538,7 @@ sub NuS_Heights()
     for i = 0 to root.getChildCount() - 1
         named = root.getChild(i).title <> ""
         if named and not han then han = Cjk_HasHan(root.getChild(i).title)
-        if named then heights.Push(400) else heights.Push(345)
+        if named then heights.Push(314) else heights.Push(267)
         labels.Push(named)
     end for
     if heights.Count() = 0 then return
@@ -581,11 +590,11 @@ sub NuS_Layout(home as boolean)
     m.rows.content = invalid
     m.rows.rowHeights = []
     if home
-        m.rows.itemSize = [1720, 400]
+        m.rows.itemSize = [1700, 314]
         m.rows.showRowLabel = [true]
         m.rows.rowFocusAnimationStyle = "fixedFocus"
     else
-        m.rows.itemSize = [1720, 345]
+        m.rows.itemSize = [1700, 267]
         m.rows.showRowLabel = [false]
         m.rows.rowFocusAnimationStyle = "floatingFocus"
     end if
@@ -593,6 +602,10 @@ end sub
 
 sub NuS_Status()
     page = NuS_Page()
+    loading = page.message = L("Cargando...")
+    m.busy.visible = loading and (m.rows.content = invalid or m.rows.content.getChildCount() = 0)
+    m.status.color = "0xB3B3B3FF"
+    if NuS_OwnTab(page.tab) and page.kind = "home" and not NuS_Acc().on then m.status.color = Mui_Color("accent")
     m.status.visible = page.items.Count() = 0 and page.message <> ""
     ' The start page can have rows of its own above the message.
     y = 520
@@ -604,29 +617,52 @@ end sub
 
 ' ---- The buttons at the top ----
 
+function NuS_Columns() as integer
+    page = NuS_Page()
+    if page.split = true or (page.kind = "home" and page.tab = "subscriptions" and NuS_Acc().on) then return 4
+    return 5
+end function
+
 function NuS_ChipList(page as object) as object
     out = []
-    if page.kind = "home"
-        for each c in [["home", L("Inicio")], ["subscriptions", L("Suscripciones")], ["history", L("Historial")], ["playlists", L("Listas de reproducción")]]
-            out.Push({ id: "t:" + c[0], t: c[1], on: page.tab = c[0] })
+    if page.kind = "home" or page.split = true
+        active = page.tab
+        if page.split = true then active = "subscriptions"
+        for each c in [["home", L("Inicio")], ["subscriptions", L("Suscripciones")], ["history", L("Historial")], ["playlists", L("Listas")]]
+            out.Push({ id: "t:" + c[0], t: c[1], on: active = c[0] })
         end for
         for each topic in Nu_Topics()
-            out.Push({ id: "t:" + topic.id, t: topic.t, on: page.tab = topic.id })
+            out.Push({ id: "t:" + topic.id, t: topic.t, on: active = topic.id })
         end for
-        out.Push({ id: "search", t: L("Buscar") })
-        text = L("Iniciar sesión")
-        if NuS_Acc().on
-            text = NuS_Acc().name
-            if text = "" then text = L("Cuenta")
-        end if
-        out.Push({ id: "account", t: text })
-        out.Push({ id: "settings", t: L("Ajustes") })
+    end if
+    search = L("Buscar")
+    if page.kind = "search" then search = page.query
+    out.Push({ id: "search", t: search, icon: "ic_search", named: page.kind = "search" })
+    text = L("Iniciar sesión")
+    acc = NuS_Acc()
+    if acc.on
+        text = acc.name
+        if text = "" then text = L("Cuenta")
+    end if
+    out.Push({ id: "account", t: text, icon: "ic_profile", named: true })
+    out.Push({ id: "settings", t: L("Ajustes"), icon: "ic_settings" })
+    return out
+end function
+
+function NuS_Extra(page as object) as object
+    out = []
+    if page.kind = "home" or page.split = true
+        for each p in NuSt_List("Pins")
+            out.Push({ id: "pin", t: Str_Of(p.t), icon: "ic_library", item: p })
+        end for
     else if page.kind = "search"
-        out.Push({ id: "search", t: L("Buscar") })
-        for each c in [["all", L("Todos")], ["videos", L("Videos")], ["channels", L("Canales")], ["playlists", L("Listas de reproducción")], ["live", L("En vivo")]]
+        for each c in [["all", L("Todos")], ["videos", L("Videos")], ["channels", L("Canales")], ["live", L("En vivo")], ["playlists", L("Listas")]]
             out.Push({ id: "t:" + c[0], t: c[1], on: page.tab = c[0] })
         end for
     else if page.kind = "channel"
+        for each c in [["videos", L("Videos")], ["live", L("En vivo")], ["playlists", L("Listas")]]
+            out.Push({ id: "t:" + c[0], t: c[1], on: page.tab = c[0] })
+        end for
         if NuS_Acc().on
             text = L("Suscribirse")
             if NuA_Subscribed(m.global.nutubeSubs, NuS_Acc().key, page.id) then text = L("Cancelar suscripción")
@@ -636,11 +672,8 @@ function NuS_ChipList(page as object) as object
             if NuSt_Follows(page.id) then text = L("Dejar de seguir")
             out.Push({ id: "follow", t: text })
         end if
-        for each c in [["videos", L("Videos")], ["live", L("En vivo")], ["playlists", L("Listas de reproducción")]]
-            out.Push({ id: "t:" + c[0], t: c[1], on: page.tab = c[0] })
-        end for
     else
-        out.Push({ id: "playall", t: L("Reproducir todo") })
+        out.Push({ id: "playall", t: L("Reproducir todo"), icon: "ic_play" })
     end if
     return out
 end function
@@ -649,91 +682,189 @@ sub NuS_Chips()
     page = NuS_Page()
     if page = invalid then return
     text = ""
-    m.logo.visible = page.kind = "home"
-    if page.kind = "search"
-        text = Chr(34) + page.query + Chr(34)
-    else if page.kind <> "home"
+    pic = ""
+    about = ""
+    m.logo.visible = page.kind = "home" or page.split = true
+    if page.kind <> "search" and not m.logo.visible
         text = Str_Of(page.title)
-        if Str_Of(page.about) <> "" then text = text + "  ·  " + page.about
+        pic = Str_Of(page.pic)
+        about = Str_Of(page.about)
     end if
+    m.avatarMask.visible = pic <> ""
+    m.avatar.uri = pic
+    x = 160
+    if pic <> "" then x = 242
+    m.title.translation = [x, 46]
+    m.note.translation = [x, 90]
     Cjk_Text(m.title, Str_Glyphs(text, true))
-    list = NuS_ChipList(page)
-    m.chips.removeChildrenIndex(m.chips.getChildCount(), 0)
-    m.chipList = []
-    x = 0
-    for each c in list
-        g = m.chips.createChild("Group")
-        bg = g.createChild("Poster")
-        bg.uri = "pkg:/images/pill.9.png"
-        bg.height = 60
-        lb = g.createChild("Label")
-        lb.font = "font:SmallBoldSystemFont"
-        lb.font.size = 26
-        lb.height = 60
-        lb.vertAlign = "center"
-        Cjk_Text(lb, Str_Glyphs(c.t, true))
-        w = lb.boundingRect().width
-        if w > 340 then w = 340
-        lb.width = w + 4
-        lb.maxLines = 1
-        lb.translation = [30, 0]
-        bg.width = w + 64
-        g.translation = [x, 0]
-        c.x = x
-        c.w = w + 64
-        x = x + w + 78
-        c.bg = bg
-        c.lb = lb
-        m.chipList.Push(c)
+    Cjk_Text(m.note, Str_Glyphs(about, true))
+    for each parent in [m.chips, m.actions, m.extra]
+        parent.removeChildrenIndex(parent.getChildCount(), 0)
     end for
+    m.chipList = NuS_ChipList(page)
+    m.extraList = NuS_Extra(page)
+    for each c in m.chipList
+        parent = m.chips
+        if c.icon <> invalid then parent = m.actions
+        c.button = NuS_Button(parent, c, 62)
+    end for
+    for each c in m.extraList
+        h = 60
+        if page.kind = "search" then h = 72
+        c.button = NuS_Button(m.extra, c, h)
+    end for
+    m.pinned.visible = (page.kind = "home" or page.split = true) and m.extraList.Count() > 0
+    start = 152
+    if m.pinned.visible then start = 314
+    m.lower.translation = [start, 124]
+    m.lower.clippingRect = [0, 0, 1864 - start, 88]
+    NuS_Rail()
+    y = 144
+    if m.extraList.Count() > 0 then y = 222
+    x = 152
+    if m.rail.visible then x = 456
+    m.rows.translation = [x, y]
+    m.rows.itemSize = [1864 - x, m.rows.itemSize[1]]
+    m.rail.translation = [152, y + 6]
+    m.rail.numRows = Int((1060 - y) / 65)
     NuS_PaintChips()
 end sub
+
+function NuS_Button(parent as object, c as object, h as integer) as object
+    uri = ""
+    if c.icon <> invalid then uri = "pkg:/images/" + c.icon + ".png"
+    b = Mui_Button(parent, uri, "", h)
+    if uri = "" then b.s = 0
+    Cjk_Text(b.label, Str_Glyphs(c.t, true))
+    b.tw = Int(b.label.boundingRect().width)
+    if b.tw > 250 then b.tw = 250
+    b.label.width = b.tw + 3
+    b.label.maxLines = 1
+    return b
+end function
 
 sub NuS_PaintChips()
     page = NuS_Page()
     if page = invalid or m.chipList = invalid then return
-    if page.chip > m.chipList.Count() - 1 then page.chip = 0
-    here = m.zone = "chips" and m.top.isInFocusChain()
-    ' The row moves when the button with the focus doesn't fit.
-    if m.chipList.Count() > 0
-        c = m.chipList[page.chip]
-        left = 8 - m.chips.translation[0]
-        if c.x - 60 < left then left = c.x - 60
-        if c.x + c.w + 60 > left + 1740 then left = c.x + c.w + 60 - 1740
-        last = m.chipList.Peek()
-        if left > last.x + last.w - 1740 then left = last.x + last.w - 1740
-        if left < 0 then left = 0
-        m.chips.translation = [8 - left, 8]
-    end if
-    for i = 0 to m.chipList.Count() - 1
+    focus = m.top.isInFocusChain() and not m.find.visible
+    if page.chip >= m.chipList.Count() then page.chip = 0
+    if page.extra >= m.extraList.Count() then page.extra = 0
+    x = 1856
+    for i = m.chipList.Count() - 1 to 0 step -1
         c = m.chipList[i]
-        if here and i = page.chip
-            c.bg.blendColor = "0xFFFFFFFF"
-            c.lb.color = "0x0C0C0FFF"
-        else if c.on = true
-            c.bg.blendColor = "0x3A3A46FF"
-            c.lb.color = "0xFFFFFFFF"
-        else
-            c.bg.blendColor = "0x1C1C22FF"
-            c.lb.color = "0xC9C9D6FF"
-        end if
+        if c.icon = invalid then exit for
+        w = Mui_PaintButton(c.button, c.on = true, focus and m.zone = "chips" and i = page.chip, c.named = true)
+        x = x - w
+        c.button.g.translation = [x, 0]
+        x = x - 16
     end for
+    m.title.width = x - m.title.translation[0]
+    m.note.width = m.title.width
+    w = x - 400
+    m.clip.clippingRect = [0, 0, w, 82]
+    NuS_PaintRow(m.chips, m.chipList, page.chip, w, focus and m.zone = "chips")
+    NuS_PaintRow(m.extra, m.extraList, page.extra, 1864 - Int(m.lower.translation[0]), focus and m.zone = "extra")
+end sub
+
+sub NuS_PaintRow(group as object, list as object, at as integer, width as integer, focused as boolean)
+    x = 0
+    left = 0
+    right = 0
+    for i = 0 to list.Count() - 1
+        c = list[i]
+        if not c.button.g.getParent().isSameNode(group) then exit for
+        w = Mui_PaintButton(c.button, c.on = true, focused and i = at, true)
+        c.button.g.translation = [x, 0]
+        if i = at
+            left = x
+            right = x + w
+        end if
+        x = x + w + 18
+    end for
+    scroll = Int(8 - group.translation[0])
+    if left < scroll then scroll = left
+    if right > scroll + width - 16 then scroll = right - width + 16
+    if scroll > x - width then scroll = x - width
+    if scroll < 0 then scroll = 0
+    group.translation = [8 - scroll, 8]
+end sub
+
+sub NuS_Rail()
+    page = NuS_Page()
+    shown = NuS_Columns() = 4
+    m.rail.visible = shown
+    if not shown then return
+    channels = [{ id: "", t: L("Todos") }]
+    for each c in m.subChannels
+        if not NuS_Blocked(c) then channels.Push(c)
+    end for
+    key = ""
+    if page.split = true then key = page.id
+    root = CreateObject("roSGNode", "ContentNode")
+    at = 0
+    for each c in channels
+        if c.id = key then at = root.getChildCount()
+        node = root.createChild("ContentNode")
+        node.title = c.t
+        node.addFields({ pic: Str_Of(c.p), chosen: c.id = key })
+    end for
+    here = ""
+    if m.zone = "rail" and m.channels <> invalid
+        n = m.rail.itemFocused
+        if n >= 0 and n < m.channels.Count() then here = m.channels[n].id
+    end if
+    m.channels = channels
+    m.rail.content = root
+    if here <> ""
+        for i = 0 to channels.Count() - 1
+            if channels[i].id = here then at = i
+        end for
+    end if
+    m.rail.jumpToItem = at
+end sub
+
+sub onRail()
+    at = m.rail.itemSelected
+    if at < 0 or at >= m.channels.Count() then return
+    c = m.channels[at]
+    page = NuS_Page()
+    if page.split = true
+        if c.id = page.id then return
+        NuS_Back()
+    end if
+    if c.id = "" then return
+    NuS_Push({ kind: "channel", id: c.id, title: c.t, pic: Str_Of(c.p), tab: "videos", split: true })
 end sub
 
 sub NuS_ChipPressed()
     page = NuS_Page()
-    if m.chipList.Count() = 0 then return
-    c = m.chipList[page.chip]
+    if m.zone = "extra"
+        if m.extraList.Count() = 0 then return
+        c = m.extraList[page.extra]
+    else
+        c = m.chipList[page.chip]
+    end if
     kind = Left(c.id, 2)
     if c.id = "search"
         m.find.callFunc("NuF_Do", { act: "open", query: Str_Of(page.query) })
     else if c.id = "account" or c.id = "settings"
         m.top.event = { action: c.id }
+    else if c.id = "pin"
+        p = c.item
+        NuS_Do({ act: "playlist", id: p.id, title: p.t, pic: p.p, own: p.own })
     else if c.id = "subscribe"
         act = "subscribe"
         if NuA_Subscribed(m.global.nutubeSubs, NuS_Acc().key, page.id) then act = "unsubscribe"
         m.top.event = { action: "do", act: act, id: page.id, title: Str_Of(page.title) }
     else if kind = "t:"
+        if page.split = true
+            NuS_Back()
+            page = NuS_Page()
+            m.zone = "chips"
+            for i = 0 to m.chipList.Count() - 1
+                if m.chipList[i].id = c.id then page.chip = i
+            end for
+        end if
         same = page.tab = Mid(c.id, 3)
         page.tab = Mid(c.id, 3)
         if page.kind = "home"
@@ -791,7 +922,7 @@ sub onSelected()
     if it.kind <> "video"
         NuS_Do({ act: it.kind, id: it.id, title: it.t, pic: it.p, own: it.own })
     else if NuS_Page().kind = "playlist"
-        NuS_Play(at[0] * 4 + at[1])
+        NuS_Play(at[0] * NuS_Columns() + at[1])
     else
         m.top.event = { action: "play", item: it, queue: [] }
     end if
@@ -814,8 +945,10 @@ function NuS_Focus(unused = invalid as dynamic) as dynamic
     has = m.rows.content <> invalid and m.rows.content.getChildCount() > 0
     if m.zone = "rows" and has
         m.rows.setFocus(true)
+    else if m.zone = "rail" and m.rail.visible
+        m.rail.setFocus(true)
     else
-        m.zone = "chips"
+        if m.zone <> "extra" or m.extraList.Count() = 0 then m.zone = "chips"
         m.rows.setFocus(false)
         m.top.setFocus(true)
     end if
@@ -830,7 +963,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     page = NuS_Page()
     if page = invalid then return false
     if key = "back"
-        if m.zone = "rows" and page.kind = "home"
+        if (m.zone = "rows" or m.zone = "rail" or m.zone = "extra") and page.kind = "home"
             m.zone = "chips"
             NuS_Focus()
         else if not NuS_Back()
@@ -841,16 +974,43 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "options"
         ev = { action: "options", kind: page.kind }
         if m.zone = "rows" then ev.item = NuS_Focused()
+        if m.zone = "extra" and m.extraList[page.extra].id = "pin"
+            p = m.extraList[page.extra].item
+            ev.item = { kind: "playlist", id: p.id, t: p.t, p: p.p, own: p.own }
+        end if
+        if m.zone = "rail" and m.rail.itemFocused > 0 and m.rail.itemFocused < m.channels.Count()
+            c = m.channels[m.rail.itemFocused]
+            ev.item = { kind: "channel", id: c.id, t: c.t, p: c.p }
+        end if
         m.top.event = ev
+        return true
+    end if
+    if m.zone = "rail"
+        if key = "right"
+            m.zone = "rows"
+        else if key = "up"
+            m.zone = "extra"
+        else if key = "left"
+            NuS_Leave()
+            return true
+        else
+            return false
+        end if
+        NuS_Focus()
         return true
     end if
     if m.zone = "rows"
         if key = "up"
-            m.zone = "chips"
+            m.zone = "extra"
             NuS_Focus()
             return true
         else if key = "left"
-            NuS_Leave()
+            if m.rail.visible
+                m.zone = "rail"
+                NuS_Focus()
+            else
+                NuS_Leave()
+            end if
             return true
         else if key = "play"
             it = NuS_Focused()
@@ -859,18 +1019,32 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return key = "right" or key = "down"
     end if
-    if key = "left"
-        if page.chip = 0
-            NuS_Leave()
+    if key = "left" or key = "right"
+        by = 1
+        if key = "left" then by = -1
+        if m.zone = "extra"
+            at = page.extra + by
+            if at >= 0 and at < m.extraList.Count() then page.extra = at
         else
-            page.chip = page.chip - 1
-            NuS_PaintChips()
+            at = page.chip + by
+            if at < 0
+                NuS_Leave()
+            else if at < m.chipList.Count()
+                page.chip = at
+            end if
         end if
-    else if key = "right"
-        if page.chip < m.chipList.Count() - 1 then page.chip = page.chip + 1
         NuS_PaintChips()
+    else if key = "up" and m.zone = "extra"
+        m.zone = "chips"
+        NuS_Focus()
     else if key = "down"
-        m.zone = "rows"
+        if m.zone = "chips" and m.extraList.Count() > 0
+            m.zone = "extra"
+        else if m.rail.visible
+            m.zone = "rail"
+        else
+            m.zone = "rows"
+        end if
         NuS_Focus()
     else if key = "OK"
         NuS_ChipPressed()

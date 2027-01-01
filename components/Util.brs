@@ -910,6 +910,22 @@ function Str_Shown(text as string, chinese = false as boolean) as string
     return out
 end function
 
+' The name of a channel group. EPGenius marks its own groups with a star, which a
+' Roku can't draw: a dot keeps them apart from the provider's groups.
+function Str_Group(text as string) as string
+    if Str_Plain(text) then return text
+    out = ""
+    for i = 1 to Len(text)
+        cp = Asc(Mid(text, i, 1))
+        if cp = 9733 or cp = 9734 or cp = 10022 or cp = 10023 or cp = 11088 or (cp >= 10025 and cp <= 10058)
+            out = out + Chr(8226)
+        else
+            out = out + Mid(text, i, 1)
+        end if
+    end for
+    return Str_Shown(out, true)
+end function
+
 ' Titles are required text. Prefer existing readable metadata to an empty label.
 function Cjk_Title(value as dynamic, alternate = invalid as dynamic) as string
     text = Str_Glyphs(Str_Of(value), true).Trim()

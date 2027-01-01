@@ -23,6 +23,7 @@ sub Tabs_Init()
     m.topBtns = {
         guide: Mui_Button(bar, "pkg:/images/ic_calendar.png", L("Guía")),
         channels: Mui_Button(bar, "pkg:/images/ic_live.png", L("Canales")),
+        playlists: Mui_Button(bar, "pkg:/images/ic_switch.png", ""),
         search: Mui_Button(bar, "pkg:/images/ic_search.png", L("Buscar")),
         tools: Mui_Button(bar, "pkg:/images/ic_tools.png", L("Herramientas"))
     }
@@ -32,18 +33,25 @@ sub Tabs_Init()
 end sub
 
 function Top_List() as object
-    if m.tab = "channels" then return ["guide", "channels", "tools"]
-    return ["guide", "channels", "search", "tools"]
+    list = ["guide", "channels"]
+    if m.plChoices.Count() > 1 then list.Push("playlists")
+    if m.tab = "guide" then list.Push("search")
+    list.Push("tools")
+    return list
 end function
 
 sub Top_Paint()
     list = Top_List()
     m.topBtns.search.g.visible = m.tab = "guide"
+    m.topBtns.playlists.g.visible = m.plChoices.Count() > 1
+    Plist_Button(m.topBtns.playlists)
     x = 0
+    left = 0
     for i = 0 to list.Count() - 1
         id = list[i]
         b = m.topBtns[id]
-        w = Mui_PaintButton(b, id = m.tab, m.zone = "top" and i = m.topIdx)
+        w = Mui_PaintButton(b, id = m.tab, m.zone = "top" and i = m.topIdx, id = "playlists")
+        if id = "tools" then left = x
         if id = "tools" and m.tab = "channels"
             m.clock.width = 0
             cw = Int(m.clock.boundingRect().width)
@@ -62,14 +70,14 @@ sub Top_Paint()
         room = 1377 - x
         if not Bool_Of(m.prefs.preview, true) then room = 1880 - x
     else
-        m.topStatus.translation = [148 + 440, 43]
-        room = 500
+        m.topStatus.translation = [148 + left + 24, 43]
+        room = 1377 - 148 - left - 24
     end if
     if room < 0 then room = 0
     m.topStatus.width = room
     if m.epgText = "" and not m.epgLoading
         label = ""
-        if m.tab = "guide" and m.groups.Count() > m.groupIdx then label = Str_Shown(Str_Of(m.groups[m.groupIdx].label), true)
+        if m.tab = "guide" and m.groups.Count() > m.groupIdx then label = Str_Group(Str_Of(m.groups[m.groupIdx].label))
         Cjk_Text(m.topStatus, label)
     end if
 end sub
@@ -109,6 +117,8 @@ function Top_Key(key as string) as boolean
         id = list[m.topIdx]
         if id = "search"
             LiveSearch_Open()
+        else if id = "playlists"
+            m.top.event = Plist_Ask()
         else if id = "tools"
             m.top.event = { action: "tools" }
         else

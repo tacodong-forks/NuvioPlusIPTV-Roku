@@ -1900,5 +1900,21 @@
  "Aún no hay nada en esta sección.": "Bu bölümde henüz bir şey yok.",
  "Esta letra tiene caracteres que este Roku no puede mostrar.": "Bu \u015fark\u0131 s\u00f6zlerinde bu Roku'nun g\u00f6steremedi\u011fi karakterler var.",
  "Agregada a Música que me gusta.": "Beğenilen Müzikler'e eklendi.",
- "Quitada de Música que me gusta.": "Beğenilen Müzikler'den kaldırıldı."
+ "Quitada de Música que me gusta.": "Beğenilen Müzikler'den kaldırıldı.",
+ "Categorías": "Kategoriler",
+ "Administrar listas": "Oynatma listelerini yönet",
+ "Todas las listas": "Tüm oynatma listeleri",
+ "Mostrar canales de": "Şuradan göster",
+ "Mostrar títulos de": "Şuradan göster",
+ "De la A a la Z": "A'dan Z'ye",
+ "Más nuevas primero": "Önce en yeniler",
+ "Orden de la lista": "Oynatma listesinin sırası",
+ "Cambiar de lista": "Oynatma listesini değiştir",
+ "Activando {p}...": "{p} açılıyor...",
+ "Todavía no hay nada que mostrar": "Henüz gösterilecek bir şey yok",
+ "Aquí aparecen las películas y series que traen tus listas.": "Oynatma listelerindeki filmler ve diziler burada görünür.",
+ "Abrir canal": "Kanalı aç",
+ "Añadir a la lista de reproducción": "Oynatma listesine ekle",
+ "Ocultar este canal": "Bu kanalı gizle",
+ "A continuación y sugerencias": "Sıradakiler ve öneriler"
 }

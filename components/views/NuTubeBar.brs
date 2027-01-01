@@ -2,10 +2,10 @@
 ' the video with its parts, and a row of buttons. The remote stays with the player,
 ' which says which button is highlighted.
 sub NuB_Init()
-    for each id in ["faceMask", "face", "name", "who", "chips", "line", "now", "total", "track", "fill", "span", "marks", "knob", "knobRing", "buttons", "look", "lookStem", "lookBack", "lookClip", "lookArt", "lookAt", "lookBy", "lookName", "tag", "tagBack", "tagRound", "tagIcon", "tagBy", "tagAt", "edge", "edgeFill", "coming", "comingArt", "comingIn", "comingName"]
+    for each id in ["shade", "suggestions", "suggestTitle", "suggestCards", "name", "who", "chips", "line", "now", "total", "track", "fill", "span", "marks", "knob", "knobRing", "buttons", "look", "lookStem", "lookBack", "lookClip", "lookArt", "lookAt", "lookBy", "lookName", "tag", "tagBack", "tagRound", "tagIcon", "tagBy", "tagAt", "edge", "edgeFill", "coming", "comingArt", "comingIn", "comingName"]
         m[id] = m.top.findNode(id)
     end for
-    for each f in [["name", 30, true], ["who", 24, false], ["now", 22, false], ["total", 22, false], ["lookAt", 26, true], ["lookBy", 21, true], ["lookName", 20, false], ["tagBy", 38, true], ["tagAt", 22, false], ["comingIn", 19, true], ["comingName", 21, false]]
+    for each f in [["name", 40, true], ["suggestTitle", 28, true], ["who", 24, false], ["now", 22, false], ["total", 22, false], ["lookAt", 26, true], ["lookBy", 21, true], ["lookName", 20, false], ["tagBy", 38, true], ["tagAt", 22, false], ["comingIn", 19, true], ["comingName", 21, false]]
         Iptv_SetFont(m[f[0]], f[1], f[2])
     end for
     accent = Mui_Color("accent")
@@ -15,7 +15,10 @@ sub NuB_Init()
     m.knobRing.blendColor = accent
     m.tagRound.blendColor = accent
     m.tagIcon.blendColor = Ui_Ink(accent)
-    Mask_Apply(m.faceMask, 72, 72)
+    m.suggestTitle.text = L("A continuación y sugerencias")
+    m.suggestNodes = []
+    m.social = Mui_Box(m.buttons, "pkg:/images/pill60.9.png")
+    m.gear = Mui_Box(m.buttons, "pkg:/images/pill60.9.png")
     m.pills = {}
     m.onLine = false
     m.pending = -1
@@ -28,26 +31,17 @@ sub NuB_Names()
     d = m.details
     title = Str_Of(m.item.t)
     who = Str_Of(m.item.c)
-    face = ""
     words = [who]
     if d <> invalid
         if d.t <> "" then title = d.t
         if d.c <> "" then words = [d.c]
         words.Push(d.views)
         words.Push(d.age)
-        face = d.face
     else
         words.Push(Str_Of(m.item.n))
     end if
-    m.face.uri = face
-    m.faceMask.visible = face <> ""
-    x = 80
-    if face <> "" then x = 176
-    m.name.translation = [x, 828]
-    m.who.translation = [x, 872]
-    m.name.width = 1420 - x
-    m.who.width = 1420 - x
     Cjk_Text(m.name, Str_Glyphs(title, true))
+    m.who.translation = [80, 58 + m.name.boundingRect().height]
     Cjk_Text(m.who, Str_Glyphs(Nu_Join(words), true))
 end sub
 
@@ -56,8 +50,6 @@ sub NuB_Chips()
     if m.info <> invalid and m.info.live then list.Push({ t: L("EN VIVO"), live: true })
     high = NuB_Height()
     if high <> "" then list.Push({ t: high })
-    if m.track_ >= 0 then list.Push({ t: "CC" })
-    if m.video.state = "paused" then list.Push({ t: UCase(L("En pausa")) })
     key = FormatJson(list)
     if key = m.chipKey then return
     m.chipKey = key
@@ -88,7 +80,7 @@ sub NuB_Chips()
         w = Int(lb.boundingRect().width) + at + 13
         bg.width = w
         x = x - w
-        g.translation = [x, 850]
+        g.translation = [x, 56]
         x = x - 12
     end for
 end sub
@@ -106,115 +98,204 @@ end function
 ' ---- The buttons ----
 
 function NuB_List() as object
-    live = m.info <> invalid and m.info.live
-    paused = m.video.state = "paused"
     out = []
-    if paused then out.Push({ id: "play", icon: "ic_play", t: L("Reproducir"), small: true }) else out.Push({ id: "play", icon: "ic_pause", t: L("Pausar"), small: true })
+    live = m.info <> invalid and m.info.live
+    if m.info <> invalid
+        if Str_Of(m.item.ci) <> ""
+            who = Str_Of(m.item.c)
+            face = ""
+            subs = ""
+            if m.details <> invalid
+                if m.details.c <> "" then who = m.details.c
+                face = m.details.face
+                subs = m.details.subs
+            end if
+            if who = "" then who = L("Abrir canal")
+            out.Push({ id: "channel", icon: "ic_profile", pic: face, t: Nu_Join([who, subs]), part: 0 })
+        end if
+        if m.info.about <> "" then out.Push({ id: "about", t: L("Descripción"), part: 0 })
+        if m.key <> "" and Str_Of(m.item.ci) <> ""
+            on = NuA_Subscribed(m.global.nutubeSubs, m.key, m.item.ci)
+            text = L("Suscribirse")
+            if on then text = L("Suscrito")
+            out.Push({ id: "subscribe", t: text, on: on, part: 0 })
+        end if
+        if not live then out.Push({ id: "back", icon: "ic_jump_back", num: "10", t: L("Retroceder 10"), part: 1 })
+        if m.past.Count() > 0 then out.Push({ id: "previous", icon: "ic_prev", t: L("Video anterior"), part: 1 })
+    end if
+    icon = "ic_pause"
+    text = L("Pausar")
+    if m.video.state = "paused"
+        icon = "ic_play"
+        text = L("Reproducir")
+    end if
+    out.Push({ id: "play", icon: icon, t: text, part: 1 })
     if m.info = invalid then return out
-    if not live
-        out.Push({ id: "back", icon: "ic_jump_back", num: "10", t: L("Retroceder 10"), small: true })
-        out.Push({ id: "forward", icon: "ic_jump_ahead", num: "30", t: L("Adelantar 30"), small: true })
+    if NuP_NextItem() <> invalid then out.Push({ id: "next", icon: "ic_next", t: L("Siguiente"), part: 1 })
+    if not live then out.Push({ id: "forward", icon: "ic_jump_ahead", num: "30", t: L("Adelantar 30"), part: 1 })
+    if m.key <> ""
+        likes = ""
+        if m.details <> invalid then likes = m.details.likes
+        out.Push({ id: "like", icon: "nutube_like", t: Nu_Join([L("Me gusta"), likes]), on: m.mine = "LIKE", part: 2 })
+        out.Push({ id: "dislike", icon: "nutube_dislike", t: L("No me gusta"), on: m.mine = "DISLIKE", part: 2 })
     end if
-    if NuP_NextItem() <> invalid then out.Push({ id: "next", icon: "ic_next", t: L("Siguiente"), small: true })
-    if live and m.details <> invalid and m.details.chat <> ""
-        out.Push({ id: "chat", icon: "ic_chat", t: L("Chat en vivo"), on: m.chatOn })
-        out.Push({ id: "chatstyle", icon: "ic_chat_style", t: L("Aspecto del chat") })
+    if m.details <> invalid
+        if m.details.comments <> "" and not live then out.Push({ id: "comments", icon: "ic_comment", t: L("Comentarios"), part: 2 })
+        if live and m.details.chat <> "" then out.Push({ id: "chat", icon: "ic_chat", t: L("Chat en vivo"), on: m.chatOn, part: 2 })
     end if
-    if m.info.captions.Count() > 0 and not live then out.Push({ id: "captions", icon: "ic_subs", t: L("Subtítulos"), on: m.track_ >= 0 })
-    if NuP_Sounds().Count() > 1 then out.Push({ id: "audio", icon: "ic_audio", t: L("Audio") })
-    top = ToInt(NuSt_Prefs().quality, 0)
-    text = L("Automática")
-    if top > 0 then text = top.ToStr() + "p"
-    out.Push({ id: "quality", icon: "ic_quality", t: text })
-    if not live and m.video.hasField("playbackSpeed") then out.Push({ id: "speed", icon: "ic_speed", t: NuK_SpeedName(NuSt_Speed()), on: NuSt_Speed() <> 100 })
-    if not live then out.Push({ id: "loop", icon: "ic_repeat", t: L("Repetir"), on: m.looping })
-    out.Push({ id: "details", icon: "ic_comment", t: L("Detalles y comentarios") })
+    if m.key <> "" then out.Push({ id: "lists", icon: "nutube_save", t: L("Guardar en una lista"), part: 2 })
+    if m.info.captions.Count() > 0 and not live then out.Push({ id: "captions", icon: "ic_subs", t: L("Subtítulos"), on: m.track_ >= 0, part: 2 })
+    out.Push({ id: "settings", icon: "ic_settings", t: L("Ajustes"), part: 2 })
     return out
 end function
 
 sub NuB_Buttons()
     list = NuB_List()
     m.shown = []
-    found = false
-    total = 0
     for each it in list
         m.shown.Push(it.id)
-        if it.id = m.spot then found = true
-        p = NuB_Pill(it)
-        if it.small = true then total = total + 76 else total = total + 86 + p.tw + 16
+    end for
+    found = false
+    for each id in m.shown
+        if id = m.spot then found = true
     end for
     if not found then m.spot = "play"
     for each id in m.pills
         m.pills[id].g.visible = false
     end for
-    tight = total + 150 > 1760
-    x = 0
+    widths = [0, 0, 0]
     for each it in list
-        p = m.pills[it.id]
-        on = it.id = m.spot and not m.onLine
-        named = on or not (tight or it.small = true)
-        w = 60
-        if named then w = 86 + p.tw
-        Mui_SizeBox(p, w, 60)
+        p = NuB_Pill(it)
+        on = it.id = m.spot and not m.onLine and not m.inSuggestions
+        named = it.icon = invalid or (on and it.part <> 1)
+        h = 64
+        if it.id = "play" then h = 88
+        w = h
+        if named
+            w = 48 + p.tw
+            if it.icon <> invalid then w = w + 36
+        end if
+        Mui_SizeBox(p, w, h)
         fill = "0xFFFFFF24"
-        if on then fill = Mui_Color("focus")
-        Mui_PaintBox(p, fill, on)
-        side = 14
-        if named then side = 22
-        p.icon.translation = [side, 14]
         ink = "0xFFFFFFFF"
-        if it.on = true then ink = Mui_Color("accent")
+        if on
+            fill = Mui_Color("accent")
+            ink = Ui_Ink(fill)
+        else if it.on = true
+            ink = Mui_Color("accent")
+        end if
+        p.bg.visible = it.part <> 2 or on
+        Mui_PaintBox(p, fill, false)
+        side = Int((w - 34) / 2)
+        if named then side = 18
+        p.icon.translation = [side, Int((h - 34) / 2)]
+        p.icon.visible = it.icon <> invalid
         p.icon.blendColor = ink
-        ' With a white accent the tint alone would not show.
+        if it.id = "channel" then p.faceMask.visible = Str_Of(it.pic) <> ""
+        if it.id = "channel" and p.faceMask.visible
+            p.icon.visible = false
+            p.faceMask.translation = [side - 9, 6]
+            p.face.uri = it.pic
+        end if
         p.dot.visible = it.on = true
-        p.dot.blendColor = Mui_Color("accent")
-        p.dot.translation = [side + 12, 48]
+        p.dot.blendColor = ink
+        p.dot.translation = [Int((w - 6) / 2), h - 12]
         if p.num <> invalid
-            p.num.translation = [side, 15]
+            p.num.translation = [side, Int((h - 34) / 2)]
             p.num.color = ink
         end if
         p.label.visible = named
-        p.label.translation = [64, 0]
-        p.g.translation = [x, 0]
-        p.g.visible = true
-        x = x + w + 16
+        p.label.color = ink
+        x = 24
+        if it.icon <> invalid then x = 60
+        p.label.translation = [x, 0]
+        p.h = h
+        p.w = w
+        widths[it.part] = widths[it.part] + w + 14
     end for
+    for i = 0 to 2
+        if widths[i] > 0 then widths[i] = widths[i] - 14
+    end for
+    need = widths[0] + widths[1] + widths[2] + 48
+    k = 1.0
+    if need > 1760 then k = 1760.0 / need
+    right = 1760 - widths[2] * k
+    middle = (1760 - widths[1] * k) / 2
+    if middle > right - (widths[1] + 24) * k then middle = right - (widths[1] + 24) * k
+    if middle < (widths[0] + 24) * k then middle = (widths[0] + 24) * k
+    positions = [0, middle, right]
+    groupAt = -1
+    gearAt = -1
+    for each it in list
+        p = m.pills[it.id]
+        if it.part = 2
+            if groupAt < 0 then groupAt = positions[2]
+            if gearAt < 0 and (it.id = "captions" or it.id = "settings") then gearAt = positions[2]
+        end if
+        p.g.scale = [k, k]
+        p.g.translation = [positions[it.part], Int((88 - p.h * k) / 2)]
+        p.g.visible = true
+        positions[it.part] = positions[it.part] + (p.w + 14) * k
+    end for
+    m.social.g.visible = groupAt >= 0 and gearAt > groupAt
+    m.gear.g.visible = gearAt >= 0
+    if m.social.g.visible then NuB_ActionBase(m.social, groupAt, gearAt - groupAt - 14 * k, k)
+    if m.gear.g.visible then NuB_ActionBase(m.gear, gearAt, positions[2] - gearAt - 14 * k, k)
+end sub
+
+sub NuB_ActionBase(base as object, x as float, w as float, k as float)
+    Mui_SizeBox(base, Int(w), Int(64 * k))
+    Mui_PaintBox(base, "0xFFFFFF24", false)
+    base.g.translation = [x, Int((88 - 64 * k) / 2)]
 end sub
 
 function NuB_Pill(it as object) as object
     p = m.pills[it.id]
     if p = invalid
-        p = Mui_Box(m.buttons, "pkg:/images/pill60.9.png")
+        shape = "pkg:/images/pill60.9.png"
+        if it.id = "play" then shape = "pkg:/images/c/d96.png"
+        p = Mui_Box(m.buttons, shape)
         p.icon = p.g.createChild("Poster")
-        p.icon.width = 32
-        p.icon.height = 32
+        p.icon.width = 34
+        p.icon.height = 34
         p.dot = p.g.createChild("Poster")
         p.dot.uri = "pkg:/images/c/d20.png"
-        p.dot.width = 8
-        p.dot.height = 8
+        p.dot.width = 6
+        p.dot.height = 6
+        if it.id = "channel"
+            p.faceMask = p.g.createChild("MaskGroup")
+            p.faceMask.maskUri = "pkg:/images/c/d64.png"
+            Mask_Apply(p.faceMask, 52, 52)
+            p.face = p.faceMask.createChild("Poster")
+            p.face.setFields({ width: 52, height: 52, loadWidth: 52, loadHeight: 52, loadDisplayMode: "scaleToZoom" })
+        end if
         if it.num <> invalid
             p.num = p.g.createChild("Label")
             Iptv_SetFont(p.num, 12, true)
-            p.num.width = 32
+            p.num.width = 34
             p.num.height = 36
             p.num.horizAlign = "center"
             p.num.vertAlign = "center"
             p.num.text = it.num
         end if
         p.label = p.g.createChild("Label")
-        Iptv_SetFont(p.label, 23, false)
-        p.label.height = 60
+        Iptv_SetFont(p.label, 24, true)
+        p.label.height = 64
         p.label.vertAlign = "center"
-        p.label.color = "0xFFFFFFFF"
+        p.label.maxLines = 1
         p.text = ""
         m.pills[it.id] = p
     end if
-    icon = "pkg:/images/" + it.icon + ".png"
+    icon = ""
+    if it.icon <> invalid then icon = "pkg:/images/" + it.icon + ".png"
     if p.icon.uri <> icon then p.icon.uri = icon
     if p.text <> it.t
         p.text = it.t
-        p.label.text = it.t
+        p.label.width = 0
+        Cjk_Text(p.label, Str_Glyphs(it.t, true))
         p.tw = Int(p.label.boundingRect().width)
+        if p.tw > 296 then p.tw = 296
+        p.label.width = p.tw + 4
     end if
     return p
 end function
@@ -223,7 +304,10 @@ sub NuB_Step(by as integer)
     for i = 0 to m.shown.Count() - 1
         if m.shown[i] = m.spot
             at = i + by
-            if at >= 0 and at < m.shown.Count() then m.spot = m.shown[at]
+            if at >= 0 and at < m.shown.Count()
+                m.spot = m.shown[at]
+                if m.spot = "like" or m.spot = "dislike" then NuK_AskMine()
+            end if
             exit for
         end if
     end for
@@ -246,18 +330,12 @@ sub NuB_Line()
     if at > total then at = total
     spot = at
     if m.pending >= 0 then spot = m.pending
-    left = 80 + 24
-    if total >= 3600 then left = left + 106 else left = left + 76
+    left = 80
+    w = 1760
     m.now.text = Nu_Clock(spot)
-    if m.onLine then text = L("OK para saltar, Abajo para volver") else text = Nu_Clock(total) + "     " + L("Arriba para buscar")
-    if m.total.text <> text
-        m.total.width = 0
-        m.total.text = text
-        m.totalW = m.total.boundingRect().width
-        m.total.width = m.totalW + 2
-        m.total.translation = [1840 - m.totalW - 2, -20]
-    end if
-    w = 1840 - m.totalW - 26 - left
+    text = Nu_Clock(total)
+    if m.onLine then text = L("OK para saltar, Abajo para volver") + "     " + text
+    m.total.text = text
     high = 10
     if m.onLine then high = 14
     y = -high / 2
@@ -282,7 +360,7 @@ sub NuB_Line()
     end if
     x = left + w * spot / total
     size = 20
-    if m.onLine then size = 26
+    if m.onLine then size = 32
     m.knobRing.visible = m.onLine
     m.knobRing.translation = [x - 20, -20]
     m.knob.uri = "pkg:/images/c/d" + size.ToStr() + ".png"
@@ -351,7 +429,7 @@ sub NuB_Look(x as float, at as dynamic, total as integer)
     left = x - 204
     if left < m.lineX then left = m.lineX
     if left > m.lineX + m.lineW - 408 then left = m.lineX + m.lineW - 408
-    m.look.translation = [left, 944 - 44 - high]
+    m.look.translation = [left, m.line.translation[1] - 44 - high]
     m.lookStem.translation = [x - left - 2, high]
 end sub
 
@@ -404,3 +482,70 @@ sub NuB_Coming()
         Cjk_Text(m.comingName, Str_Glyphs(it.t, true))
     end if
 end sub
+
+' Paint only the five visible suggestions, even when the queue is long.
+sub NuB_Suggestions()
+    if m.info = invalid then m.suggestItems = [] else m.suggestItems = NuB_MoreItems()
+    count = m.suggestItems.Count()
+    if count = 0 then m.inSuggestions = false
+    m.suggestions.visible = count > 0
+    if m.suggestAt >= count then m.suggestAt = 0
+    y = 892
+    if count = 0 then y = 966
+    if m.inSuggestions then y = 698
+    m.buttons.translation = [80, y]
+    m.line.translation = [0, y - 26]
+    m.shade.translation = [0, y - 278]
+    m.shade.height = 1358 - y
+    m.suggestions.translation = [0, y + 108]
+    m.suggestTitle.visible = m.inSuggestions
+    y = 0
+    if m.inSuggestions then y = 42
+    m.suggestCards.translation = [72, y]
+    if count = 0 then return
+    first = m.suggestAt - 3
+    if first < 0 then first = 0
+    if count >= 5 and first > count - 5 then first = count - 5
+    for i = 0 to 4
+        at = first + i
+        if i >= m.suggestNodes.Count()
+            if at >= count then exit for
+            g = m.suggestCards.createChild("Group")
+            node = g.createChild("NuTubeCard")
+            g.translation = [i * 352, 0]
+            m.suggestNodes.Push({ g: g, node: node, id: "" })
+        end if
+        card = m.suggestNodes[i]
+        card.g.visible = at < count
+        if at < count
+            it = m.suggestItems[at]
+            if card.id <> it.id
+                c = CreateObject("roSGNode", "ContentNode")
+                c.addFields({ nu: it })
+                card.node.itemContent = c
+                card.id = it.id
+            end if
+            card.node.itemHasFocus = m.inSuggestions and m.suggestAt = at
+            card.node.rowHasFocus = m.inSuggestions
+            card.node.rowListHasFocus = m.inSuggestions
+        end if
+    end for
+end sub
+
+function NuB_MoreItems() as object
+    out = []
+    seen = {}
+    seen[m.item.id] = true
+    list = [m.queue]
+    if m.details <> invalid then list.Push(m.details.related)
+    for each part in list
+        for each it in part
+            if not seen.DoesExist(it.id)
+                out.Push(it)
+                seen[it.id] = true
+                if out.Count() >= 24 then return out
+            end if
+        end for
+    end for
+    return out
+end function

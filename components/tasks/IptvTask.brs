@@ -42,10 +42,13 @@ sub execute()
             return
         end if
         ' On Demand is waiting for its titles, and the guide can take minutes.
+        m.vodMayRun = true
         if Bool_Of(p.vodFirst, false) and Vod_Building()
             if Vod_Finish() then m.top.vod = { changed: true }
             Lp_Step("movies")
         end if
+        Vod_IfAsked()
+        if not Vod_Building() then Vod_CopyTo("tmp:/")
         Stalker_Tidy(epgs)
         if epgs.Count() = 0
             if App_Lite() then Iptv_EpgDrop()
@@ -56,9 +59,11 @@ sub execute()
             m.top.result = res
             Lp_Add("programs", ToInt(res.count, 0))
         end if
+        if not Vod_Building() then Vod_Resave()
         Lp_Save()
         wanted = invalid
         r = invalid
+        m.vodMayRun = false
         if Vod_Building() and not Iptv_Stale()
             if App_Lite() then Dbg_Log("vod start" + Dbg_Mem())
             if Vod_Finish() then m.top.vod = { changed: true }
@@ -76,10 +81,11 @@ sub execute()
         guide = Iptv_Guide(ids, shift)
         none = []
         keys = p.keys
-        if App_Lite() and type(keys) = "roAssociativeArray" and keys.Count() > 0
+        if type(keys) = "roAssociativeArray" and keys.Count() > 0 and Iptv_AsksGuide()
             reqs = []
+            now = CreateObject("roDateTime").AsSeconds()
             for each id in ids
-                if id <> "" and not guide.DoesExist(LCase(id)) and keys.DoesExist(id) then reqs.Push({ id: LCase(id), key: keys[id] })
+                if id <> "" and Iptv_Ended(guide[LCase(id)], now) and keys.DoesExist(id) then reqs.Push({ id: LCase(id), key: keys[id] })
             end for
             if reqs.Count() > 0
                 got = Iptv_ShortEpg(reqs, shift)
@@ -87,6 +93,7 @@ sub execute()
                     guide[k] = got.guide[k]
                 end for
                 none = got.none
+                Dbg_Log("epg asked=" + reqs.Count().ToStr() + " got=" + got.guide.Count().ToStr())
             end if
         end if
         Marks_Guide(guide)

@@ -1,12 +1,12 @@
-' A video, channel or playlist: 400 x 330.
+' A video, channel or playlist: 316 x 264.
 sub init()
-    for each id in ["frame", "mask", "art", "round", "face", "badgeBg", "badge", "track", "bar", "ring", "name", "sub"]
+    for each id in ["frame", "mask", "art", "round", "face", "badgeBg", "badge", "track", "bar", "ring", "cue", "name", "sub"]
         m[id] = m.top.findNode(id)
     end for
-    m.name.font.size = 24
+    m.name.font.size = 26
     m.sub.font.size = 21
-    m.badge.font.size = 21
-    Mask_Apply(m.mask, 400, 225)
+    m.badge.font.size = 22
+    Mask_Apply(m.mask, 316, 178)
     Mask_Apply(m.round, 150, 150)
 end sub
 
@@ -15,6 +15,7 @@ sub onContent()
     if item = invalid or not item.hasField("nu") then return
     d = item.nu
     channel = d.kind = "channel"
+    m.videoCard = d.kind = "video"
     m.mask.visible = not channel
     m.round.visible = channel
     if channel
@@ -33,6 +34,8 @@ sub onContent()
     if about <> "" and Str_Of(d.n) <> "" then about = about + "  ·  "
     Cjk_Text(m.sub, Str_Glyphs(about + Str_Of(d.n), true))
     text = Str_Of(d.l)
+    if channel then text = L("Canal")
+    if d.kind = "playlist" and text = "" then text = L("Listas")
     color = "0x0C0C0FE0"
     if d.live = true
         text = L("EN VIVO")
@@ -48,17 +51,17 @@ sub onContent()
         m.badge.width = w
         m.badgeBg.width = w
         m.badgeBg.blendColor = color
-        m.badge.translation = [390 - w, 170]
-        m.badgeBg.translation = [390 - w, 170]
+        m.badge.translation = [304 - w, 124]
+        m.badgeBg.translation = [304 - w, 124]
     end if
     at = ToInt(d.at, 0)
     total = ToInt(d.d, 0)
-    part = at > 0 and total > 0
+    part = m.videoCard and d.live <> true and at > 0 and total > 0
     m.track.visible = part
     m.bar.visible = part
     if part
         if at > total then at = total
-        m.bar.width = 376 * at / total
+        m.bar.width = 300 * at / total
     end if
     onFocus()
 end sub
@@ -67,6 +70,7 @@ sub onFocus()
     on = m.top.itemHasFocus and m.top.rowHasFocus
     if m.top.rowListHasFocus = false then on = false
     m.ring.visible = on
+    m.cue.visible = on and m.videoCard = true
     if m.global.hasField("accent")
         m.ring.blendColor = m.global.accent
         m.bar.color = m.global.accent

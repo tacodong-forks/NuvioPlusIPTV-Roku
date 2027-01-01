@@ -146,6 +146,7 @@ function Sp_MatchAll(p as object) as object
     nets = {}
     clock = CreateObject("roTimespan")
     m.spTimes = []
+    noGuide = ListDir(p.guideDir).Count() = 0
     for each ev in p.events
         if ev.state <> "off" and ev.b >= p.now - 21600 and ev.a <= p.now + 201600
             job = { ev: ev, t: Sp_Terms(ev), found: {}, nets: [], accents: Sp_Accents(ev), guide: {} }
@@ -242,7 +243,7 @@ function Sp_MatchAll(p as object) as object
             id = LCase(id)
             byName = named.IsMatch(f[1])
             byNet = netRx <> invalid and netRx.IsMatch(f[1].Replace("+", " plus "))
-            if (byName or byNet or guideIds.DoesExist(id)) and not Sp_Banner(f[1])
+            if (byName or byNet or guideIds.DoesExist(id)) and not Sp_Banner(f[1]) and not Sp_Idle(f[1])
                 c = { k: f[0], n: f[1], g: f[2], u: f[4], id: id, cu: "", l: f[3], alts: "" }
                 if f.Count() > 6 then c.alts = f[6]
                 if f.Count() > 7 then c.cu = f[7]
@@ -263,6 +264,15 @@ function Sp_MatchAll(p as object) as object
                     for each job in Sp_Candidates(away, jobs, nn)
                         if (job.ev.state <> "post" or job.ev.a > p.now - 18000) and Sp_InName(job.t, nn)
                             Sp_Put(job, c.k, 95, invalid)
+                            used = true
+                        end if
+                    end for
+                end if
+                ' No guide to say what's on: the channels of the two teams are the best guess.
+                if noGuide and byName and not Sp_NotLive(nn)
+                    for each job in Sp_Candidates(either, jobs, nn)
+                        if job.ev.state <> "post" and Sp_TeamChannel(job.ev, nn)
+                            Sp_Put(job, c.k, 50, invalid)
                             used = true
                         end if
                     end for
@@ -297,7 +307,8 @@ function Sp_MatchAll(p as object) as object
         for each id in byShard[sh]
             ids.Push(Sp_Escape(id))
         end for
-        text = ReadAsciiFile(p.guideDir + "s" + sh + ".tsv")
+        text = ""
+        if not noGuide then text = ReadAsciiFile(p.guideDir + "s" + sh + ".tsv")
         if Bool_Of(p.past, false) then text = text + ReadAsciiFile(p.guideDir + "p" + sh + ".tsv")
         if text <> ""
             rx = CreateObject("roRegex", "^(" + ids.Join("|") + ")\t(\d+)\t(\d+)\t([^\t\n]*)", "m")

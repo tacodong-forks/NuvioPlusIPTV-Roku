@@ -15,30 +15,67 @@ end function
 
 sub Vod_Begin(sig as string)
     current = Vod_Dir()
-    root = "cachefs:/iptv_vod_" + Vod_Pid()
+    root = "tmp:/iptv_vod_" + Vod_Pid()
     dir = root + "_a_"
     if current = dir then dir = root + "_b_"
     Vod_Clear(dir)
-    m.vod = { dir: dir, sig: sig + "|2", groups: [], gidOf: {}, bufs: {}, sizes: {}, counts: {}, shows: {}, idx: [], idxSize: 0, total: 0, tmdb: 0, xtream: [] }
+    m.vod = { dir: dir, sig: sig + "|3", groups: [], gidOf: {}, bufs: {}, sizes: {}, counts: {}, shows: {}, idx: [], idxSize: 0, total: 0, tmdb: 0, xtream: [] }
 end sub
 
 sub Vod_Clear(prefix as string)
     fs = CreateObject("roFileSystem")
-    name = Mid(prefix, Len("cachefs:/") + 1)
-    for each f in fs.GetDirectoryListing("cachefs:/")
-        if Left(f, Len(name)) = name then fs.Delete("cachefs:/" + f)
+    cut = Instr(1, prefix, "/")
+    root = Left(prefix, cut)
+    name = Mid(prefix, cut + 1)
+    for each f in fs.GetDirectoryListing(root)
+        if Left(f, Len(name)) = name then fs.Delete(root + f)
     end for
+end sub
+
+' Copies the titles to the other folder. The pointer is written last, so a copy that
+' was cut short isn't used.
+sub Vod_CopyTo(root as string)
+    from = Vod_Dir()
+    if from = "" or Left(from, Len(root)) = root then return
+    fs = CreateObject("roFileSystem")
+    fs.Delete(Vod_Pointer(root))
+    dir = root + "iptv_vod_" + Vod_Pid() + "_a_"
+    Vod_Clear(root + "iptv_vod_" + Vod_Pid() + "_")
+    cut = Instr(1, from, "/")
+    name = Mid(from, cut + 1)
+    for each f in fs.GetDirectoryListing(Left(from, cut))
+        if Left(f, Len(name)) = name
+            if not fs.CopyFile(Left(from, cut) + f, dir + Mid(f, Len(name) + 1)) then return
+        end if
+    end for
+    WriteAsciiFile(Vod_Pointer(root), dir)
+    m.vodInfo = invalid
+end sub
+
+' After the guide: saves the titles again if the Roku emptied the folder.
+sub Vod_Resave()
+    if not CreateObject("roFileSystem").Exists(Vod_Pointer("cachefs:/")) then Vod_CopyTo("cachefs:/")
 end sub
 
 function Vod_Building() as boolean
     return m.vod <> invalid
 end function
 
+' The playlist the next titles come from.
+sub Vod_From(id as string)
+    if m.vod <> invalid then m.vod.lst = id
+end sub
+
+' Each playlist has its own groups. "twin": another playlist has one with this name.
 function Vod_GroupId(name as string, kind as string, src as string, x as dynamic) as integer
-    gk = kind + "|" + name
+    lid = Str_Of(m.vod.lst)
+    gk = lid + "|" + kind + "|" + name
     if m.vod.gidOf.DoesExist(gk) then return m.vod.gidOf[gk]
     gid = m.vod.groups.Count()
-    g = { id: gid, name: name, kind: kind, src: src, n: 0, ub: invalid, lb: invalid }
+    g = { id: gid, name: name, kind: kind, src: src, lst: lid, n: 0, ub: invalid, lb: invalid }
+    if m.vod.named = invalid then m.vod.named = {}
+    if m.vod.named.DoesExist(kind + "|" + name) then g.twin = true
+    m.vod.named[kind + "|" + name] = true
     if x <> invalid then g.x = x
     m.vod.groups.Push(g)
     m.vod.gidOf[gk] = gid
@@ -263,6 +300,7 @@ function Vod_Finish() as boolean
     v = m.vod
     if v = invalid then return false
     for each lst in v.xtream
+        Vod_From(Str_Of(lst.id))
         Vod_Xtream(lst)
     end for
     for each gs in v.bufs
@@ -276,7 +314,7 @@ function Vod_Finish() as boolean
             if g.ub = invalid then g.ub = ""
             if g.lb = invalid then g.lb = ""
             kept.Push(g)
-            names.Push(g.kind + "|" + g.name)
+            names.Push(Str_Of(g.lst) + "|" + g.kind + "|" + g.name)
         end if
     end for
     m.vodFound = kept.Count()
@@ -289,9 +327,21 @@ function Vod_Finish() as boolean
     m.vodInfo = invalid
     m.vodLines = invalid
     m.vod = invalid
+    Vod_CopyTo("cachefs:/")
     Dbg_Log("vod built groups=" + kept.Count().ToStr() + " items=" + v.total.ToStr())
     return shape <> oldShape
 end function
+
+' Opening On Demand while the guide loads: the titles are read right away,
+' between two steps of the guide.
+sub Vod_IfAsked()
+    if not Bool_Of(m.vodMayRun, false) or not Vod_Building() then return
+    if not m.top.vodNow or Iptv_Stale() then return
+    m.vodMayRun = false
+    Vod_Finish()
+    m.top.vod = { changed: true }
+    m.vodMayRun = true
+end sub
 
 function Vod_Digits(v as string) as string
     t = v.Trim()
@@ -326,6 +376,6 @@ end function
 function Vod_Fresh(sig as string) as boolean
     info = Vod_Info()
     if info = invalid then return false
-    if Str_Of(info.sig) <> sig + "|2" then return false
+    if Str_Of(info.sig) <> sig + "|3" then return false
     return Abs(CreateObject("roDateTime").AsSeconds() - ToInt(info.at, 0)) < Iptv_Prefs().listHours * 3600
 end function

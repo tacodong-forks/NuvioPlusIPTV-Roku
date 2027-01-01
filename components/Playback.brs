@@ -38,7 +38,6 @@ sub openDetails(item as object)
     Gif_Hide()
     m.details.visible = true
     first = heroData(item, m.metaCache[item.metaId])
-    if m.metaCache[item.metaId] <> invalid then first.ratings = m.metaCache[item.metaId].ratings
     m.details.data = first
     m.details.extra = {}
     m.details.status = L("Cargando información...")

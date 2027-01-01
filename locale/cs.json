@@ -1900,5 +1900,21 @@
  "Aún no hay nada en esta sección.": "V této sekci zatím nic není.",
  "Esta letra tiene caracteres que este Roku no puede mostrar.": "Tento text m\u00e1 znaky, kter\u00e9 tento Roku neum\u00ed zobrazit.",
  "Agregada a Música que me gusta.": "Přidáno do Oblíbené hudby.",
- "Quitada de Música que me gusta.": "Odebráno z Oblíbené hudby."
+ "Quitada de Música que me gusta.": "Odebráno z Oblíbené hudby.",
+ "Categorías": "Kategorie",
+ "Administrar listas": "Spravovat playlisty",
+ "Todas las listas": "Všechny playlisty",
+ "Mostrar canales de": "Zobrazit z",
+ "Mostrar títulos de": "Zobrazit z",
+ "De la A a la Z": "Od A do Z",
+ "Más nuevas primero": "Nejnovější první",
+ "Orden de la lista": "Pořadí v playlistu",
+ "Cambiar de lista": "Změnit playlist",
+ "Activando {p}...": "Zapínání: {p}...",
+ "Todavía no hay nada que mostrar": "Zatím není co zobrazit",
+ "Aquí aparecen las películas y series que traen tus listas.": "Tady se zobrazí filmy a seriály z vašich playlistů.",
+ "Abrir canal": "Otevřít kanál",
+ "Añadir a la lista de reproducción": "Přidat do seznamu videí",
+ "Ocultar este canal": "Skrýt tento kanál",
+ "A continuación y sugerencias": "Další videa a doporučení"
 }

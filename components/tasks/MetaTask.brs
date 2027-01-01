@@ -9,7 +9,7 @@ sub execute()
     if Vod_IsRef(id)
         iptvRef = id
         resolved = ""
-        if m.top.withComments then resolved = Vod_Resolve(id, LCase(kind))
+        if m.top.withComments or m.top.match then resolved = Vod_Resolve(id, LCase(kind))
         if resolved = ""
             meta = Vod_Meta(id, LCase(kind), m.top.withComments)
             if Str_Of(meta.poster) = "" then meta.Delete("poster")
@@ -486,50 +486,8 @@ function Mdb_Ratings(integ as object, kind as string, imdb as string) as object
     if LCase(kind) <> "movie" then media = "show"
     path = "/imdb/" + media + "/" + imdb
     data = Mdb_Get(path, integ, 10000, path + "/").json
-    out = []
-    if type(data) <> "roAssociativeArray" or type(data.ratings) <> "roArray" then return out
-    found = {}
-    alias = { popcorn: "audience", audience: "audience", tomatoesaudience: "audience" }
-    for each r in data.ratings
-        if type(r) = "roAssociativeArray"
-            source = LCase(Str_Of(r.source))
-            if alias.DoesExist(source) then source = alias[source]
-            value = Mdb_Num(r.value)
-            if source = "letterboxd" and Mdb_Num(r.score) >= 0 then value = Mdb_Num(r.score) / 20
-            top = 100
-            if source = "imdb" then top = 10
-            if source = "letterboxd" then top = 5
-            if value > 0 and value <= top and not found.DoesExist(source) then found[source] = value
-        end if
-    end for
-    show = integ.mdbShow
-    for each key in ["imdb", "trakt", "tmdb", "tomatoes", "audience", "letterboxd", "metacritic"]
-        if found.DoesExist(key) and Bool_Of(show[key], false)
-            value = found[key]
-            icon = "pkg:/images/s/mdb_" + key + ".png"
-            if key = "tomatoes" and value < 60 then icon = "pkg:/images/s/mdb_tomatoes_rotten.png"
-            if key = "audience" and value < 60 then icon = "pkg:/images/s/mdb_audience_stale.png"
-            decimal = key = "imdb" or key = "tmdb" or key = "letterboxd"
-            out.Push({ source: key, icon: icon, value: Mdb_Fmt(value, decimal) })
-        end if
-    end for
-    return out
-end function
-
-function Mdb_Num(v as dynamic) as float
-    if v = invalid then return -1
-    t = type(v)
-    if t = "roInt" or t = "Integer" or t = "roInteger" or t = "LongInteger" or t = "roLongInteger" or t = "Float" or t = "roFloat" or t = "Double" or t = "roDouble" then return v
-    if IsStr(v) and v <> "" then return Val(v)
-    return -1
-end function
-
-function Mdb_Fmt(value as float, decimal as boolean) as string
-    tenths = Int(value * 10 + 0.5)
-    whole = Int(tenths / 10)
-    rest = tenths - whole * 10
-    if decimal or rest <> 0 then return whole.ToStr() + "." + rest.ToStr()
-    return whole.ToStr()
+    if type(data) <> "roAssociativeArray" then return []
+    return Mdb_Row(data.ratings, integ.mdbShow)
 end function
 
 sub Meta_Merge(target as object, meta as object)

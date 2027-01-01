@@ -58,7 +58,7 @@ sub onLiveEvent()
             m.vodPending = false
             if ev.found = 0 then BrowseVod_None()
             if ev.found > 0 then BrowseVod_ReadGroups()
-            if ev.found < 0 and m.page = "vod" and m.vodGroups.Count() = 0 then BrowseVod_Request(0)
+            if ev.found < 0 then BrowseVod_Failed()
             ' Home may have looked before it was read, and an unchanged list isn't announced.
             if ev.found <= 0 or m.needsReload or (m.vodGroups <> invalid and m.vodGroups.Count() > 0) then return
         else
@@ -75,6 +75,8 @@ sub onLiveEvent()
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.loaded, false) then Progress_Soon()
     else if action = "epg"
+        m.guideDone = Iptv_Pid()
+        if Bool_Of(ev.fresh, false) then Sports_GuideIn()
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.done, false) then Progress_Soon()
     else if action = "watch"
@@ -92,7 +94,9 @@ sub onLiveEvent()
     else if action = "backups"
         Sheet_Open({ title: L("Respaldos"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", {})
     else if action = "tools"
-        Sheet_Open({ title: L("Herramientas"), subtitle: L("TV en vivo"), items: [{ id: "search", label: L("Buscar canales y programas") }, { id: "settings", label: L("Ajustes de TV en vivo") }, { id: "refresh", label: L("Actualizar canales y guía") }] }, "liveTools", {})
+        Sheet_Open({ title: L("Herramientas"), subtitle: L("TV en vivo"), items: [{ id: "search", label: L("Buscar canales y programas") }, { id: "playlists", label: L("Cambiar de lista") }, { id: "settings", label: L("Ajustes de TV en vivo") }, { id: "refresh", label: L("Actualizar canales y guía") }] }, "liveTools", {})
+    else if action = "playlists"
+        Live_PlaylistSheet(ev)
     else if action = "remind"
         Live_RemindSheet(ev)
     else if action = "replay"
@@ -103,6 +107,56 @@ sub onLiveEvent()
         Live_PinAsk(Str_Of(ev.group))
     end if
 end sub
+
+' "Show from": one playlist, or all. One that's off is turned on by choosing it.
+sub Live_PlaylistSheet(ev as object)
+    items = []
+    focus = 0
+    if ev.list.Count() > 1 then items.Push({ id: "all", label: L("Todas las listas"), badge: Str_Count(ToInt(ev.total, 0)), checked: ev.now = "" })
+    for each p in ev.list
+        badge = Str_Count(ToInt(p.count, 0))
+        if not p.on then badge = L("Desactivada")
+        if p.on and ToInt(p.count, 0) = 0 then badge = ""
+        if p.id = ev.now then focus = items.Count()
+        items.Push({ id: "p:" + p.id, label: p.name, badge: badge, checked: p.id = ev.now or ev.list.Count() = 1 })
+    end for
+    items.Push({ id: "manage", label: L("Administrar listas"), chevron: true })
+    Sheet_Open({ title: L("Mostrar canales de"), subtitle: L("TV en vivo"), items: items, focus: focus }, "livePlaylists", {})
+end sub
+
+sub Live_PlaylistPick(choice as string)
+    if choice = "manage"
+        openSettings()
+        if m.settings.hasField("section") then m.settings.section = "live"
+    else if choice = "all"
+        m.livePage.command = { action: "playlist", key: "" }
+    else if Left(choice, 2) = "p:"
+        id = Mid(choice, 3)
+        lists = Live_Lists()
+        for each lst in lists
+            if Str_Of(lst.id) = id and lst.on = false
+                lst.on = true
+                Live_SaveLists(lists)
+                Toast_Show(L("Activando {p}...").Replace("{p}", Str_Of(lst.name)))
+                exit for
+            end if
+        end for
+        m.livePage.command = { action: "playlist", key: id }
+    end if
+end sub
+
+' 12345 as 12,345 (or with the language's own sign).
+function Str_Count(n as integer) as string
+    t = n.ToStr()
+    if Len(t) < 4 then return t
+    out = Right(t, 3)
+    t = Left(t, Len(t) - 3)
+    while Len(t) > 3
+        out = Right(t, 3) + "," + out
+        t = Left(t, Len(t) - 3)
+    end while
+    return t + "," + out
+end function
 
 sub Live_GroupSheet(ev as object)
     items = []
@@ -115,7 +169,7 @@ sub Live_GroupSheet(ev as object)
         items.Push({ id: "lock", label: L("Bloquear con PIN") })
     end if
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Str_Of(ev.group), items: items }, "liveGroup", ev)
+    Sheet_Open({ title: Str_Group(Str_Of(ev.group)), items: items }, "liveGroup", ev)
 end sub
 
 sub Live_PinAsk(group as string)
@@ -212,9 +266,14 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
         if choice = "settings"
             openSettings()
             if m.settings.hasField("section") then m.settings.section = "live"
-        else if choice = "search" or choice = "refresh"
+        else if choice = "search" or choice = "refresh" or choice = "playlists"
             m.livePage.command = { action: choice }
         end if
+        return true
+    end if
+    if handler = "livePlaylists"
+        Live_FocusBack()
+        Live_PlaylistPick(choice)
         return true
     end if
     if handler = "liveOpts"
@@ -850,7 +909,7 @@ function Live_HomeRowOf(title as string, list as object) as object
         it.title = name
         it.HDPosterUrl = Str_Of(c.l)
         line = L("TV en vivo")
-        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Shown(Str_Of(c.g), true)
+        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Group(Str_Of(c.g))
         desc = ""
         if Str_Of(c.now) <> ""
             desc = L("Ahora") + ": " + Str_Of(c.now)

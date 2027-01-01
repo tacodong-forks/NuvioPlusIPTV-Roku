@@ -296,6 +296,26 @@ function Sp_Banner(name as string) as boolean
     return Sp_Rx("([#=*~_|\-])\1{2,}").IsMatch(name)
 end function
 
+' An event channel with nothing on, which says so in its name.
+function Sp_Idle(name as string) as boolean
+    return Sp_Rx("\bno (event|game|match)s?\b.{0,12}\b(stream|schedul|today|now|live)", "i").IsMatch(name)
+end function
+
+' A channel of one of the two teams, by its full name or its city and nickname.
+function Sp_TeamChannel(ev as object, nn as string) as boolean
+    if Sp_Matchup(nn) then return false
+    for each side in [ev.away, ev.home]
+        if side <> invalid
+            full = Sp_Norm(Str_Of(side.full)).Trim()
+            nick = Sp_Norm(Str_Of(side.name)).Trim()
+            city = Sp_Norm(Str_Of(side.city)).Trim()
+            if Instr(1, full, " ") > 0 and Sp_Has(nn, full) then return true
+            if nick <> city and Len(nick) > 2 and Len(city) > 2 and Sp_Has(nn, nick) and Sp_Has(nn, city) then return true
+        end if
+    end for
+    return false
+end function
+
 function Sp_NotLive(text as string) as boolean
     return Sp_Any(text, Sp_Data().notLive)
 end function

@@ -413,6 +413,10 @@ end function
 
 sub Grid_SeeAll(tile as object)
     key = Str_Of(tile.gridKey)
+    if Left(key, 5) = "iptv:" and m.page = "vod"
+        BrowseVod_Open(key)
+        return
+    end if
     if Left(key, 5) = "iptv:"
         Disc_OpenKey(key)
         return

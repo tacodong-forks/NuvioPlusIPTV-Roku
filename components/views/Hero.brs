@@ -147,12 +147,12 @@ sub Hero_Ratings(list as dynamic)
                 icon.width = 72
                 icon.height = 36
             else
-                icon.width = 28
-                icon.height = 28
+                icon.width = 36
+                icon.height = 36
             end if
             value = pair.createChild("Label")
-            value.font = "font:SmallSystemFont"
-            value.color = "0xC9C9D4FF"
+            value.font = "font:SmallBoldSystemFont"
+            value.color = textOf(r.color)
             Cjk_Text(value, textOf(r.value))
         end for
         m.ratingsRow.visible = true

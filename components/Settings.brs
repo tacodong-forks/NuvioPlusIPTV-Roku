@@ -661,7 +661,7 @@ sub onSettingsEvent()
     row = Str_Of(ev.row)
     integ = St_Integrations()
     if Left(row, 8) = "profile:"
-        openMenu("profile", { id: Mid(row, 9) })
+        Profile_Sheet(Mid(row, 9), 0)
         return
     end if
     if Left(row, 4) = "col:"

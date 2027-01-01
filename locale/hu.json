@@ -1900,5 +1900,21 @@
  "Aún no hay nada en esta sección.": "Ez a rész még üres.",
  "Esta letra tiene caracteres que este Roku no puede mostrar.": "A dalsz\u00f6vegben olyan karakterek vannak, amelyeket ez a Roku nem tud megjelen\u00edteni.",
  "Agregada a Música que me gusta.": "Hozzáadva a Kedvelt zenékhez.",
- "Quitada de Música que me gusta.": "Eltávolítva a Kedvelt zenékből."
+ "Quitada de Música que me gusta.": "Eltávolítva a Kedvelt zenékből.",
+ "Categorías": "Kategóriák",
+ "Administrar listas": "Lejátszási listák kezelése",
+ "Todas las listas": "Minden lejátszási lista",
+ "Mostrar canales de": "Megjelenítés innen",
+ "Mostrar títulos de": "Megjelenítés innen",
+ "De la A a la Z": "A-tól Z-ig",
+ "Más nuevas primero": "Legújabbak elöl",
+ "Orden de la lista": "A lista sorrendje",
+ "Cambiar de lista": "Lista váltása",
+ "Activando {p}...": "{p} bekapcsolása...",
+ "Todavía no hay nada que mostrar": "Még nincs mit megjeleníteni",
+ "Aquí aparecen las películas y series que traen tus listas.": "Itt jelennek meg a lejátszási listáid filmjei és sorozatai.",
+ "Abrir canal": "Csatorna megnyitása",
+ "Añadir a la lista de reproducción": "Hozzáadás lejátszási listához",
+ "Ocultar este canal": "Csatorna elrejtése",
+ "A continuación y sugerencias": "Következik és ajánlott"
 }

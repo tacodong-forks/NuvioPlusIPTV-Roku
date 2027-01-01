@@ -998,7 +998,7 @@ sub Hero_Prefetch(rows as object)
             d = heroData(item, meta)
             if d.background <> "" then preload.Push({ kind: "bg", url: d.background })
             if d.logo <> "" then preload.Push({ kind: "logo", url: d.logo })
-            if meta = invalid and item.metaId <> "" then queue.Push(item)
+            if meta = invalid and item.metaId <> "" and Left(item.metaId, 4) <> "iptv" then queue.Push(item)
         else if item.itemType = "folder" and Str_Of(item.background) <> ""
             preload.Push({ kind: "bg", url: item.background })
         end if
@@ -1227,6 +1227,7 @@ end sub
 
 function heroData(item as object, meta as dynamic) as object
     logo = item.logo
+    ratings = invalid
     background = item.background
     if background = "" then background = item.HDPosterUrl
     rating = item.rating
@@ -1235,6 +1236,7 @@ function heroData(item as object, meta as dynamic) as object
     title = item.title
     if Left(item.metaId, 2) = "tt" and logo = "" then logo = Img_Logo(item.metaId)
     if meta <> invalid
+        ratings = meta.ratings
         if Str_Of(meta.logo) <> "" then logo = meta.logo
         if item.background = "" and Str_Of(meta.background) <> "" then background = meta.background
         if rating = "" then rating = Str_Of(meta.imdbRating)
@@ -1252,7 +1254,7 @@ function heroData(item as object, meta as dynamic) as object
     if item.videoId <> "" and item.episodeLabel <> "" then metaLine = item.metaLine
     if item.hasField("badge") and item.badge <> "" then metaLine = Cw_HeroLine(item, meta)
     if not Bool_Of(St_Pref("homeRatings"), true) then rating = ""
-    return { title: title, logo: Img_Sized(Str_Of(logo), "w500"), background: Img_Sized(Str_Of(background), "w1280"), rating: rating, metaLine: metaLine, description: description }
+    return { title: title, logo: Img_Sized(Str_Of(logo), "w500"), background: Img_Sized(Str_Of(background), "w1280"), rating: rating, ratings: ratings, metaLine: metaLine, description: description }
 end function
 
 function Cw_HeroLine(item as object, meta as dynamic) as string
@@ -1299,6 +1301,8 @@ sub onHeroTimer()
     m.heroTask.manifests = m.manifests
     m.heroTask.kind = item.itemType
     m.heroTask.metaId = item.metaId
+    ' A playlist's title: looked up by its name, for its picture, story and ratings.
+    m.heroTask.match = true
     m.heroTask.observeField("meta", "onHeroMeta")
     m.heroTask.control = "RUN"
 end sub
@@ -1620,7 +1624,8 @@ function activeRows() as dynamic
     if m.page = "library" or m.page = "folder" then return m.libraryRows
     if m.page = "search" then return m.searchRows
     if m.page = "discover" then return m.discoverRows
-    if m.page = "vod" then return m.vodRows
+    if m.page = "vod" and m.vodCat <> invalid then return m.vodGrid
+    if m.page = "vod" then return m.vodHome
     return invalid
 end function
 
@@ -1628,7 +1633,7 @@ sub onFocusCard()
     m.lastAct = "onFocusCard"
     if Bool_Of(m.immersiveOn, false) then return
     hideExpanded()
-    if m.ui = invalid or m.page = "library" or m.page = "search" or m.page = "discover" or m.page = "vod" then return
+    if m.ui = invalid or m.page = "library" or m.page = "search" or m.page = "discover" or (m.page = "vod" and m.vodCat <> invalid) then return
     if not m.ui.expandOn and not m.ui.expandTrailer then return
     m.expandTimer.duration = m.ui.expandDelay
     m.expandTimer.control = "start"
@@ -1664,7 +1669,7 @@ sub onExpandTimer()
     item = card.itemContent
     if item = invalid then return
     if item.hasField("heroCard") then return
-    if item.itemType = "folder" or item.itemType = "seeall" or m.page = "library" or m.page = "search" or m.page = "discover" or m.page = "vod" then return
+    if item.itemType = "folder" or item.itemType = "seeall" or m.page = "library" or m.page = "search" or m.page = "discover" or (m.page = "vod" and m.vodCat <> invalid) then return
     focus = rows.rowItemFocused
     if type(focus) = "roArray" and focus.Count() > 0 and rows.content <> invalid
         row = rows.content.getChild(focus[0])
