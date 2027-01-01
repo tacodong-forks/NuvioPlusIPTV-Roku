@@ -1024,6 +1024,17 @@ sub Opts_Build()
         acts.Push({ id: "seasonon", icon: "ic_episodes", label: L("Marcar temporada como vista") })
     end if
     if m.epIndex > 0 then acts.Push({ id: "prev", icon: "ic_check", label: L("Marcar anteriores de esta temporada como vistos") })
+    if ToInt(e.s, 0) > 1
+        for each prior in seasons
+            if prior.episodes.Count() > 0
+                n = ToInt(prior.episodes[0].s, 0)
+                if n > 0 and n < ToInt(e.s, 0)
+                    acts.Push({ id: "prevseasons", icon: "ic_check", label: L("Marcar temporadas anteriores como vistas") })
+                    exit for
+                end if
+            end if
+        end for
+    end if
     if m.top.extra.rateEp = true
         if ToInt(e.mine, 0) > 0
             acts.Push({ id: "rate", icon: "ic_star", label: L("Tu calificación") + "  " + ToInt(e.mine, 0).ToStr() + "/10" })

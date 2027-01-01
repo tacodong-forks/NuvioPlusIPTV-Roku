@@ -376,29 +376,10 @@ sub runDetailAction(action as string)
         m.ctx.fromStart = action = "restart"
         playMain()
     else if action = "shuffle"
-        Shuffle_Play()
+        Shuffle_Open()
     else if action = "partyPlay"
         Party_PlayMedia()
     end if
-end sub
-
-sub Shuffle_Play()
-    today = CreateObject("roDateTime").ToISOString()
-    today = Left(today, 10)
-    pool = []
-    for each season in m.ctx.seasons
-        for each v in season.episodes
-            released = Left(Str_Of(v.released), 10)
-            if ToInt(v.season, 0) > 0 and (released = "" or released <= today) then pool.Push(v)
-        end for
-    end for
-    if pool.Count() = 0
-        m.details.status = L("No hay episodios para elegir al azar.")
-        return
-    end if
-    pick = pool[Rnd(pool.Count()) - 1]
-    m.ctx.fromStart = true
-    pickEpisodeById(Str_Of(pick.id))
 end sub
 
 sub EpAct_Run(action as string)
@@ -439,12 +420,14 @@ sub EpAct_Run(action as string)
         pick.Push(eps[target.index])
     else if act = "seasonon" or act = "seasonoff"
         pick = eps
+    else if act = "prevseasons"
+        pick = Episode_PreviousSeasons(m.ctx.seasons, eps[target.index])
     else if act = "prev"
         for i = 0 to target.index - 1
             pick.Push(eps[i])
         end for
     end if
-    on = act = "watched" or act = "seasonon" or act = "prev"
+    on = act = "watched" or act = "seasonon" or act = "prev" or act = "prevseasons"
     items = []
     for each v in pick
         if ToInt(v.season, -1) >= 0 and ToInt(v.episode, -1) > 0 then items.Push({ id: m.ctx.metaId, kind: "series", title: m.ctx.title, season: ToInt(v.season, 0), episode: ToInt(v.episode, 0) })
