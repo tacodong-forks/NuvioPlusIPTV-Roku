@@ -1489,6 +1489,7 @@ sub showKeyboard(kind as string, title as string, text as string, data as object
     dlg.text = text
     editBox = dlg.textEditBox
     if editBox <> invalid
+        if kind = "livePass" or kind = "stalker:pass" or kind = "livePinSet" or kind = "srcEdit:pass" then editBox.secureMode = true
         editBox.maxTextLength = 600
         editBox.cursorPosition = Len(text)
     end if
@@ -1506,7 +1507,7 @@ sub onKeyboardButton()
         BrowseVod_Search(text)
         return
     end if
-    if text = "" and m.kbKind <> "colTv" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" and not Stalker_EmptyKeyboard(m.kbKind) then return
+    if text = "" and m.kbKind <> "livePinSet" and m.kbKind <> "colTv" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" and not Stalker_EmptyKeyboard(m.kbKind) then return
     handleKeyboard(m.kbKind, text, m.kbData)
 end sub
 

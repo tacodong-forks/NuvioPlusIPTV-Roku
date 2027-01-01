@@ -81,6 +81,7 @@
     <script type="text/brightscript" uri="pkg:/components/SportsMore.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsTables.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SportsArrange.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsGameUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsFix.brs" />
     <script type="text/brightscript" uri="pkg:/components/SportsFixUi.brs" />

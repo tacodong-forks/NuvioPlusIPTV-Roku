@@ -1,5 +1,5 @@
 function Iptv_PrefDefaults() as object
-    return { size: "normal", nums: true, logos: true, names: true, twoLine: false, times: true, preview: true, nowLine: true, markPlaying: true, lastGroup: true, startLast: false, reverseZap: false, barSecs: 5, reconnect: true, backup: true, epgShift: 0, listHours: 12, epgHours: 6, rememberTracks: true, tmdbArt: true, "on_demand_addon_posters": true, "updateBanners": true, pin: "" }
+    return { size: "normal", nums: true, logos: true, names: true, twoLine: false, times: true, preview: true, nowLine: true, markPlaying: true, lastGroup: true, startLast: false, reverseZap: false, barSecs: 5, reconnect: true, backup: true, epgShift: 0, listHours: 12, epgHours: 6, rememberTracks: true, tmdbArt: true, "on_demand_addon_posters": true, "updateBanners": true, "modern_flags": true, pin: "" }
 end function
 
 function Iptv_Prefs() as object

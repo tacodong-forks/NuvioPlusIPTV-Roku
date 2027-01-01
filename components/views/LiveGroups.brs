@@ -21,6 +21,9 @@ sub Groups_Init()
         icon = g.createChild("Poster")
         icon.width = 26
         icon.height = 26
+        flag = g.createChild("Poster")
+        flag.width = 24
+        flag.height = 24
         lb = g.createChild("Label")
         lb.vertAlign = "center"
         lb.maxLines = 1
@@ -29,7 +32,7 @@ sub Groups_Init()
         cnt.vertAlign = "center"
         cnt.horizAlign = "right"
         Iptv_SetFont(cnt, 22, false)
-        m.gpNodes.Push({ g: g, ring: ring, bg: bg, icon: icon, lb: lb, cnt: cnt })
+        m.gpNodes.Push({ g: g, ring: ring, bg: bg, icon: icon, flag: flag, lb: lb, cnt: cnt })
     end for
     Groups_Place("watch")
 end sub
@@ -78,6 +81,8 @@ sub Groups_Place(kind as string)
         n.bg.width = w
         n.bg.height = rh
         n.icon.translation = [20, Int(rh / 2) - 13]
+        n.flag.translation = [62, Int(rh / 2) - 12]
+        n.groupWidth = w - 160
         n.lb.translation = [62, 0]
         n.lb.width = w - 160
         n.lb.height = rh
@@ -371,6 +376,16 @@ sub Groups_Render()
                 node.cnt.text = ""
                 if keep = 1 then groupLabel = L("Buscar")
                 icon = "pkg:/images/ic_search.png"
+            end if
+            flag = ""
+            if grp.id = "g" and Bool_Of(m.prefs.modern_flags, true) then flag = Groups_Flag(grp.label)
+            node.flag.visible = flag <> ""
+            node.lb.translation = [62, 0]
+            node.lb.width = node.groupWidth
+            if flag <> ""
+                node.flag.uri = "pkg:/images/flags/" + flag + ".png"
+                node.lb.translation = [93, 0]
+                node.lb.width = node.groupWidth - 31
             end if
             Cjk_Text(node.lb, groupLabel)
             if grp.id = "fav" or Bool_Of(grp.star, false) then icon = "pkg:/images/ic_star.png"
