@@ -1952,5 +1952,14 @@
  "Conecta Plex, Jellyfin o Emby.": "Plex, Jellyfin veya Emby hizmetini bağla.",
  "Videos de YouTube en Nuvio.": "Nuvio’da YouTube videoları.",
  "Canciones, álbumes y listas.": "Şarkılar, albümler ve oynatma listeleri.",
- "Configurado": "Kuruldu"
+ "Configurado": "Kuruldu",
+ "Aplicar": "Uygula",
+ "Copiar ajustes seleccionados": "Seçili ayarları kopyala",
+ "Elegir ajustes": "Ayarları seç",
+ "Empezar de cero": "Sıfırdan başla",
+ "No se pudo cargar el resumen de sincronización.": "Eşitleme özeti yüklenemedi.",
+ "Plugins": "Eklentiler",
+ "Vistos": "İzlenenler",
+ "Se creó el perfil, pero no se copiaron los ajustes.": "Profil oluşturuldu ancak ayarlar kopyalanmadı.",
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Yalnızca uyumlu oynatma ve yerleşim ayarları kopyalanır. Anahtarlar ve IPTV listeleri kopyalanmaz."
 }

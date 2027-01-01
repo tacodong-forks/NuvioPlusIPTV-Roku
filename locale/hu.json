@@ -1952,5 +1952,14 @@
  "Conecta Plex, Jellyfin o Emby.": "Csatlakoztassa a Plex, Jellyfin vagy Emby szolgáltatást.",
  "Videos de YouTube en Nuvio.": "YouTube-videók a Nuvióban.",
  "Canciones, álbumes y listas.": "Dalok, albumok és lejátszási listák.",
- "Configurado": "Beállítva"
+ "Configurado": "Beállítva",
+ "Aplicar": "Alkalmazás",
+ "Copiar ajustes seleccionados": "Kijelölt beállítások másolása",
+ "Elegir ajustes": "Beállítások kiválasztása",
+ "Empezar de cero": "Kezdés az alapoktól",
+ "No se pudo cargar el resumen de sincronización.": "Nem sikerült betölteni a szinkronizálás összesítését.",
+ "Plugins": "Bővítmények",
+ "Vistos": "Megnézett",
+ "Se creó el perfil, pero no se copiaron los ajustes.": "A profil létrejött, de a beállítások nem lettek átmásolva.",
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Csak a kompatibilis lejátszási és elrendezési beállítások másolódnak. A kulcsok és IPTV-listák nem másolódnak."
 }

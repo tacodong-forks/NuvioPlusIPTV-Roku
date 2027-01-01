@@ -1952,5 +1952,14 @@
  "Conecta Plex, Jellyfin o Emby.": "Conectează Plex, Jellyfin sau Emby.",
  "Videos de YouTube en Nuvio.": "Videoclipuri YouTube în Nuvio.",
  "Canciones, álbumes y listas.": "Melodii, albume și liste de redare.",
- "Configurado": "Configurat"
+ "Configurado": "Configurat",
+ "Aplicar": "Aplică",
+ "Copiar ajustes seleccionados": "Copiază setările selectate",
+ "Elegir ajustes": "Alege setările",
+ "Empezar de cero": "Începe de la zero",
+ "No se pudo cargar el resumen de sincronización.": "Rezumatul sincronizării nu a putut fi încărcat.",
+ "Plugins": "Module de extensie",
+ "Vistos": "Vizionate",
+ "Se creó el perfil, pero no se copiaron los ajustes.": "Profilul a fost creat, dar setările nu au fost copiate.",
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Se copiază doar setările compatibile de redare și aspect. Cheile și listele IPTV nu se copiază."
 }

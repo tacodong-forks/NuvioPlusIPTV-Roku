@@ -702,7 +702,7 @@ sub onSettingsEvent()
     else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone"
         openMenu("phone", {})
     else if row = "nuvioUser"
-        Prof_AccountOverview()
+        Prof_AccountRun()
     else if row = "nuvioSync"
         ' Every profile is read, which can take a minute: not in front of the screen.
         m.syncToast = true
@@ -1221,7 +1221,6 @@ sub Sync_Handle(task as object)
         end if
         return
     end if
-    m.profOverview = r.overview
     if toast then Toast_Show(L("Sincronizado con Nuvio"))
     Prof_ShowNotice(r)
     if Prof_AfterRestore(r) then return

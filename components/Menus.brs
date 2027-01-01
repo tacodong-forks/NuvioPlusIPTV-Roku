@@ -512,6 +512,10 @@ sub handleKeyboard(kind as string, text as string, data as object)
     end if
     if kind = "pickerProfile"
         if not Prof_CanEdit() then return
+        if St_NuvioLinked() and text.Trim() <> ""
+            Prof_CreateSource(text.Trim())
+            return
+        end if
         if St_AddProfile(text) = invalid
             showMessage(L("No se creó"), Profile_Limit())
         end if
@@ -527,6 +531,10 @@ sub handleKeyboard(kind as string, text as string, data as object)
         startImport(text)
     else if kind = "newProfile"
         if not Prof_CanEdit() then return
+        if St_NuvioLinked() and text.Trim() <> ""
+            Prof_CreateSource(text.Trim())
+            return
+        end if
         if St_AddProfile(text) = invalid
             showMessage(L("No se creó"), L("Escribe un nombre.") + " " + Profile_Limit())
         else

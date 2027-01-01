@@ -1952,5 +1952,14 @@
  "Conecta Plex, Jellyfin o Emby.": "Conecte Plex, Jellyfin ou Emby.",
  "Videos de YouTube en Nuvio.": "Vídeos do YouTube no Nuvio.",
  "Canciones, álbumes y listas.": "Músicas, álbuns e playlists.",
- "Configurado": "Configurado"
+ "Configurado": "Configurado",
+ "Aplicar": "Aplicar",
+ "Copiar ajustes seleccionados": "Copiar definições selecionadas",
+ "Elegir ajustes": "Escolher definições",
+ "Empezar de cero": "Começar do zero",
+ "No se pudo cargar el resumen de sincronización.": "Não foi possível carregar o resumo da sincronização.",
+ "Plugins": "Plugins",
+ "Vistos": "Vistos",
+ "Se creó el perfil, pero no se copiaron los ajustes.": "O perfil foi criado, mas as definições não foram copiadas.",
+ "Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.": "Só são copiadas as definições compatíveis de reprodução e disposição. As chaves e listas IPTV não são copiadas."
 }

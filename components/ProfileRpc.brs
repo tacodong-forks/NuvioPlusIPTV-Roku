@@ -45,10 +45,13 @@ function Prof_Catalog(kind as string) as object
 end function
 
 function Prof_Copy(p as object) as object
-    Nuvio_Ensure()
+    if not Nuvio_Ensure() then return { ok: false }
     src = ToInt(p.source, 0)
     dst = ToInt(p.target, 0)
     if not St_NuvioLinked() or src < 1 or dst < 1 or src = dst then return { ok: false }
+    if Str_Of(p.createdName) <> ""
+        if not Nuvio_PushProfiles() or m.profileNotice = "collision" then return { ok: false, profileNotice: m.profileNotice }
+    end if
     locks = Nuvio_Rpc("sync_pull_profile_locks", {})
     if type(locks) <> "roArray" then return { ok: false }
     for each lock in locks
@@ -61,11 +64,13 @@ function Prof_Copy(p as object) as object
     found = {}
     for each row in rows
         if type(row) <> "roAssociativeArray" then return { ok: false }
-        found[ToInt(row.profile_index, 0).ToStr()] = true
+        found[ToInt(row.profile_index, 0).ToStr()] = row
     end for
     if not found.DoesExist(src.ToStr()) or not found.DoesExist(dst.ToStr()) then return { ok: false }
-    resp = Nuvio_Rpc("sync_copy_profile_setup", { p_source_profile_id: src, p_target_profile_id: dst, p_copy_tv: true, p_copy_mobile: false, p_copy_desktop: false, p_copy_provider_credentials: false, p_replace_provider_credentials: false, p_origin_client_id: St_ClientId() })
-    return { ok: Prof_CopyApplied(resp, src, dst) }
+    if Str_Of(p.createdName) <> "" and found[dst.ToStr()].name <> p.createdName then return { ok: false }
+    groups = p.groups
+    if type(groups) <> "roArray" then groups = ["playback", "layout"]
+    return Prof_CopySelected(src, dst, groups)
 end function
 
 function Prof_BackgroundAsset(id as string, path as string) as object
@@ -89,4 +94,30 @@ function Prof_BackgroundAsset(id as string, path as string) as object
     t.AsyncCancel()
     DeleteFile(file)
     return { ok: false }
+end function
+
+function Prof_AccountOverviewRpc() as object
+    items = Prof_Overview(Nuvio_Rpc("get_sync_overview", {}))
+    return { ok: items <> invalid, items: items }
+end function
+
+function Prof_CopyBlob(index as integer, allowEmpty as boolean) as dynamic
+    rows = Nuvio_Rpc("sync_pull_profile_settings_blob", { p_profile_id: index, p_platform: "tv" })
+    if allowEmpty and type(rows) = "roArray" and rows.Count() = 0 then return { version: 1, features: {} }
+    row = rows
+    if type(rows) = "roArray" and rows.Count() = 1 then row = rows[0]
+    if type(row) <> "roAssociativeArray" then return invalid
+    blob = row.settings_json
+    if IsStr(blob) then blob = ParseJson(blob)
+    if type(blob) <> "roAssociativeArray" or type(blob.features) <> "roAssociativeArray" then return invalid
+    return blob
+end function
+
+function Prof_CopySelected(source as integer, target as integer, groups as object) as object
+    src = Prof_CopyBlob(source, false)
+    dst = Prof_CopyBlob(target, true)
+    if src = invalid or dst = invalid then return { ok: false }
+    if not Prof_SelectFeatures(src.features, dst.features, groups) then return { ok: true }
+    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profile_settings_blob", { p_profile_id: target, p_settings_json: dst, p_platform: "tv", p_origin_client_id: St_ClientId() })
+    return { ok: r.code >= 200 and r.code < 300 }
 end function
