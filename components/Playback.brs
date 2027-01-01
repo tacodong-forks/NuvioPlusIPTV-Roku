@@ -1297,7 +1297,11 @@ sub showPlayer(index as integer)
     m.player.partyEnabled = true
     m.player.extraSubs = currentExternalSubs()
     m.player.loadDetails = Bool_Of(St_Pref("loadDetails"), true)
+    m.player.speedRate = "1"
+    m.player.speedAvailable = false
     m.player.info = {
+        replay: Left(Str_Of(m.ctx.metaId), 8) = "catchup:"
+        loadOverlay: Bool_Of(St_Pref("loadOverlay"), true)
         title: title
         logo: Logo_Local(m.ctx.logo)
         metaLine: metaLine
@@ -1332,7 +1336,7 @@ sub showPlayer(index as integer)
         badgeTop: Str_Of(St_Pref("badgePlace")) = "top"
         addonLogo: Bool_Of(St_Pref("addonLogo"), true)
         badges: Player_Badges()
-        subStyle: { size: Str_Of(St_Pref("subSize")), color: Str_Of(St_Pref("subColor")), bg: Str_Of(St_Pref("subBg")), bold: Bool_Of(St_Pref("subBold"), false), edge: Str_Of(St_Pref("subEdge")), offset: ToInt(St_Pref("subOffset"), 0) }
+        subStyle: Opt_StyleLocal(St_Prefs())
     }
     Extras_Start()
     m.player.sources = sourceLabels()
@@ -1480,6 +1484,12 @@ sub launchAttempt()
     video.control = "stop"
     video.EnableCookies()
     video.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    m.player.speedAvailable = Opt_SpeedAllowed(video.hasField("playbackSpeed"), Str_Of(attempt.fmt), m.player.pipe, Bool_Of(m.player.info.replay, false))
+    if video.hasField("playbackSpeed")
+        rate = 1.0
+        if m.player.speedAvailable then rate = Val(m.player.speedRate)
+        video.playbackSpeed = rate
+    end if
     video.content = content
     video.control = "play"
     m.ctx.launchedAt = CreateObject("roTimespan")
@@ -1488,8 +1498,7 @@ sub launchAttempt()
         m.stallTimer.repeat = false
         m.stallTimer.observeField("fire", "onStallTimer")
     end if
-    m.stallTimer.duration = 20
-    if Bool_Of(St_Pref("sourceFailover"), false) then m.stallTimer.duration = 14
+    m.stallTimer.duration = Opt_StartupTimeout(St_Pref("sourceStartupTimeout"), Bool_Of(St_Pref("sourceFailover"), false))
     m.stallTimer.control = "stop"
     m.stallTimer.control = "start"
     m.ctx.stallChecks = 0
@@ -1696,6 +1705,13 @@ sub Player_Event()
         m.ctx.resumeMode = ""
         refreshResume()
         launchAttempt()
+    else if kind = "playOption"
+        value = Str_Of(ev.value)
+        if value <> "replay" and value <> "reload" then m.player.speedRate = value
+        m.ctx.startAt = ToInt(ev.position, 0)
+        m.ctx.resumeMode = ""
+        refreshResume()
+        launchAttempt()
     else if kind = "subsReload"
         reloadWithSubtitle(Str_Of(ev.url), ToInt(ev.position, 0))
     else if kind = "subError"
@@ -1707,9 +1723,11 @@ sub Player_Event()
     else if kind = "trackPick"
         St_SaveTrackMemo(Str_Of(m.ctx.metaId), Str_Of(ev.what), ev.memo)
     else if kind = "subStyle"
-        allowed = { subSize: true, subColor: true, subBg: true, subBold: true, subEdge: true, subOffset: true }
+        allowed = Opt_StyleKeys()
         prefKey = Str_Of(ev.key)
-        if allowed.DoesExist(prefKey) then St_SetPref(prefKey, ev.value)
+        if allowed.DoesExist(prefKey) then Set_SaveCaptionStyle(prefKey, ev.value)
+    else if kind = "subStyleReset"
+        Set_ResetCaptionStyle()
     else if kind = "finished" and not playbackEnded(ToInt(ev.position, 0), ToInt(ev.duration, 0))
         position = ToInt(ev.position, 0)
         if position < 10 and Bool_Of(m.ctx.reusedPlay, false)
@@ -2230,7 +2248,8 @@ sub onStallTimer()
     if video.position >= 1 then return
     state = video.state
     if state = "error" or state = "finished" then return
-    if state = "buffering"
+    if state = "playing" or state = "paused" then return
+    if state = "buffering" and not Opt_HasStartupTimeout(St_Pref("sourceStartupTimeout"), Bool_Of(St_Pref("sourceFailover"), false))
         pct = -1
         info = video.bufferingStatus
         if type(info) = "roAssociativeArray" and info.percentage <> invalid then pct = ToInt(info.percentage, -1)

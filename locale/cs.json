@@ -1939,5 +1939,16 @@
  "Completados": "Dokončené",
  "Abandonados": "Opuštěné",
  "Umbral de visto": "Hranice zhlédnutí",
- "En espera (Simkl)": "Pozastaveno"
+ "En espera (Simkl)": "Pozastaveno",
+ "Velocidad de reproducción": "Rychlost přehrávání",
+ "Opciones de video": "Možnosti videa",
+ "Reproducir de nuevo": "Přehrát video znovu",
+ "Recargar video": "Znovu načíst video",
+ "Información de la transmisión": "Informace o streamu",
+ "Recargar transmisión": "Znovu načíst stream",
+ "Opacidad del texto": "Neprůhlednost textu",
+ "Opacidad del fondo": "Neprůhlednost pozadí",
+ "Contorno": "Obrys",
+ "Restablecer el estilo de subtítulos": "Obnovit styl titulků",
+ "Tiempo para iniciar una fuente": "Časový limit pro spuštění zdroje"
 }

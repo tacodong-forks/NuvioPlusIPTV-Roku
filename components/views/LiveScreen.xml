@@ -22,6 +22,7 @@
     <script type="text/brightscript" uri="pkg:/components/views/OrderMove.brs" />
     <script type="text/brightscript" uri="pkg:/components/Stalker.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/LivePlayerOptions.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceLive.brs" />
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />

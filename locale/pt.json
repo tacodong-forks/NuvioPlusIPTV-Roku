@@ -1939,5 +1939,16 @@
  "Completados": "Concluídos",
  "Abandonados": "Abandonados",
  "Umbral de visto": "Limite de assistido",
- "En espera (Simkl)": "Em espera"
+ "En espera (Simkl)": "Em espera",
+ "Velocidad de reproducción": "Velocidade de reprodução",
+ "Opciones de video": "Opções de vídeo",
+ "Reproducir de nuevo": "Reproduzir o vídeo novamente",
+ "Recargar video": "Recarregar o vídeo",
+ "Información de la transmisión": "Informações da transmissão",
+ "Recargar transmisión": "Recarregar a transmissão",
+ "Opacidad del texto": "Opacidade do texto",
+ "Opacidad del fondo": "Opacidade do fundo",
+ "Contorno": "Contorno",
+ "Restablecer el estilo de subtítulos": "Restaurar o estilo das legendas",
+ "Tiempo para iniciar una fuente": "Tempo limite para iniciar a fonte"
 }

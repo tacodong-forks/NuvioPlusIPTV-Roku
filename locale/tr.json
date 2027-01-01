@@ -1939,5 +1939,16 @@
  "Completados": "Tamamlanan",
  "Abandonados": "Bırakılan",
  "Umbral de visto": "İzlendi eşiği",
- "En espera (Simkl)": "Beklemede"
+ "En espera (Simkl)": "Beklemede",
+ "Velocidad de reproducción": "Oynatma hızı",
+ "Opciones de video": "Video seçenekleri",
+ "Reproducir de nuevo": "Videoyu yeniden oynat",
+ "Recargar video": "Videoyu yeniden yükle",
+ "Información de la transmisión": "Yayın bilgileri",
+ "Recargar transmisión": "Yayını yeniden yükle",
+ "Opacidad del texto": "Metin opaklığı",
+ "Opacidad del fondo": "Arka plan opaklığı",
+ "Contorno": "Dış çizgi",
+ "Restablecer el estilo de subtítulos": "Altyazı stilini sıfırla",
+ "Tiempo para iniciar una fuente": "Kaynağın başlama süresi sınırı"
 }

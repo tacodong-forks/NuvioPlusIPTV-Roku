@@ -1939,5 +1939,16 @@
  "Completados": "Finalizate",
  "Abandonados": "Abandonate",
  "Umbral de visto": "Prag de vizionare",
- "En espera (Simkl)": "În așteptare"
+ "En espera (Simkl)": "În așteptare",
+ "Velocidad de reproducción": "Viteză de redare",
+ "Opciones de video": "Opțiuni video",
+ "Reproducir de nuevo": "Redă din nou videoclipul",
+ "Recargar video": "Reîncarcă videoclipul",
+ "Información de la transmisión": "Informații despre flux",
+ "Recargar transmisión": "Reîncarcă fluxul",
+ "Opacidad del texto": "Opacitatea textului",
+ "Opacidad del fondo": "Opacitatea fundalului",
+ "Contorno": "Contur",
+ "Restablecer el estilo de subtítulos": "Resetează stilul subtitrărilor",
+ "Tiempo para iniciar una fuente": "Timp limită pentru pornirea sursei"
 }

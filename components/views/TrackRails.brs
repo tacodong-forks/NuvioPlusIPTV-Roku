@@ -212,6 +212,10 @@ end sub
 sub Style_Make(x as integer, y as integer)
     m.styleGroup = m.group.createChild("Group")
     t = m.styleGroup.createChild("Label")
+    clip = m.styleGroup.createChild("Group")
+    clip.translation = [x - 12, y - 8]
+    clip.clippingRect = [-1, 0, 590, 872]
+    m.styleRows = clip.createChild("Group")
     Iptv_SetFont(t, 26, true)
     t.text = L("Estilo de subtítulos")
     t.color = "0xB3B3B3FF"
@@ -221,18 +225,20 @@ sub Style_Make(x as integer, y as integer)
         { id: "subSize", field: "size", kind: "step", name: L("Tamaño"), values: ["small", "normal", "large", "xlarge"], names: [L("Pequeño"), "Normal", L("Grande"), L("Muy grande")], base: "normal" }
         { id: "subBold", field: "bold", kind: "toggle", name: L("Negritas") }
         { id: "subColor", field: "color", kind: "color", name: L("Color del texto"), values: ["white", "yellow", "cyan", "green", "gray"], inks: ["0xFFFFFFFF", "0xFFE14DFF", "0x6FE3FFFF", "0x7CFF8AFF", "0xCFCFCFFF"], base: "white" }
+        { id: "subTextOpacity", field: "textOpacity", kind: "step", name: L("Opacidad del texto"), values: Opt_PercentValues(10), names: Opt_PercentNames(10), base: 100 }
         { id: "subBg", field: "bg", kind: "step", name: L("Fondo"), values: ["none", "soft", "solid"], names: [L("Sin fondo"), L("Semitransparente"), L("Negro")], base: "none" }
-        { id: "subEdge", field: "edge", kind: "toggle", name: L("Sombra"), base: "shadow" }
+        { id: "subBgOpacity", field: "bgOpacity", kind: "step", name: L("Opacidad del fondo"), values: Opt_PercentValues(10), names: Opt_PercentNames(10), base: 0 }
+        { id: "subEdge", field: "edge", kind: "step", name: L("Borde"), values: ["none", "shadow", "outline"], names: [L("Ninguno"), L("Sombra"), L("Contorno")], base: "shadow" }
         { id: "subOffset", field: "offset", kind: "step", name: L("Altura"), values: [0, 1, 2, 3, 4, 5, 6, 8, 10], names: ["0", "1", "2", "3", "4", "5", "6", "8", "10"], base: 0 }
         { id: "reset", kind: "button", name: L("Restablecer") }
     ]
     if m.secIdx = invalid then m.secIdx = 0
     m.colIdx = 0
-    top = y
+    top = 8
     for each s in m.secs
         s.cells = []
-        s.g = m.styleGroup.createChild("Group")
-        s.g.translation = [x, top]
+        s.g = m.styleRows.createChild("Group")
+        s.g.translation = [12, top]
         if s.kind = "button" or s.kind = "toggle"
             c = Cell_Make(s.g, 0, 0, 560, 62, "pkg:/images/card.9.png")
             c.text.horizAlign = "left"
@@ -274,6 +280,7 @@ sub Style_Make(x as integer, y as integer)
             end if
             top = top + 94 + 14
         end if
+        s.bottom = top
     end for
 end sub
 
@@ -292,6 +299,8 @@ end function
 
 function Style_At(s as object) as integer
     v = m.style[s.field]
+    if s.id = "subBgOpacity" then v = Int((Opt_BackOpacity(m.style) + 5) / 10) * 10
+    if s.id = "subTextOpacity" then v = Int((Opt_Opacity(v, 100) + 5) / 10) * 10
     if v = invalid or Str_Of(v) = "" and type(s.base) = "roString" then v = s.base
     for i = 0 to s.values.Count() - 1
         if Same_Value(s.values[i], v) then return i
@@ -308,11 +317,14 @@ function Same_Value(a as dynamic, b as dynamic) as boolean
 end function
 
 function Style_On(s as object) as boolean
-    if s.id = "subBold" then return Bool_Of(m.style.bold, false)
-    return Str_Of(m.style.edge) <> "none"
+    return Bool_Of(m.style.bold, false)
 end function
 
 sub Style_Paint()
+    row = m.secs[m.secIdx]
+    offset = row.bottom - 856
+    if offset < 0 then offset = 0
+    m.styleRows.translation = [0, -offset]
     for i = 0 to m.secs.Count() - 1
         s = m.secs[i]
         here = m.zone = "style" and i = m.secIdx
@@ -366,6 +378,7 @@ end sub
 
 sub Style_Set(s as object, value as dynamic)
     m.style[s.field] = value
+    if s.id = "subBg" then m.style.bgOpacity = -1
     m.top.event = { type: "style", key: s.id, value: value }
 end sub
 
@@ -374,17 +387,9 @@ sub Style_Press()
     if s.id = "timing"
         m.top.event = { type: "timing" }
     else if s.id = "reset"
-        for each x in m.secs
-            if x.field <> invalid
-                v = x.base
-                if x.id = "subBold" then v = false
-                Style_Set(x, v)
-            end if
-        end for
+        m.top.event = { type: "styleReset", lang: m.langs[m.langIdx].key }
     else if s.id = "subBold"
         Style_Set(s, not Style_On(s))
-    else if s.id = "subEdge"
-        if Style_On(s) then Style_Set(s, "none") else Style_Set(s, "shadow")
     else if s.kind = "color"
         Style_Set(s, s.values[m.colIdx])
     else

@@ -48,7 +48,7 @@ function Set_SubLangs() as object
 end function
 
 function Set_Toggles() as object
-    return { forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, clock24: true, fullDate: true, seasonPosters: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
+    return { loadOverlay: true, forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, clock24: true, fullDate: true, seasonPosters: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
 end function
 
 function Set_Minutes(v as integer) as string
@@ -415,6 +415,7 @@ function Settings_Model() as object
     playback.rows.Push(Set_Toggle("stereoOnly", L("Solo audio estéreo (2.0)"), L("Para Roku o TV sin sonido envolvente: salta las fuentes marcadas como 5.1, 7.1, Atmos, Dolby o DTS, salvo que también digan 2.0 o estéreo."), Bool_Of(Set_Pref(prefs, defaults, "stereoOnly"), false)))
     playback.rows.Push(Set_Toggle("parentalGuide", L("Avisos de contenido"), L("Al empezar muestra si tiene violencia, desnudez, lenguaje soez, drogas o terror."), Bool_Of(Set_Pref(prefs, defaults, "parentalGuide"), true)))
     playback.rows.Push(Set_Header(L("Pantalla de carga")))
+    playback.rows.Push(Set_Toggle("loadOverlay", L("Pantalla de carga"), "", Bool_Of(Set_Pref(prefs, defaults, "loadOverlay"), true)))
     playback.rows.Push(Set_Toggle("loadDetails", L("Mostrar lo que está pasando"), L("Debajo del logo dice si está buscando o eligiendo fuente, revisando el enlace, cargando o probando otra forma de abrirlo. Apágalo para ver solo el fondo y el logo."), Bool_Of(Set_Pref(prefs, defaults, "loadDetails"), true)))
     playback.rows.Push(Set_Header(L("Saltar segmentos")))
     playback.rows.Push(Set_Toggle("skipIntro", L("Botón para saltar"), L("Usa introdb.app y AniSkip para encontrar intros, resúmenes y créditos."), Bool_Of(Set_Pref(prefs, defaults, "skipIntro"), true)))
@@ -455,7 +456,7 @@ function Settings_Model() as object
     sizeNames = { small: L("Pequeño"), normal: L("Normal"), large: L("Grande"), xlarge: L("Muy grande") }
     colorNames = { white: L("Blanco"), yellow: L("Amarillo"), cyan: L("Cian"), green: L("Verde"), gray: L("Gris") }
     bgNames = { none: L("Sin fondo"), soft: L("Semitransparente"), solid: L("Negro") }
-    edgeNames = { shadow: L("Sombra"), none: L("Ninguno") }
+    edgeNames = { shadow: L("Sombra"), none: L("Ninguno"), outline: L("Contorno") }
     playback.rows.Push(Set_Row("subSize", L("Tamaño"), "", Str_Of(sizeNames[Str_Of(Set_Pref(prefs, defaults, "subSize"))])))
     playback.rows.Push(Set_Row("subColor", L("Color del texto"), "", Str_Of(colorNames[Str_Of(Set_Pref(prefs, defaults, "subColor"))])))
     playback.rows.Push(Set_Row("subBg", L("Fondo"), "", Str_Of(bgNames[Str_Of(Set_Pref(prefs, defaults, "subBg"))])))
@@ -463,6 +464,7 @@ function Settings_Model() as object
     playback.rows.Push(Set_Toggle("subBold", L("Negritas"), "", Bool_Of(Set_Pref(prefs, defaults, "subBold"), false)))
     playback.rows.Push(Set_Row("subOffset", L("Altura"), L("Sube los subtítulos desde la parte de abajo."), ToInt(Set_Pref(prefs, defaults, "subOffset"), 0).ToStr()))
 
+    Set_PlaybackExtraRows(playback, prefs)
     sources = playback
     sources.rows.Push(Set_Header(L("Reproducción automática")))
     modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex") }
@@ -490,6 +492,7 @@ function Settings_Model() as object
     sources.rows.Push(Set_Header(L("Si una fuente falla")))
     failover = Bool_Of(Set_Pref(prefs, defaults, "sourceFailover"), false)
     sources.rows.Push(Set_Toggle("sourceFailover", L("Probar otra fuente"), L("Si la fuente no abre, el canal elige otra compatible de los resultados, sin repetir las que ya fallaron, mientras sigue la pantalla de carga."), failover))
+    if failover then sources.rows.Push(Set_Row("sourceStartupTimeout", L("Tiempo para iniciar una fuente"), "", Set_Seconds(Opt_StartupTimeout(prefs.sourceStartupTimeout, true))))
     if failover then sources.rows.Push(Set_Row("failoverCount", L("Fuentes que puede probar"), L("Después de esas, te muestra la lista para que elijas tú."), ToInt(Set_Pref(prefs, defaults, "failoverCount"), 2).ToStr()))
     fusion = { id: "fusion", label: L("Estilo Fusion"), subtitle: L("Badges de calidad, HDR, códec, audio y tamaño en las fuentes"), rows: [] }
     sources = fusion
@@ -878,10 +881,22 @@ sub onSettingsEvent()
         St_SetPref("subColor", Set_Cycle(["white", "yellow", "cyan", "green", "gray"], Str_Of(St_Pref("subColor"))))
         refreshSettings()
     else if row = "subBg"
-        St_SetPref("subBg", Set_Cycle(["none", "soft", "solid"], Str_Of(St_Pref("subBg"))))
+        Set_SaveCaptionStyle("subBg", Set_Cycle(["none", "soft", "solid"], Str_Of(St_Pref("subBg"))))
         refreshSettings()
     else if row = "subEdge"
-        St_SetPref("subEdge", Set_Cycle(["shadow", "none"], Str_Of(St_Pref("subEdge"))))
+        St_SetPref("subEdge", Set_Cycle(["shadow", "outline", "none"], Str_Of(St_Pref("subEdge"))))
+        refreshSettings()
+    else if row = "subStyleReset"
+        Sheet_Open({ title: L("Restablecer el estilo de subtítulos"), items: [{ id: "cancel", label: L("Cancelar") }, { id: "reset", label: L("Restablecer") }], side: true, focus: 0 }, "subStyleReset", invalid)
+    else if row = "subTextOpacity" or row = "subBgOpacity"
+        style = Opt_StyleLocal(St_Prefs())
+        current = Opt_BackOpacity(style)
+        if row = "subTextOpacity" then current = Opt_Opacity(style.textOpacity, 100)
+        current = Int((current + 2) / 5) * 5
+        Set_SaveCaptionStyle(row, Set_Cycle(Opt_PercentValues(5), current))
+        refreshSettings()
+    else if row = "sourceStartupTimeout"
+        St_SetPref(row, Set_Cycle([5, 10, 15, 20, 25, 30, 35, 40, 45], ToInt(St_Pref(row), 0)))
         refreshSettings()
     else if row = "subOffset"
         St_SetPref("subOffset", Set_Cycle([0, 1, 2, 3, 4, 5, 6, 8, 10], ToInt(St_Pref("subOffset"), 0)))

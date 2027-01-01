@@ -1939,5 +1939,16 @@
  "Completados": "Completed",
  "Abandonados": "Dropped",
  "Umbral de visto": "Watched threshold",
- "En espera (Simkl)": "On Hold"
+ "En espera (Simkl)": "On Hold",
+ "Velocidad de reproducción": "Playback speed",
+ "Opciones de video": "Video options",
+ "Reproducir de nuevo": "Replay video",
+ "Recargar video": "Reload video",
+ "Información de la transmisión": "Stream information",
+ "Recargar transmisión": "Reload stream",
+ "Opacidad del texto": "Text opacity",
+ "Opacidad del fondo": "Background opacity",
+ "Contorno": "Outline",
+ "Restablecer el estilo de subtítulos": "Reset subtitle style",
+ "Tiempo para iniciar una fuente": "Source startup timeout"
 }

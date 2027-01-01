@@ -1939,5 +1939,16 @@
  "Completados": "Voltooid",
  "Abandonados": "Gestopt",
  "Umbral de visto": "Bekeken vanaf",
- "En espera (Simkl)": "In de wacht"
+ "En espera (Simkl)": "In de wacht",
+ "Velocidad de reproducción": "Afspeelsnelheid",
+ "Opciones de video": "Video-opties",
+ "Reproducir de nuevo": "Video opnieuw afspelen",
+ "Recargar video": "Video opnieuw laden",
+ "Información de la transmisión": "Streaminformatie",
+ "Recargar transmisión": "Stream opnieuw laden",
+ "Opacidad del texto": "Tekstdekking",
+ "Opacidad del fondo": "Achtergronddekking",
+ "Contorno": "Omtrek",
+ "Restablecer el estilo de subtítulos": "Ondertitelstijl herstellen",
+ "Tiempo para iniciar una fuente": "Time-out voor het starten van de bron"
 }

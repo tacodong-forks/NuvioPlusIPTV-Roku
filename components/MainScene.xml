@@ -27,6 +27,8 @@
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/Discover.brs" />
     <script type="text/brightscript" uri="pkg:/components/Playback.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PlaybackOptions.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PlaybackSettings.brs" />
     <script type="text/brightscript" uri="pkg:/components/Menus.brs" />
     <script type="text/brightscript" uri="pkg:/components/Party.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sheet.brs" />
@@ -44,6 +46,7 @@
     <script type="text/brightscript" uri="pkg:/components/IptvLists.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LivePlayerMenu.brs" />
     <script type="text/brightscript" uri="pkg:/components/Source.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceSync.brs" />
     <script type="text/brightscript" uri="pkg:/components/SourceUi.brs" />

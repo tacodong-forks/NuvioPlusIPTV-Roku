@@ -16,6 +16,8 @@
         <field id="extraSubs" type="array" onChange="onExtraSubs" />
         <field id="altAudio" type="boolean" value="false" />
         <field id="tsSource" type="boolean" value="false" />
+        <field id="speedAvailable" type="boolean" onChange="Opt_OnAvailable" />
+        <field id="speedRate" type="string" value="1" />
         <field id="pipe" type="boolean" value="false" />
         <field id="pipeBase" type="float" value="0" />
         <field id="pipeDur" type="float" value="0" />
@@ -41,6 +43,9 @@
     <script type="text/brightscript" uri="pkg:/components/Tracks.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/PlayerScreen.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/PlayerExtras.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/PlayerOptions.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PlaybackOptions.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/PlayerCaptionOutline.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x000000FF" />
         <Poster id="postBg" visible="false" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" />

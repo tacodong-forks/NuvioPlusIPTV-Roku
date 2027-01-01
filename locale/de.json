@@ -1939,5 +1939,16 @@
  "Completados": "Abgeschlossen",
  "Abandonados": "Abgebrochen",
  "Umbral de visto": "Gesehen ab",
- "En espera (Simkl)": "Pausiert"
+ "En espera (Simkl)": "Pausiert",
+ "Velocidad de reproducción": "Wiedergabegeschwindigkeit",
+ "Opciones de video": "Videooptionen",
+ "Reproducir de nuevo": "Video erneut abspielen",
+ "Recargar video": "Video neu laden",
+ "Información de la transmisión": "Streaminformationen",
+ "Recargar transmisión": "Stream neu laden",
+ "Opacidad del texto": "Textdeckkraft",
+ "Opacidad del fondo": "Hintergrunddeckkraft",
+ "Contorno": "Kontur",
+ "Restablecer el estilo de subtítulos": "Untertitelstil zurücksetzen",
+ "Tiempo para iniciar una fuente": "Zeitlimit für den Quellenstart"
 }

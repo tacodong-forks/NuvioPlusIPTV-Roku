@@ -473,14 +473,8 @@ sub Bar_Do(id as string)
     else if id = "channels"
         Overlay_Show()
     else if id = "backups" and c <> invalid
-        items = []
-        alts = Live_Alts(c)
-        for i = 0 to alts.Count() - 1
-            label = Str_Shown(Str_Of(alts[i].n), true)
-            if label = "" then label = L("Opción {i} de {n}").Replace("{i}", (i + 1).ToStr()).Replace("{n}", alts.Count().ToStr())
-            items.Push({ id: i.ToStr(), label: label, checked: i = ToInt(m.altIdx, 0) })
-        end for
-        m.top.event = { action: "backups", items: items, focus: ToInt(m.altIdx, 0) }
+        items = Live_FeedRows(c)
+        if items.Count() > 0 then m.top.event = { action: "backups", items: items, focus: ToInt(m.altIdx, 0), key: c.k }
     else if id = "fav" and c <> invalid
         m.top.command = { action: "fav", key: c.k }
         Watch_ShowBar()

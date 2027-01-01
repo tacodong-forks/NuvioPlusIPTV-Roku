@@ -92,7 +92,7 @@ sub onLiveEvent()
         go = Str_Of(ev.go)
         if go = "" or not Live_Sheet("liveOpts", go, ev) then Live_OptionsSheet(ev)
     else if action = "backups"
-        Sheet_Open({ title: L("Respaldos"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", {})
+        Sheet_Open({ title: L("Respaldos"), items: ev.items, focus: ToInt(ev.focus, 0) }, "liveAlt", ev)
     else if action = "tools"
         Sheet_Open({ title: L("Herramientas"), subtitle: L("TV en vivo"), items: [{ id: "search", label: L("Buscar canales y programas") }, { id: "playlists", label: L("Cambiar de lista") }, { id: "settings", label: L("Ajustes de TV en vivo") }, { id: "refresh", label: L("Actualizar canales y guía") }] }, "liveTools", {})
     else if action = "playlists"
@@ -225,6 +225,7 @@ sub Live_OptionsSheet(ev as object)
     if Bool_Of(ev.watch, false)
         if type(ev.audio) = "roArray" and ev.audio.Count() > 1 then items.Push({ id: "audio", label: L("Audio") })
         items.Push({ id: "subs", label: L("Subtítulos") })
+        Live_PlayerMenuRows(items, ev)
         if Bool_Of(ev.prev, false) then items.Push({ id: "prev", label: L("Canal anterior") })
         items.Push({ id: "screen", label: L("Pantalla") })
         items.Push({ id: "sleep", label: L("Temporizador de apagado") })
@@ -250,6 +251,7 @@ sub Live_FocusBack()
 end sub
 
 function Live_Sheet(handler as string, choice as string, data as dynamic) as boolean
+    if Live_PlayerMenu(handler, choice, data) then return true
     if Catch_Sheet(handler, choice, data) then return true
     if Order_Sheet(choice, data) then return true
     if Sleep_Sheet(handler, choice, data) then return true
@@ -257,7 +259,7 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if Sports_Sheet(handler, choice, data) then return true
     if Stalker_Sheet(handler, choice, data) then return true
     if handler = "liveAlt"
-        if choice <> "" then m.livePage.command = { action: "alt", idx: choice.ToInt() }
+        if choice <> "" and choice <> "__back__" then m.livePage.command = { action: "alt", idx: choice.ToInt(), key: Str_Of(data.key) }
         Live_FocusBack()
         return true
     end if
