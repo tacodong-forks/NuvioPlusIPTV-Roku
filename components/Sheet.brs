@@ -9,6 +9,7 @@ sub Sheet_Open(cfg as object, handler as string, data as dynamic)
 end sub
 
 sub Sheet_Close()
+    if m.sheetHandler = "personalLoading" then Personal_Cancel()
     m.sheet.visible = false
     m.sheet.setFocus(false)
     m.sheetHandler = ""

@@ -9,6 +9,7 @@ sub Personal_Task(req as object, state as object)
     m.personalState = state
     task.personalLists = req
     task.observeField("result", "onPersonalLists")
+    Sheet_Open({ title: L("Administrar listas"), subtitle: L("Cargando..."), items: [{ id: "close", label: L("Cancelar") }], side: true }, "personalLoading", state)
     task.control = "RUN"
 end sub
 
@@ -17,6 +18,7 @@ sub onPersonalLists(event as object)
     m.personalTask = invalid
     result = event.getData()
     if result.pid <> St_ActiveProfile().id then return
+    if not m.sheet.visible or m.sheetHandler <> "personalLoading" then return
     state = m.personalState
     if result.saved = true then Progress_Soon()
     if m.page <> "library" and (not m.detailsOpen and m.page <> state.page) then return
@@ -53,7 +55,11 @@ sub Personal_Show(state as object)
         for each lst in state.lists
             key = lst.id.ToStr()
             checked = state.entry <> invalid and state.memberships[key] = true
-            if state.entry = invalid or state.memberships.DoesExist(key) then items.Push({ id: "l:" + key, label: lst.name, checked: checked })
+            if state.entry <> invalid and not state.memberships.DoesExist(key)
+                items.Push({ id: "unknown", label: lst.name, badge: L("Desconocido") })
+            else
+                items.Push({ id: "l:" + key, label: lst.name, checked: checked })
+            end if
         end for
         if state.entry = invalid then items.Push({ id: "create", label: L("Nueva lista personal") })
         items.Push({ id: "close", label: L("Cerrar") })
@@ -69,6 +75,11 @@ function Personal_Index(rows as object, id as integer) as integer
 end function
 
 function Personal_Choose(handler as string, choice as string, state as dynamic) as boolean
+    if handler = "personalLoading"
+        Personal_Cancel()
+        focusCurrent()
+        return true
+    end if
     if handler <> "personalLists" and handler <> "personalDelete" and handler <> "personalRemove" then return false
     if handler = "personalRemove"
         if choice = "yes" then Personal_Task({ action: "member", id: state.removeId, add: false, entry: state.entry }, state) else Personal_Show(state)
@@ -97,6 +108,8 @@ function Personal_Choose(handler as string, choice as string, state as dynamic) 
                 Personal_Show(state)
             end if
         end if
+    else if choice = "unknown"
+        Personal_Show(state)
     else if choice = "create"
         state.draft = { id: 0, name: "", description: "", privacy: "private" }
         Personal_Show(state)
@@ -142,4 +155,11 @@ end function
 sub Personal_Open(id as string, kind as string)
     entry = { id: id, kind: kind }
     Personal_Task({ action: "read", entry: entry }, { page: m.page, titleId: id, fromDetails: m.detailsOpen, entry: entry })
+end sub
+
+sub Personal_Cancel()
+    if m.personalTask = invalid then return
+    m.personalTask.unobserveField("result")
+    m.personalTask.control = "STOP"
+    m.personalTask = invalid
 end sub

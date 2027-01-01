@@ -9,5 +9,8 @@ sub Main()
     rank = Personal_Request("trakt", { action: "rank", rank: [2, 1] })
     if rank.path <> "/users/me/lists/reorder" or rank.body.rank[1] <> 1 then stop
     if Personal_Request("mdblist", { action: "rank", rank: [1] }) <> invalid then stop
+    if Personal_MdbQuery("", 100) <> "&offset=100" then stop
+    if Personal_MdbQuery("token", 100) <> "&cursor=token" then stop
+    if Personal_Header({ headers: { "x-pagination-page-count": "4" } }, "X-Pagination-Page-Count") <> "4" then stop
     print "ALL PASSED"
 end sub
