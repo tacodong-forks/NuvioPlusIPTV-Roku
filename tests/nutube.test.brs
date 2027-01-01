@@ -1,5 +1,8 @@
 ' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs
 sub Main()
+    short = Nu_FromShort({ overlayMetadata: { primaryText: { content: "A vertical video" } }, onTap: { reelWatchEndpoint: { videoId: "demo" } } })
+    if short = invalid or short.short <> true or short.id <> "demo" then print "FAIL: Shorts metadata": stop
+
     ok = true
     ' The better sound for every picture
     q = Chr(34)
@@ -31,13 +34,13 @@ sub Main()
     soon = Video("soon", owner)
     soon.upcomingEventData = { startTime: "1" }
     channel = { channelId: "UC1", title: { simpleText: "NASA" }, videoCountText: { simpleText: "15M subscribers" }, thumbnail: { thumbnails: [{ url: "//yt3.example/a", width: 176 }] } }
-    page = [Wrap("channelRenderer", channel), Wrap("videoRenderer", a), Wrap("videoRenderer", a), Wrap("videoRenderer", b), Wrap("videoRenderer", c), Wrap("videoRenderer", soon), Wrap("lockupViewModel", Lockup("PLAYLIST", "PL1", "197 videos", [["NASA", "Playlist"], ["Updated today"]])), Wrap("reelShelfRenderer", { items: [Wrap("videoRenderer", Video("short", owner))] }), Wrap("continuationItemRenderer", { trigger: "CONTINUATION_TRIGGER_ON_CLICK", x: { continuationCommand: { token: "no" } } }), Wrap("continuationItemRenderer", { trigger: "CONTINUATION_TRIGGER_ON_ITEM_SHOWN", x: { continuationCommand: { token: "yes" } } })]
+    page = [Wrap("channelRenderer", channel), Wrap("videoRenderer", a), Wrap("videoRenderer", a), Wrap("videoRenderer", b), Wrap("videoRenderer", c), Wrap("videoRenderer", soon), Wrap("lockupViewModel", Lockup("PLAYLIST", "PL1", "197 videos", [["NASA", "Playlist"], ["Updated today"]])), Wrap("reelShelfRenderer", { items: [Wrap("reelItemRenderer", { videoId: "short", headline: { simpleText: "Short video" } })] }), Wrap("continuationItemRenderer", { trigger: "CONTINUATION_TRIGGER_ON_CLICK", x: { continuationCommand: { token: "no" } } }), Wrap("continuationItemRenderer", { trigger: "CONTINUATION_TRIGGER_ON_ITEM_SHOWN", x: { continuationCommand: { token: "yes" } } })]
     r = Nu_Parse({ contents: page, header: Wrap("videoRenderer", Video("header", owner)) })
     names = []
     for each it in r.items
         names.Push(it.kind + "=" + it.id)
     end for
-    ok = Check("search", names.Join(" "), "channel=UC1 video=a video=b video=c playlist=PL1") and ok
+    ok = Check("search", names.Join(" "), "channel=UC1 video=a video=b video=c playlist=PL1 video=short") and ok
     ok = Check("next page", r.more, "yes") and ok
     ok = Check("channel picture", r.items[0].p, "https://yt3.example/a") and ok
     ok = Check("views and age", r.items[1].n, "2M views  ·  1 day ago") and ok

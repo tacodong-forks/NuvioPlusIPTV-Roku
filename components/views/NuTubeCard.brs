@@ -69,6 +69,9 @@ end sub
 sub onFocus()
     on = m.top.itemHasFocus and m.top.rowHasFocus
     if m.top.rowListHasFocus = false then on = false
+    repeats = 0
+    if on then repeats = -1
+    if m.name.repeatCount <> repeats then m.name.repeatCount = repeats
     m.ring.visible = on
     m.cue.visible = on and m.videoCard = true
     if m.global.hasField("accent")

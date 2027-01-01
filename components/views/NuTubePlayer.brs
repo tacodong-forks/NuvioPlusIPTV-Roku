@@ -189,6 +189,7 @@ sub onTask(event as object)
     r = event.getData()
     name = r.kind
     if name = "h264" then name = "play"
+    if name = "do" and r.act = "commentlike" then name = "commentlike"
     task = event.getRoSGNode()
     if m.tasks[name] = invalid or not task.isSameNode(m.tasks[name]) then return
     ' The chat goes on sending its messages.
@@ -230,6 +231,12 @@ sub onTask(event as object)
         if r.error <> "" then NuP_Note(r.error)
         if type(r.lines) = "roArray" then NuC_Add(r.lines)
     else if r.kind = "do"
+        if r.act = "commentlike"
+            if m.panel.visible and m.level = "comments"
+                if r.error = "" then NuK_Comments(m.newest) else NuP_Note(r.error)
+            end if
+            return
+        end if
         ' Whether the account likes the video.
         if r.act <> "mine" or r.error <> ""
             m.mine = invalid
@@ -399,7 +406,7 @@ sub NuP_SkipPart(s as object)
     landing = s.b
     if landing > NuP_Length() - 1 and NuP_Length() > 2 then landing = NuP_Length() - 1
     m.clockStill.Mark()
-    NuP_Note(L("Se omitió: {c}").Replace("{c}", NuP_KindName(s.kind)))
+    if Bool_Of(NuSt_Prefs().sponsorNotice, true) then NuP_Note(L("Se omitió: {c}").Replace("{c}", NuP_KindName(s.kind)))
     m.video.seek = landing
 end sub
 
@@ -579,7 +586,14 @@ end sub
 
 ' Several presses in a row make one jump, and their sum is shown.
 sub NuP_Jump(seconds as integer)
-    if m.info = invalid or m.info.live or m.over or m.tasks.play <> invalid then return
+    if m.info = invalid or m.over or m.tasks.play <> invalid then return
+    if m.info.live
+        if NuP_LiveWindow() and seconds < 0
+            at = Nu_LiveRewind(m.video.pauseBufferStart, m.video.pauseBufferEnd, m.video.pauseBufferPosition, seconds)
+            if at >= 0 then NuP_SeekTo(at)
+        end if
+        return
+    end if
     total = NuP_Length()
     if total <= 0 then return
     if m.target < 0
@@ -672,11 +686,18 @@ sub NuP_Focus()
     NuP_Caption(m.place)
 end sub
 
+function NuP_LiveWindow() as boolean
+    if not m.video.hasField("pauseBufferPosition") then return false
+    return Nu_LiveRewind(m.video.pauseBufferStart, m.video.pauseBufferEnd, m.video.pauseBufferPosition, -10) >= 0
+end function
+
 sub NuP_Press(id as string)
     if id = "play"
         NuP_Toggle()
     else if id = "back"
         NuP_Jump(-10)
+    else if id = "golive"
+        if m.info.live and NuP_LiveWindow() then m.video.seek = 999999
     else if id = "forward"
         NuP_Jump(30)
     else if id = "next"

@@ -39,7 +39,14 @@ end sub
 ' Songs, albums and playlists played, the newest first.
 sub MuSt_Heard(it as object)
     if not Bool_Of(MuSt_Prefs().history, true) then return
-    MuSt_SaveList("Recent", Nu_AddFirst(MuSt_List("Recent"), it, 24))
+    recent = MuSt_List("Recent")
+    copy = {}
+    copy.Append(it)
+    at = Nu_IndexOf(recent, it.id)
+    copy.plays = 1
+    if at >= 0 then copy.plays = ToInt(recent[at].plays, 1) + 1
+    if copy.plays > 99999 then copy.plays = 99999
+    MuSt_SaveList("Recent", Nu_AddFirst(recent, copy, 24))
 end sub
 
 sub MuSt_AddSearch(query as string)

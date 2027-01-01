@@ -1,5 +1,10 @@
 ' uses: components/Util.brs components/I18n.brs components/NuTube.brs components/NuTubeAccount.brs components/NuTubeWatch.brs
 sub Main()
+    if Nu_LiveRewind(100, 180, 175, -10) <> 165 then print "FAIL: rewind within live buffer": stop
+    if Nu_LiveRewind(100, 180, 105, -10) <> 100 then print "FAIL: clamp live rewind": stop
+    if Nu_LiveRewind(0, 0, 0, -10) <> -1 then print "FAIL: no live buffer": stop
+    if Nu_LiveRewind(1800000000, 1800000100, 1800000100, -10) <> -1 then print "FAIL: reject UTC positions": stop
+
     ok = true
     ' Everything YouTube may leave out
     d = Nu_Details(invalid)
@@ -26,6 +31,8 @@ sub Main()
     one = { properties: { content: { content: " Hello " }, publishedTime: "1 day ago" }, author: { displayName: "@a" }, toolbar: { likeCountNotliked: "0", replyCount: "3" } }
     c = Nu_Comment(ParseJson(FormatJson(one).Replace("publishedtime", "publishedTime").Replace("displayname", "displayName").Replace("likecountnotliked", "likeCountNotliked").Replace("replycount", "replyCount")))
     ok = Check("comment", [c.who, c.t, c.n, c.likes, c.count].Join("|"), "@a|Hello|1 day ago||3") and ok
+    c = Nu_Comment(ParseJson("{" + Chr(34) + "properties" + Chr(34) + ":{" + Chr(34) + "content" + Chr(34) + ":{" + Chr(34) + "content" + Chr(34) + ":" + Chr(34) + "test" + Chr(34) + "}}," + Chr(34) + "toolbar" + Chr(34) + ":{" + Chr(34) + "likeState" + Chr(34) + ":" + Chr(34) + "TOOLBAR_LIKE_STATE_LIKED" + Chr(34) + "," + Chr(34) + "unlikeAction" + Chr(34) + ":" + Chr(34) + "fixture-action" + Chr(34) + "}}"))
+    ok = Check("authenticated comment reaction", c.liked and c.unlikeAction = "fixture-action", true) and ok
     ok = Check("empty comment", Nu_Comment({}) = invalid, true) and ok
 
     ' The pictures along the video: 23 of them, 5 x 2 on a sheet, one every 10 seconds

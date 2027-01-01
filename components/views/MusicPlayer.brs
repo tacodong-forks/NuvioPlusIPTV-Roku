@@ -4,6 +4,8 @@
 sub init()
     m.audio = m.top.findNode("audio")
     m.slow = m.top.findNode("slow")
+    m.musicSleep = m.top.findNode("musicSleep")
+    m.musicSleep.observeField("fire", "onMusicSleep")
     m.seekTimer = m.top.findNode("seekTimer")
     m.audio.notificationInterval = 1
     m.audio.observeField("state", "onAudio")
@@ -107,7 +109,14 @@ end sub
 
 function MuP_Do(c as object) as dynamic
     if c.act = "toggle" or c.act = "pause" or c.act = "resume" or c.act = "next" or c.act = "previous" or c.act = "jump" or c.act = "stop" then m.resumeTaken = invalid
-    if c.act = "queue"
+    if c.act = "sleep"
+        m.musicSleep.control = "stop"
+        mins = ToInt(c.minutes, 0)
+        if mins > 0
+            m.musicSleep.duration = mins * 60
+            m.musicSleep.control = "start"
+        end if
+    else if c.act = "queue"
         out = []
         for i = m.index + 1 to m.queue.Count() - 1
             if out.Count() < 60 then out.Push(m.queue[i])
@@ -125,21 +134,16 @@ function MuP_Do(c as object) as dynamic
         if c.account <> invalid and (c.account.pid <> m.musicPid or c.account.key = "" or c.account.key <> NuA_KeyOf(m.musicPid)) then return false
         m.account = c.account
         m.queue = songs
+        m.heardIndex = -1
         m.failures = 0
         m.rest = Str_Of(c.more)
         m.goOn = false
         MuP_StopMore()
-        if m.account = invalid
-            if Nu_Obj(c.from)
-                MuSt_Heard(c.from)
-            else if songs[index].own <> true
-                MuSt_Heard(songs[index])
-            end if
-        end if
+        if m.account = invalid and Nu_Obj(c.from) then MuSt_Heard(c.from)
         MuP_Go(index)
         if m.rest <> ""
             MuP_More()
-        else if c.radio = true and Bool_Of(MuSt_Prefs().autoplay, true)
+        else if c.forceRadio = true or (c.radio = true and Bool_Of(MuSt_Prefs().autoplay, true))
             MuP_More()
         end if
         return true
@@ -359,6 +363,11 @@ sub onAudio()
         if not m.wanted
             m.audio.control = "pause"
         else if m.status <> "playing"
+            if m.heardIndex <> m.index and m.account = invalid
+                song = m.queue[m.index]
+                if song.own <> true then MuSt_Heard(song)
+                m.heardIndex = m.index
+            end if
             MuP_Status("playing")
         end if
     else if state = "buffering"
@@ -622,4 +631,8 @@ sub onReturned()
     if m.global.musicReturned <> m.resumeTaken or m.global.musicTaken <> m.resumeTaken then return
     m.resumeTaken = invalid
     MuP_Resume()
+end sub
+
+sub onMusicSleep()
+    MuP_Do({ act: "pause" })
 end sub

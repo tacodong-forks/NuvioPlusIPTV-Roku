@@ -9,6 +9,8 @@ sub MuT_Run()
     try
         if p.kind = "home"
             out = MuT_Home()
+        else if p.kind = "discover" or p.kind = "curate"
+            out = MuT_Curate(p)
         else if p.kind = "explore"
             out = MuT_Explore()
         else if p.kind = "mood"
@@ -119,6 +121,50 @@ function MuT_Home() as object
     end for
     if shelves.Count() > 0 then problem = ""
     return { shelves: shelves, error: problem }
+end function
+
+function MuT_Curate(p as object) as object
+    recent = Mu_SongsOf(p.recent)
+    out = { shelves: [], error: "" }
+    if recent.Count() = 0 then return out
+    seeds = []
+    for each it in recent
+        if Nu_IndexOf(seeds, it.id) < 0 then seeds.Push(it)
+        if seeds.Count() >= 2 then exit for
+    end for
+    radio = []
+    artists = []
+    for each seed in seeds
+        r = MuT_Ask("next", Nu_Field("videoId", seed.id) + "," + Nu_Field("playlistId", "RDAMVM" + seed.id))
+        songs = Mu_Radio(r.json)
+        radio.Append(songs)
+        if p.kind = "curate" and songs.Count() > 0
+            mix = {}
+            mix.Append(seed)
+            mix.mix = true
+            mix.kind = "mix"
+            out.shelves.Push({ t: L("Tus mezclas diarias"), items: [mix] })
+        end if
+    end for
+    if p.kind = "curate"
+        picks = Mu_Curate(recent, radio, false)
+        if picks.Count() > 0 then out.shelves.Unshift({ t: L("Selección rápida"), items: picks })
+    else
+        fresh = Mu_Curate(recent, radio, true)
+        if fresh.Count() > 0 then out.shelves.Push({ t: L("Descubrimiento semanal"), items: fresh })
+        heardArtists = {}
+        for each it in recent
+            if Str_Of(it.ai) <> "" then heardArtists[it.ai] = true
+        end for
+        for each it in fresh
+            if Str_Of(it.ai) = "" or heardArtists.DoesExist(it.ai) then continue for
+            heardArtists[it.ai] = true
+            artists.Push(Mu_Item("artist", it.ai, it.a))
+            if artists.Count() >= 10 then exit for
+        end for
+        if artists.Count() > 0 then out.shelves.Push({ t: L("También te pueden gustar"), items: artists })
+    end if
+    return out
 end function
 
 function MuT_Explore() as object

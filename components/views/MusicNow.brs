@@ -204,6 +204,11 @@ sub MuN_Tab()
     if not m.tabs.visible and (m.row = "tabs" or m.row = "lyricAction" or m.row = "lyricRead") then m.row = "keys"
 end sub
 
+sub MuN_RatingChanged()
+    if m.tab = "info" then MuN_Info()
+    MuN_Paint()
+end sub
+
 sub MuN_Info()
     m.info.removeChildrenIndex(m.info.getChildCount(), 0)
     it = m.song
@@ -215,6 +220,10 @@ sub MuN_Info()
     kind = L("Canción")
     if it.v = true then kind = L("Video")
     list = [[L("Artista"), Str_Of(it.a)], [L("Álbum"), album], [L("Duración"), length], [L("Tipo"), kind], [L("En la lista"), (m.state.index + 1).ToStr() + " / " + m.state.count.ToStr()], [L("Fuente"), "YouTube Music"]]
+    rating = L("Sin Me gusta")
+    if m.top.rating = "liked" then rating = L("Me gusta")
+    if m.top.rating = "" then rating = "-"
+    list.Push([L("Biblioteca"), rating])
     for i = 0 to list.Count() - 1
         g = m.info.createChild("Group")
         g.translation = [(i mod 2) * 450, Int(i / 2) * 92]
@@ -398,7 +407,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "options" or (key = "right" and m.row = "list")
         it = m.song
         if m.row = "list" and m.next.itemFocused >= 0 and m.next.content.getChild(m.next.itemFocused) <> invalid then it = m.next.content.getChild(m.next.itemFocused).mu
-        if it <> invalid then m.top.event = { action: "options", item: it }
+        action = "optionsNow"
+        if m.row = "list" then action = "options"
+        if it <> invalid then m.top.event = { action: action, item: it }
     else if key = "play"
         MuN_Tell("toggle")
     else if key = "fastforward"

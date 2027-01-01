@@ -24,8 +24,10 @@ end sub
 function NuF_Do(c as object) as dynamic
     if c.act = "open"
         m.music = c.music = true
+        m.localFilter = c.localFilter = true
         m.title.text = L("Buscar en YouTube")
         if m.music then m.title.text = L("Buscar en YouTube Music")
+        if m.localFilter then m.title.text = L("Buscar en esta lista")
         m.zone = "keys"
         m.asked = ""
         ' From a page of results, its words are there to be changed.
@@ -80,6 +82,10 @@ end sub
 
 sub NuF_Recent()
     m.items = []
+    if m.localFilter
+        NuF_Show(L("Buscar en esta lista"), "")
+        return
+    end if
     if m.music then list = MuSt_List("Searches") else list = NuSt_List("Searches")
     for each q in list
         if IsStr(q) then m.items.Push({ id: "q:" + q, t: q })
@@ -95,7 +101,7 @@ sub onText()
     ' Its answer will not be used, so the same words may be asked again.
     if m.task <> invalid then m.asked = ""
     m.task = invalid
-    if not m.top.visible then return
+    if not m.top.visible or m.localFilter then return
     if Str_Of(m.kb.text).Trim() = ""
         m.asked = ""
         NuF_Recent()
@@ -134,7 +140,7 @@ sub onSuggested(event as object)
 end sub
 
 sub NuF_Search(text as string)
-    if text.Trim() = "" then return
+    if text.Trim() = "" and not m.localFilter then return
     NuF_Close()
     m.top.event = { act: "search", query: text.Trim() }
 end sub

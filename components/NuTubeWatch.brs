@@ -115,7 +115,16 @@ function Nu_Comment(c as dynamic) as dynamic
     text = Str_Of(Nu_At(c, "properties.content.content")).Trim()
     if text = "" then return invalid
     it = { who: Str_Of(Nu_At(c, "author.displayName")), t: Left(text, 900), n: Str_Of(Nu_At(c, "properties.publishedTime")), likes: "", count: "", open: "" }
+    it.likeAction = Str_Of(Nu_At(c, "toolbar.likeAction"))
+    it.unlikeAction = Str_Of(Nu_At(c, "toolbar.unlikeAction"))
+    state = Str_Of(Nu_At(c, "toolbar.likeState"))
+    it.liked = state = "TOOLBAR_LIKE_STATE_LIKED"
+    if state <> "TOOLBAR_LIKE_STATE_LIKED" and state <> "TOOLBAR_LIKE_STATE_INDIFFERENT"
+        it.likeAction = ""
+        it.unlikeAction = ""
+    end if
     likes = Str_Of(Nu_At(c, "toolbar.likeCountNotliked")).Trim()
+    if it.liked and Str_Of(Nu_At(c, "toolbar.likeCountLiked")) <> "" then likes = Str_Of(Nu_At(c, "toolbar.likeCountLiked")).Trim()
     if likes <> "0" then it.likes = likes
     count = Str_Of(Nu_At(c, "toolbar.replyCount")).Trim()
     if count <> "0" then it.count = count
@@ -190,4 +199,13 @@ function Nu_BoardAt(b as object, at as dynamic) as object
     rows = Int((b.count - sheet * perSheet + b.across - 1) / b.across)
     if rows > b.down then rows = b.down
     return { url: b.url.Replace("$M", sheet.ToStr()), col: i - down * b.across, row: down, rows: rows }
+end function
+
+' Roku's live pause buffer is optional. Do not turn UTC timestamps into seeks.
+function Nu_LiveRewind(first as dynamic, last as dynamic, now as dynamic, step_ as integer) as integer
+    if first = invalid or last = invalid or now = invalid then return -1
+    if first < 0 or last <= first or now < first or now > last or last >= 999999 then return -1
+    at = Int(now) + step_
+    if at < first then at = Int(first + 0.999)
+    return at
 end function

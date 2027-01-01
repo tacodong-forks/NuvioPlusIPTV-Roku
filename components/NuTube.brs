@@ -144,6 +144,7 @@ function Nu_FromVideo(v as object) as dynamic
         if it.l = "" then it.l = Nu_Text(Nu_At(v, "thumbnailOverlays.0.thumbnailOverlayTimeStatusRenderer.text"))
         if not Nu_IsClock(it.l) then it.l = ""
     end if
+    it.short = Instr(1, marks, "SHORTS") > 0
     it.p = Nu_Thumb(id)
     return it
 end function
@@ -226,6 +227,18 @@ function Nu_IsClock(text as string) as boolean
     return CreateObject("roRegex", "^[0-9]+(:[0-9]{2})+$", "").IsMatch(text)
 end function
 
+function Nu_FromShort(v as object) as dynamic
+    id = Str_Of(Nu_At(Nu_Find(v, "reelWatchEndpoint"), "videoId"))
+    if id = "" then id = Str_Of(v.videoId)
+    title = Nu_Text(v.headline)
+    if title = "" then title = Str_Of(Nu_At(v, "overlayMetadata.primaryText.content"))
+    if id = "" or title = "" then return invalid
+    it = Nu_Item("video", id, title)
+    it.short = true
+    it.p = Nu_Thumb(id)
+    return it
+end function
+
 function Nu_FromChannel(v as object) as dynamic
     id = Str_Of(v.channelId)
     if id = "" then return invalid
@@ -262,13 +275,15 @@ sub Nu_Walk(node as dynamic, out as object)
             it = invalid
             if k = "videoRenderer" or k = "gridVideoRenderer" or k = "compactVideoRenderer" or k = "playlistVideoRenderer"
                 if out.items.Count() < out.limit then it = Nu_FromVideo(v)
+            else if k = "shortsLockupViewModel" or k = "reelItemRenderer"
+                if out.items.Count() < out.limit then it = Nu_FromShort(v)
             else if k = "lockupViewModel"
                 if out.items.Count() < out.limit then it = Nu_FromLockup(v)
             else if k = "channelRenderer"
                 if out.items.Count() < out.limit then it = Nu_FromChannel(v)
             else if k = "continuationItemRenderer" or k = "continuationItemViewModel"
                 if out.more = "" and v.trigger = "CONTINUATION_TRIGGER_ON_ITEM_SHOWN" then out.more = Nu_Token(v)
-            else if k <> "reelShelfRenderer" and k <> "gridShelfViewModel" and k <> "shortsLockupViewModel" and k <> "header"
+            else if k <> "header"
                 Nu_Walk(v, out)
             end if
             if it <> invalid and it.t <> "" and out.items.Count() < out.limit and not out.seen.DoesExist(it.kind + it.id)

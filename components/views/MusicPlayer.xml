@@ -19,6 +19,7 @@
     <children>
         <Audio id="audio" />
         <Timer id="slow" duration="25" repeat="false" />
+        <Timer id="musicSleep" duration="900" repeat="false" />
         <Timer id="seekTimer" duration="0.7" repeat="false" />
     </children>
 </component>

@@ -81,6 +81,7 @@ sub Music_ShowPage(visible as boolean)
     if not visible
         Music_CloseNow()
         if m.music = invalid then return
+        if not Bool_Of(MuSt_Prefs().browsing, true) then Music_Tell("pause")
         m.music.callFunc("MuS_Do", { act: "stop" })
         m.music.visible = false
         if App_Lite()
@@ -180,7 +181,7 @@ sub onMusicEvent(event as object)
         openSettings()
         if m.settings.hasField("section") then m.settings.section = "live"
     else if ev.action = "play"
-        Music_Play({ act: "play", songs: ev.songs, index: ev.index, shuffle: ev.shuffle = true, more: Str_Of(ev.more), from: ev.from, account: ev.account, radio: ev.radio = true })
+        Music_Play({ act: "play", songs: ev.songs, index: ev.index, shuffle: ev.shuffle = true, more: Str_Of(ev.more), from: ev.from, account: ev.account, radio: ev.radio = true, forceRadio: ev.forceRadio = true })
     else if ev.action = "now"
         Music_OpenNow()
     else if ev.action = "toggle"
@@ -213,6 +214,8 @@ sub onMusicNow(event as object)
         Music_Open(ev.item)
     else if ev.action = "options"
         Music_Options(ev.item)
+    else if ev.action = "optionsNow"
+        Music_Options(ev.item, true)
     else if ev.action = "heart"
         Music_Rate(ev.item)
     end if
@@ -226,7 +229,7 @@ end sub
 
 ' ---- Menus ----
 
-sub Music_Options(it as object)
+sub Music_Options(it as object, now = false as boolean)
     items = []
     if it.kind = "song"
         heart = { id: "heart", label: L("Me gusta"), icon: "pkg:/images/music_heart.png" }
@@ -237,6 +240,12 @@ sub Music_Options(it as object)
         end if
         items.Push(heart)
         items.Push({ id: "lists", label: L("Guardar en una lista") })
+        items.Push({ id: "radio", label: L("Radio") })
+        if now and it.v = true then items.Push({ id: "video", label: L("Video musical") })
+        if now
+            items.Push({ id: "sleep", label: L("Temporizador de apagado") })
+            items.Push({ id: "settings", label: L("Ajustes de Música") })
+        end if
         items.Push({ id: "play", label: L("Reproducir") })
         items.Push({ id: "after", label: L("Reproducir después de esta") })
         items.Push({ id: "last", label: L("Agregar al final") })
@@ -247,7 +256,7 @@ sub Music_Options(it as object)
     end if
     if Nu_IndexOf(MuSt_List("Recent"), it.id) >= 0 then items.Push({ id: "forget", label: L("Quitar de lo escuchado") })
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Str_Of(it.t), subtitle: Str_Of(it.a), items: items }, "musicItem", { it: it, key: NuA_KeyOf(Str_Of(m.musicFor)) })
+    Sheet_Open({ title: Str_Of(it.t), subtitle: Str_Of(it.a), items: items, side: true }, "musicItem", { it: it, key: NuA_KeyOf(Str_Of(m.musicFor)) })
 end sub
 
 function Music_Sheet(handler as string, choice as string, data as dynamic) as boolean
@@ -263,7 +272,9 @@ function Music_Sheet(handler as string, choice as string, data as dynamic) as bo
         end if
         data = data.it
     end if
-    if handler = "musicLists"
+    if handler = "musicSleep"
+        if choice <> "" and m.musicPlayer <> invalid then m.musicPlayer.callFunc("MuP_Do", { act: "sleep", minutes: choice.ToInt() })
+    else if handler = "musicLists"
         if choice = "new"
             m.musicNewList = { id: data.id, key: data.key }
             showKeyboard("musicList", L("Nueva lista de reproducción"), "", {})
@@ -277,6 +288,27 @@ function Music_Sheet(handler as string, choice as string, data as dynamic) as bo
                 exit for
             end if
         end for
+    else if choice = "radio"
+        Music_Play({ act: "play", songs: [data], index: 0, forceRadio: true, account: Music_ItemAccount(data) })
+    else if choice = "video" and data.v = true
+        Music_Tell("pause")
+        Music_CloseNow()
+        NuTube_Globals()
+        NuTube_Play({ id: data.id, kind: "video", t: data.t, c: data.a, p: data.p }, [])
+        focusCurrent()
+        return true
+    else if choice = "sleep"
+        items = [{ id: "0", label: L("Desactivado") }]
+        for each mins in [15, 30, 45, 60, 90]
+            items.Push({ id: mins.ToStr(), label: mins.ToStr() + " min" })
+        end for
+        Sheet_Open({ title: L("Temporizador de apagado"), side: true, items: items }, "musicSleep", invalid)
+        return true
+    else if choice = "settings"
+        Music_CloseNow()
+        openSettings()
+        if m.settings.hasField("section") then m.settings.section = "live"
+        return true
     else if choice = "heart"
         focusCurrent()
         Music_Rate(data)
@@ -317,6 +349,14 @@ sub Music_Section(rows as object)
     rows.Push(Set_Header(L("Música")))
     rows.Push(Set_Toggle("music:on", L("Mostrar Música en el menú"), L("YouTube Music. Con tu cuenta de NuTube, también tu biblioteca. Sigue sonando mientras miras la app; un video, un canal o un tráiler la pausa."), on))
     if not on then return
+    account = NuA_Get(Str_Of(St_ActiveProfile().id))
+    label = L("Iniciar sesión")
+    if account <> invalid
+        label = Str_Of(account.name)
+        if label = "" then label = L("Conectado")
+    end if
+    rows.Push(Set_Row("music:account", L("Cuenta de YouTube"), "", label))
+    rows.Push(Set_Toggle("music:browsing", L("Seguir escuchando al navegar"), "", Bool_Of(p.browsing, true)))
     rows.Push(Set_Toggle("music:autoplay", L("Seguir con canciones parecidas"), L("Cuando la lista termina."), Bool_Of(p.autoplay, true)))
     rows.Push(Set_Toggle("music:history", L("Guardar lo que escuchas"), L("Solo en este Roku y para este perfil. Aparece en el inicio de Música."), Bool_Of(p.history, true)))
     rows.Push(Set_Row("music:clear", L("Borrar lo escuchado"), L("También borra las búsquedas recientes de Música."), MuSt_List("Recent").Count().ToStr()))
@@ -325,13 +365,16 @@ end sub
 function Music_Row(row as string) as boolean
     if Left(row, 6) <> "music:" then return false
     name = Mid(row, 7)
-    if name = "clear"
+    if name = "account"
+        NuTube_AccountOpen()
+        return true
+    else if name = "clear"
         MuSt_SaveList("Recent", [])
         MuSt_SaveList("Searches", [])
         Toast_Show(L("Se borró lo escuchado."))
     else
         p = MuSt_Prefs()
-        MuSt_SetPref(name, not Bool_Of(p[name], false))
+        MuSt_SetPref(name, not Bool_Of(p[name], name = "browsing" or name = "autoplay" or name = "history"))
         if name = "on"
             Music_Apply()
             if not Music_On() and m.page = "music" then showPage("home")
