@@ -237,7 +237,7 @@ function Settings_Model() as object
     if logged
         email = integ.nuvioEmail
         if email = "" then email = L("Sesión iniciada")
-        account.rows.Push(Set_Info("nuvioUser", L("Cuenta de Nuvio"), L("Conectada."), email))
+        account.rows.Push(Set_Row("nuvioUser", L("Cuenta de Nuvio"), L("Conectada."), email))
         lastSync = integ.nuvioLastSync
         if lastSync = "" then lastSync = L("Nunca")
         account.rows.Push(Set_Row("nuvioSync", L("Sincronizar ahora"), L("Vuelve a traer perfiles, addons, biblioteca, progreso y ajustes."), lastSync))
@@ -572,7 +572,7 @@ function Settings_Model() as object
     appearance.divider = true
     extras.divider = true
     advanced.divider = true
-    sections.Append([extras, integration, tracking, advanced, about])
+    sections.Append([Prof_MenuSection(), extras, integration, tracking, advanced, about])
     return { sections: sections }
 end function
 
@@ -612,6 +612,12 @@ end sub
 sub closeSettings()
     m.settingsOpen = false
     m.settings.visible = false
+    if m.welcomeSettings = true
+        m.welcomeSettings = false
+        showProfiles()
+        Prof_WelcomeOpen()
+        return
+    end if
     m.nav.active = m.page
     if m.needsReload
         m.area = "page"
@@ -639,6 +645,7 @@ sub onSettingsEvent()
     ev = m.settings.event
     if ev = invalid or m.busy then return
     row = Str_Of(ev.row)
+    if Prof_MenuEvent(row) then return
     integ = St_Integrations()
     if Left(row, 8) = "profile:"
         Profile_Sheet(Mid(row, 9), 0)
@@ -674,6 +681,8 @@ sub onSettingsEvent()
         Auth_Open("settings")
     else if row = "nuvioEmailHelp" or row = "nuvioServer" or row = "phone" or row = "collectionsPhone"
         openMenu("phone", {})
+    else if row = "nuvioUser"
+        Prof_AccountOverview()
     else if row = "nuvioSync"
         ' Every profile is read, which can take a minute: not in front of the screen.
         m.syncToast = true
@@ -684,15 +693,12 @@ sub onSettingsEvent()
     else if row = "diagnostics"
         Diag_Open()
     else if row = "nuvioLogout"
-        integ.nuvioAccess = ""
-        integ.nuvioRefresh = ""
-        integ.nuvioEmail = ""
-        St_SaveIntegrations(integ)
-        refreshSettings()
+        Prof_SignOut()
     else if row = "newProfile"
         showKeyboard("newProfile", L("Nombre del perfil"), "", {})
     else if row = "profileColor"
         p = St_ActiveProfile()
+        if not Prof_CanEdit() then return
         St_SetProfileColor(p.id, Set_Cycle(St_ProfileColors(), St_ProfileColor(St_ActiveProfileIndex())))
         applyTheme()
         refreshSettings()
@@ -1175,7 +1181,7 @@ end sub
 sub startQuietSync(force = false as boolean)
     if St_Integrations().nuvioAccess = "" then return
     if not force and m.syncClock <> invalid and m.syncClock.TotalSeconds() < 120 then return
-    if m.accountTask <> invalid
+    if m.accountTask <> invalid or m.pushTask <> invalid or m.pinTask <> invalid or m.profTask <> invalid
         if force then m.pendingSync = true
         return
     end if
@@ -1220,7 +1226,10 @@ sub Sync_Handle(task as object)
         end if
         return
     end if
+    m.profOverview = r.overview
     if toast then Toast_Show(L("Sincronizado con Nuvio"))
+    Prof_ShowNotice(r)
+    if Prof_AfterRestore(r) then return
     m.needsReload = true
     m.metaCache = {}
     m.watchedCache = invalid

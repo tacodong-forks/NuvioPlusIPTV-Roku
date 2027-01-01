@@ -36,6 +36,24 @@ sub Nav_Build()
     line = m.top.live or m.top.sports or m.top.vod
     if m.top.nutube then items.Push({ id: "nutube", label: "NuTube", icon: "pkg:/images/ic_nutube.png" })
     if m.top.music then items.Push({ id: "music", label: L("Música"), icon: "pkg:/images/ic_music.png" })
+    cfg = m.top.menuConfig
+    if type(cfg) = "roAssociativeArray"
+        byId = {}
+        for each item in items
+            byId[item.id] = item
+        end for
+        items = []
+        hidden = cfg.hidden
+        if type(hidden) <> "roAssociativeArray" then hidden = {}
+        family = -1
+        for each id in Prof_MenuSorted(cfg.order)
+            if byId.DoesExist(id) and (id = "home" or hidden[id] <> true)
+                if family < 0 and (id = "live" or id = "vod" or id = "sports") then family = items.Count()
+                items.Push(byId[id])
+            end if
+        end for
+        line = cfg.line <> false and family > 0
+    end if
     items.Push({ id: "settings", label: L("Ajustes"), icon: "pkg:/images/ic_settings.png" })
     ' Android TV's rows: the first at 258, 92 apart, a line above Live TV, and
     ' Settings always at the bottom. The icons are further left than Android TV's

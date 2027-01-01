@@ -52,6 +52,9 @@ sub onSheetChosen()
     if ColTv_Choose(handler, choice, data) then return
     if Comment_Choose(handler, choice, data) then return
     if Shuffle_Choose(handler, choice, data) then return
+    if Prof_MenuChosen(handler, choice, data) then return
+    if Prof_WelcomeChosen(handler, choice) then return
+    if Prof_ExtraChosen(handler, choice, data) then return
     if Profile_Chosen(handler, choice, data) then return
     if handler = "homeHideTitle"
         if choice = "yes" then Home_HideTitle(data.item) else focusCurrent()

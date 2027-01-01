@@ -80,6 +80,7 @@ sub reset()
     if m.heading = invalid then return
     m.top.findNode("forgot").visible = not m.top.localPin
     m.heading.text = L("Ingresa tu PIN para entrar a") + " " + m.top.name + "."
+    if m.top.prompt <> "" then m.heading.text = m.top.prompt
     paint()
     paintSupport()
 end sub

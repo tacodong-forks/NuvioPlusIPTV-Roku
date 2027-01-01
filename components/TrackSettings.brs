@@ -160,7 +160,7 @@ sub Tracking_Chosen(choice as string, data as dynamic)
     if choice = "sync"
         Tracking_SyncNow()
     else if choice = "how"
-        Sheet_Open({ title: "Simkl", subtitle: L("Nuvio revisa Simkl como máximo cada 15 minutos, así que un cambio hecho en otra app puede tardar ese tiempo en verse. Lo que cambias en Nuvio se envía enseguida. Usa Sincronizar ahora para revisar antes."), items: [{ id: "back", label: L("Atrás") }], side: true }, "tracking", { service: service })
+        Sheet_Open({ title: "Simkl", subtitle: L("Nuvio revisa Simkl como máximo cada 15 minutos, así que un cambio hecho en otra app puede tardar ese tiempo en verse. Lo que cambias en Nuvio se envía enseguida. Usa Sincronizar ahora para revisar antes."), items: [{ id: "back", label: L("Volver") }], side: true }, "tracking", { service: service })
         return
     else if choice = "ask"
         name = Tracking_Name(service)

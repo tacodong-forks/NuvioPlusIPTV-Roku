@@ -52,6 +52,7 @@ sub Sheet_BindRow(slot as object, it as object)
     else if iconUri <> ""
         iconUri = iconUri.Replace("/images/", "/images/s/").Replace(".png", "_44.png")
     end if
+    if Sheet_Str(it.photo) <> "" then iconUri = it.photo
     if m.tv then iconUri = ""
     inner = m.sheetW - m.pad * 2
     rightReserve = 40
@@ -80,6 +81,16 @@ sub Sheet_BindRow(slot as object, it as object)
         slot.label.horizAlign = "left"
         slot.label.font.size = 34
         if m.side then slot.label.font.size = 27
+    end if
+    slot.label.height = m.rowH
+    if slot.detail <> invalid
+        detail = Sheet_Str(it.desc)
+        slot.detail.visible = detail <> ""
+        if detail <> ""
+            slot.label.height = 37
+            slot.detail.width = m.sheetW - m.pad * 2
+            Cjk_Text(slot.detail, detail)
+        end if
     end if
     Cjk_Text(slot.label, label)
     if slot.badge <> invalid
@@ -165,7 +176,17 @@ function Sheet_MakeRow(withDivider as boolean, withSwatch as boolean) as object
     badge.visible = false
     icon = g.createChild("Poster")
     icon.visible = false
-    return { g: g, div: div, hl: hl, dot: dot, label: label, badge: badge, icon: icon, danger: false, checked: false }
+    detail = invalid
+    if m.descriptions
+        detail = g.createChild("Label")
+        detail.translation = [m.pad, 36]
+        detail.font = "font:SmallSystemFont"
+        detail.font.size = 20
+        detail.height = 49
+        detail.wrap = true
+        detail.maxLines = 2
+    end if
+    return { g: g, div: div, hl: hl, dot: dot, label: label, badge: badge, icon: icon, detail: detail, danger: false, checked: false }
 end function
 
 sub render()
@@ -179,6 +200,7 @@ sub render()
     ' As on Android TV: menus of Live TV and Sports open at the right edge.
     m.horizontal = cfg.horizontal = true
     m.side = cfg.side = true and not m.cards
+    m.descriptions = cfg.descriptions = true
     m.leftAction = Sheet_Str(cfg.leftAction)
     if m.leftAction = "" then m.leftAction = "close"
     if m.scrim <> invalid
@@ -211,6 +233,7 @@ sub render()
     if m.side
         pad = 40
         rowH = 72
+        if m.descriptions then rowH = 92
     end if
     m.title.font.size = 40
     if m.side then m.title.font.size = 31
@@ -369,12 +392,14 @@ sub Sheet_PaintSlot(n as object, active as boolean)
     if active and not m.side
         if n.danger then n.label.color = "0xC2185BFF" else n.label.color = "0x0D0D0DFF"
         if n.badge <> invalid then n.badge.color = "0x383840FF"
+        if n.detail <> invalid then n.detail.color = "0x383840FF"
         if n.icon <> invalid and n.icon.visible
             if n.danger then n.icon.blendColor = "0xC2185BFF" else n.icon.blendColor = "0x0D0D0DFF"
         end if
     else
         if n.danger then n.label.color = "0xE0839CFF" else n.label.color = "0xF2F2F2FF"
         if n.badge <> invalid then n.badge.color = "0xA6A6B2FF"
+        if n.detail <> invalid then n.detail.color = "0xA6A6B2FF"
         if n.icon <> invalid and n.icon.visible
             if n.danger then n.icon.blendColor = "0xE0839CFF" else n.icon.blendColor = "0xF2F2F2FF"
         end if

@@ -520,6 +520,7 @@ sub handleKeyboard(kind as string, text as string, data as object)
         return
     end if
     if kind = "pickerProfile"
+        if not Prof_CanEdit() then return
         if St_AddProfile(text) = invalid
             showMessage(L("No se creó"), Profile_Limit())
         end if
@@ -534,6 +535,7 @@ sub handleKeyboard(kind as string, text as string, data as object)
     else if kind = "collection"
         startImport(text)
     else if kind = "newProfile"
+        if not Prof_CanEdit() then return
         if St_AddProfile(text) = invalid
             showMessage(L("No se creó"), L("Escribe un nombre.") + " " + Profile_Limit())
         else
@@ -541,6 +543,7 @@ sub handleKeyboard(kind as string, text as string, data as object)
             refreshSettings()
         end if
     else if kind = "renameProfile"
+        if not Prof_CanEdit() then return
         St_RenameProfile(Str_Of(data.id), text)
         applyTheme()
         refreshMenu()
@@ -561,9 +564,20 @@ sub Profile_Sheet(id as string, focus as integer)
     items = []
     if id <> Str_Of(St_ActiveProfile().id) then items.Push({ id: "use", label: L("Usar este perfil") })
     items.Push({ id: "rename", label: L("Cambiar nombre") })
+    if St_NuvioLinked() and ToInt(profiles[idx].remote, 0) > 0
+        items.Push({ id: "avatar", label: L("Elegir avatar") })
+        items.Push({ id: "background", label: L("Elegir fondo") })
+        if profiles[idx].pin <> true then items.Push({ id: "copy", label: L("Copiar ajustes") })
+        if profiles[idx].pin = true
+            items.Push({ id: "change", label: L("Cambiar PIN") })
+            items.Push({ id: "remove", label: L("Quitar PIN") })
+        else
+            items.Push({ id: "set", label: L("Establecer PIN") })
+        end if
+    end if
     items.Push({ id: "delete", label: L("Eliminar perfil"), danger: true })
     if focus < 0 then focus = items.Count() - 1
-    Sheet_Open({ title: profiles[idx].name, items: items, focus: focus, style: "cards", width: 760 }, "profile", { id: id })
+    Sheet_Open({ title: profiles[idx].name, items: items, focus: focus, side: true }, "profile", { id: id })
 end sub
 
 function Profile_Chosen(handler as string, choice as string, data as dynamic) as boolean
@@ -576,20 +590,23 @@ function Profile_Chosen(handler as string, choice as string, data as dynamic) as
     else if handler = "profileDelete"
         if choice <> "yes"
             Profile_Sheet(id, -1)
-        else if Profile_Delete(id)
-            applyTheme()
-            refreshSettings()
-            focusCurrent()
+        else if not Prof_CanEdit()
+            return true
+        else if profiles[idx].pin = true and St_NuvioLinked()
+            Prof_PinOpen(profiles[idx], "delete")
+        else
+            Prof_DeleteConfirmed(id)
         end if
     else if choice = "use"
-        St_SetActiveProfile(id)
-        m.needsReload = true
-        applyTheme()
-        goHome()
+        Prof_Use(profiles[idx])
+    else if choice = "set" or choice = "change" or choice = "remove"
+        if Prof_CanEdit() then Prof_PinOpen(profiles[idx], choice)
+    else if choice = "avatar" or choice = "background" or choice = "copy"
+        Prof_CatalogOpen(choice, profiles[idx])
     else if choice = "rename"
         showKeyboard("renameProfile", L("Nuevo nombre"), profiles[idx].name, { id: id })
     else if choice = "delete"
-        Sheet_Open({ title: L("Eliminar perfil"), subtitle: profiles[idx].name + chr(10) + L("Borra su historial y preferencias."), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar perfil"), danger: true }], style: "cards", width: 760 }, "profileDelete", { id: id })
+        Sheet_Open({ title: L("Eliminar perfil"), subtitle: profiles[idx].name + chr(10) + L("Borra su historial y preferencias."), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar perfil"), danger: true }], focus: 0, side: true }, "profileDelete", { id: id })
     else
         focusCurrent()
     end if
