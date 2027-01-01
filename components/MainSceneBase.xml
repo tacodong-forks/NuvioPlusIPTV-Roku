@@ -228,7 +228,7 @@
             <Rectangle width="1920" height="1080" color="0x0D0D0DFF" />
             <Label id="browseVodTitle" translation="[148,34]" width="700" height="66" font="font:LargeBoldSystemFont" />
             <BrowseBar id="browseVodBar" translation="[1000,38]" />
-            <LabelList id="browseVodCategories" translation="[148,174]" itemSize="[310,57]" itemSpacing="[0,10]" numRows="12" focusBitmapUri="pkg:/images/pill60.9.png" focusedColor="0x0D0D0DFF" />
+            <LabelList id="browseVodCategories" translation="[148,174]" itemSize="[310,57]" itemSpacing="[0,10]" numRows="12" focusBitmapUri="pkg:/images/listpill60.9.png" focusedColor="0x0D0D0DFF" />
             <Label id="browseVodCaption" translation="[500,125]" width="1380" height="53" font="font:MediumBoldSystemFont" />
             <Label id="browseVodStatus" translation="[500,260]" width="1380" height="70" font="font:MediumSystemFont" color="0xB0B0B0FF" />
             <RowList id="browseVodRows" translation="[500,188]" itemSize="[1380,288]" itemSpacing="[0,14]" numRows="2" rowItemSize="[[178,267]]" rowItemSpacing="[[16,0]]" drawFocusFeedback="false" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="floatingFocus" itemComponentName="PosterItem" />

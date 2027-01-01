@@ -38,6 +38,7 @@ sub onSheetChosen()
     if VodUi_Sheet(handler, choice, data) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
+    if Profile_Chosen(handler, choice, data) then return
     if handler = "cw"
         Options_RunContinue(choice, data)
     else if handler = "poster"

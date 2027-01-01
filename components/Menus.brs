@@ -406,16 +406,7 @@ sub runAction(a as object)
         applyTheme()
         goHome()
     else if act = "deleteProfile"
-        if St_DeleteProfile(Str_Of(data.id))
-            m.needsReload = true
-            closeMenu()
-        else
-            if St_NuvioLinked() and Str_Of(data.id) = "n1"
-                showMessage(L("No se puede eliminar"), L("El perfil principal de tu cuenta de Nuvio no se puede eliminar."))
-            else
-                showMessage(L("No se puede eliminar"), L("Debe quedar al menos un perfil."))
-            end if
-        end if
+        if Profile_Delete(Str_Of(data.id)) then closeMenu()
     else if act = "toggleShared"
         St_SetShared(not St_Settings().shared)
         m.needsReload = true
@@ -544,10 +535,68 @@ sub handleKeyboard(kind as string, text as string, data as object)
         St_RenameProfile(Str_Of(data.id), text)
         applyTheme()
         refreshMenu()
+        if m.settingsOpen then refreshSettings()
     end if
 end sub
 
 function Profile_Limit() as string
     if St_NuvioLinked() then return L("Con tu cuenta de Nuvio el máximo es de 6 perfiles.")
     return L("El máximo es de 8 perfiles.")
+end function
+
+' A profile's options, as a panel over Settings.
+sub Profile_Sheet(id as string, focus as integer)
+    profiles = St_Profiles()
+    idx = St_ProfileIndex(profiles, id)
+    if idx < 0 then return
+    items = []
+    if id <> Str_Of(St_ActiveProfile().id) then items.Push({ id: "use", label: L("Usar este perfil") })
+    items.Push({ id: "rename", label: L("Cambiar nombre") })
+    items.Push({ id: "delete", label: L("Eliminar perfil"), danger: true })
+    if focus < 0 then focus = items.Count() - 1
+    Sheet_Open({ title: profiles[idx].name, items: items, focus: focus, style: "cards", width: 760 }, "profile", { id: id })
+end sub
+
+function Profile_Chosen(handler as string, choice as string, data as dynamic) as boolean
+    if handler <> "profile" and handler <> "profileDelete" then return false
+    id = Str_Of(data.id)
+    profiles = St_Profiles()
+    idx = St_ProfileIndex(profiles, id)
+    if idx < 0
+        focusCurrent()
+    else if handler = "profileDelete"
+        if choice <> "yes"
+            Profile_Sheet(id, -1)
+        else if Profile_Delete(id)
+            applyTheme()
+            refreshSettings()
+            focusCurrent()
+        end if
+    else if choice = "use"
+        St_SetActiveProfile(id)
+        m.needsReload = true
+        applyTheme()
+        goHome()
+    else if choice = "rename"
+        showKeyboard("renameProfile", L("Nuevo nombre"), profiles[idx].name, { id: id })
+    else if choice = "delete"
+        Sheet_Open({ title: L("Eliminar perfil"), subtitle: profiles[idx].name + chr(10) + L("Borra su historial y preferencias."), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Eliminar perfil"), danger: true }], style: "cards", width: 760 }, "profileDelete", { id: id })
+    else
+        focusCurrent()
+    end if
+    return true
+end function
+
+' Deletes it, or says why it can't be deleted.
+function Profile_Delete(id as string) as boolean
+    if St_DeleteProfile(id)
+        m.needsReload = true
+        return true
+    end if
+    if St_NuvioLinked() and id = "n1"
+        showMessage(L("No se puede eliminar"), L("El perfil principal de tu cuenta de Nuvio no se puede eliminar."))
+    else
+        showMessage(L("No se puede eliminar"), L("Debe quedar al menos un perfil."))
+    end if
+    return false
 end function

@@ -10,6 +10,7 @@ Not released yet.
 - **Sports**: when the TV guide is renewed while Sports looks for channels, it looks again with the new guide. Before, games could be left without their channels for ten minutes. While a large guide is still loading, games now show the channels of their two teams, and event channels named "no event streaming" are left out.
 - **Channel groups**: groups that a playlist marks with a star, as EPGenius does, now show a dot in front. Roku can't draw the star, so they looked just like the provider's own groups.
 - **TV guide**: a guide too large for the Roku to save no longer leaves the guide empty. With Xtream playlists, the app asks for the programs of the channels on screen instead, also while a large guide is still loading.
+- **Menus**: the highlight in full-screen lists and in On Demand's categories was twice as tall as its row and covered the rows next to it. A profile's options in Settings now open as a panel, and deleting a profile asks first.
 
 ## 0.1.0
 
