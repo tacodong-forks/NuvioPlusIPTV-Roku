@@ -15,6 +15,9 @@ sub init()
     m.title.font.size = 38
     m.note.font.size = 24
     m.status.font.size = 30
+    m.busy.poster.uri = "pkg:/images/c/spinner56.png"
+    m.busy.poster.width = 56
+    m.busy.poster.height = 56
     m.rows.rowLabelFont.size = 30
     m.rows.observeField("rowItemSelected", "onSelected")
     m.rows.observeField("rowItemFocused", "onFocused")
@@ -27,6 +30,7 @@ sub init()
     m.find = m.top.findNode("find")
     m.find.observeField("event", "onFind")
     m.tabs = {}
+    m.subChannels = []
     m.blocked = NuSt_List("Blocked")
     m.pages = []
     m.limit = 400
@@ -66,6 +70,7 @@ function NuS_Do(c as object) as dynamic
         ' Signed in or out: the tabs are someone else's now.
         m.acc = invalid
         m.tabs = {}
+        m.subChannels = []
         while m.pages.Count() > 1
             m.pages.Pop()
         end while
@@ -382,6 +387,7 @@ sub NuS_TabResult(page as object, r as object)
     end if
     shown = { at: CreateObject("roDateTime").AsSeconds(), shelves: r.shelves, items: r.items, channels: [], more: Str_Of(r.more) }
     if type(r.channels) = "roArray" then shown.channels = r.channels
+    if r.tab = "subscriptions" then m.subChannels = shown.channels
     m.tabs[r.tab] = shown
     page.message = ""
     NuS_Home()
@@ -598,6 +604,8 @@ sub NuS_Status()
     page = NuS_Page()
     loading = page.message = L("Cargando...")
     m.busy.visible = loading and (m.rows.content = invalid or m.rows.content.getChildCount() = 0)
+    m.status.color = "0xB3B3B3FF"
+    if NuS_OwnTab(page.tab) and page.kind = "home" and not NuS_Acc().on then m.status.color = Mui_Color("accent")
     m.status.visible = page.items.Count() = 0 and page.message <> ""
     ' The start page can have rows of its own above the message.
     y = 520
@@ -783,16 +791,13 @@ end sub
 
 sub NuS_Rail()
     page = NuS_Page()
-    saved = m.tabs.subscriptions
     shown = NuS_Columns() = 4
     m.rail.visible = shown
     if not shown then return
     channels = [{ id: "", t: L("Todos") }]
-    if saved <> invalid
-        for each c in saved.channels
-            if not NuS_Blocked(c) then channels.Push(c)
-        end for
-    end if
+    for each c in m.subChannels
+        if not NuS_Blocked(c) then channels.Push(c)
+    end for
     key = ""
     if page.split = true then key = page.id
     root = CreateObject("roSGNode", "ContentNode")
@@ -803,8 +808,18 @@ sub NuS_Rail()
         node.title = Str_Glyphs(c.t, true)
         if c.id = key then node.title = "✓  " + node.title
     end for
+    here = ""
+    if m.zone = "rail" and m.channels <> invalid
+        n = m.rail.itemFocused
+        if n >= 0 and n < m.channels.Count() then here = m.channels[n].id
+    end if
     m.channels = channels
     m.rail.content = root
+    if here <> ""
+        for i = 0 to channels.Count() - 1
+            if channels[i].id = here then at = i
+        end for
+    end if
     m.rail.jumpToItem = at
 end sub
 
