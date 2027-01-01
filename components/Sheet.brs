@@ -19,6 +19,10 @@ sub onSheetClosed()
     m.lastAct = "onSheetClosed"
     if not m.sheet.visible then return
     if m.sheetHandler = "message" and Bool_Of(m.exitAfterDialog, false) then m.top.exitApp = true
+    if m.sheetHandler = "commentRead" and m.sheetData.parent <> invalid
+        EpisodeComments_List(m.sheetData.parent)
+        return
+    end if
     if m.sheetHandler = "shufflePreview"
         Shuffle_Open()
         return
@@ -43,6 +47,7 @@ sub onSheetChosen()
     if BrowseVod_Sheet(handler, choice) then return
     if Ol_Sheet(handler, choice, data) then return
     if BrowseLib_Sheet(handler, choice, data) then return
+    if Comment_Choose(handler, choice, data) then return
     if Shuffle_Choose(handler, choice, data) then return
     if Profile_Chosen(handler, choice, data) then return
     if handler = "cw"

@@ -1042,6 +1042,7 @@ sub Opts_Build()
             acts.Push({ id: "rate", icon: "ic_star", label: L("Calificar episodio") })
         end if
     end if
+    if m.top.extra.episodeComments = true and ToInt(e.s, -1) >= 0 then acts.Push({ id: "comments", icon: "ic_comment", label: L("Comentarios") })
     acts.Push({ id: "play", icon: "ic_play", label: L("Reproducir") })
     acts.Push({ id: "manual", icon: "ic_sources", label: L("Reproducir manualmente") })
     if e.progress <> invalid and e.progress > 0.01 then acts.Push({ id: "restart", icon: "ic_replay", label: L("Desde el inicio") })

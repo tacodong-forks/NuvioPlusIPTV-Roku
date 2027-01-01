@@ -3,6 +3,10 @@ sub init()
 end sub
 
 sub execute()
+    if type(m.top.episodeComments) = "roAssociativeArray" and m.top.episodeComments.Count() > 0
+        EpComments_Fetch(m.top.episodeComments)
+        return
+    end if
     kind = m.top.kind
     id = m.top.metaId
     iptvRef = ""
@@ -574,9 +578,13 @@ function Trakt_Comments(integ as object, kind as string, imdb as string) as obje
     if LCase(kind) <> "movie" then media = "shows"
     headers = { "trakt-api-version": "2", "trakt-api-key": Key_TraktId(integ) }
     r = Http_Request("GET", "https://api.trakt.tv/" + media + "/" + imdb + "/comments/likes?limit=20", headers, invalid, 10000)
+    return Comments_Parse(r.json)
+end function
+
+function Comments_Parse(raw as dynamic) as object
     out = []
-    if type(r.json) <> "roArray" then return out
-    for each c in r.json
+    if type(raw) <> "roArray" then return out
+    for each c in raw
         if type(c) = "roAssociativeArray"
             text = Str_Of(c.comment).Trim()
             if text <> ""
@@ -706,4 +714,14 @@ sub Comments_Fallback(list as object, failed as object, lang as string)
     for each key in jobs
         jobs[key].t.AsyncCancel()
     end for
+end sub
+
+sub EpComments_Fetch(ep as object)
+    integ = St_Integrations()
+    headers = { "trakt-api-version": "2", "trakt-api-key": Key_TraktId(integ) }
+    url = "https://api.trakt.tv/shows/" + Str_Of(ep.imdb).EncodeUriComponent() + "/seasons/" + ToInt(ep.season, 0).ToStr() + "/episodes/" + ToInt(ep.episode, 0).ToStr() + "/comments/likes?limit=20"
+    response = Http_Request("GET", url, headers, invalid, 10000)
+    comments = Comments_Parse(response.json)
+    if comments.Count() > 0 and Bool_Of(integ.traktTranslate, true) then Comments_Translate(comments)
+    m.top.episodeCommentsResult = { list: Str_CleanDeep(comments), failed: response.code <> 200 or type(response.json) <> "roArray" }
 end sub

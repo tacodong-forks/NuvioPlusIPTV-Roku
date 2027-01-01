@@ -189,6 +189,8 @@ sub Details_Extra()
     if meta = invalid then return
     rateSrc = Rate_Source(St_Integrations())
     extra = { seasons: [], cast: [], crew: "", seasonIndex: 0, hideSpoilers: Bool_Of(St_Pref("hideSpoilers"), false), rateEp: rateSrc <> "" and Rate_Episodes(rateSrc) }
+    integ = St_Integrations()
+    extra.episodeComments = Left(Str_Of(m.ctx.imdb), 2) = "tt" and Bool_Of(integ.traktComments, true) and Key_TraktId(integ) <> ""
     entry = resumeEntry()
     resumeId = ""
     if entry <> invalid then resumeId = Str_Of(entry.videoId)
@@ -415,6 +417,11 @@ sub EpAct_Run(action as string)
     end for
     if target = invalid then return
     eps = target.season.episodes
+    if act = "comments"
+        v = eps[target.index]
+        EpisodeComments_Load({ titleId: m.ctx.metaId, imdb: m.ctx.imdb, season: v.season, episode: v.episode, label: episodeLabelFor(target.season, v) })
+        return
+    end if
     pick = []
     if act = "watched" or act = "unwatched"
         pick.Push(eps[target.index])
@@ -2373,22 +2380,6 @@ function Switch_Name(attempt as object) as string
     if fmt = "" then return L("Automática")
     return UCase(fmt)
 end function
-
-sub Comment_Open(index as integer)
-    ex = m.details.extra
-    if ex = invalid or type(ex.comments) <> "roArray" or index < 0 or index >= ex.comments.Count() then return
-    c = ex.comments[index]
-    title = Str_Of(c.user)
-    if ToInt(c.rating, 0) > 0 then title = title + "  ·  " + ToInt(c.rating, 0).ToStr() + "/10"
-    text = Str_Of(c.text)
-    if Len(text) > 1400 then text = Left(text, 1400).Trim() + "..."
-    if Bool_Of(c.translated, false) and Len(text) < 900
-        original = Str_Of(c.original)
-        if Len(original) > 600 then original = Left(original, 600).Trim() + "..."
-        text = text + chr(10) + chr(10) + L("Original:") + " " + original
-    end if
-    showMessage(title, text)
-end sub
 
 sub Load_Status(text as string)
     if m.player <> invalid then m.player.loadStatus = text

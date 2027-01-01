@@ -177,6 +177,7 @@ sub render()
     m.tv = Sheet_Str(cfg.style) = "tv"
     m.cards = Sheet_Str(cfg.style) = "cards" or m.tv
     ' As on Android TV: menus of Live TV and Sports open at the right edge.
+    m.horizontal = cfg.horizontal = true
     m.side = cfg.side = true and not m.cards
     m.leftAction = Sheet_Str(cfg.leftAction)
     if m.leftAction = "" then m.leftAction = "close"
@@ -385,6 +386,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return true
     if key = "options"
         m.top.closed = true
+        return true
+    end if
+    if m.horizontal and (key = "left" or key = "right")
+        if key = "left" then m.top.chosen = "__prev__" else m.top.chosen = "__next__"
         return true
     end if
     if key = "back" or (key = "left" and m.cards)
