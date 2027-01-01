@@ -2162,5 +2162,9 @@
  "Panel de ajustes negro puro": "Painel de definições preto puro",
  "Activar addon": "Ativar complemento",
  "Desactivar addon": "Desativar complemento",
- "Seguir el orden de los addons": "Seguir a ordem dos complementos"
+ "Seguir el orden de los addons": "Seguir a ordem dos complementos",
+ "Borrar archivos temporales": "Limpar arquivos temporários",
+ "Conserva el historial y los ajustes.": "Mantém o histórico e as configurações.",
+ "Archivos temporales borrados.": "Arquivos temporários limpos.",
+ "No se pudieron borrar todos los archivos temporales.": "Não foi possível limpar todos os arquivos temporários."
 }

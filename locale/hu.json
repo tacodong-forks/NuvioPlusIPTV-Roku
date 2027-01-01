@@ -2162,5 +2162,9 @@
  "Panel de ajustes negro puro": "Tiszta fekete beállításpanel",
  "Activar addon": "Bővítmény engedélyezése",
  "Desactivar addon": "Bővítmény letiltása",
- "Seguir el orden de los addons": "Bővítmények sorrendjének követése"
+ "Seguir el orden de los addons": "Bővítmények sorrendjének követése",
+ "Borrar archivos temporales": "Ideiglenes fájlok törlése",
+ "Conserva el historial y los ajustes.": "Az előzmények és a beállítások megmaradnak.",
+ "Archivos temporales borrados.": "Az ideiglenes fájlok törölve.",
+ "No se pudieron borrar todos los archivos temporales.": "Nem sikerült minden ideiglenes fájlt törölni."
 }

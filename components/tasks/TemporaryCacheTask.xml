@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="TemporaryCacheTask" extends="Task">
+    <interface>
+        <field id="pid" type="string" />
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/tasks/TemporaryCacheTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/TemporaryCache.brs" />
+</component>

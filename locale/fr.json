@@ -2162,5 +2162,9 @@
  "Panel de ajustes negro puro": "Panneau de réglages noir pur",
  "Activar addon": "Activer le module",
  "Desactivar addon": "Désactiver le module",
- "Seguir el orden de los addons": "Suivre l’ordre des modules"
+ "Seguir el orden de los addons": "Suivre l’ordre des modules",
+ "Borrar archivos temporales": "Effacer les fichiers temporaires",
+ "Conserva el historial y los ajustes.": "Conserve votre historique et vos réglages.",
+ "Archivos temporales borrados.": "Fichiers temporaires effacés.",
+ "No se pudieron borrar todos los archivos temporales.": "Certains fichiers temporaires n’ont pas pu être effacés."
 }

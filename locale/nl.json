@@ -2162,5 +2162,9 @@
  "Panel de ajustes negro puro": "Zuiver zwart instellingenpaneel",
  "Activar addon": "Add-on inschakelen",
  "Desactivar addon": "Add-on uitschakelen",
- "Seguir el orden de los addons": "Volg de volgorde van add-ons"
+ "Seguir el orden de los addons": "Volg de volgorde van add-ons",
+ "Borrar archivos temporales": "Tijdelijke bestanden wissen",
+ "Conserva el historial y los ajustes.": "Je geschiedenis en instellingen blijven behouden.",
+ "Archivos temporales borrados.": "Tijdelijke bestanden gewist.",
+ "No se pudieron borrar todos los archivos temporales.": "Niet alle tijdelijke bestanden konden worden gewist."
 }

@@ -2162,5 +2162,9 @@
  "Panel de ajustes negro puro": "Pannello impostazioni nero puro",
  "Activar addon": "Attiva componente aggiuntivo",
  "Desactivar addon": "Disattiva componente aggiuntivo",
- "Seguir el orden de los addons": "Segui l’ordine dei componenti aggiuntivi"
+ "Seguir el orden de los addons": "Segui l’ordine dei componenti aggiuntivi",
+ "Borrar archivos temporales": "Elimina file temporanei",
+ "Conserva el historial y los ajustes.": "Conserva la cronologia e le impostazioni.",
+ "Archivos temporales borrados.": "File temporanei eliminati.",
+ "No se pudieron borrar todos los archivos temporales.": "Impossibile eliminare tutti i file temporanei."
 }

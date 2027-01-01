@@ -33,6 +33,8 @@ function Prof_ParityRow(row as string) as boolean
         Toast_Show(L("Actualizando addons..."))
     else if row = "privacyPolicy"
         Sheet_Open({ title: L("Política de privacidad"), subtitle: "github.com/tacodong-forks/NuvioPlusIPTV-Roku" + Chr(10) + "PRIVACY.md", items: [{ id: "ok", label: L("Cerrar") }], side: true }, "profOverview", {})
+    else if row = "clearTemporaryCache"
+        if m.tempCacheTask = invalid then Sheet_Open({ title: L("Borrar archivos temporales"), subtitle: L("Conserva el historial y los ajustes."), focus: 0, side: true, items: [{ id: "cancel", label: L("Cancelar") }, { id: "yes", label: L("Borrar"), danger: true }] }, "profClearTemporaryCache", {})
     else if row = "clearHistory"
         Sheet_Open({ title: L("Borrar historial de Seguir viendo"), subtitle: L("Solo de este perfil."), focus: 0, side: true, items: [{ id: "cancel", label: L("Cancelar") }, { id: "yes", label: L("Borrar"), danger: true }] }, "profClearHistory", {})
     else
@@ -69,7 +71,17 @@ sub Prof_AmbientChoose(focus = 0 as integer)
 end sub
 
 function Prof_ParitySheet(handler as string, choice as string, data as dynamic) as boolean
-    if handler = "profClearHistory"
+    if handler = "profClearTemporaryCache"
+        if choice = "yes" and m.tempCacheTask = invalid
+            Poster_Stop()
+            Cal_Stop()
+            m.tempCacheTask = CreateObject("roSGNode", "TemporaryCacheTask")
+            m.tempCacheTask.pid = St_ActiveProfile().id
+            m.tempCacheTask.observeField("result", "onTemporaryCacheCleared")
+            m.tempCacheTask.control = "RUN"
+        end if
+        focusCurrent()
+    else if handler = "profClearHistory"
         if choice = "yes"
             St_ClearProgress()
             refreshContinueRow()
@@ -97,4 +109,20 @@ sub Prof_AboutRows(rows as object)
         rows.Push(Set_Row("manualUpdate", L("Buscar actualizaciones"), "", ""))
     end if
     rows.Push(Set_Row("privacyPolicy", L("Política de privacidad"), "", ""))
+end sub
+
+sub onTemporaryCacheCleared(event as object)
+    m.tempCacheTask = invalid
+    m.posterMap = {}
+    m.metaCache = {}
+    m.metaCacheCount = 0
+    St_Bump()
+    m.needsReload = true
+    if not m.settingsOpen then loadHome()
+    if m.page = "calendar" and not m.settingsOpen then Cal_Load(true)
+    if event.getData().ok
+        Toast_Show(L("Archivos temporales borrados."))
+    else
+        Toast_Show(L("No se pudieron borrar todos los archivos temporales."))
+    end if
 end sub

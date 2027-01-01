@@ -2162,5 +2162,9 @@
  "Panel de ajustes negro puro": "Čistě černý panel nastavení",
  "Activar addon": "Zapnout doplněk",
  "Desactivar addon": "Vypnout doplněk",
- "Seguir el orden de los addons": "Použít pořadí doplňků"
+ "Seguir el orden de los addons": "Použít pořadí doplňků",
+ "Borrar archivos temporales": "Smazat dočasné soubory",
+ "Conserva el historial y los ajustes.": "Historie a nastavení zůstanou zachovány.",
+ "Archivos temporales borrados.": "Dočasné soubory smazány.",
+ "No se pudieron borrar todos los archivos temporales.": "Některé dočasné soubory se nepodařilo smazat."
 }
