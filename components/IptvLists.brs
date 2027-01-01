@@ -99,7 +99,8 @@ function Iptv_GuideUrls(lst as object, info as dynamic) as object
     for each u in custom
         out.Push(u)
     end for
-    if custom.Count() = 0 or Bool_Of(lst.epgAdd, false)
+    if lst.builtInGuide = false then return out
+    if custom.Count() = 0 or Bool_Of(lst.epgAdd, false) or lst.builtInGuide = true
         listed = invalid
         if type(info) = "roAssociativeArray" then listed = info.list
         if type(listed) <> "roArray" and type(info) = "roAssociativeArray" and not Bool_Of(info.custom, false) then listed = info.urls

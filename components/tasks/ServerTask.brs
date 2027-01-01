@@ -153,7 +153,10 @@ sub Srv_Route(sock as object, req as object)
         rid = ""
         if type(body) = "roAssociativeArray" then rid = Str_Of(body.rid)
         if rid <> "" and rid = Str_Of(m.lastRid) and m.lastReply <> invalid
-            Srv_Send(sock, "200 OK", jsonType, m.lastReply)
+            ' Rebuild state at retry time; a previous response may predate a PIN lock.
+            prior = ParseJson(m.lastReply)
+            prior.state = Srv_State()
+            Srv_Send(sock, "200 OK", jsonType, Srv_Json(prior))
             return
         end if
         result = Srv_Apply(body)
@@ -402,7 +405,7 @@ function Srv_Apply(body as dynamic) as object
         integ.nuvioEmail = ""
         St_SaveIntegrations(integ)
         res.what = "theme"
-    else if act = "addIptv" or act = "removeIptv" or act = "toggleIptv" or act = "iptvEpg" or act = "shareIptv" or act = "iptvExtra"
+    else if act = "addIptv" or act = "removeIptv" or act = "toggleIptv" or act = "iptvEpg" or act = "shareIptv" or act = "iptvExtra" or act = "iptvNotices"
         return Srv_IptvApply(act, body, res)
     else if act = "reload"
         res.message = L("Recargando catálogos en el Roku.")
@@ -586,20 +589,50 @@ function Srv_IptvState(visible = invalid as dynamic) as object
     stats = {}
     if type(stat) = "roAssociativeArray" and type(stat.stats) = "roAssociativeArray" then stats = stat.stats
     if visible = invalid then visible = Iptv_Lists()
+    locked = Iptv_LoginsLocked()
     for each lst in visible
         guide = Srv_IptvGuide(lst, epgs, stats)
-        out.Push({ id: Str_Of(lst.id), name: Str_Of(lst.name), type: Str_Of(lst.type), url: Str_Of(lst.url), server: Str_Of(lst.server), user: Str_Of(lst.user), epg: Str_Of(lst.epg), on: lst.on <> false, mine: Iptv_Mine(lst), shared: Bool_Of(lst.shared, false), owner: Iptv_OwnerName(lst), guide: guide, extra: Source_WebState(lst) })
+        item = { id: Str_Of(lst.id), name: Str_Of(lst.name), type: Str_Of(lst.type), url: Str_Of(lst.url), server: Str_Of(lst.server), user: Str_Of(lst.user), epg: Str_Of(lst.epg), on: lst.on <> false, mine: Iptv_Mine(lst), shared: Bool_Of(lst.shared, false), owner: Iptv_OwnerName(lst), guide: guide, extra: Source_WebState(lst) }
+        if locked or not item.mine
+            for each key in ["url", "server", "user", "epg"]
+                item[key] = ""
+            end for
+            item.guide = { "urls": [], "items": [], "slots": [], "listGuides": [], "loaded": false }
+            item.extra = { "sports": Source_SportsOnly(lst), "backups": [], "lineup": "" }
+        end if
+        out.Push(item)
     end for
-    return { on: App_Edition() = "iptv" or Iptv_All().Count() > 0, lists: out }
+    return { on: App_Edition() = "iptv" or Iptv_All().Count() > 0, lists: out, locked: locked, updateBanners: Bool_Of(Iptv_Prefs().updateBanners, true) }
 end function
 
 ' The task serializes socket requests; MainScene serializes playlist commits with TV and Setup Sync.
 function Srv_IptvApply(act as string, body as object, res as object) as object
+    checked = invalid
+    if act = "iptvNotices"
+        res.message = L("Guardado.")
+        Iptv_SetPref("updateBanners", Bool_Of(body.value, true))
+        res.what = "iptvNotices"
+        return res
+    end if
+    if act = "iptvExtra"
+        if Iptv_LoginsLocked() then return Srv_Fail(res, L("Bloquear credenciales de listas"))
+        for each saved in Iptv_Lists()
+            if saved.id = Str_Of(body.id) and Iptv_Mine(saved)
+                draft = Source_WebDraft(saved, body)
+                if draft.err <> "" then return Srv_Fail(res, draft.err)
+                if Source_LoginChanged(saved, draft.row)
+                    if not Source_CheckDraft(draft.row) then return Srv_Fail(res, L("No se pudo comprobar la lista. Revisa los datos."))
+                    checked = saved
+                end if
+                exit for
+            end if
+        end for
+    end if
     port = CreateObject("roMessagePort")
     m.top.observeField("iptvReply", port)
     ticket = CreateObject("roDeviceInfo").GetRandomUUID()
     clock = CreateObject("roTimespan")
-    m.top.iptvRequest = { ticket: ticket, action: act, body: body, expires: CreateObject("roAppManager").GetUptime().TotalMilliseconds() + 5000 }
+    m.top.iptvRequest = { ticket: ticket, action: act, body: body, checked: checked, expires: CreateObject("roAppManager").GetUptime().TotalMilliseconds() + 5000 }
     while clock.TotalMilliseconds() < 5000
         ev = wait(500, port)
         if type(ev) = "roSGNodeEvent"

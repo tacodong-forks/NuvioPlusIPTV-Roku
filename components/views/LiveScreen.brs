@@ -39,6 +39,7 @@ sub init()
     m.retryTimer.observeField("fire", "onRetryTimer")
     Iptv_FontSizes(m.top, { clock: 21, topStatus: 20, chLine: 19, liveText: 16, infoTitle: 37, infoLine: 21, infoDesc: 20, previewHint: 20, dayLabel: 21, nowText: 20, status: 26, ovGroup: 32, ovHint: 22, gpTitle: 32, gpHint: 22 })
     m.liveText.text = L("EN VIVO")
+    m.playSourceOptions = {}
     m.previewHint.text = L("OK reproduce el canal aquí. Otra vez OK lo abre en pantalla completa.")
     m.accent = "0xF5F5F5FF"
     if m.global.hasField("accent") then m.accent = m.global.accent
@@ -294,7 +295,7 @@ sub Live_Load(force as boolean)
     m.vodBusy = true
     m.loadedPid = Str_Of(St_ActiveProfile().id)
     m.status.text = L("Cargando canales...")
-    m.status.visible = true
+    m.status.visible = Bool_Of(m.prefs.updateBanners, true)
     gen = 0
     if App_Lite()
         gen = ToInt(m.global.iptvGen, 0) + 1
@@ -309,7 +310,12 @@ sub Live_Load(force as boolean)
     m.loadTask = CreateObject("roSGNode", "IptvTask")
     m.loadTask.mode = "load"
     ' Handed over, because the task could read them while they're being saved.
-    m.loadTask.params = { force: force, gen: gen, pid: m.loadedPid, lists: Iptv_Lists(), vodFirst: Bool_Of(m.vodRestoring, false) }
+    lists = Iptv_Lists()
+    m.playSourceOptions = {}
+    for each lst in lists
+        if Str_Of(lst.userAgent) <> "" or Str_Of(lst.streamFormat) <> "" then m.playSourceOptions[lst.id] = { userAgent: lst.userAgent, streamFormat: lst.streamFormat }
+    end for
+    m.loadTask.params = { force: force, gen: gen, pid: m.loadedPid, lists: lists, vodFirst: Bool_Of(m.vodRestoring, false) }
     m.loadTask.observeField("channels", "onChannels")
     m.loadTask.observeField("result", "onEpgDone")
     m.loadTask.observeField("progress", "onEpgProgress")
@@ -1148,7 +1154,7 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.attempt = 0
     m.retryTimer.control = "stop"
     m.tracksApplied = false
-    Live_StartUrl(Form_First(c.k, Str_Of(alts[idx].u)), Live_Name(c))
+    Live_StartUrl(Live_SourceUrl(c.k, Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
 end sub
 
@@ -1170,7 +1176,13 @@ sub Live_StartUrl(url as string, title as string)
     else if Instr(1, low, ".m3u8") > 0 or Instr(1, low, ".ts") = 0
         content.streamFormat = "hls"
     end if
-    content.HttpHeaders = Source_LiveHeaders(["User-Agent: VLC/3.0.20 LibVLC/3.0.20"])
+    ua = "VLC/3.0.20 LibVLC/3.0.20"
+    cut = Instr(1, m.playingKey, ":")
+    if cut > 1
+        lst = m.playSourceOptions[Left(m.playingKey, cut - 1)]
+        if lst <> invalid and Str_Of(lst.userAgent) <> "" then ua = lst.userAgent
+    end if
+    content.HttpHeaders = Source_LiveHeaders(["User-Agent: " + ua])
     if m.stalkerHeads <> invalid then content.HttpHeaders = m.stalkerHeads
     Sound_Take()
     m.video.control = "stop"
@@ -1232,7 +1244,7 @@ sub Live_Trouble(isError as boolean)
     alt = Str_Of(alts[idx].u)
     noDecoder = isError and Form_NoDecoder(m.video.errorStr)
     if noDecoder and Bool_Of(m.formRaw, false) then Form_Learn(c.k, true)
-    if isError and m.attempt = 1 and not noDecoder
+    if isError and m.attempt = 1 and not noDecoder and Live_SourceFormat(c.k) = ""
         other = Form_Other(alt)
         if other = "" and Stalker_Again(alt) then other = alt
         if other <> ""
@@ -1241,7 +1253,7 @@ sub Live_Trouble(isError as boolean)
         end if
     end if
     if Source_LiveNext(isError)
-        Live_StartUrl(Form_First(c.k, alt), Live_Name(c))
+        Live_StartUrl(Live_SourceUrl(c.k, alt), Live_Name(c))
         return
     end if
     now = Live_Now()
@@ -1820,3 +1832,17 @@ function Live_OptionsData(arg = invalid as dynamic) as object
     return Live_Options()
 end function
 
+
+function Live_SourceFormat(key as string) as string
+    cut = Instr(1, key, ":")
+    if cut > 1
+        src = m.playSourceOptions[Left(key, cut - 1)]
+        if src <> invalid then return Str_Of(src.streamFormat)
+    end if
+    return ""
+end function
+
+function Live_SourceUrl(key as string, url as string) as string
+    if Live_SourceFormat(key) <> "" then return url
+    return Form_First(key, url)
+end function

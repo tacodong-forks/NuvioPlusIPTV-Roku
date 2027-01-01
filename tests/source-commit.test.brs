@@ -1,4 +1,4 @@
-' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/Stalker.brs components/StalkerSync.brs components/SourceWeb.brs
+' uses: components/Util.brs components/I18n.brs components/Config.brs components/ForkConfig.brs components/Store.brs components/IptvLists.brs components/SetupSync.brs components/Source.brs components/SourceSync.brs components/Stalker.brs components/StalkerSync.brs components/SourceWeb.brs components/SourceDraft.brs components/IptvPrefs.brs
 sub Main()
     pid = Iptv_Pid()
     tv = { id: "tv", type: "m3u", owner: pid, name: "TV", url: "http://tv.example/list.m3u", on: true }
@@ -33,6 +33,18 @@ sub Main()
     phone = Source_WebCommit("toggleIptv", pending)
     saved = StoredLists()
     ok = Check("queued phone save preserves synced and other profile playlists", phone.ok and saved[portal].on = false and saved.cloud.name = "Cloud addon" and saved.other.owner = "other-profile" and saved.tv.name = "TV edit") and ok
+    before = saved.tv
+    before.unknown = "keep"
+    St_Set("iptvLists", [before, saved[portal], saved.other, saved.cloud])
+    phone = Source_WebCommit("iptvExtra", { id: "tv", url: "http://invalid.example/replacement" })
+    ok = Check("unvalidated change keeps old URL", not phone.ok and StoredLists().tv.url = before.url) and ok
+    phone = Source_WebCommit("iptvExtra", { id: "tv", name: "Renamed", builtInGuide: false, guideShift: "15", userAgent: "Fixture Agent" })
+    after = StoredLists().tv
+    ok = Check("options patch preserves ID and unknown fields", phone.ok and after.unknown = "keep" and after.name = "Renamed" and after.builtInGuide = false and after.guideShift = 15 and after.userAgent = "Fixture Agent") and ok
+    Iptv_SetPref("pin", "1234")
+    Iptv_SetPref("lock_logins", true)
+    ok = Check("locked phone editor rejects write", not Source_WebCommit("iptvExtra", { id: "tv", name: "Cannot change" }).ok) and ok
+    ok = Check("locked phone add rejects write", not Source_WebCommit("addIptv", { url: before.url }).ok) and ok
     if ok then print "ALL PASSED"
 end sub
 

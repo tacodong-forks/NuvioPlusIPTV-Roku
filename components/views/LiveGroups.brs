@@ -258,7 +258,7 @@ sub Live_ApplyGroup(resetSel as boolean)
             end if
             if last >= first
                 m.status.text = L("Cargando canales...")
-                m.status.visible = true
+                m.status.visible = Bool_Of(m.prefs.updateBanners, true)
                 LiveView_Start(first, last, plain)
                 Live_Render()
                 return
@@ -289,7 +289,7 @@ sub LiveView_Render()
     m.status.visible = false
     if not m.loaded
         m.status.text = L("Cargando canales...")
-        m.status.visible = true
+        m.status.visible = Bool_Of(m.prefs.updateBanners, true)
     else if m.all.Count() = 0
         m.status.text = L("Todavía no hay canales. Agrega una lista M3U o una cuenta Xtream en Ajustes → TV en vivo.")
         m.status.visible = true

@@ -1458,6 +1458,11 @@ sub onServerChanged()
         startQuietSync(true)
         return
     end if
+    if what = "iptvNotices"
+        Live_PrefsChanged()
+        if m.settingsOpen then refreshSettings()
+        return
+    end if
     if what = "iptv"
         if m.livePage <> invalid then m.livePage.reload = true
         SSync_Changed()
@@ -1486,13 +1491,13 @@ sub showKeyboard(kind as string, title as string, text as string, data as object
     dlg.observeFieldScoped("wasClosed", "onDialogClosed")
     Gif_Hide()
     m.top.dialog = dlg
-    dlg.text = text
     editBox = dlg.textEditBox
     if editBox <> invalid
-        if kind = "livePass" or kind = "stalker:pass" or kind = "livePinSet" or kind = "srcEdit:pass" then editBox.secureMode = true
+        if kind = "livePinSet" or kind = "srcEdit:pass" then editBox.secureMode = true
         editBox.maxTextLength = 600
-        editBox.cursorPosition = Len(text)
     end if
+    dlg.text = text
+    if editBox <> invalid then editBox.cursorPosition = Len(text)
 end sub
 
 sub onKeyboardButton()
@@ -1502,12 +1507,15 @@ sub onKeyboardButton()
     choice = dlg.buttonSelected
     text = Kb_Text(dlg)
     dlg.close = true
-    if choice <> 0 then return
+    if choice <> 0
+        if Left(m.kbKind, 8) = "srcEdit:" then Source_FormShow()
+        return
+    end if
     if m.kbKind = "browseVodSearch"
         BrowseVod_Search(text)
         return
     end if
-    if text = "" and m.kbKind <> "livePinSet" and m.kbKind <> "colTv" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" and not Stalker_EmptyKeyboard(m.kbKind) then return
+    if text = "" and m.kbKind <> "srcShift" and Left(m.kbKind, 8) <> "srcEdit:" and m.kbKind <> "livePinSet" and m.kbKind <> "colTv" and m.kbKind <> "regex" and m.kbKind <> "customPoster" and m.kbKind <> "integKey" and m.kbKind <> "srvPass" and m.kbKind <> "debKey" and m.kbKind <> "cloudSearch" then return
     handleKeyboard(m.kbKind, text, m.kbData)
 end sub
 
@@ -1527,6 +1535,7 @@ sub onDialogClosed(event as object)
     current = m.top.dialog
     if current <> invalid and not current.isSameNode(closed) then return
     m.top.dialog = invalid
+    if Left(m.kbKind, 8) = "srcEdit:" and m.sourceForm <> invalid and not m.sheet.visible then Source_FormShow()
     focusCurrent()
 end sub
 

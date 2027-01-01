@@ -66,3 +66,8 @@ function Iptv_ReminderMap() as object
     end for
     return out
 end function
+
+function Iptv_LoginsLocked() as boolean
+    prefs = Iptv_Prefs()
+    return Str_Of(prefs.pin) <> "" and Bool_Of(prefs.lock_logins, false)
+end function

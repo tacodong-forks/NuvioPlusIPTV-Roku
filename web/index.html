@@ -234,6 +234,8 @@ li.item:first-child{border-top:0}
     </div>
     <div class="card">
       <h2>Tus listas</h2>
+      <p id="playlistLock" class="hint"></p>
+      <label class="row mt"><input id="playlistNotices" type="checkbox"><span id="playlistNoticeLabel"></span></label>
       <ul id="iptvList"></ul>
     </div>
     <div class="card">
@@ -342,6 +344,31 @@ async function act(body, okText) {
   }
 }
 
+const playlistLabels = ["Nombre", "Dirección de la lista", "Servidor", "Usuario", "Contraseña (vacía conserva la actual)", "Guía XMLTV", "Agente de usuario", "Dirección MAC", "Número de serie", "ID del dispositivo", "ID del segundo dispositivo", "Firma", "Zona horaria", "Idioma", "Modelo del equipo", "Incluir canales de TV", "Cargar guía de la lista", "Incluir películas y series", "Coincidencia de guía", "Desfase de la guía (minutos)", "Desfase de la repetición (minutos)", "Desfase de la repetición respecto a UTC (minutos)", "Formato de video", "Formato de repetición", "Automático", "Mostrar avisos de actualización", "Las credenciales están bloqueadas. Cámbialas en la TV con tu PIN."];
+function playlistFields(l) {
+  const q = l.extra, t = playlistLabels;
+  const text = (k, i, value = q[k] || '') => `<label class="meta">${t[i]}<input class="mt" data-pl-field="${k}" type="${k === 'pass' ? 'password' : 'text'}" autocomplete="off" spellcheck="false" value="${esc(value)}"></label>`;
+  const toggle = (k, i) => `<label class="row mt"><input data-pl-field="${k}" type="checkbox" ${q[k] ? 'checked' : ''}>${t[i]}</label>`;
+  const select = (k, i, values) => `<label class="meta">${t[i]}<select data-pl-field="${k}">${values.map(v => `<option value="${v}" ${(q[k] || '') === v ? 'selected' : ''}>${v || t[24]}</option>`).join('')}</select></label>`;
+  let form = '';
+  if (l.type !== 'addon') {
+    form += text('name', 0, l.name);
+    if (l.type === 'm3u') form += text('url', 1, l.url);
+    else form += text('server', 2, l.server) + text('user', 3, l.user) + text('pass', 4, '');
+    form += text('epg', 5, l.epg) + toggle('builtInGuide', 16);
+    if (l.type === 'stalker') {
+      form += text('mac', 7) + text('sn', 8) + text('dev', 9) + text('dev2', 10) + text('sig', 11) + text('tz', 12) + text('lang', 13);
+      form += select('box', 14, ['', 'MAG250', 'MAG254', 'MAG256', 'MAG322', 'MAG324', 'MAG420', 'MAG520']);
+    } else {
+      form += text('userAgent', 6) + toggle('importVod', 17);
+      if (l.type === 'xtream') form += toggle('liveEnabled', 15);
+      form += text('catchShift', 20) + text('catchOffset', 21) + select('streamFormat', 22, ['', 'ts', 'm3u8']) + select('replayFormat', 23, ['', 'hls', 'ts']);
+    }
+    form += text('guideShift', 19);
+  } else form += toggle('guideMatch', 18);
+  return form;
+}
+
 function render() {
   if (!state) return;
   try { $('#ver').textContent = state.version || ''; } catch (e) {}
@@ -349,6 +376,10 @@ function render() {
   const iv = state.iptv || {};
   $('#iptvTab').style.display = iv.on ? '' : 'none';
   const lists = iv.lists || [];
+  ['addM3u', 'addXtream', 'addStalker'].forEach(id => { const card = $('#' + id).closest('.card'); card.hidden = !!iv.locked; });
+  $('#playlistLock').textContent = iv.locked ? playlistLabels[26] : '';
+  $('#playlistNotices').checked = iv.updateBanners !== false;
+  $('#playlistNoticeLabel').textContent = playlistLabels[25];
   $('#iptvList').innerHTML = lists.length ? lists.map(l => `
     <li class="item${l.on ? '' : ' off'}">
       ${l.mine ? `<label class="switch" title="Activar o desactivar"><input type="checkbox" data-iptv-toggle="${esc(l.id)}" ${l.on ? 'checked' : ''}><span></span></label>` : ''}
@@ -357,15 +388,16 @@ function render() {
         <div class="meta">${esc(l.type === 'xtream' ? l.server + ' \u00b7 ' + l.user : l.type === 'stalker' ? l.server : l.url)}</div>
         ${!l.mine ? `<div class="meta">Compartida por ${esc(l.owner)}</div>` : ''}
         ${l.epg ? `<div class="meta">Gu\u00eda: ${esc(l.epg)}</div>` : ''}
-        ${l.mine && l.extra ? `<details data-extra-form="${esc(l.id)}"><summary class="meta">M\u00e1s opciones</summary>
+        ${l.mine && l.extra && !iv.locked ? `<details data-extra-form="${esc(l.id)}"><summary class="meta">M\u00e1s opciones</summary>
           <div class="row mt"><label class="switch"><input type="checkbox" data-extra-sports ${l.extra.sports ? 'checked' : ''}><span></span></label><span class="meta" style="white-space:normal">Solo para Deportes. No sale en la gu\u00eda, la b\u00fasqueda ni el inicio. Deportes la sigue usando.</span></div>
           ${l.type === 'xtream' ? `<input class="mt" data-extra-hosts type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Servidores de respaldo, separados por comas" value="${esc((l.extra.backups || []).join(', '))}">
           <input class="mt" data-extra-lineup type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Orden de canales: direcci\u00f3n de una lista M3U" value="${esc(l.extra.lineup || '')}">` : ''}
+          ${playlistFields(l)}
           <div class="row mt"><button class="btn small" data-extra-save>Guardar</button></div></details>` : ''}
       </div>
       ${l.mine ? `<div class="tools">
         <button class="btn ghost small" data-iptv-share="${esc(l.id)}" title="Compartir con los otros perfiles">${l.shared ? 'Compartida' : 'Compartir'}</button>
-        <button class="icon" data-iptv-epg="${esc(l.id)}" aria-label="Cambiar gu\u00eda">&#9998;</button>
+        ${!iv.locked ? `<button class="icon" data-iptv-epg="${esc(l.id)}" aria-label="Cambiar gu\u00eda">&#9998;</button>` : ''}
         <button class="icon danger" data-iptv-del="${esc(l.id)}" aria-label="Quitar">&#10005;</button>
       </div>` : ''}
     </li>`).join('') : '<li class="empty">A\u00fan no tienes listas.</li>';
@@ -380,7 +412,7 @@ function render() {
     if (!items.length && g.short) meta = `<div class="meta">Lista grande: la gu\u00eda se carga canal por canal mientras navegas.</div>`;
     else if (!items.length) meta = `<div class="meta">${g.loaded ? 'Esta lista no trae gu\u00eda. Puedes poner una abajo.' : 'Se ve cuando se carguen los canales en el Roku.'}</div>`;
     else meta = items.map((it, i) => `<div class="meta" style="white-space:normal;overflow-wrap:anywhere">${i + 1}. ${esc(it.url)}${it.fromList ? ' \u00b7 de la lista' : ''}${it.state === 'ok' ? ' \u00b7 ' + loaded(it) : ''}${it.state === 'cut' ? ' \u00b7 ' + loaded(it) + ' \u00b7 lleg\u00f3 incompleta' : ''}${it.state === 'fail' ? ' \u00b7 No se pudo cargar esta gu\u00eda.' : ''}</div>`).join('');
-    const form = l.mine ? `<div data-epg-form="${esc(l.id)}">
+    const form = l.mine && !iv.locked ? `<div data-epg-form="${esc(l.id)}">
       <input class="mt" data-epg-slot="0" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Gu\u00eda 1 (XMLTV .xml o .xml.gz)" value="${esc(slots[0] || '')}">
       <input class="mt" data-epg-slot="1" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Gu\u00eda 2 (opcional)" value="${esc(slots[1] || '')}">
       <div class="row mt"><label class="switch"><input type="checkbox" data-epg-add ${g.add ? 'checked' : ''}><span></span></label><span class="meta">Usar tambi\u00e9n la gu\u00eda de la lista</span></div>
@@ -687,7 +719,7 @@ $('#addXtream').addEventListener('click', async () => {
 $('#addStalker').addEventListener('click', async () => {
   const server = $('#sServer').value.trim(), mac = $('#sMac').value.trim();
   if (!server || !mac) return toast('Faltan datos de la lista.', true);
-  if (await act({action: 'addIptv', type: 'stalker', name: $('#sName').value.trim(), server, mac, user: $('#sUser').value.trim(), pass: $('#sPass').value})) ['#sName', '#sServer', '#sMac', '#sUser', '#sPass'].forEach(k => $(k).value = '');
+  if (await act({action: 'addIptv', type: 'stalker', name: $('#sName').value.trim(), server, mac, user: $('#sUser').value, pass: $('#sPass').value})) ['#sName', '#sServer', '#sMac', '#sUser', '#sPass'].forEach(k => $(k).value = '');
 });
 $('#iptvList').addEventListener('change', e => {
   const box = e.target.closest('[data-iptv-toggle]');
@@ -701,11 +733,20 @@ $('#epgList').addEventListener('click', e => {
   const add = !!box.querySelector('[data-epg-add]').checked;
   act({action: 'iptvEpg', id: box.dataset.epgForm, epg: urls.join(','), add: urls.length ? add : false});
 });
+$('#playlistNotices').addEventListener('change', e => act({action: 'iptvNotices', value: e.target.checked}));
 $('#iptvList').addEventListener('click', e => {
   if (e.target.closest('[data-extra-save]')) {
     const box = e.target.closest('[data-extra-form]'), hosts = box.querySelector('[data-extra-hosts]'), lineup = box.querySelector('[data-extra-lineup]');
     const body = {action: 'iptvExtra', id: box.dataset.extraForm, sports: box.querySelector('[data-extra-sports]').checked};
-    if (hosts) Object.assign(body, {backups: hosts.value.trim(), lineup: lineup.value.trim()});
+    const l = ((state.iptv || {}).lists || []).find(row => row.id === body.id);
+    if (hosts && hosts.value.trim() !== (l.extra.backups || []).join(', ')) body.backups = hosts.value.trim();
+    if (lineup && lineup.value.trim() !== l.extra.lineup) body.lineup = lineup.value.trim();
+    for (const input of box.querySelectorAll('[data-pl-field]')) {
+      const key = input.dataset.plField;
+      const value = input.type === 'checkbox' ? input.checked : input.value;
+      const previous = ['name','url','server','user','epg'].includes(key) ? (l[key] || '') : (l.extra[key] ?? '');
+      if (value !== previous) body[key] = value;
+    }
     return act(body);
   }
   const sh = e.target.closest('[data-iptv-share]');

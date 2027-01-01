@@ -214,7 +214,7 @@ sub BrowseVod_Status()
     hint = ""
     if not m.vodHome.visible and not m.vodGrid.visible
         if m.vodTask <> invalid or m.vodPending or m.vodMenuTask <> invalid
-            text = L("Cargando...")
+            if Bool_Of(Iptv_Prefs().updateBanners, true) then text = L("Cargando...")
         else if m.vodQuery <> ""
             text = L("No hay elementos para mostrar")
         else
