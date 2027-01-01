@@ -15,7 +15,7 @@ end function
 
 sub Vod_Begin(sig as string)
     current = Vod_Dir()
-    root = "cachefs:/iptv_vod_" + Vod_Pid()
+    root = "tmp:/iptv_vod_" + Vod_Pid()
     dir = root + "_a_"
     if current = dir then dir = root + "_b_"
     Vod_Clear(dir)
@@ -24,10 +24,37 @@ end sub
 
 sub Vod_Clear(prefix as string)
     fs = CreateObject("roFileSystem")
-    name = Mid(prefix, Len("cachefs:/") + 1)
-    for each f in fs.GetDirectoryListing("cachefs:/")
-        if Left(f, Len(name)) = name then fs.Delete("cachefs:/" + f)
+    cut = Instr(1, prefix, "/")
+    root = Left(prefix, cut)
+    name = Mid(prefix, cut + 1)
+    for each f in fs.GetDirectoryListing(root)
+        if Left(f, Len(name)) = name then fs.Delete(root + f)
     end for
+end sub
+
+' Copies the titles to the other folder. The pointer is written last, so a copy that
+' was cut short isn't used.
+sub Vod_CopyTo(root as string)
+    from = Vod_Dir()
+    if from = "" or Left(from, Len(root)) = root then return
+    fs = CreateObject("roFileSystem")
+    fs.Delete(Vod_Pointer(root))
+    dir = root + "iptv_vod_" + Vod_Pid() + "_a_"
+    Vod_Clear(root + "iptv_vod_" + Vod_Pid() + "_")
+    cut = Instr(1, from, "/")
+    name = Mid(from, cut + 1)
+    for each f in fs.GetDirectoryListing(Left(from, cut))
+        if Left(f, Len(name)) = name
+            if not fs.CopyFile(Left(from, cut) + f, dir + Mid(f, Len(name) + 1)) then return
+        end if
+    end for
+    WriteAsciiFile(Vod_Pointer(root), dir)
+    m.vodInfo = invalid
+end sub
+
+' After the guide: saves the titles again if the Roku emptied the folder.
+sub Vod_Resave()
+    if not CreateObject("roFileSystem").Exists(Vod_Pointer("cachefs:/")) then Vod_CopyTo("cachefs:/")
 end sub
 
 function Vod_Building() as boolean
@@ -300,6 +327,7 @@ function Vod_Finish() as boolean
     m.vodInfo = invalid
     m.vodLines = invalid
     m.vod = invalid
+    Vod_CopyTo("cachefs:/")
     Dbg_Log("vod built groups=" + kept.Count().ToStr() + " items=" + v.total.ToStr())
     return shape <> oldShape
 end function

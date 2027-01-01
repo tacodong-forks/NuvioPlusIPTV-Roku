@@ -12,7 +12,7 @@
     <children>
         <Rectangle id="scrim" width="1920" height="1080" color="0x000000FF" opacity="0.66" />
         <Group id="panel">
-            <Rectangle id="sideBg" width="595" height="1080" color="0x141414FF" visible="false" />
+            <Rectangle id="sideBg" width="619" height="1080" color="0x141414FF" visible="false" />
             <Poster id="bg" uri="pkg:/images/sheet.9.png" blendColor="0x1C1C1EFF" />
             <Poster id="border" uri="pkg:/images/sheet_ring.9.png" blendColor="0x2E2E33FF" />
             <Label id="title" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" wrap="false" />

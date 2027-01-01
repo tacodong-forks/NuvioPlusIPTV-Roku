@@ -276,7 +276,8 @@ sub render()
     m.border.visible = not m.side
     if m.side
         m.bg.height = 1080
-        m.panel.translation = [1920 - width, 0]
+        ' The rows stay clear of the edge, which many TVs cut off.
+        m.panel.translation = [1896 - width, 0]
     else
         m.panel.translation = [Int((1920 - width) / 2), panelY]
     end if

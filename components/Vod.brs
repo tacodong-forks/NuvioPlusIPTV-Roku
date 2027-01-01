@@ -3,12 +3,21 @@ function Vod_Pid() as string
     return Str_Of(St_ActiveProfile().id)
 end function
 
-function Vod_Pointer() as string
-    return "cachefs:/iptv_vod_" + Vod_Pid() + ".txt"
+' The titles are used from tmp:/ while the app runs. The copy in cachefs:/ is for the
+' next start: a Roku empties that folder when a big guide fills it.
+function Vod_Pointer(root = "tmp:/" as string) as string
+    return root + "iptv_vod_" + Vod_Pid() + ".txt"
 end function
 
 function Vod_Dir() as string
-    return ReadAsciiFile(Vod_Pointer()).Trim()
+    fs = CreateObject("roFileSystem")
+    for each root in ["tmp:/", "cachefs:/"]
+        if fs.Exists(Vod_Pointer(root))
+            dir = ReadAsciiFile(Vod_Pointer(root)).Trim()
+            if dir <> "" and fs.Exists(dir + "groups.json") then return dir
+        end if
+    end for
+    return ""
 end function
 
 function Vod_Info() as dynamic

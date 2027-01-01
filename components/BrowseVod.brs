@@ -302,7 +302,7 @@ sub onBrowseVodRead(event as object)
     else if p.mode = "rows" and m.vodAt < m.vodChoices.Count()
         ' Categories without anything to show: on to the next ones.
         BrowseVod_Load()
-    else if p.mode = "rows" and rows.content.getChildCount() = 0 and not m.vodRestored and m.livePage <> invalid
+    else if (p.mode = "rows" and rows.content.getChildCount() = 0 or p.mode = "grid" and p.offset = 0) and not m.vodRestored and m.livePage <> invalid
         ' A Roku can empty the app's cache folder at any time, and the titles with it.
         m.vodRestored = true
         m.vodPending = true

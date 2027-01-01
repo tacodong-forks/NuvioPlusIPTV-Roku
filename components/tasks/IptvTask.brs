@@ -48,6 +48,7 @@ sub execute()
             Lp_Step("movies")
         end if
         Vod_IfAsked()
+        if not Vod_Building() then Vod_CopyTo("tmp:/")
         Stalker_Tidy(epgs)
         if epgs.Count() = 0
             if App_Lite() then Iptv_EpgDrop()
@@ -58,6 +59,7 @@ sub execute()
             m.top.result = res
             Lp_Add("programs", ToInt(res.count, 0))
         end if
+        if not Vod_Building() then Vod_Resave()
         Lp_Save()
         wanted = invalid
         r = invalid
