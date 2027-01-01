@@ -116,11 +116,11 @@ sub Live_BuildGroups()
     stars = []
     rest = []
     m.groupVisibility = []
+    scoped = Iptv_Store("ScopedGroupOrder")
     for each p in parts
         src = Str_Of(p.id)
         shut = parts.Count() > 1 and m.plShut.DoesExist(src)
         section = []
-        scoped = Iptv_Store("ScopedGroupOrder")
         per = Order_Apply(order, scoped[src])
         for each g in per
             n = ToInt(p.counts[g], 0)

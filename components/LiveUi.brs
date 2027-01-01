@@ -58,7 +58,7 @@ sub onLiveEvent()
         if action = "vodRead"
             m.vodPending = false
             if ev.found = 0 then BrowseVod_None()
-            if ev.found > 0 then BrowseVod_ReadGroups()
+            if ev.found > 0 and m.vodMenuTask = invalid then BrowseVod_ReadGroups()
             if ev.found < 0 then BrowseVod_Failed()
             ' Home may have looked before it was read, and an unchanged list isn't announced.
             if ev.found <= 0 or m.needsReload or (m.vodGroups <> invalid and m.vodGroups.Count() > 0) then return
@@ -169,7 +169,8 @@ end sub
 
 sub Live_PinAsk(group as string, cmd = invalid as dynamic)
     if Str_Of(Iptv_Prefs().pin) = ""
-        m.livePage.command = { action: "unlock", group: group }
+        if cmd <> invalid and cmd.action = "unlock" then m.livePage.command = cmd
+        Live_FocusBack()
         return
     end if
     m.pinMode = "iptv"

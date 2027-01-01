@@ -71,6 +71,7 @@ sub onBrowseVodGroups(event as object)
         m.vodGroups = []
         if m.vodHasLocked or Bool_Of(data.cached, false)
             if m.vodHasLocked then BrowseVod_SetMenu(true)
+            m.vodSig = ""
             if m.page = "vod" then BrowseVod_Show()
             return
         end if
@@ -116,7 +117,7 @@ end sub
 
 sub BrowseVod_Enter()
     m.vodTried = false
-    if m.vodGroups.Count() = 0 and m.nav.vod and m.vodMenuTask = invalid and not m.vodPending then BrowseVod_ReadGroups()
+    if m.vodGroups.Count() = 0 and not m.vodHasLocked and m.nav.vod and m.vodMenuTask = invalid and not m.vodPending then BrowseVod_ReadGroups()
     BrowseVod_Show()
 end sub
 
