@@ -237,13 +237,19 @@ function Iptv_Xtream(lst as object, out as object, epgs as object) as integer
     pass = Str_Of(lst.pass).EncodeUriComponent()
     api = base + "/player_api.php?username=" + user + "&password=" + pass
     cats = {}
+    names = []
     r = Iptv_Fetch(api + "&action=get_live_categories", 30000)
     j = ParseJson(r.body)
     if type(j) = "roArray"
         for each c in j
-            if type(c) = "roAssociativeArray" then cats[Str_Any(c.category_id)] = Str_Of(c.category_name)
+            if type(c) = "roAssociativeArray"
+                cats[Str_Any(c.category_id)] = Str_Of(c.category_name)
+                names.Push(Iptv_Clean(Str_Of(c.category_name)))
+            end if
         end for
     end if
+    if m.iptvCats = invalid then m.iptvCats = {}
+    m.iptvCats[Str_Of(lst.id)] = names
     r = Iptv_Fetch(api + "&action=get_live_streams", 90000)
     Lp_Step("download")
     Lp_Add("listkb", Int(Len(r.body) / 1024))
@@ -311,7 +317,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
             raw = ""
             vodOk = false
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
-            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 3 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
+            if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 4 and Bool_Of(j.lite, false) = App_Lite() and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
                 pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
                 own = ""
                 if ToInt(j.own, 0) > 0 then own = Iptv_RowsText("_s")
@@ -340,6 +346,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     epgs = []
     errors = []
     listEpg = {}
+    m.iptvCats = invalid
     Source_Check()
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists
@@ -412,7 +419,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     ' Kept to show, but tried again at the next start if a playlist failed.
     savedAt = CreateObject("roDateTime").AsSeconds()
     if errors.Count() > 0 then savedAt = 0
-    WriteAsciiFile(cache, FormatJson({ fmt: 3, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    WriteAsciiFile(cache, FormatJson({ fmt: 4, lite: App_Lite(), past: m.epgPast, sig: Iptv_Sig(lists), at: savedAt, own: ToInt(m.srcOwn, 0), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     Lp_Step("save")
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
@@ -427,6 +434,9 @@ function Iptv_Pack(r as object) as object
     groups = []
     order = []
     counts = {}
+    owner = {}
+    mixed = {}
+    last = ""
     wanted = {}
     past = {}
     list = r.channels
@@ -461,11 +471,42 @@ function Iptv_Pack(r as object) as object
             if not counts.DoesExist(g)
                 counts[g] = 0
                 order.Push(g)
+                owner[g] = Str_Of(c.s)
+            else if g <> last and owner[g] = Str_Of(c.s)
+                mixed[owner[g]] = true
             end if
             counts[g] = counts[g] + 1
+            last = g
         end if
     end for
+    order = Iptv_GroupOrder(order, owner, mixed)
     return { ok: r.ok, errors: r.errors, count: lines.Count(), rows: lines.Join(Chr(10)), keys: keys.Join(Chr(10)), groups: groups.Join(Chr(10)), order: order, counts: counts, wanted: wanted, past: past }
+end function
+
+' The groups come in the order of their channels. An Xtream provider that mixes its
+' channels ("mixed") says nothing that way: its own list of groups gives the order.
+' Groups missing from that list go after it, and each playlist's groups stay together.
+function Iptv_GroupOrder(order as object, owner as object, mixed as object) as object
+    if m.iptvCats = invalid or mixed.Count() = 0 then return order
+    out = []
+    done = {}
+    for each g in order
+        s = owner[g]
+        if mixed.DoesExist(s) and type(m.iptvCats[s]) = "roArray"
+            mixed.Delete(s)
+            for each name in m.iptvCats[s]
+                if owner[name] = s and not done.DoesExist(name)
+                    done[name] = true
+                    out.Push(name)
+                end if
+            end for
+        end if
+        if not done.DoesExist(g)
+            done[g] = true
+            out.Push(g)
+        end if
+    end for
+    return out
 end function
 
 function Iptv_Clean(s as string) as string

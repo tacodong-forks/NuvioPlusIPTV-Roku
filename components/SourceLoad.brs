@@ -107,6 +107,8 @@ function Source_Xtream(lst as object, out as object, epgs as object) as integer
     picked = Source_ReadLineup(lst, channels, epgs)
     if picked.Count() > 0
         channels = picked
+        ' The lineup sets the order of the groups too.
+        m.iptvCats.Delete(Str_Of(lst.id))
     else
         ' As our other apps: without a usable lineup, the provider's own channels.
         if m.srcFailed = invalid then m.srcFailed = []
