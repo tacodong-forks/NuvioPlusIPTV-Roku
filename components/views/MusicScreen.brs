@@ -26,6 +26,7 @@ sub init()
         { id: "home", b: Mui_Button(m.top1, "pkg:/images/ic_home.png", L("Inicio")) }
         { id: "explore", b: Mui_Button(m.top1, "pkg:/images/ic_discover.png", L("Explorar")) }
         { id: "library", b: Mui_Button(m.top1, "pkg:/images/ic_library.png", L("Biblioteca")) }
+        { id: "discover", b: Mui_Button(m.top1, "pkg:/images/ic_discover.png", L("Descubrir")) }
         { id: "search", b: Mui_Button(m.top1, "pkg:/images/ic_search.png", L("Buscar")) }
         { id: "settings", b: Mui_Button(m.top1, "pkg:/images/ic_settings.png", L("Ajustes")) }
     ]
@@ -112,6 +113,7 @@ function MuS_Do(c as object) as dynamic
         MuS_Push({ kind: it.kind, id: it.id, own: it.own = true, params: Str_Of(it.params), head: { t: it.t, a: "", ai: "", n: Str_Of(it.a).Replace(" • ", "  ·  "), p: Str_Of(it.p), about: "" } })
     else if c.act = "stop"
         MuS_StopTask()
+        m.filterPage = invalid
         m.find.callFunc("NuF_Do", { act: "stop" })
     else if c.act = "played"
         ' What was played last may be new on Home.
@@ -125,6 +127,7 @@ end function
 
 sub MuS_Push(page as object)
     if page.kind = "explore" then m.explore = page
+    if page.kind = "discover" then m.discover = page
     if page.kind = "library" then m.library = page
     page.items = []
     page.shelves = []
@@ -133,7 +136,7 @@ sub MuS_Push(page as object)
     page.focus = [0, 0]
     page.zone = "bar"
     page.barAt = 0
-    if page.kind = "home" or page.kind = "explore" or page.kind = "library" then page.zone = "top"
+    if page.kind = "home" or page.kind = "explore" or page.kind = "discover" or page.kind = "library" then page.zone = "top"
     MuS_Leaving()
     MuS_StopTask()
     m.pages.Push(page)
@@ -145,7 +148,7 @@ sub MuS_Push(page as object)
     ' Where the focus goes once the page is here.
     m.landing = "bar"
     if page.kind = "search" then m.landing = "rows"
-    if page.kind = "home" or page.kind = "explore" or page.kind = "library" then m.landing = ""
+    if page.kind = "home" or page.kind = "explore" or page.kind = "discover" or page.kind = "library" then m.landing = ""
     if page.kind = "mood" then m.landing = "rows"
     MuS_Load()
 end sub
@@ -217,6 +220,14 @@ sub MuS_Load()
     page.failed = false
     page.focus = [0, 0]
     page.message = L("Cargando...")
+    if page.kind = "history"
+        page.loaded = true
+        page.items = Mu_SongsOf(MuSt_List("Recent"))
+        page.message = ""
+        if page.items.Count() = 0 then page.message = L("Aún no hay nada en esta sección.")
+        MuS_Draw(false)
+        return
+    end if
     if page.kind = "library" and m.accountKey = ""
         page.loaded = true
         page.message = L("Inicia sesión en YouTube para ver tu biblioteca de música.")
@@ -225,14 +236,18 @@ sub MuS_Load()
         return
     end if
     MuS_Draw(false)
-    MuS_Ask(MuS_AskPage(page))
+    if page.kind = "discover"
+        MuS_Ask({ kind: "discover", recent: MuSt_List("Recent") })
+    else
+        MuS_Ask(MuS_AskPage(page))
+    end if
 end sub
 
 ' From memory for half an hour.
 sub MuS_Home()
     page = MuS_Page()
     ' It's already on its way.
-    if m.task <> invalid and m.task.params.kind = "home" then return
+    if m.task <> invalid and (m.task.params.kind = "home" or m.task.params.kind = "curate" or m.task.params.homeLists = true) then return
     MuS_StopTask()
     now = CreateObject("roDateTime").AsSeconds()
     page.message = ""
@@ -270,6 +285,19 @@ sub onResult(event as object)
     if r.kind = "home"
         MuS_HomeResult(page, r)
         return
+    else if r.kind = "curate"
+        m.task = invalid
+        m.curated = r.shelves
+        if page.kind = "home" and m.accountKey <> ""
+            MuS_Ask({ kind: "own", pid: m.musicPid, key: m.accountKey, id: "", tab: "playlists", expected: "playlist", homeLists: true })
+        end if
+        MuS_Draw(true)
+        return
+    else if m.task.params.homeLists = true
+        m.task = invalid
+        m.homeLists = r.items
+        MuS_Draw(true)
+        return
     end if
     m.task = invalid
     if r.kind = "more" or r.kind = "ownmore"
@@ -298,8 +326,13 @@ sub onResult(event as object)
             return
         end if
         page.items.Append(fresh)
-        MuS_AppendPage(page, fresh, from)
-        MuS_Sizes()
+        if page.kind = "library" or page.id = "VLLM"
+            if m.zone = "rows" then page.focus = m.rows.rowItemFocused
+            MuS_Draw(true)
+        else
+            MuS_AppendPage(page, fresh, from)
+            MuS_Sizes()
+        end if
         return
     end if
     page.loaded = true
@@ -354,7 +387,10 @@ sub MuS_HomeResult(page as object, r as object)
         page.message = r.error
         if page.message = "" then page.message = L("No se encontró nada.")
     end if
-    if page.kind = "home" then MuS_Draw(true)
+    if page.kind = "home"
+        MuS_Draw(true)
+        MuS_Ask({ kind: "curate", recent: MuSt_List("Recent") })
+    end if
 end sub
 
 ' ---- The rows ----
@@ -394,14 +430,31 @@ end sub
 function MuS_Content(page as object) as object
     root = CreateObject("roSGNode", "ContentNode")
     if page.kind = "home"
-        MuS_Cards(root, L("Escuchado recientemente"), MuSt_List("Recent"))
+        recent = MuSt_List("Recent")
+        if m.curated <> invalid and m.curated.Count() > 0 and m.curated[0].t = L("Selección rápida") then MuS_Cards(root, m.curated[0].t, m.curated[0].items)
+        MuS_Cards(root, L("Escuchado recientemente"), recent)
+        repeated = []
+        for each it in Mu_LibraryView(Mu_SongsOf(recent), 3, "", recent)
+            if ToInt(it.plays, 1) > 1 then repeated.Push(it)
+        end for
+        MuS_Cards(root, L("En repetición"), repeated)
+        if m.curated <> invalid
+            mixes = []
+            for each s in m.curated
+                if s.t = L("Tus mezclas diarias") then mixes.Append(s.items)
+            end for
+            MuS_Cards(root, L("Tus mezclas diarias"), mixes)
+        end if
+        if m.homeLists <> invalid then MuS_Cards(root, L("De tu cuenta"), m.homeLists)
         for each s in m.home.shelves
             MuS_Cards(root, s.t, s.items)
         end for
-    else if page.kind = "explore" or page.kind = "mood"
+    else if page.kind = "explore" or page.kind = "discover" or page.kind = "mood"
         MuS_ExploreRows(root, page)
     else if page.kind = "library"
         MuS_LibraryRows(root, page)
+    else if page.kind = "history" or page.id = "VLLM"
+        MuS_Lines(root, "", MuS_VisibleSongs(page), true)
     else if page.kind = "artist"
         for each s in page.shelves
             if s.items[0].kind = "song" and s.all <> ""
@@ -501,8 +554,8 @@ sub MuS_Draw(keep as boolean)
     root = MuS_Content(page)
     m.rows.content = invalid
     m.rows.numRows = 3
-    if page.kind = "album" or page.kind = "playlist" or page.kind = "search" then m.rows.numRows = 9
-    if page.kind = "artist" or page.kind = "explore" or page.kind = "library" or page.kind = "mood" then m.rows.numRows = 7
+    if page.kind = "album" or page.kind = "playlist" or page.kind = "search" or page.kind = "history" then m.rows.numRows = 9
+    if page.kind = "artist" or page.kind = "explore" or page.kind = "discover" or page.kind = "library" or page.kind = "mood" then m.rows.numRows = 7
     ' A grid that fits stays still while the focus moves across it.
     m.rows.rowFocusAnimationStyle = "fixedFocus"
     if page.kind = "library" or page.kind = "explore" then m.rows.rowFocusAnimationStyle = "floatingFocus"
@@ -529,7 +582,7 @@ sub MuS_Draw(keep as boolean)
     if page.kind = "library" then m.status.visible = page.message <> ""
     y = 640
     if page.kind = "home" then y = 520
-    if page.kind = "explore" or page.kind = "mood" then y = 316
+    if page.kind = "explore" or page.kind = "discover" or page.kind = "mood" then y = 316
     if page.kind = "library"
         y = 294
         if m.accountKey = "" then y = 205
@@ -617,10 +670,16 @@ sub MuS_Head()
     end if
     title = ""
     if page.kind = "explore" then title = L("Explorar")
+    if page.kind = "discover" then title = L("Descubrir")
     if page.kind = "library" then title = L("Biblioteca")
+    if page.kind = "history" then title = L("Historial")
     if page.kind = "mood" then title = page.head.t
     m.sectionTitle.visible = title <> ""
     Cjk_Text(m.sectionTitle, Str_Glyphs(title, true))
+    if page.kind = "history"
+        m.barX = 160
+        m.barY = 191
+    end if
     if page.kind = "library"
         m.barX = 160
         m.barY = 191
@@ -658,15 +717,22 @@ sub MuS_Bar()
             end if
         end if
     else if page.kind = "library"
+        list.Push({ id: "history", icon: "", t: L("Historial") })
         if m.accountKey = ""
             list.Push({ id: "signin", icon: "ic_profile", t: L("Iniciar sesión") })
         else
             for each f in [["playlists", L("Listas de reproducción")], ["songs", L("Canciones")], ["albums", L("Álbumes")], ["artists", L("Artistas")]]
                 list.Push({ id: "t:" + f[0], icon: "", t: f[1], on: page.tab = f[0] })
             end for
+            list.Push({ id: "sort", icon: "", t: MuS_SortLabel(page) })
+            if page.tab <> "songs"
+                text = L("Mostrar como lista")
+                if page.listMode = true then text = L("Mostrar como cuadrícula")
+                list.Push({ id: "layout", icon: "", t: text })
+            end if
             if page.failed = true then list.Push({ id: "reload", icon: "ic_replay", t: L("Actualizar") })
         end if
-    else if page.kind = "explore" or page.kind = "mood"
+    else if page.kind = "explore" or page.kind = "discover" or page.kind = "mood"
         if page.loaded = true and page.message <> "" then list.Push({ id: "reload", icon: "ic_replay", t: L("Actualizar") })
     else if page.kind = "search"
         list.Push({ id: "find", icon: "ic_search", t: page.query })
@@ -674,6 +740,10 @@ sub MuS_Bar()
             list.Push({ id: "t:" + f[0], icon: "", t: f[1], on: page.tab = f[0] })
         end for
     else
+        if page.kind = "history" or page.id = "VLLM"
+            list.Push({ id: "sort", icon: "", t: MuS_SortLabel(page) })
+            list.Push({ id: "filter", icon: "ic_search", t: L("Buscar en esta lista") })
+        end if
         if MuS_Playable(page).Count() > 0
             list.Push({ id: "play", icon: "ic_play", t: L("Reproducir") })
             list.Push({ id: "shuffle", icon: "ic_shuffle", t: L("Aleatorio") })
@@ -769,7 +839,19 @@ sub onState()
     if (old = invalid) <> (m.song = invalid) then MuS_Top()
 end sub
 
+function MuS_SortLabel(page as object) as string
+    labels = [L("Actividad reciente"), L("Título A–Z"), L("Artista A–Z"), L("Más reproducidas")]
+    return labels[ToInt(page.sortMode, 0)]
+end function
+
+function MuS_VisibleSongs(page as object) as object
+    recent = []
+    if page.sortMode = 3 then recent = MuSt_List("Recent")
+    return Mu_SongsOf(Mu_LibraryView(page.items, ToInt(page.sortMode, 0), Str_Of(page.filter), recent))
+end function
+
 function MuS_Playable(page as object) as object
+    if page.kind = "library" or page.kind = "history" or page.id = "VLLM" then return MuS_VisibleSongs(page)
     if page.kind = "album" or page.kind = "playlist" or page.kind = "library" then return Mu_SongsOf(page.items)
     for each s in page.shelves
         if s.items[0].kind = "song" then return Mu_SongsOf(s.items)
@@ -792,11 +874,14 @@ sub MuS_PlayPage(index as integer, shuffle = false as boolean)
     ' The next part may be on its way for the page.
     if page.kind = "playlist" or page.kind = "album" or page.kind = "library" then more = Str_Of(page.pending)
     if more = "" then more = page.more
+    if ToInt(page.sortMode, 0) <> 0 or Str_Of(page.filter) <> "" then more = ""
     if MuS_AccountPage(page)
         req = MuS_AskPage(page, more)
         m.top.event = { action: "play", songs: MuS_Playable(page), index: index, shuffle: shuffle, more: more, account: req }
     else
-        m.top.event = { action: "play", songs: MuS_Playable(page), index: index, shuffle: shuffle, more: more, from: MuS_AsItem(page) }
+        e = { action: "play", songs: MuS_Playable(page), index: index, shuffle: shuffle, more: more }
+        if page.kind <> "history" then e.from = MuS_AsItem(page)
+        m.top.event = e
     end if
 end sub
 
@@ -809,13 +894,20 @@ end sub
 
 sub MuS_Open(it as object)
     page = MuS_Page()
+    if it.kind = "mix"
+        song = {}
+        song.Append(it)
+        song.kind = "song"
+        m.top.event = { action: "play", songs: [song], index: 0, forceRadio: true }
+        return
+    end if
     if it.kind <> "song"
         MuS_Do({ act: "open", item: it })
         return
     end if
     list = MuS_Playable(page)
     index = Nu_IndexOf(list, it.id)
-    if (page.kind = "album" or page.kind = "playlist" or page.kind = "artist" or page.kind = "library") and index >= 0
+    if (page.kind = "album" or page.kind = "playlist" or page.kind = "artist" or page.kind = "library" or page.kind = "history") and index >= 0
         MuS_PlayPage(index)
     else
         MuS_PlaySong(it)
@@ -835,6 +927,19 @@ sub MuS_Pressed()
             it = album
         end if
         MuS_Open(it)
+    else if id = "history"
+        MuS_Push({ kind: "history", id: "", head: { t: L("Historial"), p: "", a: "", n: "" } })
+    else if id = "sort"
+        count = 3
+        if page.kind = "library" then count = 4
+        page.sortMode = (ToInt(page.sortMode, 0) + 1) mod count
+        MuS_Draw(true)
+    else if id = "layout"
+        page.listMode = page.listMode <> true
+        MuS_Draw(false)
+    else if id = "filter"
+        m.filterPage = page
+        m.find.callFunc("NuF_Do", { act: "open", query: Str_Of(page.filter), music: true, localFilter: true })
     else if id = "signin"
         m.top.event = { action: "signin" }
     else if id = "reload"
@@ -864,7 +969,16 @@ end sub
 sub onFind(event as object)
     m.global.setField("uiAct", "MusicScreen.onFind")
     ev = event.getData()
-    if ev.act = "search" then MuS_Do({ act: "search", query: ev.query })
+    page = MuS_Page()
+    if ev.act = "search"
+        if m.filterPage <> invalid and (page.kind = "history" or page.id = "VLLM")
+            page.filter = ev.query
+            MuS_Draw(false)
+        else
+            MuS_Do({ act: "search", query: ev.query })
+        end if
+    end if
+    m.filterPage = invalid
     MuS_Focus()
 end sub
 
@@ -926,15 +1040,16 @@ sub MuS_Place(row as integer, slowly as boolean)
     page = MuS_Page()
     y = 140
     small = true
-    if page.kind = "search" or page.kind = "explore" or page.kind = "mood" or page.kind = "library"
+    if page.kind = "search" or page.kind = "explore" or page.kind = "mood" or page.kind = "library" or page.kind = "history"
         y = 224
-        if page.kind = "explore" or page.kind = "mood"
+        if page.kind = "explore" or page.kind = "discover" or page.kind = "mood"
             y = 197
             m.barX = 160
             m.barY = 222
             m.bar.translation = [m.barX, m.barY]
             if page.message <> "" then y = 330
         end if
+        if page.kind = "history" then y = 274
         if page.kind = "library"
             y = 274
             if page.message <> "" then y = 349
@@ -1099,7 +1214,7 @@ sub MuS_TopPressed()
     id = m.tabs[m.topAt].id
     if id = "settings"
         m.top.event = { action: "settings" }
-    else if id = "explore" or id = "library"
+    else if id = "explore" or id = "discover" or id = "library"
         MuS_OpenTab(id)
     else if id = "search"
         query = ""

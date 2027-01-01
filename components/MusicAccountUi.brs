@@ -8,6 +8,13 @@ sub Music_AccountChanged()
     key = NuA_KeyOf(Str_Of(m.musicFor))
     if key <> m.musicRatingKey
         m.musicRatingKey = key
+        m.musicNewList = invalid
+        if m.musicDo <> invalid
+            m.musicDo.unobserveField("result")
+            m.musicDo.control = "STOP"
+            m.musicDo = invalid
+            m.musicAsked = invalid
+        end if
         m.musicRatings = {}
         m.musicCheckedId = ""
         if m.musicPlayer <> invalid
@@ -132,6 +139,13 @@ sub onMusicDo(event as object)
     if rated <> invalid
         if m.musicRatingKey <> key or m.musicRatings = invalid or m.musicRatings.Count() >= 250 then m.musicRatings = {}
         m.musicRatingKey = key
+        m.musicNewList = invalid
+        if m.musicDo <> invalid
+            m.musicDo.unobserveField("result")
+            m.musicDo.control = "STOP"
+            m.musicDo = invalid
+            m.musicAsked = invalid
+        end if
         m.musicRatings[asked.it.id] = rated
     end if
     Music_NowRating()

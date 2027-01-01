@@ -20,7 +20,7 @@ sub Main()
     r = NuA_Page(page, 100)
     ok = Check("one titled row", r.shelves.Count(), 1) and ok
     row = r.shelves[0]
-    ok = Check("no Shorts, no repeats", row.t + row.items.Count().ToStr(), "For you2") and ok
+    ok = Check("Shorts retained, no repeats", row.t + row.items.Count().ToStr(), "For you3") and ok
     v = row.items[0]
     ok = Check("video", [v.id, v.c, v.n, v.l].Join("|"), "v1|NASA|2M views  ·  1 day ago|3:07") and ok
     gap = " " + Chr(160) + " "
@@ -29,7 +29,7 @@ sub Main()
     owner = { a: [{ videoOwnerRenderer: { navigationEndpoint: { browseEndpoint: { browseId: "UCx" } } } }] }
     ok = Check("a video's channel", Nu_OwnerOf(ParseJson(FormatJson(owner).Replace("videoownerrenderer", "videoOwnerRenderer").Replace("navigationendpoint", "navigationEndpoint").Replace("browseendpoint", "browseEndpoint").Replace("browseid", "browseId"))) + Nu_OwnerOf(invalid), "UCx") and ok
     ok = Check("few views", NuA_Views({ accessibility: { accessibilityData: { label: "1 view" } } }, "1", false), "1 view") and ok
-    ok = Check("live", row.items[1].live and row.items[1].l = "", true) and ok
+    ok = Check("live", row.items[2].live and row.items[2].l = "", true) and ok
     ok = Check("playlist", r.items[0].kind + r.items[0].id, "playlistPL1") and ok
     ok = Check("next part", NuA_Next(page), "more") and ok
     ok = Check("a row's own next part", NuA_Next(Wrap("horizontalListRenderer", { continuations: [{ nextContinuationData: { continuation: "no" } }] })), "") and ok
@@ -53,17 +53,22 @@ sub Main()
     ok = Check("subscriptions of this sign-in", NuA_Subscribed("k|UC1|UC2|", "k", "UC1") and not NuA_Subscribed("k|UC1|", "k", "UC2"), true) and ok
     ok = Check("not of another", NuA_Subscribed("k|UC1|", "j", "UC1") or NuA_SubsKnown("k|", "") or NuA_SubsKnown(invalid, "k"), false) and ok
 
-    ' A sign-in that ended stays ended, also when a late task saves it again
-    old = { refresh: "r", key: "one" }
-    NuA_Save("test", old)
-    ok = Check("signed in", NuA_KeyOf("test"), "one") and ok
-    NuA_End("test", "one")
-    NuA_Save("test", old)
-    ok = Check("signed out", NuA_Get("test") = invalid, true) and ok
-    NuA_Save("test", { refresh: "r2", key: "two" })
-    NuA_End("test", "one")
-    ok = Check("the next sign-in stays", NuA_KeyOf("test"), "two") and ok
-    NuA_End("test", "two")
+    ' Start with exactly the on-device record written by the old app.
+    pid = "account-migration"
+    sec = CreateObject("roRegistrySection", "nuviotv")
+    old = { refresh: "fixture1", key: "one", name: "Existing" }
+    sec.Write(NuA_Key(pid), FormatJson(old))
+    ok = Check("legacy remains selected on first start", NuA_KeyOf(pid), "one") and ok
+    ok = Check("legacy shown without credential fields", NuA_Accounts(pid)[0].DoesExist("refresh"), false) and ok
+    ok = Check("second sign-in saved", NuA_Add(pid, { refresh: "fixture2", key: "two" }), true) and ok
+    ok = Check("new sign-in selected", NuA_KeyOf(pid), "two") and ok
+    ok = Check("legacy kept in picker and selectable", NuA_Accounts(pid).Count() = 2 and NuA_Select(pid, "one"), true) and ok
+    ok = Check("legacy refresh value preserved", NuA_Get(pid).refresh, "fixture1") and ok
+    NuA_End(pid, "one")
+    NuA_Save(pid, old)
+    ok = Check("late refresh cannot restore removed account", NuA_Read(pid, "one") = invalid, true) and ok
+    ok = Check("remaining account selectable", NuA_Select(pid, "two"), true) and ok
+    NuA_End(pid, "two")
 
     ' Chapters
     text = "Hi" + Chr(10) + "0:00 Intro" + Chr(10) + "1:05 - Middle" + Chr(10) + "1:02:03 End"

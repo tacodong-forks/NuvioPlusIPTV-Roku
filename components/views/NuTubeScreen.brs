@@ -31,6 +31,7 @@ sub init()
     m.find.observeField("event", "onFind")
     m.tabs = {}
     m.subChannels = []
+    m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
     m.blocked = NuSt_List("Blocked")
     m.pages = []
     m.limit = 400
@@ -64,8 +65,12 @@ function NuS_Do(c as object) as dynamic
         NuS_Push({ kind: c.act, id: c.id, title: Str_Of(c.title), pic: Str_Of(c.pic), tab: "videos", own: c.own = true })
     else if c.act = "played" or c.act = "changed"
         ' History or followed channels may be different now.
+        m.hideShorts = Bool_Of(NuSt_Prefs().hideShorts, false)
         m.blocked = NuSt_List("Blocked")
-        if NuS_Page() <> invalid and NuS_Page().kind = "home" then NuS_Home() else NuS_Chips()
+        page = NuS_Page()
+        if page <> invalid
+            if page.kind = "home" then NuS_Home() else NuS_Load()
+        end if
     else if c.act = "account"
         ' Signed in or out: the tabs are someone else's now.
         m.acc = invalid
@@ -348,6 +353,7 @@ sub NuS_Card(row as object, it as object)
 end sub
 
 function NuS_Blocked(it as object) as boolean
+    if m.hideShorts and it.short = true and NuS_Page().tab <> "history" then return true
     for each b in m.blocked
         if it.kind = "channel" and it.id = b.id then return true
         if Str_Of(it.ci) <> "" and it.ci = b.id then return true
@@ -722,11 +728,11 @@ sub NuS_Chips()
     y = 144
     if m.extraList.Count() > 0 then y = 222
     x = 152
-    if m.rail.visible then x = 456
     m.rows.translation = [x, y]
     m.rows.itemSize = [1864 - x, m.rows.itemSize[1]]
     m.rail.translation = [152, y + 6]
     m.rail.numRows = Int((1060 - y) / 65)
+    NuS_RailWidth()
     NuS_PaintChips()
 end sub
 
@@ -787,6 +793,17 @@ sub NuS_PaintRow(group as object, list as object, at as integer, width as intege
     if scroll > x - width then scroll = x - width
     if scroll < 0 then scroll = 0
     group.translation = [8 - scroll, 8]
+end sub
+
+sub NuS_RailWidth()
+    x = 152
+    if m.rail.visible
+        x = 224
+        if m.zone = "rail" then x = 456
+    end if
+    if m.rows.translation[0] = x then return
+    m.rows.translation = [x, m.rows.translation[1]]
+    m.rows.itemSize = [1864 - x, m.rows.itemSize[1]]
 end sub
 
 sub NuS_Rail()
@@ -952,6 +969,7 @@ function NuS_Focus(unused = invalid as dynamic) as dynamic
         m.rows.setFocus(false)
         m.top.setFocus(true)
     end if
+    NuS_RailWidth()
     NuS_PaintChips()
     return invalid
 end function

@@ -236,6 +236,11 @@ end function
 
 ' The next profile in the same place must not get this one's YouTube account.
 sub St_ForgetNutube(pid as string)
+    vault = CreateObject("roRegistrySection", "youtube_local_" + pid)
+    for each item in vault.GetKeyList()
+        vault.Delete(item)
+    end for
+    vault.Flush()
     sec = St_Section()
     name = "nutubeAccount_" + pid
     if sec.Exists(name)
