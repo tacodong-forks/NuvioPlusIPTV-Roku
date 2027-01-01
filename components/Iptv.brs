@@ -204,7 +204,8 @@ sub Iptv_M3uLines(lines as object, state as object, out as object, epgs as objec
             if comma > 0 then name = Mid(last, comma + 1).Trim()
             tvgName = Iptv_Attr(line, "tvg-name")
             if name = "" then name = tvgName
-            state.pending = { n: name, l: Iptv_Attr(line, "tvg-logo"), g: Iptv_Attr(line, "group-title"), e: Iptv_Attr(line, "tvg-id"), t: Iptv_Attr(line, "tvg-id") }
+            state.pending = { n: name, l: Iptv_Attr(line, "tvg-logo"), g: Iptv_Attr(line, "group-title"), e: Iptv_Attr(line, "tvg-id"), t: Iptv_Attr(line, "tvg-id"), adult: Iptv_Attr(line, "is-adult"), language: Iptv_Attr(line, "tvg-language") }
+            if state.pending.adult = "" then state.pending.adult = Iptv_Attr(line, "adult")
             if state.pending.e = "" then state.pending.e = tvgName
             if m.srcNames = true then state.pending.tn = tvgName
             cu = Catch_FromM3u(line)
@@ -557,7 +558,8 @@ end function
 
 function Iptv_Sig(lists as object) as string
     ' v4: channel numbers above 10 million were cut short in saved lists.
-    parts = ["v4"]
+    parts = ["v5"]
+    if Iptv_Prefs().vod_hide_non_english = true then parts.Push("vod-en")
     if Bool_Of(Iptv_Prefs().mergeStations, false) then parts.Push("stations")
     for each lst in lists
         portal = ""

@@ -734,7 +734,8 @@ function Live_Row(row as string) as boolean
         else
             Iptv_SetPref(name, not Bool_Of(pr[name], Bool_Of(Iptv_PrefDefaults()[name], false)))
         end if
-        if name = "lockAdult" or name = "vodMerge"
+        if name = "vod_hide_non_english" and m.livePage <> invalid then m.livePage.command = { action: "refresh" }
+        if name = "lockAdult" or name = "vodMerge" or name = "on_demand_addon_posters"
             if name = "lockAdult" then m.global.vodUnlocked = ""
             LivePlus_VodChanged()
         end if

@@ -2041,5 +2041,8 @@
  "Coincidencia de guía": "Műsorújság párosítása",
  "Actualizar ahora": "Frissítés most",
  "Agrupar canales duplicados": "Azonos csatornák csoportosítása",
- "Anterior": "Előző"
+ "Anterior": "Előző",
+ "Ocultar títulos que no están en inglés": "Nem angol nyelvű címek elrejtése",
+ "Reproducir directamente desde mi proveedor": "Lejátszás közvetlenül a szolgáltatómtól",
+ "Usar carteles de mis addons": "Saját kiegészítőim plakátjainak használata"
 }

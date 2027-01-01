@@ -2041,5 +2041,8 @@
  "Coincidencia de guía": "Gidskoppeling",
  "Actualizar ahora": "Nu bijwerken",
  "Agrupar canales duplicados": "Dubbele zenders groeperen",
- "Anterior": "Vorige"
+ "Anterior": "Vorige",
+ "Ocultar títulos que no están en inglés": "Niet-Engelstalige titels verbergen",
+ "Reproducir directamente desde mi proveedor": "Rechtstreeks afspelen via mijn aanbieder",
+ "Usar carteles de mis addons": "Posters van mijn add-ons gebruiken"
 }

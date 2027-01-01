@@ -2041,5 +2041,8 @@
  "Coincidencia de guía": "Párování programu",
  "Actualizar ahora": "Aktualizovat nyní",
  "Agrupar canales duplicados": "Seskupit duplicitní kanály",
- "Anterior": "Předchozí"
+ "Anterior": "Předchozí",
+ "Ocultar títulos que no están en inglés": "Skrýt neanglické tituly",
+ "Reproducir directamente desde mi proveedor": "Přehrávat přímo od mého poskytovatele",
+ "Usar carteles de mis addons": "Používat plakáty z mých doplňků"
 }

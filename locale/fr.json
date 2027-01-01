@@ -2041,5 +2041,8 @@
  "Coincidencia de guía": "Correspondance du guide",
  "Actualizar ahora": "Actualiser maintenant",
  "Agrupar canales duplicados": "Regrouper les chaînes en double",
- "Anterior": "Précédent"
+ "Anterior": "Précédent",
+ "Ocultar títulos que no están en inglés": "Masquer les titres non anglophones",
+ "Reproducir directamente desde mi proveedor": "Lire directement depuis mon fournisseur",
+ "Usar carteles de mis addons": "Utiliser les affiches de mes extensions"
 }

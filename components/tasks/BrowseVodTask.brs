@@ -11,7 +11,7 @@ sub readPage()
         info = Vod_Info()
         if info <> invalid and Vod_Access().locked
             for each g in info.groups
-                if LiveAccess_Adult(Str_Of(g.name)) then locked = true
+                if LiveAccess_Adult(Str_Of(g.name)) or g.adult = true then locked = true
             end for
         end if
         m.top.result = { pid: m.vodTaskPid, groups: Vod_Catalogs({}), locked: locked, cached: info <> invalid }

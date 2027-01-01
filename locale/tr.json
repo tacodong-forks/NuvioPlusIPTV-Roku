@@ -2041,5 +2041,8 @@
  "Coincidencia de guía": "Rehber eşleştirme",
  "Actualizar ahora": "Şimdi güncelle",
  "Agrupar canales duplicados": "Yinelenen kanalları grupla",
- "Anterior": "Önceki"
+ "Anterior": "Önceki",
+ "Ocultar títulos que no están en inglés": "İngilizce olmayan yapımları gizle",
+ "Reproducir directamente desde mi proveedor": "Doğrudan sağlayıcımdan oynat",
+ "Usar carteles de mis addons": "Eklentilerimin afişlerini kullan"
 }

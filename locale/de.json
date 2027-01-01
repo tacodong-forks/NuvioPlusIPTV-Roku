@@ -2041,5 +2041,8 @@
  "Coincidencia de guía": "Programmabgleich",
  "Actualizar ahora": "Jetzt aktualisieren",
  "Agrupar canales duplicados": "Doppelte Sender gruppieren",
- "Anterior": "Zurück"
+ "Anterior": "Zurück",
+ "Ocultar títulos que no están en inglés": "Nicht englischsprachige Titel ausblenden",
+ "Reproducir directamente desde mi proveedor": "Direkt vom Anbieter abspielen",
+ "Usar carteles de mis addons": "Poster meiner Add-ons verwenden"
 }

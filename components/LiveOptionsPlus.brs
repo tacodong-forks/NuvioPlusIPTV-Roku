@@ -268,6 +268,9 @@ function LivePlus_VodGroup(pr as object, lists as object) as object
     names = BrowseVod_SortNames()
     rows.Push(Set_Row("liveVodSort", L("Orden predeterminado"), "", names[Str_Of(pr.vodDefaultSort)]))
     rows.Push(Set_Toggle("liveSet:vodMerge", L("Combinar duplicados"), "", Bool_Of(pr.vodMerge, true)))
+    rows.Push(Set_Toggle("liveSet:vod_hide_non_english", L("Ocultar títulos que no están en inglés"), "", Bool_Of(pr.vod_hide_non_english, false)))
+    rows.Push(Set_Toggle("liveSet:on_demand_play_direct", L("Reproducir directamente desde mi proveedor"), "", Bool_Of(pr.on_demand_play_direct, false)))
+    rows.Push(Set_Toggle("liveSet:on_demand_addon_posters", L("Usar carteles de mis addons"), "", Bool_Of(pr.on_demand_addon_posters, true)))
     rows.Push(Set_Row("liveVodRestore", L("Mostrar categorías ocultas"), "", Iptv_Store("VodHidden").Count().ToStr()))
     return Set_Group("onDemand", L("Bajo demanda"), rows)
 end function

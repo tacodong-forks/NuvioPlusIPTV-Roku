@@ -2041,5 +2041,8 @@
  "Coincidencia de guía": "Guide matching",
  "Actualizar ahora": "Update now",
  "Agrupar canales duplicados": "Group duplicate channels",
- "Anterior": "Previous"
+ "Anterior": "Previous",
+ "Ocultar títulos que no están en inglés": "Hide Non-English Titles",
+ "Reproducir directamente desde mi proveedor": "Play Straight from My Provider",
+ "Usar carteles de mis addons": "Use Posters from My Addons"
 }
