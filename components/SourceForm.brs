@@ -98,6 +98,10 @@ function Source_FormChoice(handler as string, choice as string, data as dynamic)
         if field = "tz" and text = "" then text = "UTC"
         if field = "lang" and text = "" then text = "en"
         showKeyboard("srcEdit:" + field, data.items[m.sourceForm.focus].label, text, {})
+    else if choice = "review"
+        Source_FormShow()
+    else if choice = "anyway"
+        Source_FormCommit()
     else if choice = "save"
         Source_FormSave()
     end if
@@ -189,8 +193,8 @@ sub onSourceFormCheck(event as object)
     if Bool_Of(task.result.ok, false)
         Source_FormCommit()
     else
-        Source_FormShow()
-        Toast_Show(L("No se pudo comprobar la lista. Revisa los datos."))
+        items = [{ id: "review", label: L("Cambiar") }, { id: "anyway", label: L("Guardar de todos modos") }, { id: "cancel", label: L("Cancelar") }]
+        Sheet_Open({ title: L("No se pudo comprobar la lista. Revisa los datos."), items: items, side: true }, "srcForm", { items: items })
     end if
 end sub
 

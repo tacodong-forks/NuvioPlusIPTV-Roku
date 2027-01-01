@@ -350,6 +350,7 @@ function Iptv_Load(force as boolean, lists = invalid as dynamic) as object
     errors = []
     listEpg = {}
     m.guideSource = {}
+    m.guideSource.SetModeCaseSensitive()
     Source_Check()
     Vod_Begin(Iptv_Sig(lists))
     for each lst in lists

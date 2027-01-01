@@ -1,4 +1,11 @@
 function Source_CheckDraft(row as object) as boolean
+    agent = m.iptvAgent
+    ok = Source_CheckLogin(row)
+    m.iptvAgent = agent
+    return ok
+end function
+
+function Source_CheckLogin(row as object) as boolean
     if Stalker_Is(row)
         probe = {}
         probe.Append(row)
@@ -27,5 +34,10 @@ function Source_CheckDraft(row as object) as boolean
         t.AsyncCancel()
         return false
     end if
-    return msg.GetResponseCode() >= 200 and msg.GetResponseCode() < 300
+    return Source_HeadOk(msg.GetResponseCode())
+end function
+
+' Many providers refuse this kind of check for a list that loads fine.
+function Source_HeadOk(code as integer) as boolean
+    return code > 0 and code <> 401 and code <> 404 and code < 500 or code = 501
 end function
