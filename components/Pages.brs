@@ -75,6 +75,8 @@ sub focusPage()
     if m.page = "home"
         if m.homeRows.visible and m.homeRows.content <> invalid and m.homeRows.content.getChildCount() > 0
             m.homeRows.setFocus(true)
+        else if m.emptyState.visible and m.homeRetry.visible
+            m.homeRetry.setFocus(true)
         else
             Focus_Scene()
         end if
@@ -522,6 +524,8 @@ sub onSearchText()
     m.lastAct = "onSearchText"
     Ambient_Poke()
     m.searchText.text = m.keyboard.text
+    m.searchRetry.visible = false
+    if m.searchRetry.hasFocus() then BrowseSearch_Focus()
     m.searchTimer.control = "stop"
     BrowseSearch_Paint()
     if Len(m.keyboard.text.Trim()) < 2
@@ -553,6 +557,7 @@ sub runSearch(query as string)
     text = query.Trim()
     if Len(text) < 2 then return
     m.lastQuery = text
+    m.searchRetry.visible = false
     m.searchText.text = text
     if m.keyboard.isInFocusChain() then m.searchFocus = "keyboard"
     if m.manifests.Count() = 0 and m.livePage = invalid and not m.nav.vod
@@ -611,9 +616,17 @@ sub onSearchDone(event as object)
     if task.searchable = 0
         m.searchStatus.text = L("Ninguno de tus addons tiene búsqueda. Agrega uno que la tenga, como Cinemeta o TMDB.")
         m.searchStatus.visible = true
+    else if m.searchRoot.getChildCount() = 0 and task.failed > 0
+        m.searchStatus.text = L("No se pudo conectar")
+        m.searchStatus.visible = true
+        m.searchRetry.visible = true
     else if m.searchRoot.getChildCount() = 0
         m.searchStatus.text = L("Sin resultados para ") + Chr(34) + m.lastQuery + Chr(34) + "."
         m.searchStatus.visible = true
     end if
     LiveSearch_Rows()
+end sub
+
+sub onHomeRetry()
+    if m.homeRetry.event = "retry" and m.page = "home" and m.emptyState.visible and m.homeRetry.visible then loadHome()
 end sub

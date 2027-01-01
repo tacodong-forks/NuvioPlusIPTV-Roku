@@ -1950,5 +1950,14 @@
  "Opacidad del fondo": "Opacité de l’arrière-plan",
  "Contorno": "Contour",
  "Restablecer el estilo de subtítulos": "Réinitialiser le style des sous-titres",
- "Tiempo para iniciar una fuente": "Délai de démarrage de la source"
+ "Tiempo para iniciar una fuente": "Délai de démarrage de la source",
+ "Estreno más reciente": "Sorties les plus récentes",
+ "Estreno más antiguo": "Sorties les plus anciennes",
+ "Todos los episodios": "Tous les épisodes",
+ "Episodios no vistos": "Épisodes non vus",
+ "Volver a elegir al azar": "Choisir à nouveau au hasard",
+ "Marcar temporadas anteriores como vistas": "Marquer les saisons précédentes comme vues",
+ "Volver a mostrar los títulos ocultos": "Réafficher les titres masqués",
+ "Regresa al inicio los títulos que ocultaste en este perfil.": "Ramène sur l'accueil les titres masqués dans ce profil.",
+ "Los títulos ocultos volvieron al inicio": "Les titres masqués sont de retour sur l'accueil"
 }

@@ -8,6 +8,9 @@ sub init()
     m.emptyState = m.top.findNode("emptyState")
     m.emptyTitle = m.top.findNode("emptyTitle")
     m.emptyBody = m.top.findNode("emptyBody")
+    m.homeRetry = m.top.findNode("homeRetry")
+    m.homeRetry.observeField("event", "onHomeRetry")
+    m.homeRetry.buttons = [{ id: "retry", label: L("Reintentar"), w: 300 }]
     m.emptyQr = m.top.findNode("emptyQr")
     m.searchPage = m.top.findNode("searchPage")
     m.searchText = m.top.findNode("searchText")
@@ -804,11 +807,13 @@ end sub
 sub showEmptyState(addonCount as integer, failed as integer)
     if Live_HomeOnly() then return
     url = Net_ServerUrl()
+    retry = false
     if addonCount = 0
         m.emptyTitle.text = L("Aún no tienes addons")
         body = L("Conecta tu celular al mismo wifi que el Roku, abre el navegador y entra a:") + chr(10) + url + chr(10) + chr(10)
         body = body + L("Desde ahí puedes agregar addons, importar colecciones y configurar todo.")
     else if failed >= addonCount
+        retry = true
         m.emptyTitle.text = L("No se pudo conectar con tus addons")
         body = L("Ninguno de tus ") + addonCount.ToStr() + L(" addons respondió. Revisa que el Roku tenga internet y que las direcciones sean correctas.") + chr(10) + chr(10)
         body = body + L("Configuración desde el celular: ") + url
@@ -819,6 +824,7 @@ sub showEmptyState(addonCount as integer, failed as integer)
             if status <> "" and status <> "ok" and problems.Count() < 4 then problems.Push(c.name + " (" + TypePlural(c.kind) + "): " + status)
         end for
         if problems.Count() > 0
+            retry = true
             m.emptyTitle.text = L("Tus catálogos no cargaron")
             body = problems.Join(chr(10)) + chr(10) + chr(10)
         else
@@ -830,6 +836,8 @@ sub showEmptyState(addonCount as integer, failed as integer)
     m.emptyBody.text = body
     if url <> "" then m.emptyQr.uri = Net_QrUri(url)
     m.emptyState.visible = true
+    m.homeRetry.visible = retry
+    if retry and m.page = "home" and m.area = "page" and not overlayOpen() then m.homeRetry.setFocus(true)
 end sub
 
 function overlayOpen() as boolean

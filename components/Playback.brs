@@ -189,6 +189,8 @@ sub Details_Extra()
     if meta = invalid then return
     rateSrc = Rate_Source(St_Integrations())
     extra = { seasons: [], cast: [], crew: "", seasonIndex: 0, hideSpoilers: Bool_Of(St_Pref("hideSpoilers"), false), rateEp: rateSrc <> "" and Rate_Episodes(rateSrc) }
+    integ = St_Integrations()
+    extra.episodeComments = Left(Str_Of(m.ctx.imdb), 2) = "tt" and Bool_Of(integ.traktComments, true) and Key_TraktId(integ) <> ""
     entry = resumeEntry()
     resumeId = ""
     if entry <> invalid then resumeId = Str_Of(entry.videoId)
@@ -346,7 +348,12 @@ sub runDetailAction(action as string)
         action = "play"
     end if
     if action = "library"
-        added = St_ToggleLibrary({ id: m.ctx.metaId, kind: m.ctx.kind, name: m.ctx.title, poster: m.ctx.poster })
+        entry = { id: m.ctx.metaId, kind: m.ctx.kind, name: m.ctx.title, poster: m.ctx.poster }
+        if type(m.ctx.meta) = "roAssociativeArray"
+            entry.released = Str_Any(m.ctx.meta.releaseInfo)
+            entry.genres = m.ctx.meta.genres
+        end if
+        added = St_ToggleLibrary(entry)
         renderDetailButtons()
         if added
             m.details.status = L("Agregado a Mi lista.")
@@ -371,29 +378,10 @@ sub runDetailAction(action as string)
         m.ctx.fromStart = action = "restart"
         playMain()
     else if action = "shuffle"
-        Shuffle_Play()
+        Shuffle_Open()
     else if action = "partyPlay"
         Party_PlayMedia()
     end if
-end sub
-
-sub Shuffle_Play()
-    today = CreateObject("roDateTime").ToISOString()
-    today = Left(today, 10)
-    pool = []
-    for each season in m.ctx.seasons
-        for each v in season.episodes
-            released = Left(Str_Of(v.released), 10)
-            if ToInt(v.season, 0) > 0 and (released = "" or released <= today) then pool.Push(v)
-        end for
-    end for
-    if pool.Count() = 0
-        m.details.status = L("No hay episodios para elegir al azar.")
-        return
-    end if
-    pick = pool[Rnd(pool.Count()) - 1]
-    m.ctx.fromStart = true
-    pickEpisodeById(Str_Of(pick.id))
 end sub
 
 sub EpAct_Run(action as string)
@@ -429,17 +417,24 @@ sub EpAct_Run(action as string)
     end for
     if target = invalid then return
     eps = target.season.episodes
+    if act = "comments"
+        v = eps[target.index]
+        EpisodeComments_Load({ titleId: m.ctx.metaId, imdb: m.ctx.imdb, season: v.season, episode: v.episode, label: episodeLabelFor(target.season, v) })
+        return
+    end if
     pick = []
     if act = "watched" or act = "unwatched"
         pick.Push(eps[target.index])
     else if act = "seasonon" or act = "seasonoff"
         pick = eps
+    else if act = "prevseasons"
+        pick = Episode_PreviousSeasons(m.ctx.seasons, eps[target.index])
     else if act = "prev"
         for i = 0 to target.index - 1
             pick.Push(eps[i])
         end for
     end if
-    on = act = "watched" or act = "seasonon" or act = "prev"
+    on = act = "watched" or act = "seasonon" or act = "prev" or act = "prevseasons"
     items = []
     for each v in pick
         if ToInt(v.season, -1) >= 0 and ToInt(v.episode, -1) > 0 then items.Push({ id: m.ctx.metaId, kind: "series", title: m.ctx.title, season: ToInt(v.season, 0), episode: ToInt(v.episode, 0) })
@@ -2404,22 +2399,6 @@ function Switch_Name(attempt as object) as string
     if fmt = "" then return L("Automática")
     return UCase(fmt)
 end function
-
-sub Comment_Open(index as integer)
-    ex = m.details.extra
-    if ex = invalid or type(ex.comments) <> "roArray" or index < 0 or index >= ex.comments.Count() then return
-    c = ex.comments[index]
-    title = Str_Of(c.user)
-    if ToInt(c.rating, 0) > 0 then title = title + "  ·  " + ToInt(c.rating, 0).ToStr() + "/10"
-    text = Str_Of(c.text)
-    if Len(text) > 1400 then text = Left(text, 1400).Trim() + "..."
-    if Bool_Of(c.translated, false) and Len(text) < 900
-        original = Str_Of(c.original)
-        if Len(original) > 600 then original = Left(original, 600).Trim() + "..."
-        text = text + chr(10) + chr(10) + L("Original:") + " " + original
-    end if
-    showMessage(title, text)
-end sub
 
 sub Load_Status(text as string)
     if m.player <> invalid then m.player.loadStatus = text

@@ -1950,5 +1950,14 @@
  "Opacidad del fondo": "Neprůhlednost pozadí",
  "Contorno": "Obrys",
  "Restablecer el estilo de subtítulos": "Obnovit styl titulků",
- "Tiempo para iniciar una fuente": "Časový limit pro spuštění zdroje"
+ "Tiempo para iniciar una fuente": "Časový limit pro spuštění zdroje",
+ "Estreno más reciente": "Od nejnovějšího vydání",
+ "Estreno más antiguo": "Od nejstaršího vydání",
+ "Todos los episodios": "Všechny epizody",
+ "Episodios no vistos": "Nezhlédnuté epizody",
+ "Volver a elegir al azar": "Vybrat znovu náhodně",
+ "Marcar temporadas anteriores como vistas": "Označit předchozí série jako zhlédnuté",
+ "Volver a mostrar los títulos ocultos": "Znovu zobrazit skryté tituly",
+ "Regresa al inicio los títulos que ocultaste en este perfil.": "Vrátí na domovskou obrazovku tituly skryté v tomto profilu.",
+ "Los títulos ocultos volvieron al inicio": "Skryté tituly jsou zpět na domovské obrazovce"
 }

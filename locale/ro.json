@@ -1950,5 +1950,14 @@
  "Opacidad del fondo": "Opacitatea fundalului",
  "Contorno": "Contur",
  "Restablecer el estilo de subtítulos": "Resetează stilul subtitrărilor",
- "Tiempo para iniciar una fuente": "Timp limită pentru pornirea sursei"
+ "Tiempo para iniciar una fuente": "Timp limită pentru pornirea sursei",
+ "Estreno más reciente": "Cele mai recente lansări",
+ "Estreno más antiguo": "Cele mai vechi lansări",
+ "Todos los episodios": "Toate episoadele",
+ "Episodios no vistos": "Episoade nevăzute",
+ "Volver a elegir al azar": "Alege din nou aleatoriu",
+ "Marcar temporadas anteriores como vistas": "Marchează sezoanele anterioare ca vizionate",
+ "Volver a mostrar los títulos ocultos": "Arată din nou titlurile ascunse",
+ "Regresa al inicio los títulos que ocultaste en este perfil.": "Readuce pe ecranul principal titlurile ascunse în acest profil.",
+ "Los títulos ocultos volvieron al inicio": "Titlurile ascunse au revenit pe ecranul principal"
 }

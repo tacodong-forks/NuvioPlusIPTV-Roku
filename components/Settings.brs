@@ -301,6 +301,7 @@ function Settings_Model() as object
     layout.rows.Push(Set_Header(L("Contenido de inicio")))
     layout.rows.Push(Set_Toggle("posterLabels", L("Nombres debajo de los pósteres"), L("Muestra el título debajo de los pósteres en las filas, la cuadrícula y Ver todo."), Bool_Of(Set_Pref(prefs, defaults, "posterLabels"), false)))
     layout.rows.Push(Set_Toggle("hideUnreleased", L("Ocultar lo que no se ha estrenado"), L("Oculta películas y series que todavía no se estrenan."), Bool_Of(Set_Pref(prefs, defaults, "hideUnreleased"), false)))
+    Home_HiddenRow(layout)
     layout.rows.Push(Set_Toggle("homeRatings", L("Calificaciones generales"), L("Muestra la calificación de IMDb en la portada del inicio. Las de MDBList siguen su propio ajuste."), Bool_Of(Set_Pref(prefs, defaults, "homeRatings"), true)))
     layout.rows.Push(Set_Header(L("Seguir viendo")))
     layout.rows.Push(Set_Toggle("cw", L("Seguir viendo"), L("Muestra la fila de lo que estás viendo."), prefs.continueWatching))
@@ -831,6 +832,8 @@ sub onSettingsEvent()
         refreshSettings()
     else if row = "audioLang"
         Set_OpenLangPicker("audioLang", L("Idioma de audio preferido"), ["system", "original"])
+    else if row = "hiddenTitles"
+        Home_ShowHidden()
     else if row = "audioLang2"
         Set_OpenLangPicker("audioLang2", L("Idioma de audio secundario"), ["none", "original"])
     else if row = "subLang"

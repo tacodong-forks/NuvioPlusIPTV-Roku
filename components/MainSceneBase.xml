@@ -16,6 +16,7 @@
     <script type="text/brightscript" uri="pkg:/components/Content.brs" />
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeBuild.brs" />
+    <script type="text/brightscript" uri="pkg:/components/HomeTitleVisibility.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/Pages.brs" />
     <script type="text/brightscript" uri="pkg:/components/BrowseSearch.brs" />
@@ -29,6 +30,7 @@
     <script type="text/brightscript" uri="pkg:/components/Playback.brs" />
     <script type="text/brightscript" uri="pkg:/components/PlaybackOptions.brs" />
     <script type="text/brightscript" uri="pkg:/components/PlaybackSettings.brs" />
+    <script type="text/brightscript" uri="pkg:/components/EpisodeShuffle.brs" />
     <script type="text/brightscript" uri="pkg:/components/Menus.brs" />
     <script type="text/brightscript" uri="pkg:/components/Party.brs" />
     <script type="text/brightscript" uri="pkg:/components/Sheet.brs" />
@@ -134,6 +136,7 @@
             <Group id="emptyState" visible="false">
                 <Label id="emptyTitle" translation="[160,200]" width="1100" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
                 <Label id="emptyBody" translation="[160,290]" width="1100" wrap="true" maxLines="12" font="font:MediumSystemFont" color="0xC9C9D6FF" />
+                <BrowseBar id="homeRetry" translation="[160,820]" visible="false" />
                 <Poster id="emptyQr" translation="[1380,200]" width="400" height="400" loadDisplayMode="scaleToFit" />
             </Group>
         </Group>
@@ -177,6 +180,7 @@
                 rowFocusAnimationStyle="floatingFocus"
                 vertFocusAnimationStyle="floatingFocus"
                 drawFocusFeedback="false" />
+            <BrowseBar id="searchRetry" translation="[800,550]" visible="false" />
             <Group id="browseSearchKeyboardLayer" visible="false">
                 <Rectangle width="1920" height="1080" color="0x000000CC" />
                 <Group id="keyboardHolder" translation="[148,146]" />

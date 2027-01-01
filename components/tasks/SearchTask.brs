@@ -17,6 +17,7 @@ sub execute()
     if limit <= 0 then limit = 40
     m.pattern = Poster_Pattern("search")
     total = 0
+    successful = 0
     vodRows = Vod_Search(query, limit)
     m.top.searchable = jobs.Count() + vodRows.Count()
     for each vr in vodRows
@@ -48,7 +49,8 @@ sub execute()
                 active.Delete(key)
                 if msg.GetResponseCode() = 200
                     parsed = ParseJson(msg.GetString())
-                    if parsed <> invalid
+                    if type(parsed) = "roAssociativeArray" and type(parsed.metas) = "roArray"
+                        successful = successful + 1
                         parsed = Http_TrimMetas(parsed, limit)
                         row = Search_Row(parsed, jobs[job.index])
                         if row <> invalid
@@ -67,6 +69,7 @@ sub execute()
             end if
         end for
     end while
+    m.top.failed = jobs.Count() - successful
     m.top.total = total
     m.top.done = true
 end sub

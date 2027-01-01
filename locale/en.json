@@ -1950,5 +1950,14 @@
  "Opacidad del fondo": "Background opacity",
  "Contorno": "Outline",
  "Restablecer el estilo de subtítulos": "Reset subtitle style",
- "Tiempo para iniciar una fuente": "Source startup timeout"
+ "Tiempo para iniciar una fuente": "Source startup timeout",
+ "Estreno más reciente": "Released: newest first",
+ "Estreno más antiguo": "Released: oldest first",
+ "Todos los episodios": "All episodes",
+ "Episodios no vistos": "Unwatched episodes",
+ "Volver a elegir al azar": "Shuffle again",
+ "Marcar temporadas anteriores como vistas": "Mark previous seasons as watched",
+ "Volver a mostrar los títulos ocultos": "Show hidden titles again",
+ "Regresa al inicio los títulos que ocultaste en este perfil.": "Brings back to Home the titles you hid in this profile.",
+ "Los títulos ocultos volvieron al inicio": "Hidden titles are back on Home"
 }

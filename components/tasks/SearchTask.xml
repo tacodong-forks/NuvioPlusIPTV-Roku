@@ -5,6 +5,7 @@
         <field id="query" type="string" />
         <field id="limit" type="integer" />
         <field id="searchable" type="integer" />
+        <field id="failed" type="integer" />
         <field id="total" type="integer" />
         <field id="row" type="assocarray" alwaysNotify="true" />
         <field id="done" type="boolean" alwaysNotify="true" />

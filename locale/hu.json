@@ -1950,5 +1950,14 @@
  "Opacidad del fondo": "Háttér átlátszatlansága",
  "Contorno": "Körvonal",
  "Restablecer el estilo de subtítulos": "Feliratstílus visszaállítása",
- "Tiempo para iniciar una fuente": "A forrás indítási időkorlátja"
+ "Tiempo para iniciar una fuente": "A forrás indítási időkorlátja",
+ "Estreno más reciente": "Legújabb megjelenések elöl",
+ "Estreno más antiguo": "Legrégebbi megjelenések elöl",
+ "Todos los episodios": "Összes epizód",
+ "Episodios no vistos": "Meg nem nézett epizódok",
+ "Volver a elegir al azar": "Új véletlen választás",
+ "Marcar temporadas anteriores como vistas": "Korábbi évadok megtekintettnek jelölése",
+ "Volver a mostrar los títulos ocultos": "Elrejtett címek újbóli megjelenítése",
+ "Regresa al inicio los títulos que ocultaste en este perfil.": "Visszahozza a kezdőlapra az ebben a profilban elrejtett címeket.",
+ "Los títulos ocultos volvieron al inicio": "Az elrejtett címek visszakerültek a kezdőlapra"
 }

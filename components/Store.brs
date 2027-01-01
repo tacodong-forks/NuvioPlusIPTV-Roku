@@ -456,7 +456,7 @@ sub St_LibraryOp(op as string, entry as object)
     for each o in ops
         if type(o) = "roAssociativeArray" and Str_Of(o.id) <> entry.id then out.Push(o)
     end for
-    out.Push({ op: op, id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster) })
+    out.Push({ op: op, id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster), released: entry.released, genres: entry.genres })
     while out.Count() > 30
         out.Shift()
     end while
@@ -795,7 +795,7 @@ function St_ToggleLibrary(entry as object) as boolean
         end if
     end for
     if not found
-        out.Unshift({ id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster) })
+        out.Unshift({ id: entry.id, kind: Str_Of(entry.kind), name: Left(Str_Of(entry.name), 80), poster: Str_Of(entry.poster), released: entry.released, genres: entry.genres })
     end if
     St_Set(St_LibraryKey(), out)
     if found then St_LibraryOp("remove", entry) else St_LibraryOp("add", entry)

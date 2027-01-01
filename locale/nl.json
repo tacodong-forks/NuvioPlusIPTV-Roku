@@ -1950,5 +1950,14 @@
  "Opacidad del fondo": "Achtergronddekking",
  "Contorno": "Omtrek",
  "Restablecer el estilo de subtítulos": "Ondertitelstijl herstellen",
- "Tiempo para iniciar una fuente": "Time-out voor het starten van de bron"
+ "Tiempo para iniciar una fuente": "Time-out voor het starten van de bron",
+ "Estreno más reciente": "Nieuwste releases eerst",
+ "Estreno más antiguo": "Oudste releases eerst",
+ "Todos los episodios": "Alle afleveringen",
+ "Episodios no vistos": "Niet-bekeken afleveringen",
+ "Volver a elegir al azar": "Kies opnieuw willekeurig",
+ "Marcar temporadas anteriores como vistas": "Markeer eerdere seizoenen als bekeken",
+ "Volver a mostrar los títulos ocultos": "Verborgen titels weer tonen",
+ "Regresa al inicio los títulos que ocultaste en este perfil.": "Zet de in dit profiel verborgen titels terug op Start.",
+ "Los títulos ocultos volvieron al inicio": "Verborgen titels staan weer op Start"
 }

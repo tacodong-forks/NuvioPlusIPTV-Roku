@@ -1950,5 +1950,14 @@
  "Opacidad del fondo": "Krycie tła",
  "Contorno": "Obrys",
  "Restablecer el estilo de subtítulos": "Przywróć styl napisów",
- "Tiempo para iniciar una fuente": "Limit czasu uruchamiania źródła"
+ "Tiempo para iniciar una fuente": "Limit czasu uruchamiania źródła",
+ "Estreno más reciente": "Od najnowszej premiery",
+ "Estreno más antiguo": "Od najstarszej premiery",
+ "Todos los episodios": "Wszystkie odcinki",
+ "Episodios no vistos": "Nieobejrzane odcinki",
+ "Volver a elegir al azar": "Losuj ponownie",
+ "Marcar temporadas anteriores como vistas": "Oznacz poprzednie sezony jako obejrzane",
+ "Volver a mostrar los títulos ocultos": "Pokaż ponownie ukryte tytuły",
+ "Regresa al inicio los títulos que ocultaste en este perfil.": "Przywraca na ekran główny tytuły ukryte w tym profilu.",
+ "Los títulos ocultos volvieron al inicio": "Ukryte tytuły wróciły na ekran główny"
 }

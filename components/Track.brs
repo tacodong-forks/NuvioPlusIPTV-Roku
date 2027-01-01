@@ -247,7 +247,7 @@ function Track_TraktItems(list as object) as object
                 if id <> ""
                     k = "movie"
                     if kind = "show" then k = "series"
-                    out.Push({ id: id, kind: k, name: Str_Of(e.title), poster: Track_Poster(id, Track_Image(e.images, "poster")) })
+                    out.Push({ id: id, kind: k, name: Str_Of(e.title), poster: Track_Poster(id, Track_Image(e.images, "poster")), year: e.year, genres: e.genres })
                 end if
             end if
         end if
@@ -303,7 +303,10 @@ function Track_MdbItems(j as dynamic) as dynamic
                     if kind = "movie" then k = "movie"
                     title = Str_Of(row.title)
                     if title = "" then title = Str_Of(row.name)
-                    out.Push({ id: id, kind: k, name: title, poster: Track_Poster(id, Str_Of(row.poster)) })
+                    release = Str_Of(row.released)
+                    if release = "" then release = Str_Of(row.release_date)
+                    if release = "" then release = Str_Of(row.first_air_date)
+                    out.Push({ id: id, kind: k, name: title, poster: Track_Poster(id, Str_Of(row.poster)), year: row.year, released: release, genres: row.genres })
                 end if
             end if
         end if
@@ -461,7 +464,7 @@ function Simkl_Rows(answers as object) as object
                         poster = ""
                         if Str_Of(it.poster) <> "" then poster = "https://wsrv.nl/?url=https://simkl.in/posters/" + it.poster + "_m.webp&output=jpg&q=90"
                         if Left(id, 2) = "tt" then poster = ""
-                        if id <> "" then list.Push({ id: id, kind: kind, name: Str_Of(it.title), poster: Track_Poster(id, poster) })
+                        if id <> "" then list.Push({ id: id, kind: kind, name: Str_Of(it.title), poster: Track_Poster(id, poster), year: it.year })
                     end if
                 end if
             end for
