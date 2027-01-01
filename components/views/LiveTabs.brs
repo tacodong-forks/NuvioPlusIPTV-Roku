@@ -69,7 +69,7 @@ sub Top_Paint()
     m.topStatus.width = room
     if m.epgText = "" and not m.epgLoading
         label = ""
-        if m.tab = "guide" and m.groups.Count() > m.groupIdx then label = Str_Shown(Str_Of(m.groups[m.groupIdx].label), true)
+        if m.tab = "guide" and m.groups.Count() > m.groupIdx then label = Str_Group(Str_Of(m.groups[m.groupIdx].label))
         Cjk_Text(m.topStatus, label)
     end if
 end sub

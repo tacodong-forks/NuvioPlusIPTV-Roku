@@ -120,6 +120,15 @@ sub Sports_ChannelsIn()
     if m.page = "sports" then Sports_Load(false)
 end sub
 
+' A new guide replaced the saved one, and its old files are gone: a search that was
+' reading them found little, so look for the channels again.
+sub Sports_GuideIn()
+    if m.sportsPage = invalid or m.sportsData = invalid then return
+    Sports_StopSearch()
+    m.sportsData.matchAt = 0
+    if m.page = "sports" and not m.player.visible and m.gamePage = invalid then Sports_Load(false)
+end sub
+
 sub onSportsTimer()
     m.lastAct = "onSportsTimer"
     if m.page = "sports" and not m.player.visible and m.gamePage = invalid then Sports_Load(false)

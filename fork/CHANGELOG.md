@@ -7,6 +7,8 @@ Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 Not released yet.
 
 - **Ratings on Home**: with MDBList set up, the title at the top of Home shows the ratings from IMDb, Rotten Tomatoes, Metacritic, Letterboxd and the others you turned on, each in its own color. Before, only title pages had them.
+- **Sports**: when the TV guide is renewed while Sports looks for channels, it looks again with the new guide. Before, games could be left without their channels for ten minutes.
+- **Channel groups**: groups that a playlist marks with a star, as EPGenius does, now show a dot in front. Roku can't draw the star, so they looked just like the provider's own groups.
 
 ## 0.1.0
 

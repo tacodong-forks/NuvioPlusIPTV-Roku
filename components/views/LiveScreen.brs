@@ -403,7 +403,7 @@ sub onEpgDone_Run(event as object)
     m.epgReady = true
     m.epgText = ""
     r = task.result
-    m.top.event = { action: "epg", done: true }
+    m.top.event = { action: "epg", done: true, fresh: r <> invalid and not Bool_Of(r.cached, false) }
     m.guide = {}
     m.guideAsked = {}
     m.guideMiss = {}
@@ -1000,7 +1000,7 @@ sub Live_RenderInfo()
     name = Live_Name(c)
     head = name
     if Bool_Of(m.prefs.nums, true) then head = Live_Number(m.sel) + "   " + name
-    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Shown(Str_Of(c.g), true)
+    if Str_Of(c.g) <> "" then head = head + "  ·  " + Str_Group(Str_Of(c.g))
     info = Catch_Unpack(Str_Of(c.cu), Str_Of(c.u))
     if info <> invalid then head = head + "  ·  " + L("Repetición: {n} d").Replace("{n}", info.days.ToStr())
     m.chLine.width = m.infoW

@@ -75,6 +75,7 @@ sub onLiveEvent()
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.loaded, false) then Progress_Soon()
     else if action = "epg"
+        if Bool_Of(ev.fresh, false) then Sports_GuideIn()
         if m.settingsOpen then refreshSettings()
         if Bool_Of(m.cwHad, false) and Bool_Of(ev.done, false) then Progress_Soon()
     else if action = "watch"
@@ -115,7 +116,7 @@ sub Live_GroupSheet(ev as object)
         items.Push({ id: "lock", label: L("Bloquear con PIN") })
     end if
     items.Push({ id: "close", label: L("Cerrar") })
-    Sheet_Open({ title: Str_Of(ev.group), items: items }, "liveGroup", ev)
+    Sheet_Open({ title: Str_Group(Str_Of(ev.group)), items: items }, "liveGroup", ev)
 end sub
 
 sub Live_PinAsk(group as string)
@@ -850,7 +851,7 @@ function Live_HomeRowOf(title as string, list as object) as object
         it.title = name
         it.HDPosterUrl = Str_Of(c.l)
         line = L("TV en vivo")
-        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Shown(Str_Of(c.g), true)
+        if Str_Of(c.g) <> "" then line = line + "  ·  " + Str_Group(Str_Of(c.g))
         desc = ""
         if Str_Of(c.now) <> ""
             desc = L("Ahora") + ": " + Str_Of(c.now)
