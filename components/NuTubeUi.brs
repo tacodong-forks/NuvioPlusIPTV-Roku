@@ -86,6 +86,7 @@ end sub
 sub NuTube_Play(item as object, queue as object)
     shorts = invalid
     if item.short = true and m.nutube <> invalid then shorts = m.nutube.callFunc("NuS_Do", { act: "shorts", item: item })
+    if m.personStack.Count() > 0 then closeDetails(false)
     if m.nutubePlayer = invalid
         m.nutubePlayer = CreateObject("roSGNode", "NuTubePlayer")
         NuTube_Insert(m.nutubePlayer, m.trailerPlayer)

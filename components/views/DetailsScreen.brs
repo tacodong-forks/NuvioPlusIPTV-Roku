@@ -1280,3 +1280,21 @@ sub Det_Focus()
     paint()
     paintLower()
 end sub
+
+function Det_SavePersonReturn(at as integer) as object
+    return { cast: at, season: m.seasonIndex, episode: m.epIndex, button: m.index, tab: m.tabIndex }
+end function
+
+sub Det_RestorePersonReturn(state as object)
+    m.seasonIndex = state.season
+    m.epIndex = state.episode
+    m.index = state.button
+    m.tabIndex = state.tab
+    if m.seasonNodes.Count() > 0 then buildEpisodes()
+    at = state.cast
+    if at < 0 or at >= m.castNodes.Count() then return
+    m.zone = "cast"
+    m.castIndex = at
+    paintLower()
+    paint()
+end sub

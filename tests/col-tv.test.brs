@@ -1,5 +1,7 @@
-' uses: components/Util.brs components/CollectionTvData.brs
+' uses: components/Util.brs components/CollectionTvData.brs components/CollectionSearchData.brs
 sub Main()
+    Test_CollectionSearch()
+
     old = { addonId: "a", type: "movie", catalogId: "one", future: { keep: true } }
     f = { title: "A", catalogSources: [old], newField: { key: 1 } }
     c = { title: "Old", newField: ["keep"], folders: [f] }
@@ -20,4 +22,16 @@ sub Main()
     if not ColTv_EditSource(f, { action: "title", index: 0, key: ColTv_SourceKey(tmdb), value: "Credits" }) then stop
     if f.sources[0].title <> "Credits" then stop
     print "ALL PASSED"
+end sub
+
+sub Test_CollectionSearch()
+    rows = ColSearch_Results([{list:{name:"Example", ids:{trakt:123}}}], "TRAKT")
+    if rows.Count() <> 1 or rows[0].traktListId <> "123" or rows[0].mediaType <> "BOTH" then stop
+    rows = ColSearch_Results({results:[{id:23, name:"Studio"}, {id:23, name:"Repeat"}]}, "COMPANY")
+    if rows.Count() <> 1 or rows[0].tmdbId <> "23" then stop
+    rows = ColSearch_Results({lists:[{id:42, name:"Example"}]}, "MDBLIST")
+    if rows.Count() <> 1 or rows[0].listId <> "42" then stop
+    a = ColSearch_Discover("A", "TV", {year:"2001"}, "recent")
+    b = ColSearch_Discover("B", "TV", {year:"2002"}, "recent")
+    if ColTv_SourceKey(a) = ColTv_SourceKey(b) then stop
 end sub

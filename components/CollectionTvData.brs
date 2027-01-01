@@ -45,6 +45,19 @@ end function
 
 function ColTv_SourceKey(src as object) as string
     provider = LCase(Str_Of(src.provider))
+    if provider = "tmdb" and src.tmdbSourceType = "DISCOVER"
+        parts = [provider, "DISCOVER", Str_Of(src.mediaType), Str_Of(src.sortBy)]
+        filters = src.filters
+        if type(filters) = "roAssociativeArray"
+            keys = filters.Keys()
+            keys.Sort()
+            for each key in keys
+                value = Str_Any(filters[key])
+                if value <> "" then parts.Push(key + "=" + value)
+            end for
+        end if
+        return FormatJson(parts)
+    end if
     if provider = "tmdb" then return FormatJson([provider, Str_Of(src.tmdbSourceType), Str_Any(src.tmdbId), Str_Of(src.mediaType)])
     if provider = "trakt" then return FormatJson([provider, Str_Any(src.traktListId), Str_Of(src.mediaType)])
     if provider = "mdblist" then return FormatJson([provider, Str_Any(src.listId), Str_Of(src.mediaType)])

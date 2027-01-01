@@ -666,6 +666,8 @@ end function
 
 function Folder_TraktMedia(src as object) as string
     mt = UCase(Str_Of(src.mediaType))
+    if mt = "BOTH" then return "movie,show"
+
     if mt = "TV" or mt = "SHOW" or mt = "SERIES" then return "show"
     return "movie"
 end function

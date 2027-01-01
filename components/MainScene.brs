@@ -1,4 +1,5 @@
 sub init()
+    Person_Init()
     m.top.backgroundColor = "0x0C0C0FFF"
     m.top.backgroundUri = ""
     m.hero = m.top.findNode("hero")
@@ -353,6 +354,7 @@ sub applyTheme()
 end sub
 
 sub showProfiles()
+    if m.personStack.Count() > 0 then closeDetails(false)
     list = []
     profiles = St_Profiles()
     for i = 0 to profiles.Count() - 1
@@ -900,7 +902,7 @@ sub showEmptyState(addonCount as integer, failed as integer)
 end sub
 
 function overlayOpen() as boolean
-    return m.ambient.active or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen or m.nutubePlayer <> invalid or m.musicNow <> invalid
+    return m.ambient.active or m.personScreen.visible or m.sheet.visible or m.ratePanel.visible or m.updatePrompt.visible or m.auth.visible or m.trackAuth.visible or m.partyPanel.visible or m.partyJoin.visible or m.player.visible or m.trailerOpen or m.profiles.visible or m.streamsOpen or m.stack.Count() > 0 or m.detailsOpen or m.settingsOpen or m.nutubePlayer <> invalid or m.musicNow <> invalid
 end function
 
 sub focusCurrent()
@@ -936,6 +938,8 @@ sub focusCurrent()
         m.streamsScreen.setFocus(true)
     else if m.profiles.visible
         m.profiles.setFocus(true)
+    else if m.personScreen.visible
+        Person_ControlsFocus()
     else if m.stack.Count() > 0
         m.list.setFocus(true)
     else if m.settingsOpen
@@ -956,6 +960,7 @@ sub Toast_Show(text as string)
 end sub
 
 sub focusNav()
+    if m.personStack.Count() > 0 then closeDetails(false)
     hideExpanded()
     m.area = "nav"
     m.nav.setFocus(true)
@@ -979,6 +984,7 @@ end sub
 sub onNavChosen()
     m.lastAct = "onNavChosen"
     choice = m.nav.chosen
+    if m.personStack.Count() > 0 then closeDetails(false)
     if m.settingsOpen and choice <> "settings"
         m.settingsOpen = false
         m.settings.visible = false
@@ -1469,6 +1475,7 @@ sub Deep_Try()
     item = CreateObject("roSGNode", "ContentNode")
     item.title = ""
     item.addFields({ itemType: kind, metaId: base, videoId: "", background: "", metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: "" })
+    if m.streamsOpen then closeStreams(false)
     closeDetails(false)
     openDetails(item)
 end sub

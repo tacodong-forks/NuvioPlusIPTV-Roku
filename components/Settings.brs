@@ -472,12 +472,18 @@ function Settings_Model() as object
     Set_PlaybackExtraRows(playback, prefs)
     sources = playback
     sources.rows.Push(Set_Header(L("Reproducción automática")))
-    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex"), quality: L("Mejor resolución") }
+    modes = { manual: L("Manual"), first: L("Primera fuente"), regex: L("Coincidencia regex"), quality: L("Mejor resolución"), ranked: L("Mejor calidad") }
     mode = Str_Of(Set_Pref(prefs, defaults, "autoplayMode"))
     if not modes.DoesExist(mode) then mode = "manual"
     sources.rows.Push(Set_Row("autoplayMode", L("Selección automática"), L("Manual siempre muestra la lista de fuentes."), modes[mode]))
+    scope = Str_Of(Set_Pref(prefs, defaults, "autoplayLocalScope"))
+    scopeLabel = L("Predeterminado")
+    if scope = "all" then scopeLabel = L("Todas las fuentes")
+    if scope = "addons" then scopeLabel = L("Solo addons instalados")
+    sources.rows.Push(Set_Row("autoplayLocalScope", L("Fuentes de reproducción automática"), "", scopeLabel))
     sortLabel = L("Predeterminado")
     if Set_Pref(prefs, defaults, "sourceSort") = "quality" then sortLabel = L("Mejor resolución")
+    if Set_Pref(prefs, defaults, "sourceSort") = "ranked" then sortLabel = L("Mejor calidad primero")
     sources.rows.Push(Set_Row("sourceSort", L("Orden de fuentes"), "", sortLabel))
     regex = Str_Of(Set_Pref(prefs, defaults, "autoplayRegex"))
     regexValue = L("Sin patrón")
@@ -866,11 +872,18 @@ sub onSettingsEvent()
         applyTheme()
         refreshSettings()
     else if row = "autoplayMode"
-        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex", "quality"], Str_Of(St_Pref("autoplayMode"))))
+        St_SetPref("autoplayMode", Set_Cycle(["manual", "first", "regex", "quality", "ranked"], Str_Of(St_Pref("autoplayMode"))))
         refreshSettings()
     else if row = "sourceSort"
-        if St_Pref("sourceSort") = "quality" then St_SetPref("sourceSort", "default") else St_SetPref("sourceSort", "quality")
+        St_SetPref("sourceSort", Set_Cycle(["default", "quality", "ranked"], Str_Of(St_Pref("sourceSort"))))
         refreshSettings()
+    else if row = "autoplayLocalScope"
+        scope = Str_Of(St_Pref(row))
+        items = [{ id: "default", label: L("Predeterminado"), checked: scope = "" }, { id: "all", label: L("Todas las fuentes"), checked: scope = "all" }, { id: "addons", label: L("Solo addons instalados"), checked: scope = "addons" }]
+        focus = 0
+        if scope = "all" then focus = 1
+        if scope = "addons" then focus = 2
+        Sheet_Open({ title: L("Fuentes de reproducción automática"), items: items, side: true, focus: focus }, "autoScope", invalid)
     else if row = "autoplayRegex"
         showKeyboard("regex", L("Patrón regex (vacío para quitarlo)"), Str_Of(St_Pref("autoplayRegex")), {})
     else if row = "regexPreset"

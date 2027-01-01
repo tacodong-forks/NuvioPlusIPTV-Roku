@@ -72,6 +72,7 @@ sub Sclip_Play(i as integer)
     attempts = Sclip_Attempts(clip)
     if m.livePage <> invalid then m.livePage.command = { action: "stop" }
     id = "sportsclip:" + clip.urls[0]
+    if m.personStack.Count() > 0 then closeDetails(false)
     m.ctx = {
         kind: "movie"
         metaId: id

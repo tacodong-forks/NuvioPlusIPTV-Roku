@@ -1,4 +1,5 @@
-sub openDetails(item as object)
+sub openDetails(item as object, keepPerson = false as boolean)
+    if not keepPerson then Person_Leave()
     Poster_Stop()
     m.autoCount = 0
     hideExpanded()
@@ -78,11 +79,22 @@ function Details_Poster(item as object) as string
     return ""
 end function
 
-sub closeDetails(refocus as boolean)
+sub closeDetails(refocus as boolean, keepPerson = false as boolean)
+    if not keepPerson then Person_Leave()
     m.detailsOpen = false
     m.details.visible = false
     m.details.trailer = {}
-    m.metaTask = invalid
+    if m.metaTask <> invalid
+        m.metaTask.unobserveField("meta")
+        m.metaTask.unobserveField("comments")
+        m.metaTask.control = "STOP"
+        m.metaTask = invalid
+    end if
+    if m.commentTask <> invalid
+        m.commentTask.unobserveField("comments")
+        m.commentTask.control = "STOP"
+        m.commentTask = invalid
+    end if
     Trailer_CancelLookup()
     if refocus
         if m.page = "home" then refreshContinueRow()
@@ -98,6 +110,7 @@ sub onDetailsBack()
         cancelBusy()
         return
     end if
+    if Person_CreditBack() then return
     closeDetails(true)
 end sub
 
@@ -516,13 +529,13 @@ sub Related_Open(action as string)
     Related_Title(r)
 end sub
 
-sub Related_Title(r as object)
+sub Related_Title(r as object, keepPerson = false as boolean)
     item = CreateObject("roSGNode", "ContentNode")
     item.title = Str_Of(r.name)
     item.HDPosterUrl = Str_Of(r.poster)
     item.addFields({ itemType: Str_Of(r.kind), metaId: Str_Of(r.id), videoId: "", background: Str_Of(r.background), metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: Str_Of(r.poster) })
-    closeDetails(false)
-    openDetails(item)
+    closeDetails(false, keepPerson)
+    openDetails(item, keepPerson)
 end sub
 
 sub Cast_Open(index as integer)
@@ -531,11 +544,7 @@ sub Cast_Open(index as integer)
     person = meta.cast[index]
     name = Str_Of(person.name)
     if name = "" then return
-    if Key_Tmdb(St_Integrations()) = ""
-        showMessage(name, L("Para ver sus películas y series necesitas TMDB activado."))
-        return
-    end if
-    Person_Load(person)
+    Person_Open(person, index)
 end sub
 
 sub openEpisodes()
@@ -881,11 +890,15 @@ function autoplayOptions() as object
         binge = ""
     end if
     timeout = ToInt(St_Pref("autoplayTimeout"), 3)
+    scope = Str_Of(St_Pref("autoplayLocalScope"))
+    explicit = scope <> ""
+    if not explicit then scope = Str_Of(St_Pref("autoplayScope"))
     return {
         mode: mode
         file: Str_Of(m.ctx.partyFile)
         regex: Str_Of(St_Pref("autoplayRegex"))
-        scope: Str_Of(St_Pref("autoplayScope"))
+        scope: scope
+        explicitScope: explicit
         addons: St_Pref("autoplayAddons")
         binge: binge
         noFallback: binge <> "" and m.ctx.nextAuto and not Bool_Of(St_Pref("bingeFallback"), true)
@@ -902,6 +915,7 @@ function reusableLink() as dynamic
     saved = St_Link("v:" + m.ctx.videoId, hours * 3600)
     if saved = invalid or type(saved.stream) <> "roAssociativeArray" then return invalid
     if Str_Of(saved.stream.url) = "" then return invalid
+    if Str_Of(St_Pref("autoplayLocalScope")) <> "" and not Auto_Allowed(saved.stream, autoplayOptions()) then return invalid
     return saved.stream
 end function
 
@@ -966,6 +980,27 @@ sub syncStreams()
     end if
     m.ctx.autoStreams = m.ctx.streams
     if St_Pref("sourceSort") = "quality" then m.ctx.streams = Streams_QualityOrder(m.ctx.streams)
+    if St_Pref("sourceSort") = "ranked"
+        ranked = Rank_Streams(m.ctx.streams)
+        if Str_Of(m.ctx.playingUrl) = ""
+            m.ctx.streams = ranked
+            m.ctx.autoStreams = ranked
+        else
+            ' Keep the active link addressable by the source switcher.
+            for each stream in m.ctx.streams
+                if stream.url = m.ctx.playingUrl
+                    found = false
+                    for each visible in ranked
+                        if visible.url = stream.url then found = true
+                    end for
+                    if not found then ranked.Push(stream)
+                    exit for
+                end if
+            end for
+            m.ctx.streams = ranked
+            m.ctx.autoStreams = ranked
+        end if
+    end if
     playing = Str_Of(m.ctx.playingUrl)
     if playing <> ""
         for i = 0 to m.ctx.streams.Count() - 1
@@ -1415,6 +1450,7 @@ sub showPlayer(index as integer)
     NuTube_Close()
     Music_CloseNow()
     Sound_Take()
+    if m.personScreen.visible then closeDetails(false)
     m.player.visible = true
     m.player.active = true
     if m.sheet.visible or m.top.dialog <> invalid
@@ -1701,6 +1737,7 @@ sub Player_Event()
     if CatchNext_Event(kind, ev) then return
     if kind = "close"
         closePlayer(true)
+        Person_CreditBack()
     else if kind = "crash"
         closePlayer(false)
         showMessage(L("Error del reproductor"), Str_Of(ev.message))
@@ -2565,6 +2602,13 @@ function Failover_Pick(streams as object, tried as object) as integer
     opts = m.ctx.auto
     if type(opts) <> "roAssociativeArray" then opts = {}
     pick = -1
+    if opts.explicitScope = true or opts.mode = "ranked"
+        retry = { mode: opts.mode, regex: opts.regex, addons: opts.addons, scope: opts.scope, explicitScope: opts.explicitScope }
+        if retry.mode = "manual" or retry.mode = "" then retry.mode = "first"
+        pick = Autoplay_Pick(pool, retry)
+        if pick < 0 then return -1
+        return map[pick]
+    end if
     if Str_Of(opts.mode) = "regex" then pick = Autoplay_Pick(pool, { mode: "regex", regex: opts.regex, addons: opts.addons, scope: "", file: "", binge: "" })
     if Str_Of(opts.mode) = "quality" then pick = Autoplay_Pick(pool, { mode: "quality", addons: opts.addons, scope: opts.scope })
     if pick < 0 and (opts.mode = "regex" or opts.mode = "quality") then return -1

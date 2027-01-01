@@ -134,6 +134,7 @@ sub Music_CloseNow()
 end sub
 
 sub Music_Play(what as object)
+    if m.personStack.Count() > 0 then closeDetails(false)
     Music_Player()
     if m.musicPlayer.callFunc("MuP_Do", what) = true then Music_OpenNow()
 end sub

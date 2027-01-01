@@ -15,6 +15,10 @@ sub onColTvResult(event as object)
     if result.pid <> St_ActiveProfile().id then return
     if result.saved then m.needsReload = true
     if not m.settingsOpen then return
+    if result.lookup <> invalid
+        if m.sheetHandler = "colTvLookupWait" then ColSearch_Show(result.lookup, result.matches, result.error)
+        return
+    end if
     if result.error <> ""
         showMessage(L("Colecciones"), result.error)
         return
@@ -71,7 +75,10 @@ sub ColTv_Show(cid as string, fid as string)
                     items.Push({ id: "src:" + i.ToStr(), label: label, badge: Str_Of(src.genre), chevron: true })
                 end if
             end for
-            if Key_Tmdb(St_Integrations()) <> "" then items.Push({ id: "addTmdb", label: "TMDB" })
+            integ = St_Integrations()
+            if Key_TraktId(integ) <> "" then items.Push({ id: "addTrakt", label: "Trakt" })
+            if Str_Of(integ.mdbKey) <> "" or Str_Of(integ.mdbRefresh) <> "" or Str_Of(integ.mdbAccess) <> "" then items.Push({ id: "addMdb", label: "MDBList" })
+            if Key_Tmdb(integ) <> "" then items.Push({ id: "addTmdb", label: "TMDB" })
             if m.catalogs.Count() > 0 then items.Push({ id: "addSource", label: L("Añadir catálogo") })
         end if
         items.Push({ id: "delete", label: L("Eliminar"), danger: true })
@@ -93,6 +100,7 @@ end function
 
 function ColTv_Choose(handler as string, choice as string, data as dynamic) as boolean
     if Left(handler, 5) <> "colTv" then return false
+    if ColSearch_Choose(handler, choice, data) then return true
     cid = Str_Of(data.col)
     fid = Str_Of(data.folder)
     ci = ColTv_Find(m.colTvRaw, cid)
@@ -146,7 +154,12 @@ function ColTv_Choose(handler as string, choice as string, data as dynamic) as b
         end if
     else if handler = "colTvTmdb"
         data.sourceType = choice
-        showKeyboard("colTv", "TMDB ID", "", data)
+        if choice = "DISCOVER"
+            data.field = "discoverTitle"
+            showKeyboard("colTv", L("Cambiar nombre"), "", data)
+        else
+            ColSearch_Input(data)
+        end if
     else if handler = "colTvSourceDelete"
         if choice = "yes" then ColTv_SourceEdit(data, "remove")
     else if handler = "colTvSourceEdit"
@@ -160,13 +173,16 @@ function ColTv_Choose(handler as string, choice as string, data as dynamic) as b
             if choice = "up" then data.delta = -1
             ColTv_SourceEdit(data, "move")
         end if
+    else if choice = "addTrakt" or choice = "addMdb"
+        data.sourceType = "TRAKT"
+        if choice = "addMdb" then data.sourceType = "MDBLIST"
+        ColSearch_Input(data)
     else if choice = "addTmdb"
         items = []
-        for each mode in [["LIST", L("Lista")], ["COLLECTION", L("Colecciones")], ["PERSON", L("Reparto")], ["DIRECTOR", L("Director")], ["NETWORK", L("Series")], ["COMPANY", TypePlural("movie")]]
+        for each mode in [["LIST", L("Lista")], ["COLLECTION", L("Colecciones")], ["PERSON", L("Reparto")], ["DIRECTOR", L("Director")], ["NETWORK", L("Series")], ["COMPANY", L("Productora")], ["DISCOVER", L("Personalizado")]]
             items.Push({ id: mode[0], label: mode[1] })
         end for
         items.Push({ id: "no", label: L("Volver") })
-        data.field = "tmdbId"
         Sheet_Open({ title: "TMDB", items: items, side: true }, "colTvTmdb", data)
     else if Left(choice, 4) = "src:" and folder <> invalid
         sources = ColTv_Sources(folder)
@@ -241,21 +257,20 @@ function ColTv_Choose(handler as string, choice as string, data as dynamic) as b
 end function
 
 sub ColTv_Keyboard(text as string, data as object)
-    if data.field = "sourceTitle"
+    if data.field = "lookup"
+        ColSearch_Query(text, data)
+        return
+    else if data.field = "discoverTitle"
+        data.title = text.Trim()
+        if data.title = "" then ColTv_Show(data.col, data.folder) else ColSearch_Custom(data)
+        return
+    else if data.field = "filter"
+        data.filters[data.filter] = text.Trim()
+        ColSearch_Custom(data)
+        return
+    else if data.field = "sourceTitle"
         data.value = text
         ColTv_SourceEdit(data, "title")
-        return
-    else if data.field = "tmdbId"
-        id = text.Trim().ToInt()
-        if id > 0 and id.ToStr() = text.Trim()
-            media = "MOVIE"
-            if data.sourceType = "NETWORK" then media = "TV"
-            source = { "provider": "tmdb", "tmdbSourceType": data.sourceType, "tmdbId": id.ToStr(), "mediaType": media, "title": "TMDB " + data.sourceType + " " + id.ToStr() }
-            ColTv_Task({ col: data.col, folder: data.folder, op: "tvSource", source: source })
-        else
-            ColTv_Show(data.col, data.folder)
-            Toast_Show(L("No se encontró esa fuente."))
-        end if
         return
     end if
     op = "tvField"

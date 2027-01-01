@@ -41,8 +41,9 @@ function ColTv_Run(pid as string, req as object) as object
     if pid <> Str_Of(req.pid) then return result
     raw = Coll_Raw(pid)
     op = Str_Of(req.op)
+    if op = "lookup" then return ColSearch_Run(result, req)
     ci = Coll_Find(raw, Str_Of(req.col))
-    if op = "tvField" or op = "tvSource" or op = "tvSourceEdit"
+    if op = "tvField" or op = "tvSource" or op = "tvSources" or op = "tvSourceEdit"
         if ci < 0
             result.error = L("No se encontró esa colección.")
             return result
@@ -58,6 +59,12 @@ function ColTv_Run(pid as string, req as object) as object
         ok = false
         if op = "tvField" then ok = ColTv_Patch(col, folder, req)
         if op = "tvSource" and folder <> invalid then ok = ColTv_AddSource(folder, req.source)
+        if op = "tvSources" and folder <> invalid
+            for each source in req.sources
+                added = ColTv_AddSource(folder, source)
+                ok = added or ok
+            end for
+        end if
         if op = "tvSourceEdit" and folder <> invalid then ok = ColTv_EditSource(folder, req)
         if ok
             Coll_Save(pid, raw)
