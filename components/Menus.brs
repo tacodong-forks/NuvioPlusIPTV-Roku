@@ -455,6 +455,10 @@ sub runAction(a as object)
 end sub
 
 sub handleKeyboard(kind as string, text as string, data as object)
+    if kind = "colTv"
+        ColTv_Keyboard(text, data)
+        return
+    end if
     if Conn_Keyboard(kind, text, data) then return
     if Live_Keyboard(kind, text, data) then return
     if Sf_Keyboard(kind, text) then return

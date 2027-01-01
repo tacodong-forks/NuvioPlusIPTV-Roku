@@ -1983,5 +1983,19 @@
  "Volver al directo": "Go live",
  "Mostrar aviso al saltar": "Show a notice when skipping",
  "Ocultar Shorts": "Hide Shorts",
- "Pulsa Derecha para cambiar Me gusta": "Press Right to toggle Like"
+ "Pulsa Derecha para cambiar Me gusta": "Press Right to toggle Like",
+ "Nueva colección": "New collection",
+ "Fijar sobre los catálogos": "Pin above catalogs",
+ "Imagen de fondo": "Backdrop image",
+ "Nueva carpeta": "New folder",
+ "Ocultar título": "Hide title",
+ "Animar al enfocar": "Animate on focus",
+ "Añadir catálogo": "Add catalog",
+ "Imagen de portada": "Cover image",
+ "Emoji de portada": "Cover emoji",
+ "GIF al enfocar": "Focus GIF",
+ "Video de fondo": "Background video",
+ "Logo del título": "Title logo",
+ "Vertical": "Portrait",
+ "Cuadrado": "Square"
 }

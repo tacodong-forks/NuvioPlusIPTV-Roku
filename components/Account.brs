@@ -2066,7 +2066,7 @@ end function
 
 function Nuvio_PushCollections(pid as string, index as integer) as boolean
     raw = Coll_Raw(pid)
-    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_collections", { p_profile_id: index, p_collections_json: raw, p_origin_client_id: St_ClientId() })
+    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_collections", { p_profile_id: index, p_collections_json: Coll_Cased(raw, Coll_Names()), p_origin_client_id: St_ClientId() })
     Dbg_Log("nuvio push collections " + raw.Count().ToStr() + " code=" + r.code.ToStr())
     return r.code >= 200 and r.code < 300
 end function
