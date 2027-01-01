@@ -507,6 +507,10 @@ sub Related_Open(action as string)
     index = ToInt(Mid(action, 6), -1)
     if type(list) <> "roArray" or index < 0 or index >= list.Count() then return
     r = list[index]
+    Related_Title(r)
+end sub
+
+sub Related_Title(r as object)
     item = CreateObject("roSGNode", "ContentNode")
     item.title = Str_Of(r.name)
     item.HDPosterUrl = Str_Of(r.poster)
@@ -521,12 +525,11 @@ sub Cast_Open(index as integer)
     person = meta.cast[index]
     name = Str_Of(person.name)
     if name = "" then return
-    if Str_Of(person.id) = "" and Key_Tmdb(St_Integrations()) = ""
+    if Key_Tmdb(St_Integrations()) = ""
         showMessage(name, L("Para ver sus películas y series necesitas TMDB activado."))
         return
     end if
-    closeDetails(false)
-    Folder_Load(name, { title: name, sources: [{ provider: "tmdb", tmdbSourceType: "PERSON", tmdbId: Str_Any(person.id), personName: name, title: L("Películas y series") }] })
+    Person_Load(person)
 end sub
 
 sub openEpisodes()

@@ -30,6 +30,7 @@
     <script type="text/brightscript" uri="pkg:/components/Mui.brs" />
     <script type="text/brightscript" uri="pkg:/components/Ink.brs" />
     <script type="text/brightscript" uri="pkg:/components/Discover.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PersonPage.brs" />
     <script type="text/brightscript" uri="pkg:/components/Playback.brs" />
     <script type="text/brightscript" uri="pkg:/components/EpisodeShuffle.brs" />
     <script type="text/brightscript" uri="pkg:/components/Menus.brs" />

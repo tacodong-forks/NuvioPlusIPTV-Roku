@@ -4,6 +4,7 @@ sub init()
     m.bg = m.top.findNode("bg")
     m.border = m.top.findNode("border")
     m.sideBg = m.top.findNode("sideBg")
+    m.headerPhoto = m.top.findNode("headerPhoto")
     m.title = m.top.findNode("title")
     m.subtitle = m.top.findNode("subtitle")
     m.clip = m.top.findNode("clip")
@@ -224,12 +225,20 @@ sub render()
     Cjk_Text(m.subtitle, Sheet_Str(cfg.subtitle))
     y = 40
     if m.cards then y = 52
+    photo = Sheet_Str(cfg.photo)
+    m.headerPhoto.uri = photo
+    m.headerPhoto.visible = photo <> ""
+    m.headerPhoto.translation = [pad, y]
+    headerX = pad
+    if photo <> "" then headerX = pad + 144
+    m.title.width = width - pad - headerX
+    m.subtitle.width = m.title.width
     if m.title.text <> ""
-        m.title.translation = [pad, y]
+        m.title.translation = [headerX, y]
         y = y + 58
     end if
     if m.subtitle.text <> ""
-        m.subtitle.translation = [pad, y]
+        m.subtitle.translation = [headerX, y]
         perLine = Int((width - pad * 2) / 13)
         lines = 0
         for each part in m.subtitle.text.Split(chr(10))
@@ -242,6 +251,7 @@ sub render()
         m.subtitle.height = 36 * lines
         y = y + 36 * lines + 6
     end if
+    if photo <> "" and y < 200 then y = 200
     if m.title.text <> "" or m.subtitle.text <> "" then y = y + 22 else y = 18
     available = 1080 - 120 - y - 24
     m.visibleRows = Int((available + gap) / m.step)

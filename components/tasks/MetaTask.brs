@@ -3,6 +3,10 @@ sub init()
 end sub
 
 sub execute()
+    if type(m.top.person) = "roAssociativeArray" and m.top.person.Count() > 0
+        m.top.personResult = Person_Fetch(m.top.person)
+        return
+    end if
     if type(m.top.episodeComments) = "roAssociativeArray" and m.top.episodeComments.Count() > 0
         EpComments_Fetch(m.top.episodeComments)
         return
@@ -728,3 +732,27 @@ sub EpComments_Fetch(ep as object)
     if comments.Count() > 0 and Bool_Of(integ.traktTranslate, true) then Comments_Translate(comments)
     m.top.episodeCommentsResult = { list: Str_CleanDeep(comments), failed: response.code <> 200 or type(response.json) <> "roArray" }
 end sub
+
+function Person_Fetch(person as object) as object
+    key = Key_Tmdb(St_Integrations())
+    if key = "" then return { failed: true }
+    query = "?api_key=" + key + "&language=" + Tmdb_Lang()
+    api = "https://api.themoviedb.org/3"
+    id = ToInt(person.id, 0)
+    if id <= 0
+        data = Http_FetchJson(api + "/search/person" + query + "&query=" + Str_Of(person.name).EncodeUriComponent(), 10000)
+        if type(data) <> "roAssociativeArray" or type(data.results) <> "roArray" then return { failed: true }
+        for each hit in data.results
+            if LCase(Str_Of(hit.name)) = LCase(Str_Of(person.name))
+                id = ToInt(hit.id, 0)
+                exit for
+            end if
+        end for
+    end if
+    if id <= 0 then return { failed: true }
+    data = Http_FetchJson(api + "/person/" + id.ToStr() + query + "&append_to_response=combined_credits", 12000)
+    if type(data) <> "roAssociativeArray" or type(data.combined_credits) <> "roAssociativeArray" then return { failed: true }
+    photo = Str_Of(data.profile_path)
+    if photo <> "" then photo = "https://image.tmdb.org/t/p/w342" + photo
+    return Str_CleanDeep({ name: Str_Of(data.name), photo: photo, bio: Str_Of(data.biography), credits: Person_Credits(data.combined_credits) })
+end function
