@@ -11,9 +11,11 @@ end sub
 sub Plist_Names()
     m.plChoices = []
     m.plNames = {}
+    m.plAddons = {}
     for each lst in Iptv_Lists()
         id = Str_Of(lst.id)
         m.plNames[id] = Str_Of(lst.name)
+        if lst.type = "addon" then m.plAddons[id] = true
         if not Source_SportsOnly(lst) then m.plChoices.Push({ id: id, name: Str_Of(lst.name), on: lst.on <> false })
     end for
 end sub

@@ -39,6 +39,15 @@ function Chan(lst as string, id as string, guide as string, grp as string) as ob
 end function
 
 sub Main()
+    one = Chan("A", "one", "", "US: News")
+    two = Chan("A", "two", "", "US: News")
+    three = Chan("A", "three", "", "UK: News")
+    one.n = "US: News One HD"
+    two.n = "US: News One FHD"
+    three.n = "UK: News One HD"
+    inferred = Iptv_Merge([one, two, three], true)
+    if inferred.Count() <> 3 or one.a.Count() <> 2 or two.a.Count() <> 2 or three.a.Count() <> 1 then stop
+
     pack = Iptv_Pack({ ok: true, errors: [], channels: Iptv_Merge([Chan("A", "1", "cnn", "News"), Chan("A", "2", "cnn", "News"), Chan("A", "3", "", "Kids"), Chan("B", "1", "CNN", "News"), Chan("B", "2", "fox", "Sports")]) })
     ' The copy inside A is a backup. B keeps its own, and each has the other's as backup.
     if pack.count <> 4 or pack.lists.Count() <> 2 then stop

@@ -246,6 +246,7 @@ sub Live_OptionsSheet(ev as object)
         Order_Items(items, ev)
         items.Push({ id: "rename", label: L("Renombrar canal") })
         items.Push({ id: "copyGroup", label: L("Copiar a grupo") })
+        if Str_Of(ev.pickKind) <> "" then items.Push({ id: "copySeveral", label: L("Copiar varios canales") })
         if Str_Of(ev.custom) <> "" then items.Push({ id: "removeCustom", label: L("Quitar del grupo") })
         items.Push({ id: "hide", label: L("Ocultar canal") })
     end if
@@ -296,6 +297,9 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
     if handler = "liveOpts"
         if choice = "copyGroup"
             LiveMembership_Target([data.key])
+            return true
+        else if choice = "copySeveral"
+            LiveMembership_Ask({ kind: data.pickKind, group: data.pickGroup, src: data.pickSrc }, "copy")
             return true
         else if choice = "removeCustom"
             groups = Iptv_Store("CustomGroups")

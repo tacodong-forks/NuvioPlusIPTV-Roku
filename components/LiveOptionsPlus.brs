@@ -42,7 +42,7 @@ sub LivePlus_Group(ev as object)
     items.Push({ id: "close", label: L("Cerrar") })
     title = Str_Of(ev.title)
     if title = "" then title = Str_Of(ev.group)
-    Sheet_Open({ title: Str_Group(title), items: items }, "liveGroup", ev)
+    Sheet_Open({ title: Str_Group(title), items: items, side: true }, "liveGroup", ev)
 end sub
 
 sub LivePlus_Visibility(data as object)

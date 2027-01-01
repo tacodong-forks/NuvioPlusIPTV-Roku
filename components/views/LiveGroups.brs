@@ -122,7 +122,8 @@ sub Live_BuildGroups()
     scoped = Iptv_Store("ScopedGroupOrder")
     for each p in parts
         src = Str_Of(p.id)
-        shut = parts.Count() > 1 and m.plShut.DoesExist(src)
+        isAddon = m.plAddons <> invalid and Bool_Of(m.plAddons[src], false)
+        shut = (parts.Count() > 1 or isAddon) and m.plShut.DoesExist(src)
         section = []
         per = Order_Apply(order, scoped[src])
         for each g in per
@@ -148,7 +149,7 @@ sub Live_BuildGroups()
         end for
         if p.total < 0 then p.total = 0
         total = total + p.total
-        if parts.Count() > 1 then rest.Push({ id: "list", src: src, label: Plist_Name(src), count: p.total, shut: shut })
+        if parts.Count() > 1 or isAddon then rest.Push({ id: "list", src: src, label: Plist_Name(src), count: p.total, shut: shut })
         rest.Append(section)
     end for
     favCount = 0

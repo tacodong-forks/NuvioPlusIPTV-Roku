@@ -1604,7 +1604,15 @@ function Live_Options() as object
         feeds = Live_FeedRows(c)
         stream = Live_StreamDetails()
     end if
-    return Order_Options({ action: "options", feeds: feeds, feedIndex: ToInt(m.altIdx, 0), stream: stream, key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), custom: custom, alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
+    pickKind = ""
+    pickSrc = ""
+    current = m.groups[m.groupIdx]
+    if current <> invalid
+        if current.id = "g" or current.id = "all" then pickKind = current.id
+        pickSrc = Str_Of(current.src)
+        if current.id = "all" and Plist_Now() <> invalid then pickSrc = m.plist
+    end if
+    return Order_Options({ action: "options", pickKind: pickKind, pickGroup: grp, pickSrc: pickSrc, feeds: feeds, feedIndex: ToInt(m.altIdx, 0), stream: stream, key: c.k, name: Live_Name(c), original: Str_Of(c.n), renamed: m.names.DoesExist(c.k), fav: m.favs.DoesExist(c.k), hidden: m.hidden.DoesExist(c.k), watch: m.mode = "watch", audio: audio, subs: subs, captions: m.video.globalCaptionMode, group: Str_Of(c.g), custom: custom, alts: Live_Alts(c).Count(), prev: m.prevKey <> "", screen: Screen_Mode("live"), catchup: Live_CatchInfo(c), prog: Live_CatchNow(c) }, c)
 end function
 
 function Live_CatchInfo(c as object) as dynamic

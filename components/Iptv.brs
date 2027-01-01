@@ -512,10 +512,17 @@ function Iptv_Merge(channels as object, equivalents = false as boolean) as objec
         i = i + 1
         Task_Yield(i, 300)
         gid = LCase(Str_Of(c.t).Trim())
-        if gid = "" and equivalents then gid = "@name:" + LCase(Str_Of(c.n).Trim())
+        if equivalents
+            station = Iptv_NameKey(Str_Of(c.n))
+            area = Iptv_GuideArea(gid)
+            if area = "" then area = Iptv_TagArea(Str_Of(c.n))
+            if area = "" then area = Iptv_TagArea(Str_Of(c.g))
+            ' Only infer equivalence for feeds without explicit guide IDs.
+            if gid = "" and Len(station) >= 3 then gid = "@name:" + Str_Of(c.s) + Chr(1) + Str_Of(c.g) + Chr(1) + area + ":" + station
+        end if
         at = invalid
         if gid <> "" then at = byId[gid]
-        if at <> invalid and several and Str_Of(merged[at].s) <> Str_Of(c.s)
+        if at <> invalid and ((several and Str_Of(merged[at].s) <> Str_Of(c.s)) or (equivalents and Left(gid, 6) = "@name:"))
             if not twins.DoesExist(gid) then twins[gid] = [at]
             twins[gid].Push(merged.Count())
             at = invalid

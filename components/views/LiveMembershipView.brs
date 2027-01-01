@@ -18,6 +18,15 @@ sub LiveMembership_Page(cmd as object)
     else
         from = 0
         last = m.allKeys.Count() - 1 - Source_ExtraCount()
+        if cmd.kind = "all" and src <> ""
+            for each p in m.gLists
+                if p.id = src
+                    from = p.from
+                    last = p.to
+                    exit for
+                end if
+            end for
+        end if
     end if
     if cmd.kind = "g" and records = invalid then last = -1
     index = from + offset
