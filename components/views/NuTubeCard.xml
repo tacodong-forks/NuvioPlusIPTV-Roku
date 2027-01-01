@@ -12,19 +12,23 @@
     <script type="text/brightscript" uri="pkg:/components/Mask.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/NuTubeCard.brs" />
     <children>
-        <Poster id="frame" width="400" height="225" uri="pkg:/images/card.9.png" blendColor="0x1A1A20FF" />
+        <Poster id="frame" width="316" height="178" uri="pkg:/images/card.9.png" blendColor="0x1A1A20FF" />
         <MaskGroup id="mask" maskUri="pkg:/images/mask_landscape.png">
-            <Poster id="art" width="400" height="225" loadWidth="400" loadHeight="225" loadDisplayMode="scaleToZoom" />
+            <Poster id="art" width="316" height="178" loadWidth="316" loadHeight="178" loadDisplayMode="scaleToZoom" />
         </MaskGroup>
-        <MaskGroup id="round" maskUri="pkg:/images/c/d150.png" translation="[125,37]">
+        <MaskGroup id="round" maskUri="pkg:/images/c/d150.png" translation="[83,14]">
             <Poster id="face" width="150" height="150" loadWidth="150" loadHeight="150" loadDisplayMode="scaleToZoom" />
         </MaskGroup>
         <Poster id="badgeBg" visible="false" height="34" uri="pkg:/images/badge.9.png" blendColor="0x0C0C0FE0" />
         <Label id="badge" visible="false" height="34" vertAlign="center" horizAlign="center" color="0xFFFFFFFF" font="font:SmallestSystemFont" />
-        <Rectangle id="track" visible="false" translation="[12,211]" width="376" height="6" color="0xFFFFFF55" />
-        <Rectangle id="bar" visible="false" translation="[12,211]" width="0" height="6" />
-        <Poster id="ring" visible="false" width="400" height="225" uri="pkg:/images/iring.9.png" />
-        <Label id="name" translation="[4,234]" width="392" wrap="true" maxLines="2" lineSpacing="0" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
-        <Label id="sub" translation="[4,298]" width="392" maxLines="1" color="0x9A9AAAFF" font="font:SmallestSystemFont" />
+        <Rectangle id="track" visible="false" translation="[8,166]" width="300" height="6" color="0xFFFFFF55" />
+        <Rectangle id="bar" visible="false" translation="[8,166]" width="0" height="6" />
+        <Poster id="ring" visible="false" width="316" height="178" uri="pkg:/images/iring.9.png" />
+        <Group id="cue" translation="[112,43]" visible="false">
+            <Poster width="92" height="92" uri="pkg:/images/c/d96.png" blendColor="0x000000B3" />
+            <Poster translation="[22,22]" width="48" height="48" uri="pkg:/images/ic_play.png" />
+        </Group>
+        <Label id="name" translation="[6,190]" width="304" maxLines="1" lineSpacing="0" color="0xF2F2F7FF" font="font:SmallestSystemFont" />
+        <Label id="sub" translation="[6,228]" width="304" maxLines="1" color="0xB0B0B0FF" font="font:SmallestSystemFont" />
     </children>
 </component>

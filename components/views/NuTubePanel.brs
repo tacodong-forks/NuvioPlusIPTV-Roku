@@ -19,7 +19,7 @@ sub init()
     m.quiet = false
 end sub
 
-' c.act "open": title, subtitle, note, items, focus, wide, busy, empty, cards.
+' c.act "open": title, subtitle, note, items, focus, wide, busy, empty, cards, modern.
 ' "more": items to add. "rows": the same rows with other texts. "busy": on.
 function NuL_Do(c as object) as dynamic
     if c.act = "open"
@@ -69,6 +69,9 @@ sub NuL_Open(c as object)
     m.w = 720
     if c.wide = true then m.w = 880
     if c.w <> invalid then m.w = c.w
+    m.modern = c.modern = true
+    m.back.color = "0x141414F7"
+    if m.modern then m.back.color = Mui_Mix(Mui_Color("bg"), Mui_Color("card"), 0.35)
     m.cards = c.cards = true
     m.emptyText = Str_Of(c.empty)
     m.top.translation = [1920 - m.w, 0]
@@ -160,7 +163,9 @@ sub NuL_Row(it as object)
     end if
     lines = 2
     if it.lines <> invalid then lines = it.lines
-    t = NuL_Text(n.g, Str_Of(it.t), 28, false, lines)
+    size = 28
+    if m.modern then size = 30
+    t = NuL_Text(n.g, Str_Of(it.t), size, m.modern, lines)
     t.width = w
     h = t.boundingRect().height
     d = invalid
@@ -182,6 +187,7 @@ sub NuL_Row(it as object)
     end if
     if tick <> invalid then tick.translation = [m.w - 64 - 28 - 32, Int((high - 32) / 2)]
     Mui_SizeBox(n, m.w - 64, high)
+    n.selected = it.on = true
     n.y = m.height
     n.h = high
     n.g.translation = [32, n.y + 8]
@@ -216,10 +222,11 @@ sub NuL_Paint()
         n = m.nodes[i]
         n.g.visible = n.y + n.h > m.scroll - 20 and n.y < m.scroll + m.view
         on = i = m.index and not m.quiet
-        n.bg.visible = on or m.cards
+        n.bg.visible = on or m.cards or (m.modern and n.selected)
         fill = "0x222222FF"
+        if m.modern and n.selected then fill = Mui_Mix(Mui_Color("bg"), Mui_Color("accent"), 0.16)
         if on then fill = Mui_Color("focus")
-        Mui_PaintBox(n, fill, on)
+        Mui_PaintBox(n, fill, on and not m.modern)
     end for
     ' Asked once for each length of the list.
     if m.index >= m.items.Count() - 4 and m.near <> m.items.Count()

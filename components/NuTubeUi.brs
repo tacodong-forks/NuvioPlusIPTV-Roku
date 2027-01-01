@@ -109,7 +109,7 @@ sub onNuTubePlayer()
         NuTube_Close()
         if not overlayOpen() then focusPage()
     else if ev.action = "do"
-        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title })
+        NuTube_Do({ act: ev.act, id: ev.id, list: ev.list, title: ev.title, token: ev.menu })
     else if ev.action = "newlist"
         m.nutubeVideo = ev.id
         m.nutubeListKey = NuA_KeyOf(m.nutubeFor)
@@ -404,24 +404,24 @@ sub NuTube_CardSheet(ev as object)
     title = "NuTube"
     if it <> invalid
         title = Str_Of(it.t)
+        if Str_Of(it.ci) <> ""
+            items.Push({ id: "channel", label: L("Abrir canal") })
+            items.Push(NuTube_FollowItem(it.ci))
+        else if it.kind = "channel"
+            items.Push({ id: "channel", label: L("Abrir canal") })
+            items.Push(NuTube_FollowItem(it.id))
+        else if it.kind = "video" and Str_Of(it.c) <> ""
+            ' The account's pages don't say which channel it is: YouTube is asked then.
+            items.Push({ id: "channel", label: L("Abrir canal") })
+        end if
+        if it.kind = "video" and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "lists", label: L("Añadir a la lista de reproducción") })
+        if it.kind = "video" and Str_Of(it.c) <> "" then items.Push({ id: "block", label: L("Ocultar este canal") })
+        if it.kind = "video" and Str_Of(it.menu) <> "" and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "notinterested", label: L("No me interesa") })
         if it.kind = "video"
             items.Push({ id: "play", label: L("Reproducir") })
             if NuSt_ResumeAt(it.id) > 0 then items.Push({ id: "start", label: L("Empezar desde el principio") })
         end if
-        if Str_Of(it.ci) <> ""
-            items.Push({ id: "channel", label: L("Ver el canal") })
-            items.Push(NuTube_FollowItem(it.ci))
-        else if it.kind = "channel"
-            items.Push({ id: "channel", label: L("Ver el canal") })
-            items.Push(NuTube_FollowItem(it.id))
-        else if it.kind = "video" and Str_Of(it.c) <> ""
-            ' The account's pages don't say which channel it is: YouTube is asked then.
-            items.Push({ id: "channel", label: L("Ver el canal") })
-        end if
-        if it.kind = "video" and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "lists", label: L("Guardar en una lista") })
-        if it.kind = "video" and Str_Of(it.c) <> "" then items.Push({ id: "block", label: L("No mostrar este canal") })
         if Nu_IndexOf(NuSt_List("History"), it.id) >= 0 then items.Push({ id: "forget", label: L("Quitar del historial") })
-        if it.kind = "video" and Str_Of(it.menu) <> "" and NuA_Get(m.nutubeFor) <> invalid then items.Push({ id: "notinterested", label: L("No me interesa") })
         if it.kind = "playlist"
             items.Push({ id: "open", label: L("Abrir la lista") })
             if NuSt_Pinned(it.id) then items.Push({ id: "pin", label: L("Quitar de la página de NuTube") }) else items.Push({ id: "pin", label: L("Fijar en la página de NuTube") })
