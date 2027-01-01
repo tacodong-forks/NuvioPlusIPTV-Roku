@@ -1182,7 +1182,7 @@ function Nuvio_PushAddons(index as integer) as boolean
             entry = { url: Addon_Url(clean, "/manifest.json"), sort_order: items.Count(), enabled: addon.enabled }
             row = byUrl[clean]
             if row <> invalid
-                entry.enabled = Bool_Of(changed[clean], Bool_Of(row.enabled, true))
+                entry.enabled = Bool_Of(changed[LCase(clean)], Bool_Of(row.enabled, true))
                 if Str_Of(row.url) <> "" then entry.url = row.url
                 if Str_Of(row.name) <> "" then entry.name = row.name
             end if
@@ -1194,7 +1194,7 @@ function Nuvio_PushAddons(index as integer) as boolean
         url = Str_Of(row.url)
         if url = "" then url = Str_Of(row.base_url)
         clean = St_NormalizeUrl(url)
-        if clean <> "" and not used.DoesExist(clean) and not removed.DoesExist(clean)
+        if clean <> "" and not used.DoesExist(clean) and not removed.DoesExist(LCase(clean))
             used[clean] = true
             entry = { url: Str_Of(row.url), sort_order: items.Count(), enabled: Bool_Of(row.enabled, true) }
             if entry.url = "" then entry.url = Addon_Url(clean, "/manifest.json")
@@ -1204,10 +1204,21 @@ function Nuvio_PushAddons(index as integer) as boolean
     end for
     r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_addons", { p_profile_id: index, p_addons: items, p_origin_client_id: St_ClientId() })
     if r.code < 200 or r.code >= 300 then return false
-    if removed.Count() > 0 then St_Remove(St_AddonsKey() + "_removed")
-    if changed.Count() > 0 then St_Remove(St_AddonsKey() + "_enabled")
+    Nuvio_AddonsSent("_removed", removed)
+    Nuvio_AddonsSent("_enabled", changed)
     return true
 end function
+
+' Forgets what was sent, but keeps a change made while it was being sent.
+sub Nuvio_AddonsSent(name as string, sent as object)
+    if sent.Count() = 0 then return
+    now = St_Get(St_AddonsKey() + name, {})
+    if type(now) <> "roAssociativeArray" then return
+    for each url in sent
+        if now.DoesExist(url) and Bool_Of(now[url], false) = Bool_Of(sent[url], false) then now.Delete(url)
+    end for
+    if now.Count() = 0 then St_Remove(St_AddonsKey() + name) else St_Set(St_AddonsKey() + name, now)
+end sub
 
 function Nuvio_PushLibrary(pid as string, index as integer) as boolean
     ops = St_Get("libops_" + pid, invalid)

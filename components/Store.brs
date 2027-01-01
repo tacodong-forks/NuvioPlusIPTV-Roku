@@ -375,7 +375,8 @@ function St_ToggleAddon(index as integer) as boolean
     list[index].enabled = not list[index].enabled
     changed = St_Get(St_AddonsKey() + "_enabled", {})
     if type(changed) <> "roAssociativeArray" then changed = {}
-    changed[list[index].url] = list[index].enabled
+    ' Names are lowercased on purpose: Roku may do it anyway when they are saved.
+    changed[LCase(list[index].url)] = list[index].enabled
     St_Set(St_AddonsKey() + "_enabled", changed)
     St_SaveAddons(list)
     return true
@@ -423,8 +424,8 @@ function St_RemoveAddon(index as integer) as boolean
     if index < 0 or index >= list.Count() then return false
     removed = St_Get(St_AddonsKey() + "_removed", {})
     if type(removed) <> "roAssociativeArray" then removed = {}
-    removed[list[index].url] = true
-    St_Set(St_AddonsKey() + "_removed", removed)
+    removed[LCase(list[index].url)] = true
+    if St_NuvioLinked() then St_Set(St_AddonsKey() + "_removed", removed)
     list.Delete(index)
     St_SaveAddons(list)
     return true
