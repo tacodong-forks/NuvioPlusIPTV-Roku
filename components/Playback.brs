@@ -346,7 +346,12 @@ sub runDetailAction(action as string)
         action = "play"
     end if
     if action = "library"
-        added = St_ToggleLibrary({ id: m.ctx.metaId, kind: m.ctx.kind, name: m.ctx.title, poster: m.ctx.poster })
+        entry = { id: m.ctx.metaId, kind: m.ctx.kind, name: m.ctx.title, poster: m.ctx.poster }
+        if type(m.ctx.meta) = "roAssociativeArray"
+            entry.released = Str_Any(m.ctx.meta.releaseInfo)
+            entry.genres = m.ctx.meta.genres
+        end if
+        added = St_ToggleLibrary(entry)
         renderDetailButtons()
         if added
             m.details.status = L("Agregado a Mi lista.")

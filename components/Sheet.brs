@@ -200,7 +200,13 @@ sub Options_RunPoster_Run(choice as string, target as object)
     end if
     if choice = "library"
         poster = Details_Poster(item)
-        added = St_ToggleLibrary({ id: item.metaId, kind: item.itemType, name: item.title, poster: poster })
+        entry = { id: item.metaId, kind: item.itemType, name: item.title, poster: poster }
+        meta = m.metaCache[item.metaId]
+        if type(meta) = "roAssociativeArray"
+            entry.released = Str_Any(meta.releaseInfo)
+            entry.genres = meta.genres
+        end if
+        added = St_ToggleLibrary(entry)
         if added then Toast_Show(L("Agregado a Mi lista.")) else Toast_Show(L("Quitado de Mi lista."))
         if m.page = "library" then buildLibrary()
     else if choice = "watched"

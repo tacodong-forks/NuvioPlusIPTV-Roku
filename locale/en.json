@@ -1916,5 +1916,7 @@
  "Abrir canal": "Open channel",
  "Añadir a la lista de reproducción": "Add to playlist",
  "Ocultar este canal": "Hide this channel",
- "A continuación y sugerencias": "Up next and suggestions"
+ "A continuación y sugerencias": "Up next and suggestions",
+ "Estreno más reciente": "Released: newest first",
+ "Estreno más antiguo": "Released: oldest first"
 }

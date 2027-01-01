@@ -648,7 +648,7 @@ function Nuvio_PullLibrary(index as integer) as dynamic
     for each row in rows
         if type(row) = "roAssociativeArray"
             id = Str_Of(row.content_id)
-            if id <> "" then out.Push({ id: id, kind: Str_Of(row.content_type), name: Left(Str_Of(row.name), 80), poster: Str_Of(row.poster) })
+            if id <> "" then out.Push({ id: id, kind: Str_Of(row.content_type), name: Left(Str_Of(row.name), 80), poster: Str_Of(row.poster), released: Str_Of(row.release_info), genres: row.genres })
         end if
     end for
     return out
@@ -1248,7 +1248,9 @@ function Nuvio_PushLibrary(pid as string, index as integer) as boolean
                 if kind = "" then kind = "movie"
                 name = Str_Of(o.name)
                 if name = "" then name = "Untitled"
-                items.Unshift({ content_id: id, content_type: kind, name: name, poster: Str_Of(o.poster), poster_shape: "POSTER", background: invalid, description: "", release_info: "", imdb_rating: invalid, genres: [], addon_base_url: invalid, added_at: Nuvio_NowMs() })
+                genres = o.genres
+                if type(genres) <> "roArray" then genres = []
+                items.Unshift({ content_id: id, content_type: kind, name: name, poster: Str_Of(o.poster), poster_shape: "POSTER", background: invalid, description: "", release_info: Str_Any(o.released), imdb_rating: invalid, genres: genres, addon_base_url: invalid, added_at: Nuvio_NowMs() })
             end if
         end if
     end for
