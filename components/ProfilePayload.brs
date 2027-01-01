@@ -46,7 +46,7 @@ function Prof_Payload(rows as dynamic, edits as dynamic, gone as dynamic) as dyn
     for each id in edits
         if not seen.DoesExist(id) and not removed.DoesExist(id)
             edit = edits[id]
-            index = Val(id)
+            index = ToInt(id, 0)
             if type(edit) <> "roAssociativeArray" or edit.create <> true or index < 1 or index > 6 or Str_Of(edit.name).Trim() = "" then return invalid
             entry = { profile_index: index, name: edit.name, avatar_color_hex: "#3185F5", uses_primary_addons: false, uses_primary_plugins: false, avatar_id: invalid, avatar_url: invalid, profile_background_id: invalid, profile_background_url: invalid }
             if Str_Of(edit.avatar_color_hex) <> "" then entry.avatar_color_hex = edit.avatar_color_hex
@@ -66,3 +66,111 @@ function Prof_CopyApplied(rows as dynamic, source as integer, target as integer)
     if type(r) <> "roAssociativeArray" then return false
     return ToInt(r.source_profile_id, 0) = source and ToInt(r.target_profile_id, 0) = target and (r.tv_status = "copied" or r.tv_status = "unchanged")
 end function
+
+function Prof_Pending(edits as dynamic, gone as dynamic) as object
+    if type(edits) <> "roAssociativeArray" then edits = {}
+    if type(gone) <> "roArray" then gone = []
+    return { edits: edits, gone: gone, dirty: edits.Count() > 0 or gone.Count() > 0 }
+end function
+
+function Prof_Plan(rows as dynamic, pending as object) as object
+    state = { edits: {}, gone: pending.gone, collision: false, collisionSlots: {}, out: invalid, issue: "" }
+    state.edits.Append(pending.edits)
+    if not pending.dirty then return state
+    if type(rows) <> "roArray"
+        state.issue = "retry"
+        return state
+    end if
+    seen = {}
+    for each row in rows
+        if type(row) <> "roAssociativeArray"
+            state.issue = "incomplete"
+            return state
+        end if
+        index = ToInt(row.profile_index, 0)
+        if index < 1 or index > 6 or seen.DoesExist(index.ToStr())
+            state.issue = "incomplete"
+            return state
+        end if
+        seen[index.ToStr()] = row
+    end for
+    if rows.Count() > 0 and not seen.DoesExist("1")
+        state.issue = "incomplete"
+        return state
+    end if
+    for each id in pending.edits
+        edit = pending.edits[id]
+        row = seen[id]
+        if type(edit) = "roAssociativeArray" and edit.create = true and row <> invalid and Str_Of(row.name).Trim() <> ""
+            state.edits.Delete(id)
+            if Str_Of(row.name) <> Str_Of(edit.name)
+                state.collision = true
+                state.collisionSlots[id] = true
+            end if
+        end if
+    end for
+    gone = []
+    for each index in pending.gone
+        if ToInt(index, 0) > 1 and seen.DoesExist(ToInt(index, 0).ToStr()) then gone.Push(index)
+    end for
+    state.gone = gone
+    if state.edits.Count() = 0 and gone.Count() = 0 then return state
+    state.out = Prof_Payload(rows, state.edits, gone)
+    if state.out = invalid then state.issue = "incomplete"
+    return state
+end function
+
+function Prof_AfterPost(plan as object, code as integer) as object
+    if plan.out <> invalid and code >= 200 and code < 300 then return Prof_Pending({}, [])
+    return Prof_Pending(plan.edits, plan.gone)
+end function
+
+function Prof_Overlay(server as object, local as object, pending as object) as object
+    out = []
+    present = {}
+    hidden = {}
+    for each index in pending.gone
+        hidden[ToInt(index, 0).ToStr()] = true
+    end for
+    for each row in server
+        id = ToInt(row.remote, 0).ToStr()
+        present[id] = true
+        if not hidden.DoesExist(id)
+            p = {}
+            p.Append(row)
+            edit = pending.edits[id]
+            if type(edit) = "roAssociativeArray" and edit.create <> true
+                if Str_Of(edit.name).Trim() <> "" then p.name = edit.name
+                if Str_Of(edit.avatar_color_hex) <> "" then p.color = Mid(edit.avatar_color_hex, 2)
+                for each q in local
+                    if q.id = p.id
+                        if Str_Of(edit.avatar_id) <> ""
+                            p.avatar = q.avatar
+                            p.avatarId = q.avatarId
+                        end if
+                        if Str_Of(edit.profile_background_id) <> ""
+                            p.backgroundId = q.backgroundId
+                            p.backgroundUrl = q.backgroundUrl
+                        end if
+                    end if
+                end for
+            end if
+            out.Push(p)
+        end if
+    end for
+    for each p in local
+        id = ToInt(p.remote, 0).ToStr()
+        if pending.edits.DoesExist(id) and not present.DoesExist(id) and not hidden.DoesExist(id) then out.Push(p)
+    end for
+    return out
+end function
+
+sub Prof_SavePending(pending as object)
+    St_Set("profileEdits", pending.edits)
+    St_Set("profilesGone", pending.gone)
+    St_Set("profilesDirty", pending.dirty)
+end sub
+
+sub Prof_DiscardPending()
+    Prof_SavePending(Prof_Pending({}, []))
+end sub

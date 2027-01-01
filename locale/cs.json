@@ -1943,5 +1943,14 @@
  "Quitar PIN": "Odebrat PIN",
  "Restaurar el orden habitual": "Obnovit výchozí pořadí",
  "Solo se copian los ajustes de TV. No se copian claves ni listas IPTV.": "Kopíruje se jen nastavení TV. Klíče API ani seznamy IPTV se nekopírují.",
- "Total": "Celkem"
+ "Total": "Celkem",
+ "Se perderán los cambios de perfil sin guardar.": "Neuložené změny profilu se ztratí.",
+ "Otro dispositivo ya creó ese perfil.": "Tento profil už vytvořilo jiné zařízení.",
+ "TV en vivo desde M3U, Xtream, Stalker o un complemento.": "Živé vysílání z M3U, Xtreamu, Stalkeru nebo doplňku.",
+ "Películas y series de tus complementos.": "Filmy a seriály z vašich doplňků.",
+ "Conecta TorBox o Premiumize.": "Připojte TorBox nebo Premiumize.",
+ "Conecta Plex, Jellyfin o Emby.": "Připojte Plex, Jellyfin nebo Emby.",
+ "Videos de YouTube en Nuvio.": "Videa z YouTube v Nuviu.",
+ "Canciones, álbumes y listas.": "Skladby, alba a seznamy skladeb.",
+ "Configurado": "Nastaveno"
 }

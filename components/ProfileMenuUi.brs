@@ -33,7 +33,7 @@ function Prof_MenuLabels() as object
     return { home: L("Inicio"), discover: L("Descubrir"), search: L("Buscar"), library: L("Biblioteca"), calendar: L("Calendario"), live: L("TV en vivo"), sports: L("Deportes"), vod: L("Bajo demanda"), nutube: "NuTube", music: L("Música") }
 end function
 
-sub Prof_MenuOpen()
+sub Prof_MenuOpen(selected = "" as string)
     p = St_Prefs()
     hidden = p.menuHidden
     if type(hidden) <> "roAssociativeArray" then hidden = {}
@@ -43,7 +43,8 @@ sub Prof_MenuOpen()
         items.Push({ id: id, label: labels[id], checked: hidden[id] <> true })
     end for
     items.Push({ id: "reset", label: L("Restaurar el orden habitual") })
-    Sheet_Open({ title: L("Orden y visibilidad del menú"), items: items, side: true }, "profMenu", {})
+    focus = Prof_MenuIndex(Prof_MenuSorted(p.menuOrder), selected)
+    Sheet_Open({ title: L("Orden y visibilidad del menú"), items: items, side: true, focus: focus }, "profMenu", {})
 end sub
 
 function Prof_MenuChosen(handler as string, choice as string, data as dynamic) as boolean
@@ -79,7 +80,7 @@ function Prof_MenuChosen(handler as string, choice as string, data as dynamic) a
         if Prof_MenuMove(order, data.id, delta) then Prof_MenuSave("menuOrder", order)
     end if
     Prof_MenuApply()
-    Prof_MenuOpen()
+    Prof_MenuOpen(data.id)
     return true
 end function
 

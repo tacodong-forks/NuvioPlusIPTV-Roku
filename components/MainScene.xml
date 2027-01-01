@@ -29,6 +29,7 @@
     <script type="text/brightscript" uri="pkg:/components/Playback.brs" />
     <script type="text/brightscript" uri="pkg:/components/Menus.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileActions.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfilePayload.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileCatalogUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileWelcome.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileMenuUi.brs" />

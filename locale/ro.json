@@ -1943,5 +1943,14 @@
  "Quitar PIN": "Elimină codul PIN",
  "Restaurar el orden habitual": "Restabilește ordinea implicită",
  "Solo se copian los ajustes de TV. No se copian claves ni listas IPTV.": "Se copiază numai setările TV. Cheile API și listele IPTV nu se copiază.",
- "Total": "Total"
+ "Total": "Total",
+ "Se perderán los cambios de perfil sin guardar.": "Modificările nesalvate ale profilului se vor pierde.",
+ "Otro dispositivo ya creó ese perfil.": "Alt dispozitiv a creat deja acest profil.",
+ "TV en vivo desde M3U, Xtream, Stalker o un complemento.": "TV în direct prin M3U, Xtream, Stalker sau un modul suplimentar.",
+ "Películas y series de tus complementos.": "Filme și seriale din modulele tale suplimentare.",
+ "Conecta TorBox o Premiumize.": "Conectează TorBox sau Premiumize.",
+ "Conecta Plex, Jellyfin o Emby.": "Conectează Plex, Jellyfin sau Emby.",
+ "Videos de YouTube en Nuvio.": "Videoclipuri YouTube în Nuvio.",
+ "Canciones, álbumes y listas.": "Melodii, albume și liste de redare.",
+ "Configurado": "Configurat"
 }

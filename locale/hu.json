@@ -1943,5 +1943,14 @@
  "Quitar PIN": "PIN eltávolítása",
  "Restaurar el orden habitual": "Alapértelmezett sorrend visszaállítása",
  "Solo se copian los ajustes de TV. No se copian claves ni listas IPTV.": "Csak a TV-beállítások másolódnak. Az API-kulcsok és az IPTV-listák nem.",
- "Total": "Összesen"
+ "Total": "Összesen",
+ "Se perderán los cambios de perfil sin guardar.": "A nem mentett profilmódosítások elvesznek.",
+ "Otro dispositivo ya creó ese perfil.": "Ezt a profilt már létrehozta egy másik eszköz.",
+ "TV en vivo desde M3U, Xtream, Stalker o un complemento.": "Élő TV M3U, Xtream, Stalker vagy bővítmény segítségével.",
+ "Películas y series de tus complementos.": "Filmek és sorozatok a bővítményekből.",
+ "Conecta TorBox o Premiumize.": "Csatlakoztassa a TorBox vagy Premiumize szolgáltatást.",
+ "Conecta Plex, Jellyfin o Emby.": "Csatlakoztassa a Plex, Jellyfin vagy Emby szolgáltatást.",
+ "Videos de YouTube en Nuvio.": "YouTube-videók a Nuvióban.",
+ "Canciones, álbumes y listas.": "Dalok, albumok és lejátszási listák.",
+ "Configurado": "Beállítva"
 }

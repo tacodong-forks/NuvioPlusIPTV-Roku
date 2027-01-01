@@ -83,7 +83,9 @@ sub Prof_Use(p as object)
 end sub
 
 sub Prof_SignOut()
-    Sheet_Open({ title: L("Cerrar sesión"), subtitle: L("Tus datos locales se conservan."), items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Cerrar sesión"), danger: true }], focus: 0, side: true }, "profLogout", {})
+    subtitle = L("Tus datos locales se conservan.")
+    if St_Get("profilesDirty", false) = true then subtitle = subtitle + Chr(10) + L("Se perderán los cambios de perfil sin guardar.")
+    Sheet_Open({ title: L("Cerrar sesión"), subtitle: subtitle, items: [{ id: "no", label: L("Cancelar") }, { id: "yes", label: L("Cerrar sesión"), danger: true }], focus: 0, side: true }, "profLogout", {})
 end sub
 
 function Prof_ExtraChosen(handler as string, choice as string, data as dynamic) as boolean
@@ -93,7 +95,7 @@ function Prof_ExtraChosen(handler as string, choice as string, data as dynamic) 
     end if
     if handler = "profLogout"
         if choice = "yes"
-            if m.accountTask <> invalid or m.pushTask <> invalid or m.progressTask <> invalid or m.profTask <> invalid or m.profBgTask <> invalid or St_Get("profilesDirty", false) = true
+            if m.accountTask <> invalid or m.pushTask <> invalid or m.progressTask <> invalid or m.profTask <> invalid or m.profBgTask <> invalid
                 startQuietSync(true)
                 Toast_Show(L("Espera a que termine la sincronización."))
             else
@@ -102,6 +104,9 @@ function Prof_ExtraChosen(handler as string, choice as string, data as dynamic) 
                 integ.nuvioRefresh = ""
                 integ.nuvioEmail = ""
                 integ.nuvioLastSync = ""
+                Prof_DiscardPending()
+                m.pushTimer.control = "stop"
+                m.pendingSync = false
                 St_SaveIntegrations(integ)
                 m.profOverview = invalid
                 refreshSettings()
@@ -134,5 +139,17 @@ sub Prof_AccountOverview()
         focusCurrent()
     else
         Sheet_Open({ title: L("Cuenta de Nuvio"), subtitle: L("Complementos") + " / " + L("Biblioteca") + " / " + L("Seguir viendo"), items: items, side: true }, "profOverview", {})
+    end if
+end sub
+
+sub Prof_ShowNotice(result as dynamic)
+    if type(result) <> "roAssociativeArray" then return
+    if result.profileNotice = "collision"
+        Toast_Show(L("Otro dispositivo ya creó ese perfil."))
+    else if result.profileNotice = "incomplete" and m.profIncompleteShown <> true
+        m.profIncompleteShown = true
+        Toast_Show(L("No se pudieron guardar los cambios de perfil."))
+    else if result.profileNotice = "" and St_Get("profilesDirty", false) <> true
+        m.profIncompleteShown = false
     end if
 end sub

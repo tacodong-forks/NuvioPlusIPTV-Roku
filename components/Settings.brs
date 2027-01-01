@@ -634,12 +634,8 @@ sub closeSettings()
     m.settings.visible = false
     if m.welcomeSettings = true
         m.welcomeSettings = false
-        if not St_NuvioLinked()
-            showProfiles()
-            Prof_WelcomeOpen()
-            return
-        end if
-        Profile_Startup()
+        showProfiles()
+        Prof_WelcomeOpen()
         return
     end if
     m.nav.active = m.page
@@ -1227,6 +1223,8 @@ sub Sync_Handle(task as object)
     end if
     m.profOverview = r.overview
     if toast then Toast_Show(L("Sincronizado con Nuvio"))
+    Prof_ShowNotice(r)
+    if Prof_AfterRestore(r) then return
     m.needsReload = true
     m.metaCache = {}
     m.watchedCache = invalid

@@ -1943,5 +1943,14 @@
  "Quitar PIN": "Pincode verwijderen",
  "Restaurar el orden habitual": "Standaardvolgorde herstellen",
  "Solo se copian los ajustes de TV. No se copian claves ni listas IPTV.": "Alleen tv-instellingen worden gekopieerd. API-sleutels en IPTV-lijsten worden niet gekopieerd.",
- "Total": "Totaal"
+ "Total": "Totaal",
+ "Se perderán los cambios de perfil sin guardar.": "Niet-opgeslagen profielwijzigingen gaan verloren.",
+ "Otro dispositivo ya creó ese perfil.": "Een ander apparaat heeft dit profiel al aangemaakt.",
+ "TV en vivo desde M3U, Xtream, Stalker o un complemento.": "Live-tv via M3U, Xtream, Stalker of een add-on.",
+ "Películas y series de tus complementos.": "Films en series uit je add-ons.",
+ "Conecta TorBox o Premiumize.": "Verbind TorBox of Premiumize.",
+ "Conecta Plex, Jellyfin o Emby.": "Verbind Plex, Jellyfin of Emby.",
+ "Videos de YouTube en Nuvio.": "YouTube-video’s in Nuvio.",
+ "Canciones, álbumes y listas.": "Nummers, albums en afspeellijsten.",
+ "Configurado": "Ingesteld"
 }

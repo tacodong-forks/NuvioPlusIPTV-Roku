@@ -1,4 +1,4 @@
-' uses: components/Config.brs components/Util.brs components/I18n.brs components/ProfilePayload.brs components/ProfileWelcome.brs components/ProfileMenuOrder.brs
+' uses: components/Config.brs components/Util.brs components/I18n.brs components/Store.brs components/ProfilePayload.brs components/ProfileWelcome.brs components/ProfileMenuOrder.brs
 sub Main()
     a = WireRow(1, "Server primary")
     b = WireRow(2, "Server secondary")
@@ -35,6 +35,27 @@ sub Main()
     pass = TestValue("unique recognized menu entries", order.Count() = 10 and order[0] = "sports" and order[1] = "live", true) and pass
     pass = TestValue("move menu item", Prof_MenuMove(order,"sports",1) and order[0] = "live" and order[1] = "sports", true) and pass
     pass = TestValue("no move past start", Prof_MenuMove(order,"live",-1), false) and pass
+    create = Prof_Pending({ "2": { create:true, name:"New" } }, [])
+    rename = Prof_Pending({ "1": { name:"Local rename" } }, [])
+    plan = Prof_Plan([a], rename)
+    pass = TestValue("transport failure retains edits", Prof_AfterPost(plan, 0).dirty, true) and pass
+    pass = TestValue("5xx retains edits", Prof_AfterPost(plan, 503).edits["1"].name, "Local rename") and pass
+    pass = TestValue("failed pull is retryable", Prof_Plan(invalid, rename).issue, "retry") and pass
+    pass = TestValue("pull does not replace pending rename", Prof_Overlay([{ id:"n1", remote:1, name:"Server" }], [], rename)[0].name, "Local rename") and pass
+    pass = TestValue("pull does not erase pending create", Prof_Overlay([{ id:"n1", remote:1 }], [{ id:"n2", remote:2, name:"New" }], create)[1].name, "New") and pass
+    plan = Prof_Plan([a, WireRow(2, "New")], create)
+    pass = TestValue("lost response resolves without a second write", not plan.collision and plan.out = invalid and not Prof_AfterPost(plan, 0).dirty, true) and pass
+    plan = Prof_Plan([a, WireRow(2, "Other device")], create)
+    pass = TestValue("slot collision drops create and reports once", plan.collision and not Prof_AfterPost(plan, 0).dirty and not Prof_Plan([a], Prof_AfterPost(plan, 0)).collision, true) and pass
+    plan = Prof_Plan([a,b], rename)
+    pass = TestValue("incomplete rows keep edits and do not write", plan.issue = "incomplete" and plan.out = invalid and Prof_AfterPost(plan, 0).dirty, true) and pass
+    St_Set("profilesDirty", true)
+    plan = Prof_Plan(invalid, Prof_Pending({}, []))
+    Prof_SavePending(Prof_AfterPost(plan, 0))
+    pass = TestValue("legacy dirty bit clears without a write", plan.out = invalid and not St_Get("profilesDirty", true), true) and pass
+    Prof_SavePending(Prof_Pending({ "1": { name:"Unsaved" } }, [2]))
+    Prof_DiscardPending()
+    pass = TestValue("sign-out clears previous account changes", not St_Get("profilesDirty", true) and St_Get("profileEdits", {}).Count() = 0 and St_Get("profilesGone", []).Count() = 0, true) and pass
     if pass then print "PASS profile setup" else print "FAIL profile setup"
 end sub
 

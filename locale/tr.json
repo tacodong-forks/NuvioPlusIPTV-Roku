@@ -1943,5 +1943,14 @@
  "Quitar PIN": "PIN’i kaldır",
  "Restaurar el orden habitual": "Varsayılan sırayı geri yükle",
  "Solo se copian los ajustes de TV. No se copian claves ni listas IPTV.": "Yalnızca TV ayarları kopyalanır. API anahtarları ve IPTV listeleri kopyalanmaz.",
- "Total": "Toplam"
+ "Total": "Toplam",
+ "Se perderán los cambios de perfil sin guardar.": "Kaydedilmemiş profil değişiklikleri kaybolacak.",
+ "Otro dispositivo ya creó ese perfil.": "Başka bir cihaz bu profili zaten oluşturdu.",
+ "TV en vivo desde M3U, Xtream, Stalker o un complemento.": "M3U, Xtream, Stalker veya eklenti üzerinden canlı TV.",
+ "Películas y series de tus complementos.": "Eklentilerindeki filmler ve diziler.",
+ "Conecta TorBox o Premiumize.": "TorBox veya Premiumize hizmetini bağla.",
+ "Conecta Plex, Jellyfin o Emby.": "Plex, Jellyfin veya Emby hizmetini bağla.",
+ "Videos de YouTube en Nuvio.": "Nuvio’da YouTube videoları.",
+ "Canciones, álbumes y listas.": "Şarkılar, albümler ve oynatma listeleri.",
+ "Configurado": "Kuruldu"
 }

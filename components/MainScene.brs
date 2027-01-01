@@ -206,7 +206,7 @@ sub init()
     startServer()
 
     applyTheme()
-    if not Prof_WelcomeStart() then Profile_Startup()
+    Prof_StartFirstRun()
     if m.auth.visible or m.profiles.visible then Launch_Done()
     startQuietSync()
     Update_Start()
@@ -268,8 +268,11 @@ sub onPushTimer()
     m.pushTask.control = "RUN"
 end sub
 
-sub onPushDone()
+sub onPushDone(event as object)
     m.lastAct = "onPushDone"
+    result = event.getData()
+    Prof_ShowNotice(result)
+    if type(result) = "roAssociativeArray" and result.profileNotice = "collision" then m.pendingSync = true
     m.pushTask = invalid
     if m.pendingSync = true
         m.pendingSync = false

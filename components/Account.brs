@@ -313,10 +313,13 @@ function Nuvio_Sync() as object
     Nuvio_Ensure()
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
+    m.profileNotice = ""
+    m.profileCollisionSlots = invalid
     if St_SyncDirty(St_ActiveProfile().id).Count() > 0 or St_Get("profilesDirty", false) = true then Nuvio_Push()
-    if St_Get("profilesDirty", false) = true then return { ok: false, error: L("No se pudieron guardar los cambios de perfil.") }
     rows = Nuvio_Rpc("sync_pull_profiles", {})
-    if type(rows) <> "roArray" then return { ok: false, error: L("No se pudieron leer tus perfiles de Nuvio.") }
+    local = St_Profiles()
+    knownRows = type(rows) = "roArray"
+    if not knownRows then rows = []
     profiles = []
     usesPrimary = {}
     avatars = Nuvio_Avatars()
@@ -336,7 +339,15 @@ function Nuvio_Sync() as object
             end if
         end if
     end for
-    if profiles.Count() = 0
+    if not knownRows
+        for each p in local
+            if ToInt(p.remote, 0) > 0 then profiles.Push(p)
+        end for
+    end if
+    pending = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    if profiles.Count() = 0 and (not knownRows or pending.dirty)
+        ' A failed/new profile-list request must not invent or erase profiles.
+    else if profiles.Count() = 0
         current = St_ActiveProfile()
         if type(current) <> "roAssociativeArray" then current = {}
         name = Str_Of(current.name)
@@ -371,26 +382,32 @@ function Nuvio_Sync() as object
     known = ""
     if m.ownerSure then known = owner
     before = Str_Of(St_Get("nutubeOwner", ""))
-    for each p in St_Profiles()
+    shown = Prof_Overlay(profiles, local, pending)
+    if shown.Count() = 0 then shown = local
+    for each p in local
         ' Removed elsewhere, or these are now another person's profiles.
-        if (rows.Count() > 0 and St_ProfileIndex(profiles, p.id) < 0) or (before <> "" and known <> "" and before <> known) then St_ForgetNutube(p.id)
+        if (rows.Count() > 0 and St_ProfileIndex(shown, p.id) < 0) or (before <> "" and known <> "" and before <> known) then St_ForgetNutube(p.id)
     end for
     if known <> "" and known <> before then St_Set("nutubeOwner", known)
-    St_Set("profiles", profiles)
+    St_Set("profiles", shown)
     s = St_Settings()
-    s.shared = false
-    if St_ProfileIndex(profiles, s.active) < 0
-        s.active = profiles[0].id
+    if knownRows and profiles.Count() > 0 then s.shared = false
+    if St_ProfileIndex(shown, s.active) < 0
+        s.active = shown[0].id
         carry = St_Get("integ_" + prevActive, invalid)
         if prevActive <> "" and type(carry) = "roAssociativeArray" and type(St_Get("integ_" + s.active, invalid)) <> "roAssociativeArray" then St_Set("integ_" + s.active, carry)
     end if
     St_SaveSettings(s)
     counts = { addons: 0, library: 0, progress: 0 }
     overview = []
+    addonsKnown = profiles.Count() > 0
     for each p in profiles
+        edit = pending.edits[ToInt(p.remote, 0).ToStr()]
+        if not knownRows and type(edit) = "roAssociativeArray" and edit.create = true then continue for
         addonProfile = p.remote
         if usesPrimary[p.id] then addonProfile = 1
         addons = Nuvio_PullAddons(owner, addonProfile)
+        if addons = invalid then addonsKnown = false
         if addons <> invalid
             St_Set("addons_" + p.id, addons)
             counts.addons = counts.addons + addons.Count()
@@ -434,7 +451,7 @@ function Nuvio_Sync() as object
     now.ToLocalTime()
     St_SetIntegration("nuvioLastSync", now.AsDateString("short-month-short-weekday") + " " + Fmt_Clock(now))
     overview.Unshift({ id: "total", label: L("Total"), badge: counts.addons.ToStr() + " / " + counts.library.ToStr() + " / " + counts.progress.ToStr() })
-    return { ok: true, overview: overview, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
+    return { ok: true, profileNotice: m.profileNotice, setupKnown: knownRows and addonsKnown, overview: overview, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
 end function
 
 function Nuvio_Avatars() as object
@@ -1159,16 +1176,15 @@ function Nuvio_Push(includeProfiles = true as boolean) as object
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
     profilesDone = false
-    if includeProfiles and St_Get("profilesDirty", false) = true and Nuvio_PushProfiles()
-        St_Set("profilesDirty", false)
-        St_Set("profilesGone", [])
-        profilesDone = true
-    end if
+    m.profileNotice = ""
+    m.profileCollisionSlots = invalid
+    if includeProfiles and St_Get("profilesDirty", false) = true then profilesDone = Nuvio_PushProfiles()
     profile = St_ActiveProfile()
     index = ToInt(profile.remote, 0)
-    if index <= 0
-        if profilesDone then return { ok: true, pushed: ["profiles"] }
-        return { ok: false, error: L("Este perfil no está vinculado a Nuvio.") }
+    pending = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    edit = pending.edits[index.ToStr()]
+    if index <= 0 or (type(edit) = "roAssociativeArray" and edit.create = true) or (m.profileCollisionSlots <> invalid and m.profileCollisionSlots.DoesExist(index.ToStr()))
+        return { ok: profilesDone, profileNotice: m.profileNotice, pushed: [] }
     end if
     pid = profile.id
     dirty = St_SyncDirty(pid)
@@ -1186,7 +1202,7 @@ function Nuvio_Push(includeProfiles = true as boolean) as object
     if Bool_Of(dirty.settings, false) and Nuvio_PushSettings(pid, index) then done.Push("settings")
     if Bool_Of(dirty.catalogs, false) and Nuvio_PushCatalogs(pid, index) then done.Push("catalogs")
     St_ClearDirty(pid, done)
-    return { ok: true, pushed: done }
+    return { ok: true, pushed: done, profileNotice: m.profileNotice }
 end function
 
 function Nuvio_PushAddons(index as integer) as boolean
@@ -2062,20 +2078,34 @@ function Nuvio_ProgressRefresh() as object
 end function
 
 function Nuvio_PushProfiles() as boolean
-    edits = St_Get("profileEdits", {})
-    gone = St_Get("profilesGone", [])
-    if type(edits) <> "roAssociativeArray" or type(gone) <> "roArray" then return false
-    ' An older Roku build did not record which fields were edited. Never guess.
-    if edits.Count() = 0 and gone.Count() = 0 then return true
-    rows = Nuvio_Rpc("sync_pull_profiles", {})
-    out = Prof_Payload(rows, edits, gone)
-    if out = invalid then return false
-    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profiles", { p_client_max_profiles: 6, p_profiles: out, p_origin_client_id: St_ClientId() })
-    if r.code < 200 or r.code >= 300 then return false
-    if FormatJson(edits) <> FormatJson(St_Get("profileEdits", {})) then return false
-    if FormatJson(gone) <> FormatJson(St_Get("profilesGone", [])) then return false
-    St_Set("profileEdits", {})
-    return true
+    pending = Prof_Pending(St_Get("profileEdits", {}), St_Get("profilesGone", []))
+    rows = invalid
+    if pending.dirty then rows = Nuvio_Rpc("sync_pull_profiles", {})
+    plan = Prof_Plan(rows, pending)
+    code = 0
+    if plan.out <> invalid
+        r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profiles", { p_client_max_profiles: 6, p_profiles: plan.out, p_origin_client_id: St_ClientId() })
+        code = r.code
+    end if
+    nextState = Prof_AfterPost(plan, code)
+    Prof_SavePending(nextState)
+    if plan.issue = "incomplete" then m.profileNotice = "incomplete"
+    if plan.collision
+        m.profileNotice = "collision"
+        local = St_Profiles()
+        keep = []
+        for each p in local
+            if not plan.collisionSlots.DoesExist(ToInt(p.remote, 0).ToStr())
+                keep.Push(p)
+            else
+                St_Set("syncdirty_" + p.id, {})
+                St_Set("touched_" + p.id, {})
+            end if
+        end for
+        if keep.Count() > 0 then St_Set("profiles", keep)
+    end if
+    m.profileCollisionSlots = plan.collisionSlots
+    return not nextState.dirty
 end function
 
 function Nuvio_PushCollections(pid as string, index as integer) as boolean
