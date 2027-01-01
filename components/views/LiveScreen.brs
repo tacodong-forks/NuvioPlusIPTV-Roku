@@ -324,6 +324,7 @@ sub onVodReady(event as object)
     state = event.getData()
     if state = invalid or not Bool_Of(state.ended, false)
         m.vodRestoring = false
+        m.vodWanted = false
         m.top.event = { action: "vod", pid: pid }
         return
     end if
@@ -342,7 +343,10 @@ end sub
 ' write the same files, so it waits for one that's running.
 sub Live_Restore()
     m.vodWanted = Bool_Of(m.vodBusy, false) and m.loadedPid = Str_Of(St_ActiveProfile().id)
-    if m.vodWanted then return
+    if m.vodWanted
+        if m.vodLoadTask <> invalid then m.vodLoadTask.vodNow = true
+        return
+    end if
     m.vodRestoring = true
     Live_Load(false)
 end sub

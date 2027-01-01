@@ -42,10 +42,12 @@ sub execute()
             return
         end if
         ' On Demand is waiting for its titles, and the guide can take minutes.
+        m.vodMayRun = true
         if Bool_Of(p.vodFirst, false) and Vod_Building()
             if Vod_Finish() then m.top.vod = { changed: true }
             Lp_Step("movies")
         end if
+        Vod_IfAsked()
         Stalker_Tidy(epgs)
         if epgs.Count() = 0
             if App_Lite() then Iptv_EpgDrop()
@@ -59,6 +61,7 @@ sub execute()
         Lp_Save()
         wanted = invalid
         r = invalid
+        m.vodMayRun = false
         if Vod_Building() and not Iptv_Stale()
             if App_Lite() then Dbg_Log("vod start" + Dbg_Mem())
             if Vod_Finish() then m.top.vod = { changed: true }

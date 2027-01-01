@@ -9,7 +9,7 @@ sub execute()
     if Vod_IsRef(id)
         iptvRef = id
         resolved = ""
-        if m.top.withComments then resolved = Vod_Resolve(id, LCase(kind))
+        if m.top.withComments or m.top.match then resolved = Vod_Resolve(id, LCase(kind))
         if resolved = ""
             meta = Vod_Meta(id, LCase(kind), m.top.withComments)
             if Str_Of(meta.poster) = "" then meta.Delete("poster")

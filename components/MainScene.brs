@@ -998,7 +998,7 @@ sub Hero_Prefetch(rows as object)
             d = heroData(item, meta)
             if d.background <> "" then preload.Push({ kind: "bg", url: d.background })
             if d.logo <> "" then preload.Push({ kind: "logo", url: d.logo })
-            if meta = invalid and item.metaId <> "" then queue.Push(item)
+            if meta = invalid and item.metaId <> "" and Left(item.metaId, 4) <> "iptv" then queue.Push(item)
         else if item.itemType = "folder" and Str_Of(item.background) <> ""
             preload.Push({ kind: "bg", url: item.background })
         end if
@@ -1301,6 +1301,8 @@ sub onHeroTimer()
     m.heroTask.manifests = m.manifests
     m.heroTask.kind = item.itemType
     m.heroTask.metaId = item.metaId
+    ' A playlist's title: looked up by its name, for its picture, story and ratings.
+    m.heroTask.match = true
     m.heroTask.observeField("meta", "onHeroMeta")
     m.heroTask.control = "RUN"
 end sub

@@ -28,7 +28,7 @@
         <Group id="rows" visible="false" translation="[148,226]" />
         <Group id="preview" visible="false" translation="[1361,252]" />
         <Group id="hero" visible="false" translation="[148,151]" />
-        <Label id="foot" translation="[154,1038]" width="1100" height="30" vertAlign="center" />
+        <Label id="foot" translation="[154,1018]" width="1100" height="30" vertAlign="center" />
         <SportsTables id="tables" translation="[148,126]" visible="false" />
         <SportsNetworks id="nets" translation="[148,146]" visible="false" />
         <Label id="buildLabel" translation="[148,41]" width="1000" height="66" font="font:MediumSystemFont" />

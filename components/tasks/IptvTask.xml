@@ -8,6 +8,7 @@
         <field id="progress" type="assocarray" alwaysNotify="true" />
         <field id="vod" type="assocarray" alwaysNotify="true" />
         <field id="ack" type="boolean" value="false" />
+        <field id="vodNow" type="boolean" value="false" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />

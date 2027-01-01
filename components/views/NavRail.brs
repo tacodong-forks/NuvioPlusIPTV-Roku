@@ -39,7 +39,8 @@ sub Nav_Build()
     items.Push({ id: "settings", label: L("Ajustes"), icon: "pkg:/images/ic_settings.png" })
     ' Android TV's rows: the first at 258, 92 apart, a line above Live TV, and
     ' Settings always at the bottom. The icons are further left than Android TV's
-    ' (62, not 96), because the pages here start further left. Closer together when they don't all fit.
+    ' (82, not 96), because the pages here start further left. Many TVs cut off a little at
+    ' each edge, so nothing is closer than 32. Closer together when they don't all fit.
     last = items.Count() - 1
     gap = 92
     if last > 1 and 258 + 22 + last * gap > 998 then gap = Int((998 - 258 - 22) / last)
@@ -51,7 +52,7 @@ sub Nav_Build()
     for i = 0 to last
         it = items[i]
         if line and i = family
-            m.line.translation = [40, y - 4 + 11 - 1]
+            m.line.translation = [60, y - 4 + 11 - 1]
             y = y + 22
         end if
         it.y = y
@@ -65,7 +66,7 @@ sub Nav_Build()
     m.nodes = []
     for each d in m.defs
         g = m.rows.createChild("Group")
-        g.translation = [20, d.y]
+        g.translation = [40, d.y]
         pill = g.createChild("Poster")
         pill.visible = false
         icon = invalid
@@ -249,7 +250,7 @@ sub paint()
         n = m.nodes[i]
         d = m.defs[i]
         k = "n" + i.ToStr()
-        if modern then Nav_Put(n.group, k, "translation", [44.0, d.my + 0.0]) else Nav_Put(n.group, k, "translation", [20.0, d.y + 0.0])
+        if modern then Nav_Put(n.group, k, "translation", [44.0, d.my + 0.0]) else Nav_Put(n.group, k, "translation", [40.0, d.y + 0.0])
         ' As on Android TV, the profile shows only while the menu is open.
         Nav_Put(n.group, k, "visible", expanded or d.id <> "profile")
         Nav_Put(n.label, k + "l", "visible", expanded)

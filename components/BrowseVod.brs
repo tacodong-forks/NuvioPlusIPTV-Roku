@@ -524,5 +524,13 @@ function BrowseVod_Key(key as string) as boolean
         m.vodHome.jumpToRowItem = [at[0], 0]
         return true
     end if
+    ' From far down, Back goes to the top first.
+    if key = "back" and type(at) = "roArray" and at.Count() > 0 and at[0] > 0
+        hideExpanded()
+        m.vodHome.jumpToRowItem = [0, 0]
+        m.vodOn = "bar"
+        BrowseVod_Focus()
+        return true
+    end if
     return false
 end function

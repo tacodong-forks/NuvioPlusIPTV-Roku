@@ -875,6 +875,8 @@ end sub
 sub Iptv_Progress(info as object)
     Lp_Low()
     if m.top <> invalid and m.top.hasField("progress") then m.top.progress = info
+    ' A light Roku has no memory for both while it reads the guide.
+    if Bool_Of(m.vodMayRun, false) and (info.step = "get" or not App_Lite()) then Vod_IfAsked()
 end sub
 
 sub Iptv_EpgDrop()

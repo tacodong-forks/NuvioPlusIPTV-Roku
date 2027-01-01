@@ -26,7 +26,7 @@
     <script type="text/brightscript" uri="pkg:/components/views/NavRail.brs" />
     <children>
         <Rectangle id="scrim" visible="false" width="1920" height="1080" color="0x00000099" />
-        <Rectangle id="panel" visible="false" width="344" height="1080" color="0x0D0D0DFF" />
+        <Rectangle id="panel" visible="false" width="368" height="1080" color="0x0D0D0DFF" />
         <Poster id="float" visible="false" translation="[20,28]" width="470" height="1024" uri="pkg:/images/panel.9.png" />
         <Group id="pill" visible="false" translation="[40,40]">
             <Poster id="pillBg" height="64" uri="pkg:/images/pill.9.png" />

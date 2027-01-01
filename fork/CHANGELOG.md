@@ -12,6 +12,8 @@ Not released yet.
 - **TV guide**: a guide too large for the Roku to save no longer leaves the guide empty. With Xtream playlists, the app asks for the programs of the channels on screen instead, also while a large guide is still loading.
 - **Several playlists**: in Live TV, each playlist's groups are now under their own heading, which OK opens and closes, as in our Android TV app. Before, the groups of all playlists were mixed into one list. The new button at the top of Live TV (also in Tools) shows one playlist by itself and turns on one that's off. Channel numbers start at 1 in each playlist, and a channel that two playlists have is in both, each with the other as backup.
 - **On Demand**: a new page that looks like Home: the chosen title at the top, what you were watching, and a row for each category. At the top you can choose the playlist, movies or series, jump to a category, or search. "See all" opens a category as a grid that keeps going as you move down, in the playlist's order, A to Z or newest first. Before, it was a list of categories beside a small grid with page buttons, and categories with the same name in two playlists were mixed.
+- **TVs that cut off the edges**: the side menu is further in, so its highlight is no longer cut off.
+- **On Demand while the guide loads**: opening it now loads the movies and series right away. Before, they waited until the whole guide was in, which could take minutes.
 - **Menus**: the highlight in full-screen lists and in On Demand's categories was twice as tall as its row and covered the rows next to it. A profile's options in Settings now open as a panel, and deleting a profile asks first.
 
 ## 0.1.0

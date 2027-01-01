@@ -304,6 +304,17 @@ function Vod_Finish() as boolean
     return shape <> oldShape
 end function
 
+' Opening On Demand while the guide loads: the titles are read right away,
+' between two steps of the guide.
+sub Vod_IfAsked()
+    if not Bool_Of(m.vodMayRun, false) or not Vod_Building() then return
+    if not m.top.vodNow or Iptv_Stale() then return
+    m.vodMayRun = false
+    Vod_Finish()
+    m.top.vod = { changed: true }
+    m.vodMayRun = true
+end sub
+
 function Vod_Digits(v as string) as string
     t = v.Trim()
     if t = "" or t = "0" then return ""
