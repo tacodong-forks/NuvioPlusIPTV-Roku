@@ -36,6 +36,7 @@
     <script type="text/brightscript" uri="pkg:/components/LiveMembership.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LivePlaylists.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveWatch.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/ProfileWatching.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveBar.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveMarksUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/views/LiveSearchUi.brs" />

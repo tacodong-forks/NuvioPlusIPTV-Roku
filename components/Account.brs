@@ -355,7 +355,6 @@ function Nuvio_Sync() as object
     end if
     St_SaveSettings(s)
     counts = { addons: 0, library: 0, progress: 0 }
-    overview = []
     addonsKnown = profiles.Count() > 0
     for each p in profiles
         edit = pending.edits[ToInt(p.remote, 0).ToStr()]
@@ -395,19 +394,11 @@ function Nuvio_Sync() as object
         if not Bool_Of(St_SyncDirty(p.id).collections, false) then Nuvio_PullCollections(p.id, p.remote)
         Nuvio_PullWatched(p.id, p.remote)
         if p.id = s.active then Nuvio_NextUp(p.id)
-        a = "—"
-        libraryCount = "—"
-        v = "—"
-        if addons <> invalid then a = addons.Count().ToStr()
-        if lib <> invalid then libraryCount = lib.Count().ToStr()
-        if progress <> invalid then v = progress.Count().ToStr()
-        overview.Push({ id: p.id, label: p.name, badge: a + " / " + libraryCount + " / " + v })
     end for
     now = CreateObject("roDateTime")
     now.ToLocalTime()
     St_SetIntegration("nuvioLastSync", now.AsDateString("short-month-short-weekday") + " " + Fmt_Clock(now))
-    overview.Unshift({ id: "total", label: L("Total"), badge: counts.addons.ToStr() + " / " + counts.library.ToStr() + " / " + counts.progress.ToStr() })
-    return { ok: true, profileNotice: m.profileNotice, setupKnown: knownRows and addonsKnown, overview: overview, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
+    return { ok: true, profileNotice: m.profileNotice, setupKnown: knownRows and addonsKnown, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
 end function
 
 function Nuvio_Avatars() as object

@@ -721,9 +721,11 @@ end function
 
 function SSync_State(uid as string, pid as string) as object
     v = SSync_Stored("syncset_" + uid + "_" + pid)
-    out = { on: false, base: [] }
+    out = { on: false, base: [], playlists: true, sports: true }
     if type(v) <> "roAssociativeArray" then return out
     out.on = Bool_Of(v.on, false)
+    out.playlists = Bool_Of(v.playlists, true)
+    out.sports = Bool_Of(v.sports, true)
     if type(v.leagueBase) = "roArray" then out.leagueBase = v.leagueBase
     if type(v.base) = "roArray"
         for each b in v.base

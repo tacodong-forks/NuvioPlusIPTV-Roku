@@ -74,6 +74,8 @@ sub execute()
     else if mode = "srvRefresh"
         Srv_Refresh(Str_Of(p.id))
         result = { ok: true }
+    else if mode = "profileOverview"
+        result = Prof_AccountOverviewRpc()
     else if mode = "profileCatalog"
         result = Prof_Catalog(Str_Of(p.kind))
     else if mode = "profileCopy"

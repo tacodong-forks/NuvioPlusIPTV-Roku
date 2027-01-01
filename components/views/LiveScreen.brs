@@ -1148,6 +1148,14 @@ sub Live_PlayAlt(c as object, idx as integer)
     m.attempt = 0
     m.retryTimer.control = "stop"
     m.tracksApplied = false
+    ' Off leaves captions as the Roku has them, and undoes only what this setting turned on.
+    if Bool_Of(m.prefs.watchCaptions, false)
+        if m.capsBefore = invalid then m.capsBefore = Str_Of(m.video.globalCaptionMode)
+        m.video.globalCaptionMode = "On"
+    else if m.capsBefore <> invalid
+        if m.capsBefore <> "" then m.video.globalCaptionMode = m.capsBefore
+        m.capsBefore = invalid
+    end if
     Live_StartUrl(Form_First(c.k, Str_Of(alts[idx].u)), Live_Name(c))
     if m.video.hasField("mute") then m.video.mute = false
 end sub

@@ -3,6 +3,7 @@
     <interface>
         <field id="lang" type="string" />
         <field id="seen" type="string" />
+        <field id="manual" type="boolean" value="false" />
         <field id="store" type="boolean" value="false" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>

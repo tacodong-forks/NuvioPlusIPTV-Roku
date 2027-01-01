@@ -104,7 +104,7 @@ sub Main()
     ok = Check("sports only: for Sports", rows.Count(), 7) and ok
     Source_Finish(pack, errors)
     ok = Check("sports only: switched off", Source_SportsRows(), "") and ok
-    ok = Check("no settings, same signature", Iptv_Sig([free]), "v4,f|http://f||||true") and ok
+    ok = Check("no settings, same signature", Iptv_Sig([free]), "v5,f|http://f||||true") and ok
     ok = Check("settings change it", Iptv_Sig([hub]) <> Iptv_Sig([{ id: "h", url: "http://h" }]), true) and ok
 
     ' Its channel in the player while a game plays

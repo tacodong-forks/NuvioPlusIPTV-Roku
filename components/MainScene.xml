@@ -38,6 +38,11 @@
     <script type="text/brightscript" uri="pkg:/components/EpisodeShuffle.brs" />
     <script type="text/brightscript" uri="pkg:/components/Menus.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileActions.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileAccountUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileParityUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileParityData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileWatchingUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileAccountData.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfilePayload.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileCatalogUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileWelcome.brs" />

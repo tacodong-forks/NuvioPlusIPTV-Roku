@@ -211,6 +211,9 @@ sub Main()
     ok = Check("off until turned on", SSync_State("user-1", "A").on, false) and ok
     SSync_SaveState("user-1", "A", { on: true, base: base })
     ok = Check("on for one profile", SSync_State("user-1", "A").on.ToStr() + SSync_State("user-1", "B").on.ToStr() + SSync_State("user-2", "A").on.ToStr(), "truefalsefalse") and ok
+    ok = Check("old state keeps sharing enabled", SSync_State("user-1", "A").playlists and SSync_State("user-1", "A").sports, true) and ok
+    SSync_SaveState("user-1", "B", { on: true, base: [], playlists: false, sports: true })
+    ok = Check("separate profile sharing choices", not SSync_State("user-1", "B").playlists and SSync_State("user-1", "A").playlists, true) and ok
     ok = Check("agreement kept", FormatJson(SSync_State("user-1", "A").base), FormatJson(base)) and ok
     ' Something stored that isn't a list must not count as "no playlists"
     ok = Check("nothing stored", SSync_Local().Count(), 0) and ok

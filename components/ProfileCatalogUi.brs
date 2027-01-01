@@ -28,13 +28,21 @@ sub onProfCatalogResult(event as object)
     m.profTask = invalid
     r = task.result
     data = m.profData
+    m.profData = invalid
+    if Bool_Of(m.pendingSync, false)
+        m.pendingSync = false
+        startQuietSync(true)
+    end if
     if r.mode = "profileCopy"
+        Prof_ShowNotice(r)
         if r.ok = true
             Toast_Show(L("Ajustes copiados"))
-            startQuietSync(true)
+        else if Str_Of(data.createdName) <> "" and r.profileNotice <> "collision"
+            Toast_Show(L("Se creó el perfil, pero no se copiaron los ajustes."))
         else
             Toast_Show(L("No se pudieron copiar los ajustes."))
         end if
+        if r.ok = true or r.profileNotice = "collision" then startQuietSync(true)
         return
     end if
     if not m.settingsOpen and not m.profiles.visible then return
@@ -64,19 +72,68 @@ function Prof_CatalogChosen(handler as string, choice as string, data as dynamic
         idx = St_ProfileIndex(profiles, choice)
         if idx >= 0
             p = profiles[idx]
-            msg = p.name + " → " + data.name + Chr(10) + L("Solo se copian los ajustes de TV. No se copian claves ni listas IPTV.")
-            Sheet_Open({ title: L("Copiar ajustes"), subtitle: msg, items: [{ id: "cancel", label: L("Cancelar") }, { id: "yes", label: L("Copiar ajustes"), danger: true }], side: true, focus: 0 }, "profCopyApply", { source: p.remote, target: data.remote })
+            msg = p.name + " → " + data.name + Chr(10) + L("Solo se copian ajustes compatibles de reproducción y diseño. No se copian claves ni listas IPTV.")
+            cfg = { source: p.remote, target: data.remote, summary: msg, playback: false, layout: false }
+            Prof_CopyConfirm(cfg)
         else
             focusCurrent()
         end if
         return true
     end if
     if handler = "profCopyApply"
+        if choice = "select"
+            Prof_CopyChoices(data)
+            return true
+        end if
         if choice = "yes" and m.profTask = invalid and m.accountTask = invalid and m.pushTask = invalid
-            if St_Get("profilesDirty", false) = true
+            if St_Get("profilesDirty", false) = true or St_SyncDirty("n" + data.source.ToStr()).DoesExist("settings") or St_SyncDirty("n" + data.target.ToStr()).DoesExist("settings")
                 Toast_Show(L("Espera a que termine la sincronización."))
             else
                 Prof_CatalogRun("profileCopy", data)
+            end if
+        end if
+        focusCurrent()
+        return true
+    end if
+    if handler = "profCopyChoices"
+        if choice = "playback" or choice = "layout"
+            data[choice] = data[choice] <> true
+            Prof_CopyChoices(data)
+        else if choice = "apply"
+            data.groups = []
+            for each group in ["playback", "layout"]
+                if data[group] = true then data.groups.Push(group)
+            end for
+            if data.groups.Count() = 0 then Prof_CopyChoices(data) else Prof_CopyConfirm(data)
+        else
+            Prof_CopyConfirm(data)
+        end if
+        return true
+    end if
+    if handler = "profCreateSource"
+        if choice = "cancel"
+            focusCurrent()
+            return true
+        end if
+        if not Prof_CanEdit() then return true
+        profiles = St_Profiles()
+        idx = St_ProfileIndex(profiles, choice)
+        if choice <> "fresh" and idx < 0 then return true
+        ready = not St_Get("profilesDirty", false)
+        if idx >= 0 then ready = ready and not St_SyncDirty(profiles[idx].id).DoesExist("settings")
+        p = St_AddProfile(data.name)
+        if p = invalid
+            showMessage(L("No se creó"), Profile_Limit())
+            return true
+        end if
+        refreshMenu()
+        refreshSettings()
+        if m.profiles.visible then showProfiles()
+        if idx >= 0
+            if ready
+                Prof_CatalogRun("profileCopy", { source: profiles[idx].remote, target: p.remote, createdName: p.name })
+            else
+                Toast_Show(L("Se creó el perfil, pero no se copiaron los ajustes."))
             end if
         end if
         focusCurrent()
@@ -141,4 +198,28 @@ sub onProfBackground(event as object)
         r = event.getData()
         if r.ok = true and r.id = list[idx].backgroundId then m.profiles.background = r.uri
     end if
+end sub
+
+sub Prof_CreateSource(name as string)
+    items = [{ id: "fresh", label: L("Empezar de cero") }]
+    for each p in St_Profiles()
+        if ToInt(p.remote, 0) > 0 and p.pin <> true then items.Push({ id: p.id, label: L("Copiar ajustes") + ": " + p.name })
+    end for
+    items.Push({ id: "cancel", label: L("Cancelar") })
+    Sheet_Open({ title: L("Nuevo perfil"), subtitle: name, items: items, side: true }, "profCreateSource", { name: name })
+end sub
+
+sub Prof_CopyConfirm(data as object)
+    items = [{ id: "cancel", label: L("Cancelar") }, { id: "select", label: L("Elegir ajustes") }]
+    label = L("Copiar ajustes")
+    if type(data.groups) = "roArray"
+        label = L("Copiar ajustes seleccionados")
+    end if
+    items.Push({ id: "yes", label: label, danger: true })
+    Sheet_Open({ title: L("Copiar ajustes"), subtitle: data.summary, items: items, side: true, focus: 0 }, "profCopyApply", data)
+end sub
+
+sub Prof_CopyChoices(data as object)
+    items = [{ id: "playback", label: L("Reproducción"), checked: data.playback = true }, { id: "layout", label: L("Diseño"), checked: data.layout = true }, { id: "apply", label: L("Aplicar") }, { id: "cancel", label: L("Cancelar") }]
+    Sheet_Open({ title: L("Elegir ajustes"), items: items, side: true }, "profCopyChoices", data)
 end sub

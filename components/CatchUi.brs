@@ -112,7 +112,7 @@ sub Catch_Play(chan as object, pr as object, offset as dynamic)
     if Stalker_ReplayOpen(chan, pr) then return
     now = CreateObject("roDateTime").AsSeconds()
     info = Catch_Unpack(Str_Of(chan.cu), Str_Of(chan.url))
-    attempts = Source_Attempts(Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset))
+    attempts = Source_Attempts(Catch_Attempts(info, ToInt(pr.a, 0), ToInt(pr.b, 0), now, offset, Bool_Of(Iptv_Prefs().watchCatchHls, true)))
     if attempts.Count() = 0
         Toast_Show(L("No se pudo reproducir"))
         return

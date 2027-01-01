@@ -647,6 +647,7 @@ function Live_Sections(music as object) as object
     watching.Push(Set_Row("liveSet:barSecs", L("Tiempo de la barra del canal"), L("Cuánto se queda la información al cambiar de canal."), ToInt(pr.barSecs, 5).ToStr() + " s"))
     watching.Push(Set_Header(L("Imagen y sonido")))
     watching.Push(Set_Toggle("liveSet:rememberTracks", L("Recordar audio y subtítulos de cada canal"), "", Bool_Of(pr.rememberTracks, true)))
+    Prof_WatchRows(watching, pr)
     guide.Push(Set_Header(L("Programación de la guía")))
     guide.Push(Set_Row("liveSet:listHours", L("Actualizar las listas cada"), "", ToInt(pr.listHours, 12).ToStr() + " h"))
     guide.Push(Set_Row("liveSet:epgHours", L("Actualizar la guía cada"), "", ToInt(pr.epgHours, 6).ToStr() + " h"))
@@ -726,6 +727,10 @@ function Live_Row(row as string) as boolean
     if Left(row, 8) = "liveSet:"
         name = Mid(row, 9)
         pr = Iptv_Prefs()
+        if Prof_WatchOption(name, pr)
+            Live_PrefsChanged()
+            return true
+        end if
         if name = "size"
             Iptv_SetPref(name, Live_Cycle(["compact", "normal", "large"], pr.size))
         else if name = "fullBar"

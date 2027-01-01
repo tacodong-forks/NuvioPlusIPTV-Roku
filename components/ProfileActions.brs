@@ -108,7 +108,6 @@ function Prof_ExtraChosen(handler as string, choice as string, data as dynamic) 
                 m.pushTimer.control = "stop"
                 m.pendingSync = false
                 St_SaveIntegrations(integ)
-                m.profOverview = invalid
                 refreshSettings()
             end if
         end if
@@ -125,22 +124,6 @@ function Prof_CanEdit() as boolean
     focusCurrent()
     return false
 end function
-
-sub Prof_AccountOverview()
-    items = []
-    if type(m.profOverview) = "roArray"
-        for each item in m.profOverview
-            items.Push(item)
-        end for
-    end if
-    if items.Count() = 0
-        startQuietSync(true)
-        Toast_Show(L("Sincronizando con Nuvio..."))
-        focusCurrent()
-    else
-        Sheet_Open({ title: L("Cuenta de Nuvio"), subtitle: L("Complementos") + " / " + L("Biblioteca") + " / " + L("Seguir viendo"), items: items, side: true }, "profOverview", {})
-    end if
-end sub
 
 sub Prof_ShowNotice(result as dynamic)
     if type(result) <> "roAssociativeArray" then return

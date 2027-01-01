@@ -19,6 +19,7 @@
     <script type="text/brightscript" uri="pkg:/components/CollectionCase.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfilePayload.brs" />
     <script type="text/brightscript" uri="pkg:/components/ProfileRpc.brs" />
+    <script type="text/brightscript" uri="pkg:/components/ProfileAccountData.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/Debrid.brs" />
     <script type="text/brightscript" uri="pkg:/components/Cloud.brs" />
