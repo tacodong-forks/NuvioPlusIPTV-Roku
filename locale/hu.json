@@ -2213,5 +2213,10 @@
  "Fuentes de reproducción automática": "Automatikus lejátszás forrásai",
  "Mejor calidad primero": "Legjobb minőség elöl",
  "Favoritos y grupos": "Kedvencek és csoportok",
- "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Fogadja a kedvenc csatornákat és az egyéni csoportokat. Az ezen a Rokun végzett módosítások nem lesznek elküldve."
+ "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Fogadja a kedvenc csatornákat és az egyéni csoportokat. Az ezen a Rokun végzett módosítások nem lesznek elküldve.",
+ "Recibe títulos seguidos y ocultos. Los cambios que hagas en este Roku no se envían.": "Fogadja a követett és elrejtett címeket. Az ezen a Rokun végzett módosítások nem lesznek elküldve.",
+ "Ocultar de Calendario": "Elrejtés a naptárból",
+ "Selecciones de Calendario": "Naptárbeállítások",
+ "Mostrar en Calendario": "Megjelenítés a naptárban",
+ "No hay selecciones de Calendario": "Nincsenek naptárbeállítások"
 }

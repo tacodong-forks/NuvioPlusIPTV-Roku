@@ -2213,5 +2213,10 @@
  "Fuentes de reproducción automática": "Otomatik oynatma kaynakları",
  "Mejor calidad primero": "Önce en iyi kalite",
  "Favoritos y grupos": "Favoriler ve gruplar",
- "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Favori kanalları ve özel grupları alır. Bu Roku’da yaptığınız değişiklikler gönderilmez."
+ "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Favori kanalları ve özel grupları alır. Bu Roku’da yaptığınız değişiklikler gönderilmez.",
+ "Recibe títulos seguidos y ocultos. Los cambios que hagas en este Roku no se envían.": "Takip edilen ve gizlenen içerikleri alır. Bu Roku’da yaptığınız değişiklikler gönderilmez.",
+ "Ocultar de Calendario": "Takvimden gizle",
+ "Selecciones de Calendario": "Takvim seçimleri",
+ "Mostrar en Calendario": "Takvimde göster",
+ "No hay selecciones de Calendario": "Takvim seçimi yok"
 }

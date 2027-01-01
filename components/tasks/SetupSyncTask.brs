@@ -75,7 +75,11 @@ function SSync_Once(p as object, request = invalid as dynamic) as object
         if r.code = 409 then return { ok: false, code: 409, why: "again" }
         if r.code <> 200 then return { ok: false, code: r.code, why: "http" }
     end if
-    return { ok: true, code: 200, why: "", text: merged.text, base: base, guides: guides.list, follows: follows, leagues: leagues, sentLeagues: p.leagues, receive: SSync_ProjectReceived(p, data) }
+    sections = invalid
+    if p.receiveFavorites = true or p.receiveCalendar = true then sections = SSync_Members(data)
+    calendar = invalid
+    if p.receiveCalendar = true then calendar = SSC_Calendar(sections, Str_Of(p.pid))
+    return { ok: true, code: 200, why: "", text: merged.text, base: base, guides: guides.list, follows: follows, leagues: leagues, sentLeagues: p.leagues, receive: SSync_ProjectReceived(p, sections), calendar: calendar }
 end function
 
 ' One request, and once more with a fresh sign-in if it was refused.
@@ -113,9 +117,9 @@ function SSync_Send(method as string, address as string, integ as object, body a
 end function
 
 ' Runs after the old upload decision, always against the original GET data.
-function SSync_ProjectReceived(p as object, data as string) as dynamic
+function SSync_ProjectReceived(p as object, sections as dynamic) as dynamic
     if p.receiveFavorites <> true then return invalid
-    cloud = SSC_Favorites(SSync_Members(data), Str_Of(p.pid))
+    cloud = SSC_Favorites(sections, Str_Of(p.pid))
     if cloud.favs = invalid and cloud.groups = invalid then return invalid
     out = SSync_ProjectFavorites(p, cloud)
     out.cloud = cloud

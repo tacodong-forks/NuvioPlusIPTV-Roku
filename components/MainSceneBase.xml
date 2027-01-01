@@ -122,6 +122,8 @@
     <script type="text/brightscript" uri="pkg:/components/MusicAccountUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/VodUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/CalendarUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarSelections.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarSelectionUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLang.brs" />
     <script type="text/brightscript" uri="pkg:/components/OrigLangUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveSearchMain.brs" />

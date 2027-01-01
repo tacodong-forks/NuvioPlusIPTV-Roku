@@ -53,3 +53,26 @@ function SSC_Current(a as dynamic, b as dynamic) as boolean
     if a = invalid or b = invalid then return false
     return a.uid = b.uid and a.pid = b.pid and a.epoch = b.epoch
 end function
+
+function SSC_Calendar(root as dynamic, pid as string) as object
+    follows = SSC_List(root, SSC_Key("calendar_follows", pid), "calendar")
+    hidden = SSC_List(root, SSC_Key("calendar_hidden_shows", pid), "calendar")
+    return { follows: SSC_CalendarMap(follows, true), hidden: SSC_CalendarMap(hidden, false) }
+end function
+
+function SSC_CalendarMap(entries as dynamic, follows as boolean) as dynamic
+    if entries = invalid then return invalid
+    out = SSync_Map()
+    for each e in entries
+        item = { id: e.id, name: e.name }
+        if follows
+            if e.type = "airing" then continue for ' Guide-airing bells have no Calendar equivalent.
+            if e.type <> "series" and e.type <> "movie" then return invalid
+            if e.poster <> invalid and not IsStr(e.poster) then return invalid
+            item.kind = e.type
+            item.poster = Str_Of(e.poster)
+        end if
+        out[e.id] = item
+    end for
+    return out
+end function

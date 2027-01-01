@@ -2213,5 +2213,10 @@
  "Fuentes de reproducción automática": "Sources de lecture automatique",
  "Mejor calidad primero": "Meilleure qualité en premier",
  "Favoritos y grupos": "Favoris et groupes",
- "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Reçoit les chaînes favorites et les groupes personnalisés. Les modifications faites sur ce Roku ne sont pas envoyées."
+ "Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían.": "Reçoit les chaînes favorites et les groupes personnalisés. Les modifications faites sur ce Roku ne sont pas envoyées.",
+ "Recibe títulos seguidos y ocultos. Los cambios que hagas en este Roku no se envían.": "Reçoit les titres suivis et masqués. Les modifications faites sur ce Roku ne sont pas envoyées.",
+ "Ocultar de Calendario": "Masquer du calendrier",
+ "Selecciones de Calendario": "Sélections du calendrier",
+ "Mostrar en Calendario": "Afficher dans le calendrier",
+ "No hay selecciones de Calendario": "Aucune sélection dans le calendrier"
 }

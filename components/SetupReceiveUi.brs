@@ -42,6 +42,7 @@ end sub
 
 function SSync_ReceiveParams(p as object, state as object) as object
     p.receiveFavorites = state.favorites
+    p.receiveCalendar = state.calendar
     if not state.favorites then return p
     aliases = SSync_Map()
     for each lst in Iptv_Lists()

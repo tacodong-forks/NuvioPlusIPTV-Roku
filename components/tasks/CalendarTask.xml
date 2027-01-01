@@ -23,5 +23,6 @@
     <script type="text/brightscript" uri="pkg:/components/DirectRank.brs" />
     <script type="text/brightscript" uri="pkg:/components/Track.brs" />
     <script type="text/brightscript" uri="pkg:/components/Calendar.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CalendarSelections.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/CalendarTask.brs" />
 </component>

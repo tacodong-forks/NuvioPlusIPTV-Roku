@@ -213,6 +213,7 @@ sub SSync_Finish(r as object)
         SCR_ApplyFavorites(who, r.receive)
         m.receivePending = { who: who, cloud: r.receive.cloud }
     end if
+    if SSC_Current(who, s.who) and state.calendar and r.calendar <> invalid then Cal_ApplyReceived(who, r.calendar)
     if state.playlists and IsStr(r.text)
         state.base = merged.base
         SSync_SaveState(who.uid, who.pid, state)
@@ -261,6 +262,7 @@ sub SSync_Rows(rows as object)
     rows.Push(Set_Toggle("ssyncPlaylists", L("Listas e inicios de sesión"), L("Guarda en línea las listas y contraseñas de este perfil. Lo que agregues o quites cambia en todos tus dispositivos."), state.playlists))
     rows.Push(Set_Toggle("ssyncFavorites", L("Favoritos y grupos"), L("Recibe canales favoritos y grupos personalizados. Los cambios que hagas en este Roku no se envían."), state.favorites))
     rows.Push(Set_Toggle("ssyncSports", L("Deportes"), L("Recibe equipos seguidos y sincroniza la selección de ligas del perfil principal."), state.sports))
+    rows.Push(Set_Toggle("ssyncCalendar", L("Calendario"), L("Recibe títulos seguidos y ocultos. Los cambios que hagas en este Roku no se envían."), state.calendar))
     rows.Push(Set_Row("ssyncNow", L("Sincronizar ahora"), SSync_Status(who), ""))
     rows.Push(Set_Row("ssyncOff", L("Desactivar la sincronización de configuración"), L("La copia guardada se conserva."), ""))
     rows.Push(Set_Row("ssyncDelete", L("Eliminar configuración guardada"), "", ""))
@@ -274,7 +276,7 @@ function SSync_Row(row as string) as boolean
         end if
         return true
     end if
-    if row <> "ssyncOn" and row <> "ssyncNow" and row <> "ssyncOff" and row <> "ssyncPlaylists" and row <> "ssyncSports" and row <> "ssyncFavorites" then return false
+    if row <> "ssyncOn" and row <> "ssyncNow" and row <> "ssyncOff" and row <> "ssyncPlaylists" and row <> "ssyncSports" and row <> "ssyncFavorites" and row <> "ssyncCalendar" then return false
     who = SSync_Now()
     if who <> invalid
         state = SSync_State(who.uid, who.pid)
@@ -283,8 +285,9 @@ function SSync_Row(row as string) as boolean
         if row = "ssyncPlaylists" then state.playlists = not state.playlists
         if row = "ssyncSports" then state.sports = not state.sports
         if row = "ssyncFavorites" then state.favorites = not state.favorites
+        if row = "ssyncCalendar" then state.calendar = not state.calendar
         SSync_SaveState(who.uid, who.pid, state)
-        if row <> "ssyncFavorites" then SSync_Start()
+        if row <> "ssyncFavorites" and row <> "ssyncCalendar" then SSync_Start()
     end if
     refreshSettings()
     return true
