@@ -19,14 +19,17 @@ A Roku holds one app installed this way at a time, so this replaces any other on
 
 ## What to expect from the beta
 
-It was tried on one Roku Ultra LT. Live TV, movies and shows, Sports, NuTube, Music and trailers work there.
+It was tried on one Roku Ultra LT. Live TV, movies and shows, Search, Library, Calendar, Sports, NuTube, Music and trailers work there.
 
 Not tried on a real Roku yet:
 
 - Playing past programs (catch-up), Stalker portals and backup servers
 - Sports alerts and replays
 - Making a new playlist from Music, and trailers that start by themselves
-- Signing in to Trakt and Simkl, and syncing with them
+- Trakt, Simkl and MDBList: the sign-in codes appear, but finishing the sign-in, syncing and logging what you watch haven't been tried
+- Setup Sync, profile PINs and editing collections on the TV
+- Shorts, silent previews and DeArrow titles in NuTube, and sleep timer, daily mixes and radio in Music
+- Most of the new On Demand options: sorting, hiding and the adult lock
 - Trailers in Lite, and cheaper, slower Rokus
 
 Known limits:
