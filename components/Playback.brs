@@ -1766,7 +1766,7 @@ sub Player_Event()
         Streams_Reload()
     else if kind = "source"
         saveProgress()
-        playStream(ToInt(ev.index, 0), ToInt(ev.position, 0))
+        playStream(ToInt(ev.index, 0), Spot_Now(ToInt(ev.position, 0)))
     else if kind = "nextAuto"
         Next_Auto()
     else if kind = "nextNow" and Bool_Of(m.ctx.cloud, false)
@@ -2098,7 +2098,7 @@ sub scrobble(action as string)
     if m.ctx.imdb = "" then return
     video = m.playerVideo
     progress = 0.0
-    if Play_Dur() > 0 then progress = Play_Pos() * 100.0 / Play_Dur()
+    if Play_Dur() > 0 then progress = Spot_Now(Int(Play_Pos())) * 100.0 / Play_Dur()
     task = CreateObject("roSGNode", "AccountTask")
     task.mode = "scrobble"
     task.params = { action: action, imdb: m.ctx.imdb, isShow: isSeries(), season: ToInt(m.ctx.epSeason, -1), episode: ToInt(m.ctx.epEpisode, -1), progress: progress }
@@ -2133,6 +2133,12 @@ function Spot_Kept(current as integer) as boolean
         Toast_Show(L("Este enlace no permitió continuar desde donde ibas, así que empezó desde el principio."))
     end if
     return true
+end function
+
+' Where the viewer is, for the trackers and for the next source.
+function Spot_Now(current as integer) as integer
+    if Spot_Kept(current) then return ToInt(m.ctx.keepSpot, 0)
+    return current
 end function
 
 sub saveProgress_Run()
@@ -2609,7 +2615,7 @@ function Failover_Next(position as integer, forceAuto = false as boolean) as boo
     m.ctx.failovers = done + 1
     status = L("La fuente falló. Probando otra ({n} de {t})...").Replace("{n}", m.ctx.failovers.ToStr()).Replace("{t}", limit.ToStr())
     start = 0
-    if position > 10 then start = position
+    if position > 10 then start = Spot_Now(position)
     m.ctx.reusedPlay = false
     label = Source_Label(streams[index])
     if label <> "" then status = status + chr(10) + label

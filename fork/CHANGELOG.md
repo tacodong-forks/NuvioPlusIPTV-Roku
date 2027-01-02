@@ -11,7 +11,7 @@ Not released yet.
 - **Badges**: only the badges from your account and the file's size are shown, as on your other devices. The 4K, HEVC and similar tags the Roku made up itself are gone. Badge rules that name characters by their code, as some WEB-DL rules do, now work too.
 - **Subtitles**: a video's own subtitles no longer get a black box when the background is off. The text's opacity and the outline you chose now apply to them as well.
 - **After a movie**: "Because you watched" no longer covers a movie near its start when the online list of credits has a wrong time for it, and "Skip credits" no longer shows there.
-- **Your place in a video**: when a link can't jump to where you were and starts over, your place is kept for the first five minutes, so you can go back and choose another source.
+- **Your place in a video**: when a link can't jump to where you were and starts over, your place is kept for the first five minutes, so you can go back and choose another source. Another source then starts at that place, and Trakt, Simkl and MDBList get it too.
 - **Home**: cards no longer say "Untitled" while names are still loading.
 
 ## 0.1.1
