@@ -3,6 +3,15 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
     desc = Str_Lines(s.title)
     if desc = "" then desc = Str_Lines(s.description)
     if desc = "" then desc = Str_Lines(s.desc)
+    ' What the card shows: as Android TV picks it, with the add-on's own signs and lines.
+    title = Stream_Raw(s.title)
+    about = Stream_Raw(s.description)
+    if about = "" then about = Stream_Raw(s.desc)
+    shownName = Stream_Raw(s.name)
+    if shownName = "" then shownName = title
+    if shownName = "" then shownName = about
+    shownDesc = about
+    if shownDesc = "" then shownDesc = title
     headers = []
     binge = ""
     filename = ""
@@ -23,16 +32,16 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
         videoSize = Stream_Bytes(hints.videoSize)
         videoHash = Str_Of(hints.videoHash)
     end if
-    text = [addon.name, name, desc, filename].Join(chr(10))
-    chips = Stream_Chips(text)
-    size = Stream_Size(text, hints)
-    if sizeBadges and size <> "" then chips.Push(size)
+    size = ""
+    if sizeBadges and videoSize <> "" then size = Stream_Size("", hints)
     label = name
     if label = "" then label = addon.name
     first = Str_FirstLine(desc)
     if first <> "" then label = Str_OneLine(label) + "  ·  " + first
-    lines = [filename, addon.name]
-    for each part in [name, desc]
+    lines = [filename]
+    if Len(binge) <= 1024 then lines.Push(binge)
+    lines.Push(addon.name)
+    for each part in [name, desc, Stream_Raw(s.name), title, about]
         for each line in part.Split(chr(10))
             if line.Trim() <> "" then lines.Push(line.Trim())
         end for
@@ -50,7 +59,12 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
         filename: filename
         videoSize: videoSize
         videoHash: videoHash
-        chips: chips
+        chips: []
+        size: size
+        shownName: shownName
+        shownDesc: shownDesc
+        markName: Rich_Mark(shownName)
+        markDesc: Rich_Mark(shownDesc)
         badges: Stream_Fusion(lines, badgeRules)
         label: Left(Str_OneLine(label), 120)
     }
@@ -68,57 +82,11 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
 end function
 
 
-function Str_Lines(v as dynamic) as string
-    text = Str_Glyphs(Str_Of(v), true)
-    if text = "" then return ""
-    re = CreateObject("roRegex", "\r\n?", "")
-    text = re.ReplaceAll(text, chr(10))
-    out = []
-    for each line in text.Split(chr(10))
-        t = line.Trim()
-        if t <> "" then out.Push(t)
-    end for
-    return out.Join(chr(10))
-end function
-
-function Stream_Chips(text as string) as object
-    chips = []
-    checks = [
-        ["(2160p|\b4k\b|\buhd\b)", "4K"]
-        ["1440p", "1440p"]
-        ["1080p", "1080p"]
-        ["720p", "720p"]
-        ["(480p|576p|\bsd\b)", "SD"]
-    ]
-    for each c in checks
-        if CreateObject("roRegex", c[0], "i").IsMatch(text)
-            chips.Push(c[1])
-            exit for
-        end if
-    end for
-    if CreateObject("roRegex", "\bremux\b", "i").IsMatch(text) then chips.Push("REMUX")
-    if CreateObject("roRegex", "(\bdv\b|\bdovi\b|dolby[ ._-]?vision)", "i").IsMatch(text)
-        chips.Push("DV")
-    else if CreateObject("roRegex", "(hdr10\+|hdr10plus)", "i").IsMatch(text)
-        chips.Push("HDR10+")
-    else if CreateObject("roRegex", "\b(hdr|hdr10|hlg)\b", "i").IsMatch(text)
-        chips.Push("HDR")
-    end if
-    codecs = [["(\bhevc\b|x265|h\.?265)", "HEVC"], ["\bav1\b", "AV1"], ["(\bavc\b|x264|h\.?264)", "H.264"]]
-    for each c in codecs
-        if CreateObject("roRegex", c[0], "i").IsMatch(text)
-            chips.Push(c[1])
-            exit for
-        end if
-    end for
-    audios = [["atmos", "Atmos"], ["truehd", "TrueHD"], ["(dts[ ._-]?x|dts:x)", "DTS:X"], ["dts[ ._-]?hd", "DTS-HD"], ["\bdts\b", "DTS"], ["(\bddp|dd\+|e-?ac-?3|\beac3)", "DD+"], ["(\bdd\b|\bac-?3\b|dolby digital)", "DD"], ["\baac\b", "AAC"]]
-    for each c in audios
-        if CreateObject("roRegex", c[0], "i").IsMatch(text)
-            chips.Push(c[1])
-            exit for
-        end if
-    end for
-    return chips
+' The add-on's text untouched, except for how its lines end.
+function Stream_Raw(v as dynamic) as string
+    text = Str_Of(v).Replace(Chr(13) + Chr(10), Chr(10)).Replace(Chr(13), Chr(10))
+    if text.Trim() = "" then return ""
+    return text
 end function
 
 function Stream_Bytes(v as dynamic) as string
@@ -204,11 +172,11 @@ function Badge_Compact(raw as dynamic) as object
     out = []
     if type(chosen) <> "roAssociativeArray" then return out
     for each f in Badge_J(chosen, "filters")
-        if type(f) = "roAssociativeArray" and out.Count() < 80
+        if type(f) = "roAssociativeArray" and out.Count() < 300
             pattern = Str_Of(Badge_J(f, "pattern")).Trim()
             name = Str_Of(Badge_J(f, "name")).Trim()
             if pattern <> "" and name <> "" and Bool_Of(Badge_J(f, "isEnabled"), true)
-                out.Push({ p: pattern, i: Str_Of(Badge_J(f, "imageURL")).Trim(), n: Left(name, 24), c: Badge_Color(Badge_J(f, "tagColor")), t: Badge_Color(Badge_J(f, "textColor")) })
+                out.Push({ p: pattern, i: Str_Of(Badge_J(f, "imageURL")).Trim(), n: Left(name, 24), c: Badge_Color(Badge_J(f, "tagColor")), t: Badge_Color(Badge_J(f, "textColor")), b: Badge_Color(Badge_J(f, "borderColor")), s: LCase(Str_Of(Badge_J(f, "tagStyle"))) })
             end if
         end if
     end for
@@ -235,6 +203,45 @@ function Badge_Color(v as dynamic) as string
     return "0x" + UCase(hex)
 end function
 
+' Rules are written for Android, where \u200b stands for a character. Roku
+' refuses a rule with that in it, so the character itself goes there.
+function Badge_Pattern(pattern as string) as string
+    if Instr(1, pattern, "\u") = 0 then return pattern
+    re = CreateObject("roRegex", "^[0-9a-fA-F]{4}$", "")
+    out = ""
+    i = 1
+    n = Len(pattern)
+    while i <= n
+        c = Mid(pattern, i, 1)
+        if c <> "\"
+            out = out + c
+            i = i + 1
+        else
+            hex = Mid(pattern, i + 2, 4)
+            if Mid(pattern, i + 1, 1) = "u" and re.IsMatch(hex)
+                cp = Val(hex, 16)
+                i = i + 6
+                if cp < 128
+                    out = out + "\x" + Right(hex, 2)
+                else
+                    if cp >= 55296 and cp <= 56319 and Mid(pattern, i, 2) = "\u" and re.IsMatch(Mid(pattern, i + 2, 4))
+                        low = Val(Mid(pattern, i + 2, 4), 16)
+                        if low >= 56320 and low <= 57343
+                            cp = 65536 + (cp - 55296) * 1024 + (low - 56320)
+                            i = i + 6
+                        end if
+                    end if
+                    out = out + Chr(cp)
+                end if
+            else
+                out = out + Mid(pattern, i, 2)
+                i = i + 2
+            end if
+        end if
+    end while
+    return out
+end function
+
 function Badge_Compile(rules as object) as object
     out = []
     for each r in rules
@@ -250,8 +257,9 @@ function Badge_Compile(rules as object) as object
             pattern = Mid(pattern, Len(found[0]) + 1)
             found = re.Match(pattern)
         end while
-        compiled = CreateObject("roRegex", pattern, flags)
-        if compiled <> invalid then out.Push({ re: compiled, i: r.i, n: r.n, c: r.c, t: r.t })
+        compiled = CreateObject("roRegex", Badge_Pattern(pattern), flags)
+        if compiled = invalid then Dbg_Log("badge rule not usable: " + Str_Of(r.n))
+        if compiled <> invalid then out.Push({ re: compiled, i: r.i, n: r.n, c: r.c, t: r.t, b: Str_Of(r.b), s: Str_Of(r.s) })
     end for
     return out
 end function
@@ -275,12 +283,12 @@ function Stream_Fusion(lines as object, compiled as object) as object
             for each c in candidates
                 if rule.re.IsMatch(c)
                     seen[key] = true
-                    out.Push({ i: rule.i, n: rule.n, c: rule.c, t: rule.t })
+                    out.Push({ i: rule.i, n: rule.n, c: rule.c, t: rule.t, b: rule.b, s: rule.s })
                     exit for
                 end if
             end for
         end if
-        if out.Count() >= 8 then exit for
+        if out.Count() >= 24 then exit for
     end for
     return out
 end function

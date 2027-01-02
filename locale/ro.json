@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " linkuri torrent sau externe pe care Roku nu le poate deschide.",
  " enlaces encontrados": " surse g\u0103site",
  " episodios": " episoade",
- " fuentes": " surse",
  " instalados  \u00b7  ": " instalate  \u00b7  ",
  " min": " min",
  " persona": " persoan\u0103",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". Cataloagele se re\u00eencarc\u0103 c\u00e2nd revii la ecranul principal.",
  "1 carpeta": "1 dosar",
  "1 d\u00eda": "1 zi",
- "1 fuente": "1 surs\u0103",
  "1080p est\u00e1ndar": "1080p standard",
  "1080p o mayor": "1080p sau mai mult",
  "720p o menor": "720p sau mai mic",
@@ -114,8 +112,6 @@
  "Buscando ": "Se caut\u0103 ",
  "Buscando en la tele...": "Se caut\u0103 pe TV...",
  "Buscando enlaces...": "Se caut\u0103 surse...",
- "Buscando fuentes en tus addons...": "Se caut\u0103 surse \u00een addonurile tale...",
- "Buscando m\u00e1s fuentes...": "Se caut\u0103 mai multe surse...",
  "Buscar": "C\u0103utare",
  "Buscar fuentes antes": "Pre\u00eencarc\u0103 sursele",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Fiecare profil are propria list\u0103 de addonuri. Selecteaz\u0103 pentru a le partaja.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Selecții din calendar",
  "Mostrar en Calendario": "Arată în calendar",
  "No hay selecciones de Calendario": "Nicio selecție în calendar",
- "Editar lista": "Editează playlistul"
+ "Editar lista": "Editează playlistul",
+ "TAMA\u00d1O {0}": "M\u0102RIME {0}"
 }

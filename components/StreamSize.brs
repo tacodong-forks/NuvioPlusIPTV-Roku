@@ -1,5 +1,5 @@
-' How tall a source's card is. Roku only measures text it is showing, so the lines
-' are counted from the letters, a little on the safe side.
+' How tall a source's card is, in Android TV's measures. Roku only measures text it
+' is showing, so the lines are counted from the letters, a little on the safe side.
 
 function Stream_Lines(text as string, perLine as integer, most as integer) as integer
     if text = "" then return 0
@@ -13,20 +13,11 @@ function Stream_Lines(text as string, perLine as integer, most as integer) as in
     return n
 end function
 
-' Empty lines and spaces at the ends only make a card taller.
-function Stream_Tidy(text as string) as string
-    out = []
-    for each part in text.Replace(Chr(13), "").Split(Chr(10))
-        clean = part.Trim()
-        if clean <> "" then out.Push(clean)
-    end for
-    return out.Join(Chr(10))
-end function
-
+' A name's line is 48 high, a description's 32, the badges 40, and 8 between them.
 function Stream_Height(nameLines as integer, descLines as integer, badges as boolean) as integer
-    h = 48 + nameLines * 38
-    if descLines > 0 then h = h + 8 + descLines * 31
-    if badges then h = h + 46
-    if h < 148 then h = 148
+    h = 64 + nameLines * 48
+    if descLines > 0 then h = h + 8 + descLines * 32
+    if badges then h = h + 52
+    if h < 160 then h = 160
     return h
 end function

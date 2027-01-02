@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " Torrent- oder externe Links, die Roku nicht \u00f6ffnen kann.",
  " enlaces encontrados": " Quellen gefunden",
  " episodios": " Folgen",
- " fuentes": " sources",
  " instalados  \u00b7  ": " installiert  \u00b7  ",
  " min": " Min.",
  " persona": " Person",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". Die Kataloge werden neu geladen, wenn Sie zur Startseite zur\u00fcckkehren.",
  "1 carpeta": "1 Ordner",
  "1 d\u00eda": "1 Tag",
- "1 fuente": "1 Quelle",
  "1080p est\u00e1ndar": "1080p Standard",
  "1080p o mayor": "1080p oder h\u00f6her",
  "720p o menor": "720p oder kleiner",
@@ -114,8 +112,6 @@
  "Buscando ": "Suche ",
  "Buscando en la tele...": "Suche auf dem TV...",
  "Buscando enlaces...": "Quellen werden gesucht...",
- "Buscando fuentes en tus addons...": "Quellen in Ihren Addons werden gesucht...",
- "Buscando m\u00e1s fuentes...": "Weitere Quellen werden gesucht...",
  "Buscar": "Suche",
  "Buscar fuentes antes": "Quellen vorladen",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Jedes Profil hat seine eigene Addon-Liste. W\u00e4hlen Sie aus, um sie zu teilen.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Kalenderauswahl",
  "Mostrar en Calendario": "Im Kalender anzeigen",
  "No hay selecciones de Calendario": "Keine Kalenderauswahl",
- "Editar lista": "Playlist bearbeiten"
+ "Editar lista": "Playlist bearbeiten",
+ "TAMA\u00d1O {0}": "GR\u00d6SSE {0}"
 }

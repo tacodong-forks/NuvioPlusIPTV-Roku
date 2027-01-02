@@ -7,6 +7,12 @@ Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 Not released yet.
 
 - **Sources**: when an add-on finds nothing for a title, the app asks it again with the title's other ID. Some add-ons only know a title by its TMDB ID and others only by its IMDb ID, so results could be missing, such as AIOStreams' web results for a new title.
+- **The list of sources** now looks like our Android TV app's. It shows an add-on's text as the add-on wrote it, with its signs, small capitals and line breaks, so AIOStreams formats come through. Before, the Roku left out every sign its own font doesn't have.
+- **Badges**: only the badges from your account and the file's size are shown, as on your other devices. The 4K, HEVC and similar tags the Roku made up itself are gone. Badge rules that name characters by their code, as some WEB-DL rules do, now work too.
+- **Subtitles**: a video's own subtitles no longer get a black box when the background is off. The text's opacity and the outline you chose now apply to them as well.
+- **After a movie**: "Because you watched" no longer covers a movie near its start when the online list of credits has a wrong time for it, and "Skip credits" no longer shows there.
+- **Your place in a video**: when a link can't jump to where you were and starts over, your place is kept for the first five minutes, so you can go back and choose another source. Another source then starts at that place, and Trakt, Simkl and MDBList get it too.
+- **Home**: cards no longer say "Untitled" while names are still loading.
 
 ## 0.1.1
 

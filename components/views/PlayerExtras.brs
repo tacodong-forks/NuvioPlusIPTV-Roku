@@ -241,8 +241,11 @@ end function
 
 sub Ex_Skip(at0 as float)
     current = invalid
+    half = totalTime() * 0.5
     for each seg in m.segments
-        if seg.type <> "postcredits" and at0 >= seg.start and at0 < seg.finish - 1 then current = seg
+        ' Credits in the first half are a mistake in the online list.
+        early = (seg.type = "credits" or seg.type = "outro") and seg.start < half
+        if seg.type <> "postcredits" and not early and at0 >= seg.start and at0 < seg.finish - 1 then current = seg
     end for
     if current = invalid
         m.skipSeg = invalid
@@ -378,7 +381,8 @@ sub Ex_Post(at0 as float, dur as float)
     if type(recs) <> "roArray" or recs.Count() = 0 then return
     at = dur * (0.0 + Ex_Info("postPct", 96)) / 100.0
     for each seg in m.segments
-        if seg.type = "credits" then at = seg.start
+        ' Some movies' entries have credits at the start: those aren't the end.
+        if seg.type = "credits" and seg.start > dur * 0.5 then at = seg.start
     end for
     if at0 < at then return
     Ex_ShowPost(recs)
@@ -773,16 +777,17 @@ sub Ex_NativeCaptionStyle(style as object)
     color = colors[Str_Of(style.color)]
     if color = invalid then color = "White"
     cs = { "Text/Size": size, "Text/Color": color, "Text/Font": "Sans Serif Proportional" }
-    if Str_Of(style.color) = "gray" then cs["Text/Opacity"] = "75%" else cs["Text/Opacity"] = "100%"
-    if Str_Of(style.edge) = "none" then cs["Text/Effect"] = "None" else cs["Text/Effect"] = "Drop shadow (right)"
-    bg = Str_Of(style.bg)
-    if bg = "solid"
-        cs["Background/Color"] = "Black"
-        cs["Background/Opacity"] = "100%"
-    else if bg = "soft"
-        cs["Background/Color"] = "Black"
-        cs["Background/Opacity"] = "50%"
-    end if
+    shown = Opt_Opacity(style.textOpacity, 100)
+    if Str_Of(style.color) = "gray" and shown > 75 then shown = 75
+    cs["Text/Opacity"] = Opt_RokuOpacity(shown)
+    cs["Text/Effect"] = "Drop shadow (right)"
+    if Str_Of(style.edge) = "none" then cs["Text/Effect"] = "None"
+    if Str_Of(style.edge) = "outline" then cs["Text/Effect"] = "Uniform"
+    ' Anything left out is the Roku's own choice, and that is a black box.
+    cs["Background/Color"] = "Black"
+    cs["Background/Opacity"] = Opt_RokuOpacity(Opt_BackOpacity(style))
+    cs["Window/Color"] = "Black"
+    cs["Window/Opacity"] = "Off"
     m.nativeCaption = cs
     m.video.captionStyle = cs
 end sub

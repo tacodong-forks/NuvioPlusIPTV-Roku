@@ -773,7 +773,13 @@ sub Streams_Ask(ids as object)
     m.streamTask.title = Str_Of(m.ctx.title)
     m.streamTask.observeField("batch", "onStreamBatch")
     m.streamTask.observeField("streams", "onStreamsLoaded")
+    m.streamTask.observeField("waiting", "onStreamsWaiting")
     m.streamTask.control = "RUN"
+end sub
+
+sub onStreamsWaiting(event as object)
+    task = event.getRoSGNode()
+    if m.streamsOpen and m.streamTask <> invalid and task.isSameNode(m.streamTask) then m.streamsScreen.waiting = task.waiting
 end sub
 
 ' Asks the add-ons again while something plays. The list changes when all have
@@ -826,6 +832,7 @@ sub fetchStreams()
         m.streamTask = pre.task
         m.streamTask.observeField("batch", "onStreamBatch")
         m.streamTask.observeField("streams", "onStreamsLoaded")
+        m.streamTask.observeField("waiting", "onStreamsWaiting")
         m.ctx.preDone = pre.task.streams <> invalid
     else
         m.ctx.preDone = false
@@ -1141,9 +1148,12 @@ sub openStreams()
     m.streamsScreen.accent = m.accent
     m.streamsScreen.resume = resumeText
     m.streamsScreen.fromStart = m.ctx.fromStart
-    m.streamsScreen.info = { title: m.ctx.title, logo: m.ctx.logo, background: m.ctx.background, code: code, episodeTitle: epTitle, place: place, showLogo: Bool_Of(St_Pref("addonLogo"), true) }
+    m.streamsScreen.info = { title: m.ctx.title, logo: m.ctx.logo, background: m.ctx.background, code: code, isEpisode: m.ctx.episodeLabel <> "", episodeTitle: epTitle, place: place, showLogo: Bool_Of(St_Pref("addonLogo"), true) }
     m.streamsScreen.note = ""
     m.streamsScreen.loading = m.ctx.loading
+    waiting = []
+    if m.ctx.loading and m.streamTask <> invalid and type(m.streamTask.waiting) = "roArray" then waiting = m.streamTask.waiting
+    m.streamsScreen.waiting = waiting
     m.streamsScreen.streams = m.ctx.streams
     if not m.ctx.loading then m.streamsScreen.note = noStreamsText()
     m.streamsOpen = true
@@ -1189,7 +1199,7 @@ function sourceCards() as object
     for each item in m.ctx.streams
         name = Str_Of(item.name)
         if name = "" then name = Str_Of(item.label)
-        out.Push({ addon: Str_Of(item.addon), name: name, desc: Str_Of(item.desc), badges: item.badges, chips: item.chips, logo: Str_Of(item.logo) })
+        out.Push({ addon: Str_Of(item.addon), name: name, desc: Str_Of(item.desc), badges: item.badges, chips: item.chips, size: item.size, shownName: item.shownName, shownDesc: item.shownDesc, markName: item.markName, markDesc: item.markDesc, logo: Str_Of(item.logo) })
     end for
     return out
 end function
@@ -1229,6 +1239,9 @@ sub playStream(index as integer, startAt as integer)
     m.ctx.cwAt = 0
     if resume = 0 and not m.ctx.fromStart then resume = St_ResumeFor(m.ctx.videoId)
     m.ctx.startAt = resume
+    ' The saved place stays until playback has reached it: some links start over.
+    m.ctx.keepSpot = resume
+    m.ctx.startedOver = false
     m.lastSaved = resume
     showPlayer(index)
     if type(s.debrid) = "roAssociativeArray"
@@ -1647,10 +1660,12 @@ function Resume_Retry(position as integer) as boolean
     startAt = ToInt(m.ctx.startAt, 0)
     if startAt <= 0 or position - startAt >= 15 then return false
     mode = Str_Of(m.ctx.resumeMode)
+    Dbg_Log("resume at " + startAt.ToStr() + " failed at " + position.ToStr() + " mode=" + mode)
     if mode = ""
         m.ctx.resumeMode = "seek"
     else if mode = "seek"
         m.ctx.resumeMode = "zero"
+        m.ctx.startedOver = true
         m.ctx.startAt = 0
         Toast_Show(L("Este enlace no permitió continuar desde donde ibas, así que empezó desde el principio."))
     else
@@ -1751,7 +1766,7 @@ sub Player_Event()
         Streams_Reload()
     else if kind = "source"
         saveProgress()
-        playStream(ToInt(ev.index, 0), ToInt(ev.position, 0))
+        playStream(ToInt(ev.index, 0), Spot_Now(ToInt(ev.position, 0)))
     else if kind = "nextAuto"
         Next_Auto()
     else if kind = "nextNow" and Bool_Of(m.ctx.cloud, false)
@@ -2083,7 +2098,7 @@ sub scrobble(action as string)
     if m.ctx.imdb = "" then return
     video = m.playerVideo
     progress = 0.0
-    if Play_Dur() > 0 then progress = Play_Pos() * 100.0 / Play_Dur()
+    if Play_Dur() > 0 then progress = Spot_Now(Int(Play_Pos())) * 100.0 / Play_Dur()
     task = CreateObject("roSGNode", "AccountTask")
     task.mode = "scrobble"
     task.params = { action: action, imdb: m.ctx.imdb, isShow: isSeries(), season: ToInt(m.ctx.epSeason, -1), episode: ToInt(m.ctx.epEpisode, -1), progress: progress }
@@ -2105,17 +2120,39 @@ sub saveProgress()
     Perf_Log("saveProgress", pt)
 end sub
 
+' Whether the saved place is still ahead because the link started over. After
+' five minutes the new place counts.
+function Spot_Kept(current as integer) as boolean
+    spot = ToInt(m.ctx.keepSpot, 0)
+    if spot = 0 then return false
+    ' The Roku says it is at the place for a moment, also when the jump then fails.
+    if current > spot + 4 or (current >= 300 and current < spot - 30) then m.ctx.keepSpot = 0
+    if m.ctx.keepSpot = 0 or current >= spot - 30 then return false
+    if current >= 10 and not Bool_Of(m.ctx.startedOver, false)
+        m.ctx.startedOver = true
+        Toast_Show(L("Este enlace no permitió continuar desde donde ibas, así que empezó desde el principio."))
+    end if
+    return true
+end function
+
+' Where the viewer is, for the trackers and for the next source.
+function Spot_Now(current as integer) as integer
+    if Spot_Kept(current) then return ToInt(m.ctx.keepSpot, 0)
+    return current
+end function
+
 sub saveProgress_Run()
     current = Int(Play_Pos())
     total = Int(Play_Dur())
     m.lastSaved = current
     if Bool_Of(m.ctx.cloud, false)
-        Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
+        if not Spot_Kept(current) then Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
         return
     end if
     if not m.prefs.continueWatching or current < 10 then return
     kind = LCase(Str_Of(m.ctx.kind))
     if kind = "tv" or kind = "channel" or kind = "channels" or kind = "events" or kind = "live" then return
+    if Spot_Kept(current) then return
     if total > 0 and current > total * 0.95
         St_RemoveProgress(m.ctx.metaId)
         Watched_Finish()
@@ -2578,7 +2615,7 @@ function Failover_Next(position as integer, forceAuto = false as boolean) as boo
     m.ctx.failovers = done + 1
     status = L("La fuente falló. Probando otra ({n} de {t})...").Replace("{n}", m.ctx.failovers.ToStr()).Replace("{t}", limit.ToStr())
     start = 0
-    if position > 10 then start = position
+    if position > 10 then start = Spot_Now(position)
     m.ctx.reusedPlay = false
     label = Source_Label(streams[index])
     if label <> "" then status = status + chr(10) + label

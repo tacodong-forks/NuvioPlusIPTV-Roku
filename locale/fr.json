@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " liens torrent ou externes que Roku ne peut pas ouvrir.",
  " enlaces encontrados": " sources trouv\u00e9es",
  " episodios": " \u00e9pisodes",
- " fuentes": " sources",
  " instalados  \u00b7  ": " install\u00e9s  \u00b7  ",
  " min": " min",
  " persona": " personne",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". Les catalogues se rechargent quand vous revenez \u00e0 l'accueil.",
  "1 carpeta": "1 dossier",
  "1 d\u00eda": "1 jour",
- "1 fuente": "1 source",
  "1080p est\u00e1ndar": "1080p standard",
  "1080p o mayor": "1080p ou plus",
  "720p o menor": "720p ou moins",
@@ -114,8 +112,6 @@
  "Buscando ": "Recherche ",
  "Buscando en la tele...": "Recherche sur la TV...",
  "Buscando enlaces...": "Recherche de sources...",
- "Buscando fuentes en tus addons...": "Recherche de sources dans vos addons...",
- "Buscando m\u00e1s fuentes...": "Recherche d'autres sources...",
  "Buscar": "Recherche",
  "Buscar fuentes antes": "Pr\u00e9charger les sources",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Chaque profil a sa propre liste d'addons. S\u00e9lectionnez pour les partager.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Sélections du calendrier",
  "Mostrar en Calendario": "Afficher dans le calendrier",
  "No hay selecciones de Calendario": "Aucune sélection dans le calendrier",
- "Editar lista": "Modifier la playlist"
+ "Editar lista": "Modifier la playlist",
+ "TAMA\u00d1O {0}": "TAILLE {0}"
 }

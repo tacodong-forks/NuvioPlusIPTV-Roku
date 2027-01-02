@@ -28,6 +28,7 @@ sub execute()
         end if
         order = order + 1
     end for
+    Streams_Waiting(targets)
 
     deb = Deb_Active(St_Integrations())
     season = -1
@@ -42,6 +43,7 @@ sub execute()
     torrents = []
     rules = []
     if Bool_Of(St_Pref("fusionBadges"), true) then rules = Badge_Compile(St_Badges(St_ActiveProfile().id))
+    Dbg_Log("sources badge rules usable " + rules.Count().ToStr())
     sizeBadges = Bool_Of(St_Pref("sizeBadges"), true)
 
     buckets = []
@@ -96,6 +98,8 @@ sub execute()
                     jobs.Push({ index: job.index, urls: job.urls, turn: job.turn + 1 })
                 else
                     buckets[job.index] = added
+                    targets[job.index].done = true
+                    Streams_Waiting(targets)
                     m.top.batch = { addon: job.index, count: added.Count(), streams: added, pending: active.Count() + jobs.Count() - nextIndex }
                 end if
             end if
@@ -104,6 +108,8 @@ sub execute()
         for each key in active.Keys()
             if now - active[key].started > 25000
                 active[key].transfer.AsyncCancel()
+                targets[active[key].index].done = true
+                Streams_Waiting(targets)
                 active.Delete(key)
             end if
         end for
@@ -183,3 +189,12 @@ function Stream_Urls(entry as object, kind as string, ids as object) as object
     end for
     return urls
 end function
+
+' The add-ons that haven't answered yet, for the list's filters.
+sub Streams_Waiting(targets as object)
+    names = []
+    for each t in targets
+        if t.done <> true then names.Push(t.name)
+    end for
+    m.top.waiting = names
+end sub

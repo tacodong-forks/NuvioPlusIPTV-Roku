@@ -3,6 +3,7 @@
     <interface>
         <field id="info" type="assocarray" onChange="onInfo" />
         <field id="streams" type="array" onChange="onStreams" />
+        <field id="waiting" type="array" onChange="onWaiting" />
         <field id="loading" type="boolean" onChange="updateStatus" />
         <field id="note" type="string" onChange="updateStatus" />
         <field id="resume" type="string" onChange="buildChips" />
@@ -20,16 +21,17 @@
         <Poster id="bg" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0.38" />
         <Poster width="1500" height="1080" uri="pkg:/images/grad_left.png" loadDisplayMode="scaleToFill" />
         <Rectangle width="1920" height="1080" color="0x0C0C0F80" />
-        <Poster id="logo" translation="[96,340]" width="560" height="220" loadDisplayMode="scaleToFit" />
-        <Label id="title" translation="[96,340]" width="560" height="220" horizAlign="center" wrap="true" maxLines="3" vertAlign="bottom" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-        <Label id="code" translation="[96,588]" width="560" horizAlign="center" wrap="true" maxLines="2" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
-        <Label id="epTitle" translation="[96,640]" width="560" horizAlign="center" wrap="true" maxLines="2" font="font:MediumSystemFont" color="0xC9C9D4FF" />
-        <Group id="resumeRow" translation="[768,40]" />
-        <Group id="chipClip" translation="[768,120]">
+        <Poster id="logo" translation="[96,300]" width="500" height="240" loadDisplayMode="scaleToFit" />
+        <Label id="title" translation="[96,300]" width="500" height="240" horizAlign="center" wrap="true" maxLines="3" vertAlign="bottom" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="code" translation="[96,556]" width="500" horizAlign="center" wrap="true" maxLines="2" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="epTitle" translation="[96,616]" width="500" horizAlign="center" wrap="true" maxLines="2" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+        <Poster translation="[768,96]" width="1056" height="888" uri="pkg:/images/panel32.9.png" blendColor="0x24242480" />
+        <Group id="resumeRow" translation="[800,128]" />
+        <Group id="chipClip" translation="[800,128]">
             <Group id="chips" />
         </Group>
-        <StreamList id="list" translation="[768,212]" />
-        <Label id="status" translation="[768,460]" width="1056" horizAlign="center" wrap="true" maxLines="4" font="font:MediumSystemFont" color="0x9A9AAAFF" />
-        <Label id="footer" translation="[96,1000]" width="560" horizAlign="center" font="font:SmallestSystemFont" color="0x8E8E9CFF" />
+        <Group id="bones" translation="[816,256]" visible="false" />
+        <StreamList id="list" translation="[816,256]" />
+        <Label id="status" translation="[816,500]" width="960" horizAlign="center" wrap="true" maxLines="4" font="font:MediumSystemFont" color="0x9A9AAAFF" />
     </children>
 </component>

@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " torrent vagy k\u00fcls\u0151 link, amelyet a Roku nem tud megnyitni.",
  " enlaces encontrados": " forr\u00e1s tal\u00e1lhat\u00f3",
  " episodios": " r\u00e9sz",
- " fuentes": " forr\u00e1s",
  " instalados  \u00b7  ": " telep\u00edtve  \u00b7  ",
  " min": " perc",
  " persona": " szem\u00e9ly",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". A katal\u00f3gusok \u00fajrat\u00f6lt\u0151dnek, amikor visszat\u00e9rsz a kezd\u0151k\u00e9perny\u0151re.",
  "1 carpeta": "1 mappa",
  "1 d\u00eda": "1 nap",
- "1 fuente": "1 forr\u00e1s",
  "1080p est\u00e1ndar": "Norm\u00e1l 1080p",
  "1080p o mayor": "1080p vagy jobb",
  "720p o menor": "720p vagy kisebb",
@@ -114,8 +112,6 @@
  "Buscando ": "Keres\u00e9s: ",
  "Buscando en la tele...": "Keres\u00e9s a TV-n...",
  "Buscando enlaces...": "Forr\u00e1sok keres\u00e9se...",
- "Buscando fuentes en tus addons...": "Forr\u00e1sok keres\u00e9se a kieg\u00e9sz\u00edt\u0151idben...",
- "Buscando m\u00e1s fuentes...": "Tov\u00e1bbi forr\u00e1sok keres\u00e9se...",
  "Buscar": "Keres\u00e9s",
  "Buscar fuentes antes": "Forr\u00e1sok el\u0151t\u00f6lt\u00e9se",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Minden profilnak saj\u00e1t kieg\u00e9sz\u00edt\u0151list\u00e1ja van. V\u00e1laszd ki a megoszt\u00e1shoz.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Naptárbeállítások",
  "Mostrar en Calendario": "Megjelenítés a naptárban",
  "No hay selecciones de Calendario": "Nincsenek naptárbeállítások",
- "Editar lista": "Lejátszási lista szerkesztése"
+ "Editar lista": "Lejátszási lista szerkesztése",
+ "TAMA\u00d1O {0}": "M\u00c9RET {0}"
 }

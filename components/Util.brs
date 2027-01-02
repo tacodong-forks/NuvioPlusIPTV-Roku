@@ -1296,3 +1296,16 @@ end sub
 function Sound_Music() as boolean
     return m.global.hasField("musicOn") and m.global.musicOn
 end function
+
+function Str_Lines(v as dynamic) as string
+    text = Str_Glyphs(Str_Of(v), true)
+    if text = "" then return ""
+    re = CreateObject("roRegex", "\r\n?", "")
+    text = re.ReplaceAll(text, chr(10))
+    out = []
+    for each line in text.Split(chr(10))
+        t = line.Trim()
+        if t <> "" then out.Push(t)
+    end for
+    return out.Join(chr(10))
+end function
