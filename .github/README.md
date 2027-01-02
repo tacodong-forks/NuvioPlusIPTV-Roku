@@ -30,7 +30,7 @@ Not tried on a real Roku yet:
 - Setup Sync, profile PINs and editing collections on the TV
 - Shorts, silent previews and DeArrow titles in NuTube, and sleep timer, daily mixes and radio in Music
 - Most of the new On Demand options: sorting, hiding and the adult lock
-- Trailers in Lite, and cheaper, slower Rokus
+- Trailers and the new list of sources in Lite, and cheaper, slower Rokus
 
 Known limits:
 
