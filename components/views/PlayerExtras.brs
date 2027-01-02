@@ -241,8 +241,11 @@ end function
 
 sub Ex_Skip(at0 as float)
     current = invalid
+    half = totalTime() * 0.5
     for each seg in m.segments
-        if seg.type <> "postcredits" and at0 >= seg.start and at0 < seg.finish - 1 then current = seg
+        ' Credits in the first half are a mistake in the online list.
+        early = (seg.type = "credits" or seg.type = "outro") and seg.start < half
+        if seg.type <> "postcredits" and not early and at0 >= seg.start and at0 < seg.finish - 1 then current = seg
     end for
     if current = invalid
         m.skipSeg = invalid

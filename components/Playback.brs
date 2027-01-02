@@ -1239,6 +1239,7 @@ sub playStream(index as integer, startAt as integer)
     m.ctx.cwAt = 0
     if resume = 0 and not m.ctx.fromStart then resume = St_ResumeFor(m.ctx.videoId)
     m.ctx.startAt = resume
+    m.ctx.keepSpot = 0
     m.lastSaved = resume
     showPlayer(index)
     if type(s.debrid) = "roAssociativeArray"
@@ -1657,10 +1658,13 @@ function Resume_Retry(position as integer) as boolean
     startAt = ToInt(m.ctx.startAt, 0)
     if startAt <= 0 or position - startAt >= 15 then return false
     mode = Str_Of(m.ctx.resumeMode)
+    Dbg_Log("resume at " + startAt.ToStr() + " failed at " + position.ToStr() + " mode=" + mode)
     if mode = ""
         m.ctx.resumeMode = "seek"
     else if mode = "seek"
         m.ctx.resumeMode = "zero"
+        ' Kept until this link has been watched for a while, to go back to with another.
+        m.ctx.keepSpot = startAt
         m.ctx.startAt = 0
         Toast_Show(L("Este enlace no permitió continuar desde donde ibas, así que empezó desde el principio."))
     else
@@ -2119,6 +2123,7 @@ sub saveProgress_Run()
     current = Int(Play_Pos())
     total = Int(Play_Dur())
     m.lastSaved = current
+    if current < 300 and current < ToInt(m.ctx.keepSpot, 0) then return
     if Bool_Of(m.ctx.cloud, false)
         Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
         return
