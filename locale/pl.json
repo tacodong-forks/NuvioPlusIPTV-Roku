@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " link\u00f3w torrent lub zewn\u0119trznych, kt\u00f3rych Roku nie mo\u017ce otworzy\u0107.",
  " enlaces encontrados": " znalezionych \u017ar\u00f3de\u0142",
  " episodios": " odcink\u00f3w",
- " fuentes": " \u017ar\u00f3de\u0142",
  " instalados  \u00b7  ": " zainstalowanych  \u00b7  ",
  " min": " min",
  " persona": " osoba",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". Katalogi prze\u0142aduj\u0105 si\u0119 po powrocie do ekranu g\u0142\u00f3wnego.",
  "1 carpeta": "1 folder",
  "1 d\u00eda": "1 dzie\u0144",
- "1 fuente": "1 \u017ar\u00f3d\u0142o",
  "1080p est\u00e1ndar": "1080p standard",
  "1080p o mayor": "1080p lub wy\u017cej",
  "720p o menor": "720p lub mniej",
@@ -114,8 +112,6 @@
  "Buscando ": "Wyszukiwanie ",
  "Buscando en la tele...": "Wyszukiwanie na TV...",
  "Buscando enlaces...": "Wyszukiwanie \u017ar\u00f3de\u0142...",
- "Buscando fuentes en tus addons...": "Wyszukiwanie \u017ar\u00f3de\u0142 w Twoich dodatkach...",
- "Buscando m\u00e1s fuentes...": "Wyszukiwanie kolejnych \u017ar\u00f3de\u0142...",
  "Buscar": "Wyszukiwanie",
  "Buscar fuentes antes": "Wst\u0119pnie wczytuj \u017ar\u00f3d\u0142a",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Ka\u017cdy profil ma w\u0142asn\u0105 list\u0119 dodatk\u00f3w. Wybierz, aby je udost\u0119pni\u0107.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Wybory kalendarza",
  "Mostrar en Calendario": "Pokaż w kalendarzu",
  "No hay selecciones de Calendario": "Brak wyborów kalendarza",
- "Editar lista": "Edytuj playlistę"
+ "Editar lista": "Edytuj playlistę",
+ "TAMA\u00d1O {0}": "ROZMIAR {0}"
 }

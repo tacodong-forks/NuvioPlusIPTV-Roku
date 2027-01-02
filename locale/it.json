@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " link torrent o esterni che Roku non pu\u00f2 aprire.",
  " enlaces encontrados": " fonti trovate",
  " episodios": " episodi",
- " fuentes": " sorgenti",
  " instalados  \u00b7  ": " installati  \u00b7  ",
  " min": " min",
  " persona": " persona",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". I cataloghi si ricaricano quando torni alla home.",
  "1 carpeta": "1 cartella",
  "1 d\u00eda": "1 giorno",
- "1 fuente": "1 fonte",
  "1080p est\u00e1ndar": "1080p standard",
  "1080p o mayor": "1080p o superiore",
  "720p o menor": "720p o inferiore",
@@ -114,8 +112,6 @@
  "Buscando ": "Ricerca di ",
  "Buscando en la tele...": "Ricerca sulla TV...",
  "Buscando enlaces...": "Ricerca delle fonti...",
- "Buscando fuentes en tus addons...": "Ricerca delle fonti nei tuoi addon...",
- "Buscando m\u00e1s fuentes...": "Ricerca di altre fonti...",
  "Buscar": "Cerca",
  "Buscar fuentes antes": "Precarica le fonti",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Ogni profilo ha la sua lista di addon. Seleziona per condividerli.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Selezioni del calendario",
  "Mostrar en Calendario": "Mostra nel calendario",
  "No hay selecciones de Calendario": "Nessuna selezione nel calendario",
- "Editar lista": "Modifica playlist"
+ "Editar lista": "Modifica playlist",
+ "TAMA\u00d1O {0}": "DIMENSIONE {0}"
 }

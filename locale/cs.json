@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " torrentov\u00fdch nebo extern\u00edch odkaz\u016f, kter\u00e9 Roku nedok\u00e1\u017ee otev\u0159\u00edt.",
  " enlaces encontrados": " nalezen\u00fdch zdroj\u016f",
  " episodios": " d\u00edl\u016f",
- " fuentes": " zdroje",
  " instalados  \u00b7  ": " nainstalov\u00e1no  \u00b7  ",
  " min": " min",
  " persona": " osoba",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". Katalogy se znovu na\u010dtou, a\u017e se vr\u00e1t\u00ed\u0161 na \u00favodn\u00ed obrazovku.",
  "1 carpeta": "1 slo\u017eka",
  "1 d\u00eda": "1 den",
- "1 fuente": "1 zdroj",
  "1080p est\u00e1ndar": "Standardn\u00ed 1080p",
  "1080p o mayor": "1080p nebo vy\u0161\u0161\u00ed",
  "720p o menor": "720p nebo m\u00e9n\u011b",
@@ -114,8 +112,6 @@
  "Buscando ": "Hled\u00e1n\u00ed ",
  "Buscando en la tele...": "Hled\u00e1n\u00ed na TV...",
  "Buscando enlaces...": "Hled\u00e1n\u00ed zdroj\u016f...",
- "Buscando fuentes en tus addons...": "Hled\u00e1n\u00ed zdroj\u016f ve va\u0161ich dopl\u0148c\u00edch...",
- "Buscando m\u00e1s fuentes...": "Hled\u00e1n\u00ed dal\u0161\u00edch zdroj\u016f...",
  "Buscar": "Hledat",
  "Buscar fuentes antes": "P\u0159edem na\u010d\u00edst zdroje",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Ka\u017ed\u00fd profil m\u00e1 vlastn\u00ed seznam dopl\u0148k\u016f. Vyberte pro jejich sd\u00edlen\u00ed.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Výběry kalendáře",
  "Mostrar en Calendario": "Zobrazit v kalendáři",
  "No hay selecciones de Calendario": "Žádné výběry kalendáře",
- "Editar lista": "Upravit playlist"
+ "Editar lista": "Upravit playlist",
+ "TAMA\u00d1O {0}": "VELIKOST {0}"
 }

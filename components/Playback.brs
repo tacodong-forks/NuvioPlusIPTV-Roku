@@ -773,7 +773,13 @@ sub Streams_Ask(ids as object)
     m.streamTask.title = Str_Of(m.ctx.title)
     m.streamTask.observeField("batch", "onStreamBatch")
     m.streamTask.observeField("streams", "onStreamsLoaded")
+    m.streamTask.observeField("waiting", "onStreamsWaiting")
     m.streamTask.control = "RUN"
+end sub
+
+sub onStreamsWaiting(event as object)
+    task = event.getRoSGNode()
+    if m.streamsOpen and m.streamTask <> invalid and task.isSameNode(m.streamTask) then m.streamsScreen.waiting = task.waiting
 end sub
 
 ' Asks the add-ons again while something plays. The list changes when all have
@@ -826,6 +832,7 @@ sub fetchStreams()
         m.streamTask = pre.task
         m.streamTask.observeField("batch", "onStreamBatch")
         m.streamTask.observeField("streams", "onStreamsLoaded")
+        m.streamTask.observeField("waiting", "onStreamsWaiting")
         m.ctx.preDone = pre.task.streams <> invalid
     else
         m.ctx.preDone = false
@@ -1141,9 +1148,12 @@ sub openStreams()
     m.streamsScreen.accent = m.accent
     m.streamsScreen.resume = resumeText
     m.streamsScreen.fromStart = m.ctx.fromStart
-    m.streamsScreen.info = { title: m.ctx.title, logo: m.ctx.logo, background: m.ctx.background, code: code, episodeTitle: epTitle, place: place, showLogo: Bool_Of(St_Pref("addonLogo"), true) }
+    m.streamsScreen.info = { title: m.ctx.title, logo: m.ctx.logo, background: m.ctx.background, code: code, isEpisode: m.ctx.episodeLabel <> "", episodeTitle: epTitle, place: place, showLogo: Bool_Of(St_Pref("addonLogo"), true) }
     m.streamsScreen.note = ""
     m.streamsScreen.loading = m.ctx.loading
+    waiting = []
+    if m.ctx.loading and m.streamTask <> invalid and type(m.streamTask.waiting) = "roArray" then waiting = m.streamTask.waiting
+    m.streamsScreen.waiting = waiting
     m.streamsScreen.streams = m.ctx.streams
     if not m.ctx.loading then m.streamsScreen.note = noStreamsText()
     m.streamsOpen = true
@@ -1189,7 +1199,7 @@ function sourceCards() as object
     for each item in m.ctx.streams
         name = Str_Of(item.name)
         if name = "" then name = Str_Of(item.label)
-        out.Push({ addon: Str_Of(item.addon), name: name, desc: Str_Of(item.desc), badges: item.badges, chips: item.chips, logo: Str_Of(item.logo) })
+        out.Push({ addon: Str_Of(item.addon), name: name, desc: Str_Of(item.desc), badges: item.badges, chips: item.chips, size: item.size, shownName: item.shownName, shownDesc: item.shownDesc, markName: item.markName, markDesc: item.markDesc, logo: Str_Of(item.logo) })
     end for
     return out
 end function

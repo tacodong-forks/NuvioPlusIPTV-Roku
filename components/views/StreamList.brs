@@ -8,7 +8,7 @@ sub init()
     end for
     m.rows = []
     m.scroll = 0
-    m.gap = 16
+    m.gap = 40
 end sub
 
 sub onConfig()
@@ -19,26 +19,51 @@ sub onConfig()
     m.h = c.h
     m.top.clippingRect = [-10, -10, m.w + 20, m.h + 10]
     m.rows = []
-    textW = m.w - 64 - 212
+    signs = m.global.hasField("hasSigns") and m.global.hasSigns = true
     y = 0
     for i = 0 to c.items.Count() - 1
         s = c.items[i]
-        name = Stream_Tidy(Str_Of(s.name))
         addon = Str_Of(s.addon)
+        name = Str_Of(s.shownName)
+        desc = Str_Of(s.shownDesc)
+        markName = ""
+        markDesc = ""
+        if signs
+            markName = Str_Of(s.markName)
+            markDesc = Str_Of(s.markDesc)
+        else
+            ' Lite has no font for the signs.
+            name = Str_Lines(name)
+            desc = Str_Lines(desc)
+        end if
+        if name = ""
+            name = Str_Of(s.name)
+            desc = Str_Of(s.desc)
+        end if
         if name = "" then name = addon
-        desc = Stream_Tidy(Str_Of(s.desc))
-        if desc = name then desc = ""
+        if desc = name
+            desc = ""
+            markDesc = ""
+        end if
         logo = ""
-        if c.showLogo then logo = Str_Of(s.logo)
+        side = 0
+        if c.showLogo
+            logo = Str_Of(s.logo)
+            side = Len(addon) * 11 + 4
+            if side < 64 then side = 64
+            if side > 260 then side = 260
+        end if
+        textW = m.w - 64
+        if side > 0 then textW = textW - side - 32
         chips = s.chips
         if type(chips) <> "roArray" then chips = []
         badges = s.badges
         if type(badges) <> "roArray" then badges = []
         now = i = c.current
-        row = { w: m.w, textW: textW, name: name, desc: desc, addon: addon, logo: logo, chips: chips, badges: badges, now: now, top: c.top }
-        row.hasBadges = chips.Count() > 0 or badges.Count() > 0 or now
-        row.nameLines = Stream_Lines(name, Int(textW / 16), 3)
-        row.descLines = Stream_Lines(desc, Int(textW / 12.5), 7)
+        row = { w: m.w, textW: textW, side: side, name: name, desc: desc, markName: markName, markDesc: markDesc, addon: addon, logo: logo, chips: chips, badges: badges, size: Str_Of(s.size), now: now, top: c.top }
+        row.hasBadges = chips.Count() > 0 or badges.Count() > 0 or row.size <> "" or now
+        row.nameLines = Stream_Lines(Stream_Seen(name, markName), Int(textW / 17), 6)
+        row.descLines = Stream_Lines(Stream_Seen(desc, markDesc), Int(textW / 12.5), 14)
         row.h = Stream_Height(row.nameLines, row.descLines, row.hasBadges)
         row.y = y
         y = y + row.h + m.gap
@@ -53,6 +78,11 @@ sub onConfig()
     m.top.index = c.index
     paint()
 end sub
+
+function Stream_Seen(text as string, mark as string) as string
+    if mark <> "" and text <> "" then return Rich_Plain(mark)
+    return text
+end function
 
 sub paint()
     n = m.rows.Count()

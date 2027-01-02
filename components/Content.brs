@@ -1,6 +1,8 @@
 function Content_Item(row as object, data as object) as object
     item = row.CreateChild("ContentNode")
     item.title = Cjk_Title(data.title)
+    ' A name that is still on its way: nothing for now, not "Untitled".
+    if Str_Of(data.title) = "" and Str_Of(data.metaId) <> "" then item.title = ""
     item.HDPosterUrl = Str_Of(data.poster)
     item.description = Str_Of(data.description)
     progress = 0.0

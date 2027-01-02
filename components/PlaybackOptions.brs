@@ -36,6 +36,14 @@ function Opt_BackOpacity(style as object) as integer
     return Opt_Opacity(style.bgOpacity, fallback)
 end function
 
+' The nearest of the few steps that the Roku's own subtitles have.
+function Opt_RokuOpacity(percent as integer) as string
+    if percent < 13 then return "Off"
+    if percent < 50 then return "25%"
+    if percent < 88 then return "75%"
+    return "100%"
+end function
+
 function Opt_StyleLocal(prefs as object) as object
     defs = Opt_StyleDefaults()
     local = {}

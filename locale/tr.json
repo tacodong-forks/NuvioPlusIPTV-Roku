@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " Roku'nun a\u00e7amad\u0131\u011f\u0131 torrent veya harici ba\u011flant\u0131.",
  " enlaces encontrados": " kaynak bulundu",
  " episodios": " b\u00f6l\u00fcm",
- " fuentes": " kaynak",
  " instalados  \u00b7  ": " y\u00fckl\u00fc  \u00b7  ",
  " min": " dk",
  " persona": " ki\u015fi",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". Ana ekrana d\u00f6nd\u00fc\u011f\u00fcnde kataloglar yeniden y\u00fcklenir.",
  "1 carpeta": "1 klas\u00f6r",
  "1 d\u00eda": "1 g\u00fcn",
- "1 fuente": "1 kaynak",
  "1080p est\u00e1ndar": "Standart 1080p",
  "1080p o mayor": "1080p veya \u00fczeri",
  "720p o menor": "720p veya daha d\u00fc\u015f\u00fck",
@@ -114,8 +112,6 @@
  "Buscando ": "Aran\u0131yor: ",
  "Buscando en la tele...": "TV'de aran\u0131yor...",
  "Buscando enlaces...": "Kaynaklar aran\u0131yor...",
- "Buscando fuentes en tus addons...": "Eklentilerinizde kaynaklar aran\u0131yor...",
- "Buscando m\u00e1s fuentes...": "Daha fazla kaynak aran\u0131yor...",
  "Buscar": "Arama",
  "Buscar fuentes antes": "Kaynaklar\u0131 \u00f6nceden y\u00fckle",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Her profilin kendi eklenti listesi var. Payla\u015fmak i\u00e7in se\u00e7in.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Takvim seçimleri",
  "Mostrar en Calendario": "Takvimde göster",
  "No hay selecciones de Calendario": "Takvim seçimi yok",
- "Editar lista": "Oynatma listesini düzenle"
+ "Editar lista": "Oynatma listesini düzenle",
+ "TAMA\u00d1O {0}": "BOYUT {0}"
 }

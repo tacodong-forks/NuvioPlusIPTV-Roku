@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " torrent- of externe links die Roku niet kan openen.",
  " enlaces encontrados": " bronnen gevonden",
  " episodios": " afleveringen",
- " fuentes": " bronnen",
  " instalados  \u00b7  ": " ge\u00efnstalleerd  \u00b7  ",
  " min": " min",
  " persona": " persoon",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". De catalogi worden opnieuw geladen als je teruggaat naar het startscherm.",
  "1 carpeta": "1 map",
  "1 d\u00eda": "1 dag",
- "1 fuente": "1 bron",
  "1080p est\u00e1ndar": "1080p standaard",
  "1080p o mayor": "1080p of hoger",
  "720p o menor": "720p of lager",
@@ -114,8 +112,6 @@
  "Buscando ": "Zoeken naar ",
  "Buscando en la tele...": "Zoeken op de tv...",
  "Buscando enlaces...": "Bronnen zoeken...",
- "Buscando fuentes en tus addons...": "Bronnen zoeken in je add-ons...",
- "Buscando m\u00e1s fuentes...": "Meer bronnen zoeken...",
  "Buscar": "Zoeken",
  "Buscar fuentes antes": "Bronnen vooraf laden",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Elk profiel heeft een eigen add-onlijst. Selecteer om ze te delen.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Agendaselecties",
  "Mostrar en Calendario": "Tonen in agenda",
  "No hay selecciones de Calendario": "Geen agendaselecties",
- "Editar lista": "Afspeellijst bewerken"
+ "Editar lista": "Afspeellijst bewerken",
+ "TAMA\u00d1O {0}": "GROOTTE {0}"
 }

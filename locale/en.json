@@ -23,7 +23,6 @@
  " enlaces de tipo torrent o externos, que Roku no puede abrir.": " torrent or external links that Roku can't open.",
  " enlaces encontrados": " sources found",
  " episodios": " episodes",
- " fuentes": " sources",
  " instalados  \u00b7  ": " installed  \u00b7  ",
  " min": " min",
  " persona": " person",
@@ -37,7 +36,6 @@
  ". Los cat\u00e1logos se recargan al volver al inicio.": ". Catalogs reload when you go back home.",
  "1 carpeta": "1 folder",
  "1 d\u00eda": "1 day",
- "1 fuente": "1 source",
  "1080p est\u00e1ndar": "Standard 1080p",
  "1080p o mayor": "1080p or higher",
  "720p o menor": "720p or smaller",
@@ -114,8 +112,6 @@
  "Buscando ": "Searching ",
  "Buscando en la tele...": "Searching on the TV...",
  "Buscando enlaces...": "Finding sources...",
- "Buscando fuentes en tus addons...": "Finding sources in your addons...",
- "Buscando m\u00e1s fuentes...": "Finding more sources...",
  "Buscar": "Search",
  "Buscar fuentes antes": "Preload sources",
  "Cada perfil tiene su propia lista de addons. Selecciona para compartirlos.": "Each profile has its own addon list. Select to share them.",
@@ -2219,5 +2215,6 @@
  "Selecciones de Calendario": "Calendar selections",
  "Mostrar en Calendario": "Show in Calendar",
  "No hay selecciones de Calendario": "No Calendar selections",
- "Editar lista": "Edit playlist"
+ "Editar lista": "Edit playlist",
+ "TAMA\u00d1O {0}": "SIZE {0}"
 }
