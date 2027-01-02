@@ -1239,7 +1239,9 @@ sub playStream(index as integer, startAt as integer)
     m.ctx.cwAt = 0
     if resume = 0 and not m.ctx.fromStart then resume = St_ResumeFor(m.ctx.videoId)
     m.ctx.startAt = resume
-    m.ctx.keepSpot = 0
+    ' The saved place stays until playback has reached it: some links start over.
+    m.ctx.keepSpot = resume
+    m.ctx.startedOver = false
     m.lastSaved = resume
     showPlayer(index)
     if type(s.debrid) = "roAssociativeArray"
@@ -1663,8 +1665,7 @@ function Resume_Retry(position as integer) as boolean
         m.ctx.resumeMode = "seek"
     else if mode = "seek"
         m.ctx.resumeMode = "zero"
-        ' Kept until this link has been watched for a while, to go back to with another.
-        m.ctx.keepSpot = startAt
+        m.ctx.startedOver = true
         m.ctx.startAt = 0
         Toast_Show(L("Este enlace no permitió continuar desde donde ibas, así que empezó desde el principio."))
     else
@@ -2119,18 +2120,33 @@ sub saveProgress()
     Perf_Log("saveProgress", pt)
 end sub
 
+' Whether the saved place is still ahead because the link started over. After
+' five minutes the new place counts.
+function Spot_Kept(current as integer) as boolean
+    spot = ToInt(m.ctx.keepSpot, 0)
+    if spot = 0 then return false
+    ' The Roku says it is at the place for a moment, also when the jump then fails.
+    if current > spot + 4 or (current >= 300 and current < spot - 30) then m.ctx.keepSpot = 0
+    if m.ctx.keepSpot = 0 or current >= spot - 30 then return false
+    if current >= 10 and not Bool_Of(m.ctx.startedOver, false)
+        m.ctx.startedOver = true
+        Toast_Show(L("Este enlace no permitió continuar desde donde ibas, así que empezó desde el principio."))
+    end if
+    return true
+end function
+
 sub saveProgress_Run()
     current = Int(Play_Pos())
     total = Int(Play_Dur())
     m.lastSaved = current
-    if current < 300 and current < ToInt(m.ctx.keepSpot, 0) then return
     if Bool_Of(m.ctx.cloud, false)
-        Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
+        if not Spot_Kept(current) then Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
         return
     end if
     if not m.prefs.continueWatching or current < 10 then return
     kind = LCase(Str_Of(m.ctx.kind))
     if kind = "tv" or kind = "channel" or kind = "channels" or kind = "events" or kind = "live" then return
+    if Spot_Kept(current) then return
     if total > 0 and current > total * 0.95
         St_RemoveProgress(m.ctx.metaId)
         Watched_Finish()
