@@ -4,7 +4,7 @@ Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## 0.1.2
 
-Not released yet.
+The third beta. The [README](../.github/README.md) says what hasn't been tried yet.
 
 - **Sources**: when an add-on finds nothing for a title, the app asks it again with the title's other ID. Some add-ons only know a title by its TMDB ID and others only by its IMDb ID, so results could be missing, such as AIOStreams' web results for a new title.
 - **The list of sources** now looks like our Android TV app's. It shows an add-on's text as the add-on wrote it, with its signs, small capitals and line breaks, so AIOStreams formats come through. Before, the Roku left out every sign its own font doesn't have.
