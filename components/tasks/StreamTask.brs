@@ -16,18 +16,16 @@ sub execute()
         return
     end if
     targets = []
-    urls = []
+    jobs = []
     order = 0
     for each entry in m.top.manifests
-        for each vid in ids
-            if not Vod_IsRef(Str_Of(vid)) and Addon_Supports(entry.manifest, "stream", kind, vid)
-                logo = ""
-                if type(entry.manifest) = "roAssociativeArray" then logo = Str_Of(entry.manifest.logo)
-                targets.Push({ name: entry.name, logo: logo, order: order, sourceType: "addon" })
-                urls.Push(Addon_ResourceUrl(entry.base, "stream", kind, vid))
-                exit for
-            end if
-        end for
+        urls = Stream_Urls(entry, kind, ids)
+        if urls.Count() > 0
+            logo = ""
+            if type(entry.manifest) = "roAssociativeArray" then logo = Str_Of(entry.manifest.logo)
+            jobs.Push({ index: targets.Count(), urls: urls, turn: 0 })
+            targets.Push({ name: entry.name, logo: logo, order: order, sourceType: "addon" })
+        end if
         order = order + 1
     end for
 
@@ -57,9 +55,10 @@ sub execute()
     nextIndex = 0
     clock = CreateObject("roTimespan")
     while true
-        while active.Count() < 6 and nextIndex < urls.Count()
-            t = Http_Transfer(urls[nextIndex], port)
-            if t.AsyncGetToString() then active[t.GetIdentity().ToStr()] = { transfer: t, index: nextIndex, started: clock.TotalMilliseconds() }
+        while active.Count() < 6 and nextIndex < jobs.Count()
+            job = jobs[nextIndex]
+            t = Http_Transfer(job.urls[job.turn], port)
+            if t.AsyncGetToString() then active[t.GetIdentity().ToStr()] = { transfer: t, index: job.index, urls: job.urls, turn: job.turn, started: clock.TotalMilliseconds() }
             nextIndex = nextIndex + 1
         end while
         if active.Count() = 0 then exit while
@@ -72,6 +71,7 @@ sub execute()
                 data = invalid
                 if msg.GetResponseCode() = 200 and msg.GetString() <> "" then data = ParseJson(msg.GetString())
                 added = []
+                before = torrents.Count()
                 if type(data) = "roAssociativeArray" and type(data.streams) = "roArray"
                     target = targets[job.index]
                     for each s in data.streams
@@ -90,8 +90,14 @@ sub execute()
                         end if
                     end for
                 end if
-                buckets[job.index] = added
-                m.top.batch = { addon: job.index, count: added.Count(), streams: added, pending: active.Count() + urls.Count() - nextIndex }
+                found = added.Count() + torrents.Count() - before
+                Dbg_Log("sources " + targets[job.index].name + " id " + (job.turn + 1).ToStr() + "/" + job.urls.Count().ToStr() + " code=" + msg.GetResponseCode().ToStr() + " found=" + found.ToStr() + " " + (clock.TotalMilliseconds() - job.started).ToStr() + "ms")
+                if found = 0 and job.turn + 1 < job.urls.Count()
+                    jobs.Push({ index: job.index, urls: job.urls, turn: job.turn + 1 })
+                else
+                    buckets[job.index] = added
+                    m.top.batch = { addon: job.index, count: added.Count(), streams: added, pending: active.Count() + jobs.Count() - nextIndex }
+                end if
             end if
         end if
         now = clock.TotalMilliseconds()
@@ -166,3 +172,14 @@ sub execute()
     m.top.skipped = skipped
     m.top.streams = out
 end sub
+
+' One address for each of the title's ids the add-on takes. Some add-ons only
+' know a title by its TMDB id and others only by its IMDb id, so the next one
+' is asked when the first finds nothing.
+function Stream_Urls(entry as object, kind as string, ids as object) as object
+    urls = []
+    for each vid in ids
+        if not Vod_IsRef(Str_Of(vid)) and Addon_Supports(entry.manifest, "stream", kind, vid) then urls.Push(Addon_ResourceUrl(entry.base, "stream", kind, vid))
+    end for
+    return urls
+end function

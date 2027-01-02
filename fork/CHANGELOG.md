@@ -2,6 +2,12 @@
 
 Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 
+## 0.1.2
+
+Not released yet.
+
+- **Sources**: when an add-on finds nothing for a title, the app asks it again with the title's other ID. Some add-ons only know a title by its TMDB ID and others only by its IMDb ID, so results could be missing, such as AIOStreams' web results for a new title.
+
 ## 0.1.1
 
 The second beta. The [README](../.github/README.md) says what hasn't been tried yet.
