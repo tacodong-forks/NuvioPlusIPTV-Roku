@@ -4,7 +4,7 @@ Upstream's own changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## 0.1.1
 
-Not released yet.
+The second beta. The [README](../.github/README.md) says what hasn't been tried yet.
 
 - **Ratings on Home**: with MDBList set up, the title at the top of Home shows the ratings from IMDb, Rotten Tomatoes, Metacritic, Letterboxd and the others you turned on, each in its own color. Before, only title pages had them.
 - **Sports**: when the TV guide is renewed while Sports looks for channels, it looks again with the new guide. Before, games could be left without their channels for ten minutes. While a large guide is still loading, games now show the channels of their two teams, and event channels named "no event streaming" are left out.
